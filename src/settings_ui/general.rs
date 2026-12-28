@@ -1,6 +1,8 @@
 //! SETTINGS > General (src/system/SystemSettings.tsx): what holds for the whole program.
 
 use eframe::egui::{Button, ComboBox, RichText, Ui};
+use mcs_ui::i18n::{self, Msg};
+use mcs_ui::{msg, tr};
 use mcs_vehicle::readouts::Quantity;
 
 use super::link;
@@ -19,30 +21,36 @@ use crate::units::Input;
 use crate::{theme, units};
 
 /// Name, where it is used, an example (SI) and its decimals.
-const UNITS: [(Quantity, &str, &str, f64, usize); 5] = [
-    (Quantity::Speed, "Speed", "Air and ground speed, wind, mission speed changes", 25.0, 1),
+const UNITS: [(Quantity, Msg, Msg, f64, usize); 5] = [
+    (
+        Quantity::Speed,
+        msg!("Speed"),
+        msg!("Air and ground speed, wind, mission speed changes"),
+        25.0,
+        1,
+    ),
     (
         Quantity::Alt,
-        "Altitude",
-        "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground",
+        msg!("Altitude"),
+        msg!("Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"),
         120.0,
         0,
     ),
     (
         Quantity::Dist,
-        "Distance",
-        "Distance to waypoint / home, mission legs and length, map measuring",
+        msg!("Distance"),
+        msg!("Distance to waypoint / home, mission legs and length, map measuring"),
         2500.0,
         0,
     ),
     (
         Quantity::Short,
-        "Radius / short distance",
-        "Loiter, acceptance and fence radii, crosstrack error, WP Radius",
+        msg!("Radius / short distance"),
+        msg!("Loiter, acceptance and fence radii, crosstrack error, WP Radius"),
         60.0,
         0,
     ),
-    (Quantity::Vspeed, "Vertical speed", "Climb / descent rate", 2.5, 1),
+    (Quantity::Vspeed, msg!("Vertical speed"), msg!("Climb / descent rate"), 2.5, 1),
 ];
 
 #[derive(Default)]
@@ -54,6 +62,7 @@ pub struct General {
 
 impl Body<Lent> for General {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+        language(ui);
         units_section(ui);
         planning(ui);
         if platform::edition() != platform::Edition::Planner {
@@ -81,7 +90,7 @@ impl Body<Lent> for General {
 fn planning(ui: &mut Ui) {
     let u = units::of(ui.ctx());
     let shown = |m| u.format(Quantity::Alt, m, 0);
-    section(ui, "Mission planning", |ui| {
+    section(ui, tr!("Mission planning"), |ui| {
         rule(ui);
         let control = |ui: &mut Ui| {
             let now = clearance_of(CLEARANCE.get());
@@ -94,44 +103,80 @@ fn planning(ui: &mut Ui) {
             if m != now {
                 CLEARANCE.set(&Some(m));
             }
-            let b = Button::new(format!("Default ({})", shown(CLEARANCE_M)));
+            let b = Button::new(tr!("Default ({fallback})", fallback = shown(CLEARANCE_M)));
             if ui
                 .add_enabled(now != CLEARANCE_M, b)
-                .on_hover_text("Back to the default caution distance")
+                .on_hover_text(tr!("Back to the default caution distance"))
                 .clicked()
             {
                 CLEARANCE.reset();
             }
         };
-        let about = format!(
-            "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain \
-             has no towers or wires. 0: only legs into it. Up to {}.",
-            shown(CLEARANCE_MAX_M)
+        let about = tr!(
+            "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain has no towers or wires. 0: only legs into it. Up to {max}.",
+            max = shown(CLEARANCE_MAX_M)
         );
-        row(ui, "Terrain caution distance", &about, control, "");
+        row(ui, tr!("Terrain caution distance"), &about, control, "");
     });
 }
 
 fn smoothing(ui: &mut Ui) {
-    section(ui, "Motion smoothing", |ui| {
+    section(ui, tr!("Motion smoothing"), |ui| {
         rule(ui);
         let mut on = motion::SMOOTHING.get();
-        let about = "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from \
-                     the last speed and turn rate. Untick to see each value as reported, in steps.";
-        if check(ui, &mut on, "Smooth vehicle motion between telemetry messages", about) {
+        let about = tr!(
+            "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps."
+        );
+        if check(ui, &mut on, tr!("Smooth vehicle motion between telemetry messages"), about) {
             motion::SMOOTHING.set(&on);
         }
     });
 }
 
 /// Not in a browser: it sets the pace there.
+fn language(ui: &mut Ui) {
+    section(ui, tr!("Language"), |ui| {
+        let same = if cfg!(windows) { tr!("Same as Windows") } else { tr!("Same as the system") };
+        let all = || std::iter::once((i18n::SYSTEM, same)).chain(i18n::NAMES);
+        let now = i18n::LANGUAGE.get();
+        let shown = all().find(|l| l.0 == now).map_or("English", |l| l.1);
+        let list = ComboBox::from_id_salt("language").width(200.0).selected_text(shown);
+        let list = list.show_ui(ui, |ui| {
+            let picked = all().filter(|(code, name)| ui.selectable_label(*code == now, *name).clicked());
+            picked.last().map(|l| l.0)
+        });
+        if list.response.clicked() {
+            // Their names need the fonts of all of them. A moment later: they are files.
+            fonts_for(ui.ctx(), &i18n::NAMES.map(|l| l.0));
+        }
+        if let Some(code) = list.inner.flatten() {
+            i18n::LANGUAGE.set(&code.into());
+            i18n::apply_saved();
+            fonts_for(ui.ctx(), &[i18n::code()]);
+        }
+        note(ui, tr!("Texts without a translation are in English, as are the log and MCS's own messages."));
+    });
+}
+
+fn fonts_for(ctx: &eframe::egui::Context, languages: &[&'static str]) {
+    let (ctx, languages) = (ctx.clone(), languages.to_vec());
+    let spawned = platform::spawn("fonts", move || {
+        theme::set_fonts_for(&ctx, &languages);
+        ctx.request_repaint();
+    });
+    if let Err(e) = spawned {
+        log::error!("the fonts' thread could not start: {e}");
+    }
+}
+
 fn frame_rate(ui: &mut Ui) {
-    section(ui, "Frame rate", |ui| {
+    section(ui, tr!("Frame rate"), |ui| {
         rule(ui);
         let mut on = crate::LIMIT_FRAME_RATE.get();
-        let about = "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something \
-                     moves: less delay, but more GPU load, heat and battery use, and the picture may tear.";
-        if check(ui, &mut on, "Limit the frame rate to the display's refresh rate", about) {
+        let about = tr!(
+            "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something moves: less delay, but more GPU load, heat and battery use, and the picture may tear."
+        );
+        if check(ui, &mut on, tr!("Limit the frame rate to the display's refresh rate"), about) {
             crate::LIMIT_FRAME_RATE.set(&on);
         }
     });
@@ -160,33 +205,41 @@ pub(super) fn row(ui: &mut Ui, name: &str, about: &str, control: impl FnOnce(&mu
 fn units_section(ui: &mut Ui) {
     let u = units::of(ui.ctx());
     let reset = |ui: &mut Ui| {
-        if ui.button("Reset to metric").on_hover_text("Meters and meters per second everywhere").clicked() {
+        if ui
+            .button(tr!("Reset to metric"))
+            .on_hover_text(tr!("Meters and meters per second everywhere"))
+            .clicked()
+        {
             units::reset();
         }
     };
-    section_with(ui, "Units", reset, |ui| {
+    section_with(ui, tr!("Units"), reset, |ui| {
         note(
             ui,
-            "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally \
-             points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted.",
+            tr!(
+                "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+            ),
         );
         ui.add_space(6.0);
         rule(ui);
         for (q, name, about, example, decimals) in UNITS {
             let chosen = u.unit(q);
             let control = |ui: &mut Ui| {
-                ComboBox::from_id_salt(name).width(260.0).selected_text(chosen.name).show_ui(ui, |ui| {
-                    for c in units::choices(q) {
-                        if ui.selectable_label(c == chosen, c.name).clicked() {
-                            units::choose(q, c);
+                ComboBox::from_id_salt(name.english())
+                    .width(260.0)
+                    .selected_text(chosen.name.tr())
+                    .show_ui(ui, |ui| {
+                        for c in units::choices(q) {
+                            if ui.selectable_label(c == chosen, c.name.tr()).clicked() {
+                                units::choose(q, c);
+                            }
                         }
-                    }
-                });
+                    });
             };
-            row(ui, name, about, control, &u.format(q, example, decimals));
+            row(ui, name.tr(), about.tr(), control, &u.format(q, example, decimals));
         }
         let example = u.position(41.8594, -87.6085, 4);
-        let about = format!("Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})");
+        let about = tr!("Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})", example);
         let control = |ui: &mut Ui| {
             ComboBox::from_id_salt("position")
                 .width(260.0)
@@ -200,6 +253,6 @@ fn units_section(ui: &mut Ui) {
                     }
                 });
         };
-        row(ui, "Position", &about, control, "");
+        row(ui, tr!("Position"), &about, control, "");
     });
 }

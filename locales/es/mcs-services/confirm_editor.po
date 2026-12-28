@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All to defaults"
+msgstr "Todo a predeterminados"
+
+msgid "Allow while armed"
+msgstr "Permitir con el vehículo armado"
+
+msgid "Allow while armed: unchecked, the button works only while the vehicle is disarmed"
+msgstr "Permitir con el vehículo armado: sin marcar, el botón solo funciona con el vehículo desarmado"
+
+msgid "Ask only while armed"
+msgstr "Preguntar solo si está armado"
+
+msgid "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed"
+msgstr "Preguntar solo si está armado: marcado, el botón solo pregunta mientras un vehículo está armado y se ejecuta al primer clic si está desarmado"
+
+msgid "Asks only when it sends something to the vehicle"
+msgstr "Solo pregunta cuando envía algo al vehículo"
+
+msgid "Back to the default: {defaultMode}"
+msgstr "Volver al predeterminado: {defaultMode}"
+
+msgid "Button"
+msgstr "Botón"
+
+msgid "Confirmation"
+msgstr "Confirmación"
+
+msgctxt "button: back to the default"
+msgid "Default"
+msgstr "Predeterminado"
+
+msgid "Every MCS button back to its default (your own buttons and switches keep theirs)"
+msgstr "Todos los botones de MCS a su valor predeterminado (tus propios botones e interruptores conservan el suyo)"
+
+msgctxt "hold time"
+msgid "Hold"
+msgstr "Mantener"
+
+msgid "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+msgstr "Cómo pregunta cada botón de riesgo antes de actuar. *Hacer clic dos veces*: haz clic y vuelve a hacer clic en menos de 3 s. *Clic y mantener*: haz clic y luego mantén pulsado el tiempo fijado; soltar antes cancela, así que un doble clic o un botón del ratón defectuoso no pueden activarlo. *Ventana de confirmación*: una ventana pregunta Confirmar o Cancelar. *Sin confirmación*: se ejecuta al primer clic. *Permitir con el vehículo armado*: los botones sin marcar solo funcionan con el vehículo desarmado. *Preguntar solo si está armado* (DESCONECTAR): marcado, se ejecuta al primer clic con el vehículo desarmado. Tus propios botones e interruptores (AJUSTES › Botones e interruptores) están al final; su confirmación se guarda con ellos."
+
+msgid "How long to hold"
+msgstr "Cuánto mantener"
+
+msgid "No safety check"
+msgstr "Sin comprobación de seguridad"
+
+msgid "Sends nothing to the vehicle yet, so it doesn't ask"
+msgstr "Aún no envía nada al vehículo, así que no pregunta"
+
+msgid "The button as it looks in MCS: try its confirmation here (it does nothing)"
+msgstr "El botón tal como se ve en MCS: prueba aquí su confirmación (no hace nada)"
+
+msgid "Try it"
+msgstr "Probar"
+
+msgid "Try this confirmation (does nothing)"
+msgstr "Probar esta confirmación (no hace nada)"
+
+msgid "Turn on?"
+msgstr "¿Activar?"
+
+msgid "Your buttons & switches"
+msgstr "Tus botones e interruptores"
+
+msgid "{name} (switch)"
+msgstr "{name} (interruptor)"
+
+msgid "{name}?"
+msgstr "¿{name}?"

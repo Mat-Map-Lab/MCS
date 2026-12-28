@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED: write?"
+msgstr "חמוש: לכתוב?"
+
+msgid "Actions tab"
+msgstr "לשונית הפעולות"
+
+msgid "After changes that need a restart; the autopilot refuses while armed"
+msgstr "אחרי שינויים שדורשים הפעלה מחדש; הטייס האוטומטי מסרב בזמן חימוש"
+
+msgctxt "button"
+msgid "Apply"
+msgstr "החלה"
+
+msgid "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode"
+msgstr "ArduPilot כותב מחדש את מטען האתחול שלו; אובדן חשמל בזמן הכתיבה ישאיר את הלוח זקוק למצב DFU"
+
+msgid "Bind a Spektrum satellite (VEHICLE > Radio Calibration)"
+msgstr "צימוד לוויין Spektrum (כלי > כיול רדיו)"
+
+msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
+msgstr "שינוי מזהה GCS זה (הגדרות > כללי, כלי > מצבי כשל בטוח)"
+
+msgctxt "button: clear the plan"
+msgid "Clear"
+msgstr "ניקוי"
+
+msgid "Clear the mission"
+msgstr "ניקוי המשימה"
+
+msgid "Click again to delete"
+msgstr "לחץ שוב כדי למחוק"
+
+msgid "Click again: deletes your screens"
+msgstr "לחץ שוב: מוחק את המסכים שלך"
+
+msgid "Click again: resets the layouts"
+msgstr "לחץ שוב: מאפס את הפריסות"
+
+msgid "Closes MAVLink on that port until DroneCAN disconnects"
+msgstr "סוגר את MAVLink ביציאה זו עד ש-DroneCAN מתנתק"
+
+msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+msgstr "סוגר את הקישור לכלי. התחבר, וסיום ניגון של יומן, לעולם אינם מבקשים אישור"
+
+msgctxt "button: connect DroneCAN"
+msgid "Connect"
+msgstr "התחבר"
+
+msgid "Connection"
+msgstr "חיבור"
+
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "העתק"
+
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "העתקת הפריסה של מסך OSD (כלי > OSD)"
+
+msgid "DISCONNECT"
+msgstr "התנתק"
+
+msgid "DISCONNECT (top bar)"
+msgstr "התנתק (סרגל עליון)"
+
+msgid "DISCONNECT?"
+msgstr "להתנתק?"
+
+msgctxt "button"
+msgid "Delete"
+msgstr "מחיקה"
+
+msgid "Delete (logic functions, buttons, groups, presets, overlays, surveys)"
+msgstr "מחיקה (פונקציות לוגיות, לחצנים, קבוצות, תבניות, שכבות-על, סקרים)"
+
+msgid "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)"
+msgstr "מחק קובץ או תיקייה בכלי (כלי > MAVFTP)"
+
+msgid "Delete a screen"
+msgstr "מחיקת מסך"
+
+msgid "Delete screen"
+msgstr "מחיקת מסך"
+
+msgid "Editing"
+msgstr "עריכה"
+
+msgid "Erases its saved parameters: defaults after it restarts"
+msgstr "מוחק את הפרמטרים השמורים שלו: ברירות מחדל אחרי שהוא מופעל מחדש"
+
+msgid "Erases the board's firmware and writes the file's; the board is out of action until it ends"
+msgstr "מוחק את קושחת הלוח וכותב את זו שבקובץ; הלוח מושבת עד לסיום"
+
+msgid "Erases the start of the chip's flash and writes the bootloader file"
+msgstr "מוחק את תחילת זיכרון ה-flash של השבב וכותב את קובץ מטען האתחול"
+
+msgid "Flight map"
+msgstr "מפת טיסה"
+
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "טוס"
+
+msgid "Fly To Here"
+msgstr "טוס לכאן"
+
+msgid "Fly To Here (map right-click)"
+msgstr "טוס לכאן (לחיצה ימנית על המפה)"
+
+msgid "Fly To Here Alt: Fly button in the altitude popup"
+msgstr "טוס לכאן בגובה: לחצן טוס בחלון הקופץ של הגובה"
+
+msgid "Fly here? Click again"
+msgstr "לטוס לכאן? לחץ שוב"
+
+msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
+msgstr "מתן שליטה לתחנת קרקע דרך הממסר (הגדרות > ממסר GCS)"
+
+msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+msgstr "התקנת מטען אתחול דרך מצב DFU (כלי > התקנת קושחה)"
+
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "השארת הגדרות של מעבר ישיר בכלי (כלי > מעבר ישיר)"
+
+msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
+msgstr "מאפשר לתחנות הקרקע בנקודת קצה זו לחמש, לשנות מצבים, לכתוב משימות ופרמטרים"
+
+msgid "Load firmware onto the flight controller (VEHICLE > Install Firmware)"
+msgstr "טעינת קושחה לבקר הטיסה (כלי > התקנת קושחה)"
+
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS מתנתק ומשאיר את יציאת ה-USB של הטייס האוטומטי לתוכנה אחרת"
+
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS שוכח את הערכים שהיו לפרמטרים קודם"
+
+msgid "Make servos live (Servos Safed)"
+msgstr "הפעלת הסרוו (סרוו מאובטחים)"
+
+msgid "Makes mission item 1 the current one"
+msgstr "הופך את פריט המשימה 1 לנוכחי"
+
+msgid "Overwrite a HUD preset"
+msgstr "דריסת תבנית HUD"
+
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "דורס את הפריטים והמיקומים של המסך השני בכלי"
+
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "דורס את הפריטים והמיקומים של המסך בכלי"
+
+msgid "Planning"
+msgstr "תכנון"
+
+msgid "Preset 1"
+msgstr "תבנית 1"
+
+msgid "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed"
+msgstr "מכניס את מקלט הלוויין ביציאת DSM למצב צימוד; נשלח רק כשאינו חמוש"
+
+msgid "RESET SCREENS"
+msgstr "איפוס מסכים"
+
+msgid "RTL"
+msgstr "RTL"
+
+msgid "RTL mode button"
+msgstr "לחצן מצב RTL"
+
+msgid "Reboot autopilot (VEHICLE pages)"
+msgstr "אתחול הטייס האוטומטי (דפי מסך כלי)"
+
+msgid "Reload with default layouts"
+msgstr "טען מחדש עם פריסות ברירת המחדל"
+
+msgid "Reload with default layouts (recovery page)"
+msgstr "טען מחדש עם פריסות ברירת המחדל (דף השחזור)"
+
+msgid "Removes it from the vehicle's storage: there is no undo"
+msgstr "מסיר אותו מהאחסון של הכלי: אין אפשרות לבטל"
+
+msgid "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)"
+msgstr "איפוס פרמטרים של צומת CAN לברירות מחדל (כלי > DroneCAN)"
+
+msgid "Reset all UI (⚙ menu)"
+msgstr "איפוס כל הממשק (תפריט ⚙)"
+
+msgid "Reset all UI…"
+msgstr "איפוס כל הממשק…"
+
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "איפוס הפריסה של מסך OSD לברירות מחדל (כלי > OSD)"
+
+msgctxt "button: restart a CAN node"
+msgid "Restart"
+msgstr "הפעלה מחדש"
+
+msgid "Restart a CAN node (VEHICLE > DroneCAN)"
+msgstr "הפעלה מחדש של צומת CAN (כלי > DroneCAN)"
+
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "התחלת survey-in של בסיס ה-RTK מחדש או קביעתו למיקום שמור (הגדרות > RTK / הזרקת GPS)"
+
+msgid "Restarts the autopilot, which refuses while armed"
+msgstr "מאתחל את הטייס האוטומטי, שמסרב בזמן חימוש"
+
+msgid "Safe the servos (Servos Active)"
+msgstr "אבטחת הסרוו (סרוו פעילים)"
+
+msgid "Screens and settings"
+msgstr "מסכים והגדרות"
+
+msgid "Sends the action picked in the list; some stop the motors"
+msgstr "שולח את הפעולה שנבחרה ברשימה; חלקן עוצרות את המנועים"
+
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "הגדרת כיול ESC‏ (כלי > כיול ESC)"
+
+msgid "Spin A (Motor 1)"
+msgstr "סיבוב A (מנוע 1)"
+
+msgid "Spin A? Props off?"
+msgstr "לסובב את A? מדחפים הוסרו?"
+
+msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
+msgstr "סובב את כל המנועים ברצף (כלי > בדיקת מנועים)"
+
+msgid "Spin one motor (VEHICLE > Motor Test)"
+msgstr "סובב מנוע אחד (כלי > בדיקת מנועים)"
+
+msgid "Spins every motor in turn: propellers off first"
+msgstr "מסובב כל מנוע בתורו: קודם להסיר מדחפים"
+
+msgid "Spins the motor for real: propellers off first"
+msgstr "מסובב את המנוע באמת: קודם להסיר מדחפים"
+
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "התחלת מעבר ישיר טורי (כלי > מעבר ישיר)"
+
+msgid "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)"
+msgstr "העבר את ה-USB של הטייס האוטומטי ל-SLCAN (כלי > DroneCAN)"
+
+msgid "Switches to Guided and flies to the clicked point at the current altitude"
+msgstr "עובר ל-Guided וטס לנקודה שנלחצה בגובה הנוכחי"
+
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "התיקונים נעצרים או משתנים בזמן שהבסיס מתחיל מחדש: כלי שמשתמש בהם מאבד RTK Fixed"
+
+msgid "The device (GPS, compass, ESC…) stops working while it restarts"
+msgstr "ההתקן (GPS, מצפן, ESC…) מפסיק לעבוד בזמן ההפעלה מחדש"
+
+msgid "The device is out of action until the update ends"
+msgstr "ההתקן מושבת עד שהעדכון מסתיים"
+
+msgid "The joystick or gamepad starts driving the vehicle. Turning it off never asks."
+msgstr "הג'ויסטיק או בקר המשחק מתחיל לשלוט בכלי. כיבוי לעולם אינו מבקש אישור."
+
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "המנועים מקבלים מצערת מלאה בעת הכיול: הסירו קודם את המדחפים"
+
+msgid "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides"
+msgstr "הקישור הפתוח מתחלף מיד: כלי שה-SYSID_MYGCS שלו הוא המזהה הישן מפסיק לספור את פעימות הלב של MCS (מצב הכשל הבטוח של ה-GCS שלו מופעל) ואת עקיפות ה-RC"
+
+msgid "The small delete / remove buttons in editors"
+msgstr "לחצני המחיקה / ההסרה הקטנים בעורכים"
+
+msgid "Turn the joystick on (Actions tab, Joystick panel)"
+msgstr "הפעלת הג'ויסטיק (לשונית הפעולות, חלונית ג'ויסטיק)"
+
+msgid "Turns the safety switch off"
+msgstr "מכבה את מתג הבטיחות"
+
+msgid "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default."
+msgstr "מדליק את מתג הבטיחות: הסרוו והמנועים נעצרים. מסוכן בטיסה, ולכן נדרשת החזקה כברירת מחדל."
+
+msgid "Typing an altitude is already a deliberate step, so it runs on the first click by default"
+msgstr "הקלדת גובה היא כבר צעד מכוון, ולכן זה מבוצע בלחיצה הראשונה כברירת מחדל"
+
+msgctxt "button: update firmware"
+msgid "Update"
+msgstr "עדכון"
+
+msgid "Update a CAN node's firmware (VEHICLE > DroneCAN)"
+msgstr "עדכון קושחת צומת CAN (כלי > DroneCAN)"
+
+msgid "Update the autopilot's bootloader (VEHICLE > Install Firmware)"
+msgstr "עדכון מטען האתחול של הטייס האוטומטי (כלי > התקנת קושחה)"
+
+msgid "Vehicle files"
+msgstr "קבצי הכלי"
+
+msgid "Vehicle setup"
+msgstr "הגדרת הכלי"
+
+msgid "Write mission / fence / rally while armed"
+msgstr "כתיבת משימה / גדר / התכנסות בזמן חימוש"
+
+msgid "⇧ Write"
+msgstr "⇧ כתיבה"
+
+msgid "⟲ CONFIRM"
+msgstr "⟲ אישור"
+
+msgid "⟲ RESET SCREENS"
+msgstr "⟲ איפוס מסכים"

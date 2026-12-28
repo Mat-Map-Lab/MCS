@@ -1,0 +1,283 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(no manifest)"
+msgstr "(אין מניפסט)"
+
+msgid "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your browser, as its author chose. A plugin you add is turned on: only add programs you trust. Plugins in {folder} are listed too, turned off until you turn them on."
+msgstr "תוסף הוא תוכנה מחוץ ל-MCS, בכל שפה, המתוארת בקובץ mcs-plugin.json בתיקייה שלה. MCS מריץ אותה בתהליך משלה (ללא חלון מסוף, בעדיפות נמוכה; היא נעצרת אם היא נמשכת זמן רב מדי או כש-MCS נסגר). רואים אותה בחלונית תוסף, בחלון משלה או בדפדפן, לפי בחירת היוצר. תוסף שאתה מוסיף מופעל: הוסף רק תוכנות שאתה סומך עליהן. גם תוספים ב-{folder} מופיעים ברשימה, כבויים עד שתפעיל אותם."
+
+msgid "A plugin that is off can't run"
+msgstr "תוסף כבוי אינו יכול לפעול"
+
+msgid "A plugin you add is turned on: only add programs you trust"
+msgstr "תוסף שאתה מוסיף מופעל: הוסף רק תוכנות שאתה סומך עליהן"
+
+msgid "Add plugin folder…"
+msgstr "הוספת תיקיית תוסף…"
+
+msgid "Choose a plugin."
+msgstr "בחר תוסף."
+
+msgid "Defaults"
+msgstr "ברירות מחדל"
+
+msgid "Done in {seconds} s"
+msgstr "הסתיים ב-{seconds} s"
+
+msgid "Downloading terrain {name}"
+msgstr "מוריד פני שטח {name}"
+
+msgid "Draw on the maps"
+msgstr "ציור על המפות"
+
+msgid "Every setting back to the plugin's default"
+msgstr "כל ההגדרות חזרה לברירת המחדל של התוסף"
+
+msgid "Folder"
+msgstr "תיקייה"
+
+msgid "Gets"
+msgstr "מקבל"
+
+msgid "In your browser, from this PC only. Starts its service if it has one."
+msgstr "בדפדפן, מהמחשב הזה בלבד. מפעיל את השירות שלו אם יש לו."
+
+msgid "It hasn't sent anything to show yet."
+msgstr "הוא עדיין לא שלח דבר להצגה."
+
+msgid "Its own window, outside MCS. Starts its service if it isn't running."
+msgstr "חלון משלו, מחוץ ל-MCS. מפעיל את השירות שלו אם אינו פועל."
+
+msgid "Its service isn't running: press Start."
+msgstr "השירות שלו אינו פועל: לחץ על הפעלה."
+
+msgid "Last run"
+msgstr "ההרצה האחרונה"
+
+msgid "Mission (MISSION screen)"
+msgstr "משימה (מסך המשימה)"
+
+msgid "No data"
+msgstr "אין נתונים"
+
+msgid "No plugin that shows something is turned on. Add one, or turn one on, in SETTINGS › Plugins."
+msgstr "אף תוסף שמציג משהו אינו מופעל. הוסף אחד, או הפעל אחד, בהגדרות › תוספים."
+
+msgid "No plugins yet."
+msgstr "עדיין אין תוספים."
+
+msgctxt "service state"
+msgid "Not started"
+msgstr "לא הופעל"
+
+msgctxt "plugin state"
+msgid "Off"
+msgstr "כבוי"
+
+msgctxt "plugin state"
+msgid "On"
+msgstr "מופעל"
+
+msgid "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+msgstr "רק לתוסף שאתה סומך עליו בטיסה: הפקודות שלו מגיעות לכלי החמוש בלי שאלה"
+
+msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
+msgstr "רק לתוסף שאתה סומך עליו: הפקודות שלו מגיעות לכלי בלי שאלה"
+
+msgid "Open SETTINGS › Plugins"
+msgstr "פתיחת הגדרות › תוספים"
+
+msgid "Open page"
+msgstr "פתיחת הדף"
+
+msgid "Open result"
+msgstr "פתיחת התוצאה"
+
+msgid "Open window"
+msgstr "פתיחת החלון"
+
+msgid "PLUGINS"
+msgstr "תוספים"
+
+msgid "Permissions"
+msgstr "הרשאות"
+
+msgctxt "plugin run status"
+msgid "Preparing"
+msgstr "מכין"
+
+msgctxt "plugin state"
+msgid "Problem"
+msgstr "בעיה"
+
+msgid "Program"
+msgstr "תוכנה"
+
+msgid "Read every plugin's mcs-plugin.json again"
+msgstr "קריאה מחדש של mcs-plugin.json של כל תוסף"
+
+msgid "Refresh"
+msgstr "רענון"
+
+msgid "Remove from list"
+msgstr "הסרה מהרשימה"
+
+msgctxt "heading: running the plugin"
+msgid "Run"
+msgstr "הרצה"
+
+msgid "Run now"
+msgstr "הרצה עכשיו"
+
+msgctxt "service state"
+msgid "Running"
+msgstr "פועל"
+
+msgid "SRTM terrain around the mission (downloaded first while the maps are online)"
+msgstr "פני שטח SRTM סביב המשימה (מורדים קודם כשהמפות מקוונות)"
+
+msgid "Save settings"
+msgstr "שמירת ההגדרות"
+
+msgid "Send vehicle commands"
+msgstr "שליחת פקודות לכלי"
+
+msgid "Send without asking"
+msgstr "שליחה בלי לשאול"
+
+msgctxt "a plugin's background service"
+msgid "Service"
+msgstr "שירות"
+
+msgctxt "where a plugin is seen"
+msgid "Shown in"
+msgstr "מוצג ב"
+
+msgctxt "start the service"
+msgid "Start"
+msgstr "הפעלה"
+
+msgid "Start with MCS"
+msgstr "הפעלה עם MCS"
+
+msgid "Started a few seconds after MCS opens, while the plugin is turned on"
+msgstr "מופעל כמה שניות אחרי ש-MCS נפתח, כל עוד התוסף מופעל"
+
+msgctxt "plugin run status"
+msgid "Starting"
+msgstr "מתחיל"
+
+msgid "Starting {name}"
+msgstr "מפעיל את {name}"
+
+msgctxt "stop the service"
+msgid "Stop"
+msgstr "עצירה"
+
+msgctxt "service state"
+msgid "Stopped"
+msgstr "נעצר"
+
+msgid "Stopped with exit code {code}"
+msgstr "נעצר עם קוד יציאה {code}"
+
+msgid "Stopped: {error}"
+msgstr "נעצר: {error}"
+
+msgid "Take it off the list (its folder stays as it is)"
+msgstr "הסרה מהרשימה (התיקייה שלו נשארת כפי שהיא)"
+
+msgid "The last run's output shows here."
+msgstr "הפלט של ההרצה האחרונה מוצג כאן."
+
+msgid "The plugin's folder (with its mcs-plugin.json)"
+msgstr "התיקייה של התוסף (עם ה-mcs-plugin.json שלו)"
+
+msgid "Time limit"
+msgstr "מגבלת זמן"
+
+msgid "Turned on"
+msgstr "מופעל"
+
+msgid "Undo changes"
+msgstr "ביטול השינויים"
+
+msgid "Vehicle telemetry"
+msgstr "טלמטריית הכלי"
+
+msgid "What it asks for. Its service is refused what isn't ticked; a change stops its service."
+msgstr "מה שהוא מבקש. השירות שלו לא יקבל מה שאינו מסומן; שינוי עוצר את השירות."
+
+msgid "What the last run wrote, in your browser"
+msgstr "מה שההרצה האחרונה כתבה, בדפדפן"
+
+msgid "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)"
+msgstr "חלונית תוסף: הוסף אחת לכל מסך, תחת משימה בתפריט של סרגל לשוניות (▾)"
+
+msgid "a window of its own, outside MCS"
+msgstr "חלון משלו, מחוץ ל-MCS"
+
+msgid "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+msgstr "המיקום, המצב המרחבי, המהירויות והמצב של כל כלי, עד 10 פעמים בשנייה"
+
+msgid "here, and what it draws on the maps"
+msgstr "כאן, ומה שהוא מצייר על המפות"
+
+msgid "in flight too; unticked, each command asks you while the vehicle is armed"
+msgstr "גם בטיסה; לא מסומן, כל פקודה שואלת אותך כל עוד הכלי חמוש"
+
+msgctxt "plugin state"
+msgid "installed"
+msgstr "מותקן"
+
+msgid "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+msgstr "הפקודות שלו עוברות ישר לכלי כל עוד הוא לא חמוש (חימוש וניטרול חימוש עדיין שואלים)"
+
+msgid "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+msgstr "מצב, RTL, נקודת ציון, סרוו / ממסר, פרמטרים, חימוש / ניטרול חימוש, המשימה; שואל אותך קודם אלא אם מסומן למטה"
+
+msgid "nothing from MCS"
+msgstr "שום דבר מ-MCS"
+
+msgctxt "plugin state"
+msgid "running"
+msgstr "פועל"
+
+msgid "runs beside MCS from when it opens until it closes"
+msgstr "רץ לצד MCS מרגע שהוא נפתח ועד שהוא נסגר"
+
+msgid "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+msgstr "צורות וסמנים במפות המשימה והטיסה, סמנים שאפשר לגרור"
+
+msgid "the mission (MISSION screen, unsaved edits included)"
+msgstr "המשימה (מסך המשימה, כולל עריכות שלא נשמרו)"
+
+msgid "the mission on the MISSION screen as you edit it (unsaved edits included)"
+msgstr "המשימה במסך המשימה כפי שאתה עורך אותה (כולל עריכות שלא נשמרו)"
+
+msgid "your browser, from this PC only"
+msgstr "הדפדפן שלך, מהמחשב הזה בלבד"
+
+msgid "{dir} (installed)"
+msgstr "{dir} (מותקן)"
+
+msgid "{name} can't show its pages: {error}"
+msgstr "{name} לא יכול להציג את הדפים שלו: {error}"
+
+msgid "{name} isn't there, is turned off or has a problem: see SETTINGS › Plugins."
+msgstr "{name} אינו קיים, כבוי או שיש בו בעיה: ראה הגדרות › תוספים."
+
+msgid "{setting}: type a number"
+msgstr "{setting}: הקלד מספר"
+
+msgid "{setting}: {min} to {max}"
+msgstr "{setting}: {min} עד {max}"
+
+msgid "{timeout} s a run (its service has none)"
+msgstr "{timeout} s להרצה (לשירות שלו אין מגבלה)"
+
+msgid "…also while armed"
+msgstr "…גם כשהכלי חמוש"

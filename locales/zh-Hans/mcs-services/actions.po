@@ -1,0 +1,562 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is in the way: move or remove it first."
+msgstr "“{name}”挡住了位置：请先移动或移除它。"
+
+msgid "(current)"
+msgstr "（当前）"
+
+msgid "(every vehicle type not ticked on another preset)"
+msgstr "（其他预设未勾选的所有载具类型）"
+
+msgid "(grid locked)"
+msgstr "（网格已锁定）"
+
+msgid "(on the grid: click to select it)"
+msgstr "（在网格上：点击以选中）"
+
+msgid "(unnamed)"
+msgstr "（未命名）"
+
+msgid "+ New preset"
+msgstr "+ 新建预设"
+
+msgid "A button or switch made on SETTINGS > Buttons & Switches"
+msgstr "在设置 > 按钮和开关中创建的按钮或开关"
+
+msgid "A new preset, starting as a copy of this one"
+msgstr "新预设，初始为此预设的副本"
+
+msgid "A section heading (its text, optionally the current mode / mission item)"
+msgstr "分区标题（其文本，可选显示当前模式 / 任务项）"
+
+msgid "ARMED / DISARMED"
+msgstr "已解锁 / 已上锁"
+
+msgid "Above mean sea level"
+msgstr "高于平均海平面"
+
+msgid "Above the ground below (needs terrain data on the vehicle)"
+msgstr "高于下方地面（需要载具上有地形数据）"
+
+msgid "Above the home position"
+msgstr "高于返航点"
+
+msgid "Airspeed"
+msgstr "空速"
+
+msgid "Already at the first item"
+msgstr "已是第一项"
+
+msgid "Already at the last item"
+msgstr "已是最后一项"
+
+msgid "Also show"
+msgstr "同时显示"
+
+msgid "Altitude"
+msgstr "高度"
+
+msgid "Always this mode: {firmware}"
+msgstr "始终使用此模式：{firmware}"
+
+msgid "ArduPlane only changes speed in Auto or Guided; in other modes it refuses"
+msgstr "ArduPlane 仅在 Auto 或 Guided 模式下更改速度；在其他模式下会拒绝"
+
+msgctxt "button: arm the vehicle"
+msgid "Arm"
+msgstr "解锁"
+
+msgid "Arm / Disarm"
+msgstr "解锁 / 上锁"
+
+msgid "Arm, or Disarm when armed"
+msgstr "解锁，已解锁时上锁"
+
+msgid "Armed indicator"
+msgstr "解锁指示"
+
+msgctxt "Actions tab button group"
+msgid "Arming"
+msgstr "解锁"
+
+msgid "Back to mission item 1 (asks first)"
+msgstr "返回任务项 1（先询问）"
+
+msgid "Back to the previous mission item"
+msgstr "返回上一个任务项"
+
+msgctxt "kind of vehicle"
+msgid "Boat"
+msgstr "船"
+
+msgid "Button bank"
+msgstr "按钮库"
+
+msgid "Buttons shown"
+msgstr "显示的按钮"
+
+msgid "By vehicle type"
+msgstr "按载具类型"
+
+msgid "Bypass pre-arm checks / disarm in flight (used by Arm / Disarm)"
+msgstr "绕过解锁前检查 / 飞行中上锁（用于解锁 / 上锁）"
+
+msgid "Bypass pre-arm checks / disarm in flight, for the next Arm / Disarm only (sending it unticks this). Use with care."
+msgstr "绕过解锁前检查 / 飞行中上锁，仅对下一次解锁 / 上锁有效（发送后自动取消勾选）。请谨慎使用。"
+
+msgid "Change Altitude"
+msgstr "更改高度"
+
+msgid "Change Speed"
+msgstr "更改速度"
+
+msgid "Choose an action…"
+msgstr "选择动作…"
+
+msgid "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."
+msgstr "点击图块可选择其选项或移除它。从按钮库拖动按钮即可添加（或双击：它会放入第一个空位）。"
+
+msgid "Confirm?"
+msgstr "确认？"
+
+msgid "Confirmations"
+msgstr "确认"
+
+msgctxt "kind of vehicle"
+msgid "Copter"
+msgstr "多旋翼"
+
+msgid "Current flight mode"
+msgstr "当前飞行模式"
+
+msgid "Current mode"
+msgstr "当前模式"
+
+msgid "Current mode: {modeName}"
+msgstr "当前模式：{modeName}"
+
+msgid "Current: {current}"
+msgstr "当前：{current}"
+
+msgid "Default grid"
+msgstr "默认网格"
+
+msgid "Delete preset"
+msgstr "删除预设"
+
+msgid "Delete {name}; its vehicle types go back to {mainName}"
+msgstr "删除 {name}；其载具类型回到 {mainName}"
+
+msgid "Deleted button"
+msgstr "已删除的按钮"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "上锁"
+
+msgid "Do Action"
+msgstr "执行动作"
+
+msgid "Drag onto the grid, or double-click to add it"
+msgstr "拖到网格上，或双击添加"
+
+msgid "Drag to change the size"
+msgstr "拖动以调整大小"
+
+msgid "Drop to remove it from the grid"
+msgstr "拖放到此处以从网格中移除"
+
+msgid "Every button is on the grid."
+msgstr "所有按钮都已在网格上。"
+
+msgid "Every mode of the vehicle"
+msgstr "载具的所有模式"
+
+msgid "Execute"
+msgstr "执行"
+
+msgid "Execute Next WP"
+msgstr "执行下一航点"
+
+msgid "Execute Next WP ▶"
+msgstr "执行下一航点 ▶"
+
+msgid "Execute Previous WP"
+msgstr "执行上一航点"
+
+msgid "Fixed wing"
+msgstr "固定翼"
+
+msgctxt "Actions tab button group"
+msgid "Flight mode"
+msgstr "飞行模式"
+
+msgctxt "checkbox: force arm / disarm"
+msgid "Force"
+msgstr "强制"
+
+msgid "Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+msgstr "冻结所有预设：在解锁前，不能移动、调整大小、添加或移除图块，也不能更改预设"
+
+msgid "Go to {target}"
+msgstr "前往 {target}"
+
+msgctxt "a section heading on the Actions tab"
+msgid "Heading"
+msgstr "标题"
+
+msgid "Heading: {heading}"
+msgstr "航向：{heading}"
+
+msgid "Helicopter"
+msgstr "直升机"
+
+msgid "Hide used"
+msgstr "隐藏已用"
+
+msgid "How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations."
+msgstr "此标签页中有风险的按钮在执行前如何询问。MCS 中所有会询问的按钮都在“设置 › 确认”中。"
+
+msgid "Its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "其按钮 / 开关已被删除（设置 > 按钮和开关）"
+
+msgid "Its color shows the vehicle's state, so it can't be changed."
+msgstr "其颜色表示载具状态，因此无法更改。"
+
+msgctxt "Actions tab button group"
+msgid "Joystick"
+msgstr "摇杆"
+
+msgid "Joystick Off"
+msgstr "关闭摇杆"
+
+msgid "Joystick On"
+msgstr "开启摇杆"
+
+msgid "Joystick On / Off"
+msgstr "开启 / 关闭摇杆"
+
+msgctxt "Actions tab button group"
+msgid "Layout"
+msgstr "布局"
+
+msgid "Leave out the buttons already on the grid"
+msgstr "不显示已在网格上的按钮"
+
+msgid "Lock grid"
+msgstr "锁定网格"
+
+msgid "Loiter Radius"
+msgstr "盘旋半径"
+
+msgid "Loiter radius"
+msgstr "盘旋半径"
+
+msgctxt "altitude frame: mean sea level"
+msgid "MSL"
+msgstr "MSL"
+
+msgctxt "the main Actions tab preset"
+msgid "Main"
+msgstr "主要"
+
+msgid "Make servos live?"
+msgstr "激活舵机？"
+
+msgid "Make the selected item the current one (the vehicle goes to it in AUTO)"
+msgstr "将所选项设为当前项（载具在 AUTO 模式下前往该项）"
+
+msgid "Make {firstItem} the current item (the vehicle goes there in AUTO)"
+msgstr "将 {firstItem} 设为当前项（载具在 AUTO 模式下前往该处）"
+
+msgctxt "Actions tab button group"
+msgid "Mission"
+msgstr "任务"
+
+msgid "Mission item + Execute"
+msgstr "任务项 + 执行"
+
+msgctxt "flight mode"
+msgid "Mode"
+msgstr "模式"
+
+msgid "Mode button"
+msgstr "模式按钮"
+
+msgid "Mode list + Set Mode"
+msgstr "模式列表 + 设置模式"
+
+msgid "Multicopter"
+msgstr "多旋翼"
+
+msgid "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+msgstr "需要载具的参数（固定翼为 WP_LOITER_RAD）"
+
+msgid "New target altitude; where the vehicle is going stays the same"
+msgstr "新的目标高度；载具前往的位置保持不变"
+
+msgid "No free cell: add a row or a column, or remove a tile."
+msgstr "没有空单元格：请添加一行或一列，或移除一个图块。"
+
+msgid "No mission on the vehicle"
+msgstr "载具上没有任务"
+
+msgid "No mission read from the vehicle"
+msgstr "未从载具读取任务"
+
+msgid "No safety switch"
+msgstr "无安全开关"
+
+msgctxt "a heading shows nothing more"
+msgid "Nothing"
+msgstr "无"
+
+msgid "Now on {mainName}"
+msgstr "当前在 {mainName}"
+
+msgid "Now on {ownerName}: ticking moves it here"
+msgstr "当前在 {ownerName}：勾选会将其移到此处"
+
+msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
+msgstr "单个飞行模式（载具类型的快捷模式，或固定模式）"
+
+msgid "Pick a mission item and make it the current one"
+msgstr "选择一个任务项并将其设为当前项"
+
+msgid "Pick a ready-made command (calibrate, start the mission, reset a battery…) and send it"
+msgstr "选择一个预设命令（校准、开始任务、重置电池…）并发送"
+
+msgid "Pick an action to send to the vehicle"
+msgstr "选择要发送到载具的动作"
+
+msgctxt "kind of vehicle"
+msgid "Plane"
+msgstr "固定翼"
+
+msgctxt "an Actions tab preset"
+msgid "Preset"
+msgstr "预设"
+
+msgid "Quick mode (follows the vehicle type)"
+msgstr "快捷模式（跟随载具类型）"
+
+msgid "Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options."
+msgstr "快捷模式按钮显示该载具类型的常用模式（Plane：Auto、Loiter、RTL…；Copter：Auto、Loiter、RTL、AltHold…）。载具没有该模式时，单元格保持空白。如需始终为同一模式的按钮，请添加快捷模式按钮并在其选项中选择模式。"
+
+msgid "Quick mode {n}"
+msgstr "快捷模式 {n}"
+
+msgid "Quick {n} ({plane} / {copter})"
+msgstr "快捷 {n}（{plane} / {copter}）"
+
+msgid "Reboot Vehicle"
+msgstr "重启载具"
+
+msgid "Reboot now?"
+msgstr "立即重启？"
+
+msgctxt "altitude frame"
+msgid "Relative"
+msgstr "相对"
+
+msgid "Remove it?"
+msgstr "移除？"
+
+msgid "Remove tile"
+msgstr "移除图块"
+
+msgid "Replace this preset's grid with the built-in one"
+msgstr "用内置网格替换此预设的网格"
+
+msgid "Replace with the default?"
+msgstr "替换为默认？"
+
+msgid "Restart Mission"
+msgstr "重新开始任务"
+
+msgid "Restart from 1?"
+msgstr "从 1 重新开始？"
+
+msgid "Restart the autopilot (it refuses while armed)"
+msgstr "重启飞控（已解锁时会拒绝）"
+
+msgid "Restart the autopilot (the link drops for a few seconds). It refuses while armed."
+msgstr "重启飞控（链路会断开几秒钟）。已解锁时会拒绝。"
+
+msgctxt "kind of vehicle"
+msgid "Rover"
+msgstr "无人车"
+
+msgid "Safe the servos?"
+msgstr "保护舵机？"
+
+msgid "Safety switch"
+msgstr "安全开关"
+
+msgid "Servos Active"
+msgstr "舵机已激活"
+
+msgid "Servos Safed"
+msgstr "舵机已保护"
+
+msgid "Servos Safed / Servos Active"
+msgstr "舵机已保护 / 舵机已激活"
+
+msgid "Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
+msgstr "舵机和电机已激活（安全开关关闭）。点击后确认，即可保护舵机（开启安全开关）。"
+
+msgid "Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."
+msgstr "舵机和电机处于保护状态（安全开关开启）。确认以使其激活（关闭安全开关）。"
+
+msgid "Set Loiter Radius"
+msgstr "设置盘旋半径"
+
+msgid "Set Mode"
+msgstr "设置模式"
+
+msgid "Sets {name}"
+msgstr "设置 {name}"
+
+msgid "Sets {name} (whole meters)"
+msgstr "设置 {name}（整米）"
+
+msgid "Sets {name} (whole meters); anticlockwise kept"
+msgstr "设置 {name}（整米）；保留逆时针方向"
+
+msgid "Sets {name}; anticlockwise kept"
+msgstr "设置 {name}；保留逆时针方向"
+
+msgid "Shows the flight mode"
+msgstr "显示飞行模式"
+
+msgid "Skip ahead to the next mission item"
+msgstr "跳到下一个任务项"
+
+msgctxt "Actions tab button group"
+msgid "Speed, altitude & loiter"
+msgstr "速度、高度和盘旋"
+
+msgid "Speed, altitude & loiter radius"
+msgstr "速度、高度和盘旋半径"
+
+msgctxt "kind of vehicle: submarine"
+msgid "Sub"
+msgstr "潜艇"
+
+msgid "Target airspeed"
+msgstr "目标空速"
+
+msgid "Target airspeed / ground speed"
+msgstr "目标空速 / 地速"
+
+msgid "Target altitude, with its frame"
+msgstr "目标高度及其参考系"
+
+msgid "Target ground speed"
+msgstr "目标地速"
+
+msgctxt "altitude frame: above the ground"
+msgid "Terrain"
+msgstr "地形"
+
+msgctxt "a heading's text"
+msgid "Text"
+msgstr "文字"
+
+msgid "The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it; {mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller with it, so there is never a scroll bar."
+msgstr "动作标签页是由图块组成的网格，只能在此处排列。每个预设都是一个独立的网格，自动用于其上勾选的载具类型；{mainName} 用于所有其他类型。更改会直接保存到所显示的预设。将按钮从按钮库拖到空单元格即可添加；拖动图块可移动它，拖动其角可让它跨越更多单元格；它只能放在空单元格上。将图块拖回按钮库即可移除。在标签页上，网格始终适应面板大小：图块及其文字随之缩小，因此不会出现滚动条。"
+
+msgid "The current flight mode"
+msgstr "当前飞行模式"
+
+msgid "The current mission item"
+msgstr "当前任务项"
+
+msgid "The grid is locked. Untick Lock grid to change it."
+msgstr "网格已锁定。取消勾选“锁定网格”即可更改。"
+
+msgid "The preset made for the type of the vehicle selected"
+msgstr "为所选载具的类型创建的预设"
+
+msgid "The preset shown below (and changed)"
+msgstr "下方显示（并更改）的预设"
+
+msgid "The preset's name"
+msgstr "预设名称"
+
+msgid "The vehicle doesn't report a safety switch"
+msgstr "载具未报告安全开关"
+
+msgid "The vehicle type's quick mode {n} (pick a fixed mode instead in the tile's options)"
+msgstr "该载具类型的快捷模式 {n}（可在图块选项中改选固定模式）"
+
+msgid "There can be {most} presets at most"
+msgstr "最多只能有 {most} 个预设"
+
+msgid "Those cells are taken: a tile can only go on free cells."
+msgstr "这些单元格已被占用：图块只能放在空单元格上。"
+
+msgid "Turn joystick / gamepad control on or off (set up in the Joystick panel)"
+msgstr "开启或关闭摇杆 / 手柄控制（在摇杆面板中设置）"
+
+msgid "Untick: {label} goes back to {mainName}"
+msgstr "取消勾选：{label} 回到 {mainName}"
+
+msgid "Used for"
+msgstr "用于"
+
+msgid "VTOL / QuadPlane"
+msgstr "VTOL / QuadPlane"
+
+msgid "WP_LOITER_RAD / LOIT_RADIUS"
+msgstr "WP_LOITER_RAD / LOIT_RADIUS"
+
+msgid "Your button (SETTINGS > Buttons & Switches)"
+msgstr "你的按钮（设置 > 按钮和开关）"
+
+msgid "Your button / switch"
+msgstr "你的按钮 / 开关"
+
+msgctxt "Actions tab button group"
+msgid "Your buttons & switches"
+msgstr "你的按钮和开关"
+
+msgid "Your switch (SETTINGS > Buttons & Switches)"
+msgstr "你的开关（设置 > 按钮和开关）"
+
+msgid "no mission read"
+msgstr "未读取任务"
+
+msgid "no vehicle type"
+msgstr "无载具类型"
+
+msgid "{mainName} can't be deleted: it is used for every vehicle type no other preset has"
+msgstr "{mainName} 不能删除：它用于其他预设未包含的所有载具类型"
+
+msgid "{name} (grid locked)"
+msgstr "{name}（网格已锁定）"
+
+msgid "{name}: drag to move, or onto the button bank to remove"
+msgstr "{name}：拖动以移动，或拖到按钮库以移除"
+
+msgid "{w} × {h} cell, column {column}, row {row}"
+msgstr "{w} × {h} 单元格，第 {column} 列，第 {row} 行"
+
+msgid "{w} × {h} cells, column {column}, row {row}"
+msgstr "{w} × {h} 单元格，第 {column} 列，第 {row} 行"
+
+msgid "— current: {info}"
+msgstr "— 当前：{info}"
+
+msgid "◀ Execute Previous WP"
+msgstr "◀ 执行上一航点"
+
+msgid "● On the Actions tab now"
+msgstr "● 当前在动作标签页上"
+
+msgid "🔒 Grid locked"
+msgstr "🔒 网格已锁定"

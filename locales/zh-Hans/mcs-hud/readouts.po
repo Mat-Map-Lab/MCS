@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Any color"
+msgstr "任意颜色"
+
+msgid "Change color…"
+msgstr "更改颜色…"
+
+msgid "Choose readouts"
+msgstr "选择读数"
+
+msgid "Columns"
+msgstr "列"
+
+msgctxt "color"
+msgid "Custom"
+msgstr "自定义"
+
+msgctxt "color"
+msgid "Default"
+msgstr "默认"
+
+msgid "Fewer columns"
+msgstr "减少列数"
+
+msgid "Fewer rows"
+msgstr "减少行数"
+
+msgid "Larger text"
+msgstr "放大文字"
+
+msgid "More columns"
+msgstr "增加列数"
+
+msgid "More rows"
+msgstr "增加行数"
+
+msgid "No vehicle connected."
+msgstr "未连接载具。"
+
+msgid "Reset readouts"
+msgstr "重置读数"
+
+msgid "Rows"
+msgstr "行"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Set view count…"
+msgstr "设置视图数量…"
+
+msgid "Smaller text"
+msgstr "缩小文字"
+
+msgid "Text size %"
+msgstr "文字大小 %"
+
+msgid "Text size…"
+msgstr "文字大小…"

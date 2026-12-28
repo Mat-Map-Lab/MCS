@@ -7,55 +7,85 @@
 //!
 //! The sections' order and notes follow ArduPilot's tuning guides, linked from each.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// A term of a PID controller: a column.
 pub struct Term {
     pub name: &'static str,
-    pub about: &'static str,
+    /// The column's title, where it isn't the name.
+    title: Option<Msg>,
+    pub about: Msg,
     /// Shown only with "More PID terms".
     pub more: bool,
 }
 
-const fn term(name: &'static str, about: &'static str) -> Term {
-    Term { name, about, more: false }
+impl Term {
+    /// Over its column.
+    pub fn title(&self) -> &'static str {
+        self.title.map_or(self.name, Msg::tr)
+    }
 }
 
-const fn more(name: &'static str, about: &'static str) -> Term {
-    Term { name, about, more: true }
+const fn term(name: &'static str, about: Msg) -> Term {
+    Term {
+        name,
+        title: None,
+        about,
+        more: false,
+    }
+}
+
+const fn more(name: &'static str, about: Msg) -> Term {
+    Term {
+        name,
+        title: None,
+        about,
+        more: true,
+    }
+}
+
+const fn titled(title: Msg, about: Msg) -> Term {
+    Term {
+        name: "",
+        title: Some(title),
+        about,
+        more: false,
+    }
 }
 
 /// What the parameter's name ends with is the column's title.
 const PID: &[Term] = &[
-    term("P", "Proportional gain"),
-    term("I", "Integral gain"),
-    term("D", "Derivative gain"),
-    term("FF", "Feed-forward gain"),
-    term("IMAX", "Integrator limit"),
-    term("FLTT", "Target filter (Hz)"),
-    term("FLTE", "Error filter (Hz)"),
-    term("FLTD", "D-term filter (Hz)"),
-    term("FILT", "Filter (Hz)"),
-    term("SMAX", "Slew rate limit"),
-    more("D_FF", "Derivative feed-forward gain"),
-    more("PDMX", "PD sum maximum"),
-    more("NTF", "Target notch filter index"),
-    more("NEF", "Error notch filter index"),
-    more("ILMI", "I-term leak minimum"),
+    term("P", msg!("Proportional gain")),
+    term("I", msg!("Integral gain")),
+    term("D", msg!("Derivative gain")),
+    term("FF", msg!("Feed-forward gain")),
+    term("IMAX", msg!("Integrator limit")),
+    term("FLTT", msg!("Target filter (Hz)")),
+    term("FLTE", msg!("Error filter (Hz)")),
+    term("FLTD", msg!("D-term filter (Hz)")),
+    term("FILT", msg!("Filter (Hz)")),
+    term("SMAX", msg!("Slew rate limit")),
+    more("D_FF", msg!("Derivative feed-forward gain")),
+    more("PDMX", msg!("PD sum maximum")),
+    more("NTF", msg!("Target notch filter index")),
+    more("NEF", msg!("Error notch filter index")),
+    more("ILMI", msg!("I-term leak minimum")),
 ];
 const ATTITUDE: &[Term] = &[
-    term("Angle P", "Angle error to rate gain"),
-    term("Max accel", "Acceleration limit"),
-    term("Max rate", "Rate limit"),
+    titled(msg!("Angle P"), msg!("Angle error to rate gain")),
+    titled(msg!("Max accel"), msg!("Acceleration limit")),
+    titled(msg!("Max rate"), msg!("Rate limit")),
 ];
 
 /// A grid: a row per axis or loop, a column per term.
 enum Rows {
     None,
     /// What the row's names start with, the newest first.
-    Pid(&'static [(&'static str, &'static str)]),
+    Pid(&'static [(Msg, &'static str)]),
     /// Each cell's names.
-    Attitude(&'static [(&'static str, [&'static str; 3])]),
+    Attitude(&'static [(Msg, [&'static str; 3])]),
 }
 
 /// A section as written here. Names are separated by spaces; `~` stands for what they start with
@@ -64,14 +94,14 @@ struct Def {
     id: &'static str,
     /// `~`: on a Copter or Sub, and on a QuadPlane.
     on: [&'static str; 2],
-    title: &'static str,
-    blurb: &'static str,
+    title: Msg,
+    blurb: Msg,
     /// After https://ardupilot.org/.
     doc: &'static str,
     rows: Rows,
     /// The first two rows are roll and pitch.
     linked: bool,
-    fields: &'static [(&'static str, &'static str)],
+    fields: &'static [(Msg, &'static str)],
     /// And every parameter that starts so.
     starts: &'static [&'static str],
 }
@@ -83,11 +113,13 @@ impl Def {
     }
 }
 
+const EMPTY: Msg = Msg::as_is("");
+
 const NONE: Def = Def {
     id: "",
     on: ["", ""],
-    title: "",
-    blurb: "",
+    title: EMPTY,
+    blurb: EMPTY,
     doc: "",
     rows: Rows::None,
     linked: false,
@@ -99,135 +131,149 @@ const NONE: Def = Def {
 const PLANE: &[Def] = &[
     Def {
         id: "fw-rate",
-        title: "Roll, pitch and yaw rate",
-        blurb: "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune.",
+        title: msg!("Roll, pitch and yaw rate"),
+        blurb: msg!(
+            "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+        ),
         doc: "plane/docs/new-roll-and-pitch-tuning.html",
-        rows: Rows::Pid(&[("Roll", "RLL_RATE_ RLL2SRV_"), ("Pitch", "PTCH_RATE_ PTCH2SRV_"), ("Yaw (Acro)", "YAW_RATE_")]),
-        fields: &[("Yaw rate controller", "YAW_RATE_ENABLE"), ("Gain scaling speed", "SCALING_SPEED")],
+        rows: Rows::Pid(&[
+            (msg!("tuning grid row: roll axis" => "Roll"), "RLL_RATE_ RLL2SRV_"),
+            (msg!("tuning grid row: pitch axis" => "Pitch"), "PTCH_RATE_ PTCH2SRV_"),
+            (msg!("Yaw (Acro)"), "YAW_RATE_"),
+        ]),
+        fields: &[(msg!("Yaw rate controller"), "YAW_RATE_ENABLE"), (msg!("Gain scaling speed"), "SCALING_SPEED")],
         ..NONE
     },
     Def {
         id: "fw-att",
-        title: "Attitude and limits",
-        blurb: "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within.",
+        title: msg!("Attitude and limits"),
+        blurb: msg!(
+            "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+        ),
         doc: "plane/docs/new-roll-and-pitch-tuning.html",
         fields: &[
-            ("Roll time constant", "RLL2SRV_TCONST"),
-            ("Roll rate max", "RLL2SRV_RMAX"),
-            ("Pitch time constant", "PTCH2SRV_TCONST"),
-            ("Pitch rate max up", "PTCH2SRV_RMAX_UP"),
-            ("Pitch rate max down", "PTCH2SRV_RMAX_DN"),
-            ("Roll compensation", "PTCH2SRV_RLL"),
-            ("Bank limit", "ROLL_LIMIT_DEG LIM_ROLL_CD"),
-            ("Pitch limit up", "PTCH_LIM_MAX_DEG LIM_PITCH_MAX"),
-            ("Pitch limit down", "PTCH_LIM_MIN_DEG LIM_PITCH_MIN"),
-            ("Pitch trim", "PTCH_TRIM_DEG TRIM_PITCH_CD"),
-            ("Acro roll rate", "ACRO_ROLL_RATE"),
-            ("Acro pitch rate", "ACRO_PITCH_RATE"),
-            ("Acro yaw rate", "ACRO_YAW_RATE"),
+            (msg!("Roll time constant"), "RLL2SRV_TCONST"),
+            (msg!("Roll rate max"), "RLL2SRV_RMAX"),
+            (msg!("Pitch time constant"), "PTCH2SRV_TCONST"),
+            (msg!("Pitch rate max up"), "PTCH2SRV_RMAX_UP"),
+            (msg!("Pitch rate max down"), "PTCH2SRV_RMAX_DN"),
+            (msg!("Roll compensation"), "PTCH2SRV_RLL"),
+            (msg!("Bank limit"), "ROLL_LIMIT_DEG LIM_ROLL_CD"),
+            (msg!("Pitch limit up"), "PTCH_LIM_MAX_DEG LIM_PITCH_MAX"),
+            (msg!("Pitch limit down"), "PTCH_LIM_MIN_DEG LIM_PITCH_MIN"),
+            (msg!("Pitch trim"), "PTCH_TRIM_DEG TRIM_PITCH_CD"),
+            (msg!("Acro roll rate"), "ACRO_ROLL_RATE"),
+            (msg!("Acro pitch rate"), "ACRO_PITCH_RATE"),
+            (msg!("Acro yaw rate"), "ACRO_YAW_RATE"),
         ],
         ..NONE
     },
     Def {
         id: "fw-yaw",
-        title: "Yaw damper and turn coordination",
-        blurb: "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper.",
+        title: msg!("Yaw damper and turn coordination"),
+        blurb: msg!("Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."),
         doc: "plane/docs/new-roll-and-pitch-tuning.html",
         fields: &[
-            ("Yaw damper", "YAW2SRV_DAMP"),
-            ("Yaw in turns", "YAW2SRV_RLL"),
-            ("Sideslip integrator", "YAW2SRV_INT"),
-            ("Sideslip gain", "YAW2SRV_SLIP"),
-            ("Integrator limit", "YAW2SRV_IMAX"),
-            ("Rudder mix", "KFF_RDDRMIX"),
+            (msg!("Yaw damper"), "YAW2SRV_DAMP"),
+            (msg!("Yaw in turns"), "YAW2SRV_RLL"),
+            (msg!("Sideslip integrator"), "YAW2SRV_INT"),
+            (msg!("Sideslip gain"), "YAW2SRV_SLIP"),
+            (msg!("Integrator limit"), "YAW2SRV_IMAX"),
+            (msg!("Rudder mix"), "KFF_RDDRMIX"),
         ],
         ..NONE
     },
     Def {
         id: "fw-nav",
-        title: "Navigation (L1)",
-        blurb: "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius.",
+        title: msg!("Navigation (L1)"),
+        blurb: msg!(
+            "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+        ),
         doc: "plane/docs/navigation-tuning.html",
         fields: &[
-            ("L1 period", "NAVL1_PERIOD"),
-            ("L1 damping", "NAVL1_DAMPING"),
-            ("Crosstrack integrator", "NAVL1_XTRACK_I"),
-            ("Loiter bank limit", "NAVL1_LIM_BANK"),
-            ("Waypoint radius", "WP_RADIUS"),
-            ("Waypoint radius max", "WP_MAX_RADIUS"),
-            ("Loiter radius", "WP_LOITER_RAD"),
+            (msg!("L1 period"), "NAVL1_PERIOD"),
+            (msg!("L1 damping"), "NAVL1_DAMPING"),
+            (msg!("Crosstrack integrator"), "NAVL1_XTRACK_I"),
+            (msg!("Loiter bank limit"), "NAVL1_LIM_BANK"),
+            (msg!("Waypoint radius"), "WP_RADIUS"),
+            (msg!("Waypoint radius max"), "WP_MAX_RADIUS"),
+            (msg!("Loiter radius"), "WP_LOITER_RAD"),
         ],
         ..NONE
     },
     Def {
         id: "fw-speed",
-        title: "Airspeed and throttle",
-        blurb: "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling.",
+        title: msg!("Airspeed and throttle"),
+        blurb: msg!(
+            "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+        ),
         doc: "plane/docs/tecs-total-energy-control-system-for-speed-height-tuning-guide.html",
         fields: &[
-            ("Cruise airspeed", "AIRSPEED_CRUISE TRIM_ARSPD_CM"),
-            ("Airspeed min", "AIRSPEED_MIN ARSPD_FBW_MIN"),
-            ("Airspeed max", "AIRSPEED_MAX ARSPD_FBW_MAX"),
-            ("Stall airspeed", "AIRSPEED_STALL"),
-            ("Cruise throttle", "TRIM_THROTTLE"),
-            ("Throttle min", "THR_MIN"),
-            ("Throttle max", "THR_MAX"),
-            ("Throttle slew rate", "THR_SLEWRATE"),
-            ("Throttle to pitch", "KFF_THR2PTCH"),
+            (msg!("Cruise airspeed"), "AIRSPEED_CRUISE TRIM_ARSPD_CM"),
+            (msg!("Airspeed min"), "AIRSPEED_MIN ARSPD_FBW_MIN"),
+            (msg!("Airspeed max"), "AIRSPEED_MAX ARSPD_FBW_MAX"),
+            (msg!("Stall airspeed"), "AIRSPEED_STALL"),
+            (msg!("Cruise throttle"), "TRIM_THROTTLE"),
+            (msg!("Throttle min"), "THR_MIN"),
+            (msg!("Throttle max"), "THR_MAX"),
+            (msg!("Throttle slew rate"), "THR_SLEWRATE"),
+            (msg!("Throttle to pitch"), "KFF_THR2PTCH"),
         ],
         ..NONE
     },
     Def {
         id: "tecs",
-        title: "Speed and height (TECS)",
-        blurb: "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb.",
+        title: msg!("Speed and height (TECS)"),
+        blurb: msg!(
+            "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+        ),
         doc: "plane/docs/tecs-total-energy-control-system-for-speed-height-tuning-guide.html",
         fields: &[
-            ("Time constant", "TECS_TIME_CONST"),
-            ("Pitch damping", "TECS_PTCH_DAMP"),
-            ("Throttle damping", "TECS_THR_DAMP"),
-            ("Integrator gain", "TECS_INTEG_GAIN"),
-            ("Speed weight", "TECS_SPDWEIGHT"),
-            ("Throttle in turns", "TECS_RLL2THR"),
-            ("Climb max", "TECS_CLMB_MAX"),
-            ("Sink min", "TECS_SINK_MIN"),
-            ("Sink max", "TECS_SINK_MAX"),
-            ("Vertical accel", "TECS_VERT_ACC"),
-            ("Pitch max", "TECS_PITCH_MAX"),
-            ("Pitch min", "TECS_PITCH_MIN"),
-            ("Pitch feed-forward", "TECS_PTCH_FF_K"),
-            ("Feed-forward speed", "TECS_PTCH_FF_V0"),
-            ("Height filter", "TECS_HGT_OMEGA"),
-            ("Speed filter", "TECS_SPD_OMEGA"),
-            ("Height demand filter", "TECS_HDEM_TCONST"),
-            ("Throttle limit slew", "TECS_THR_ERATE"),
-            ("Takeoff integrator", "TECS_TKOFF_IGAIN"),
-            ("Synthetic airspeed", "TECS_SYNAIRSPEED"),
-            ("Options", "TECS_OPTIONS"),
+            (msg!("Time constant"), "TECS_TIME_CONST"),
+            (msg!("Pitch damping"), "TECS_PTCH_DAMP"),
+            (msg!("Throttle damping"), "TECS_THR_DAMP"),
+            (msg!("Integrator gain"), "TECS_INTEG_GAIN"),
+            (msg!("Speed weight"), "TECS_SPDWEIGHT"),
+            (msg!("Throttle in turns"), "TECS_RLL2THR"),
+            (msg!("Climb max"), "TECS_CLMB_MAX"),
+            (msg!("Sink min"), "TECS_SINK_MIN"),
+            (msg!("Sink max"), "TECS_SINK_MAX"),
+            (msg!("Vertical accel"), "TECS_VERT_ACC"),
+            (msg!("Pitch max"), "TECS_PITCH_MAX"),
+            (msg!("Pitch min"), "TECS_PITCH_MIN"),
+            (msg!("Pitch feed-forward"), "TECS_PTCH_FF_K"),
+            (msg!("Feed-forward speed"), "TECS_PTCH_FF_V0"),
+            (msg!("Height filter"), "TECS_HGT_OMEGA"),
+            (msg!("Speed filter"), "TECS_SPD_OMEGA"),
+            (msg!("Height demand filter"), "TECS_HDEM_TCONST"),
+            (msg!("Throttle limit slew"), "TECS_THR_ERATE"),
+            (msg!("Takeoff integrator"), "TECS_TKOFF_IGAIN"),
+            (msg!("Synthetic airspeed"), "TECS_SYNAIRSPEED"),
+            (msg!("tuning field: option bits" => "Options"), "TECS_OPTIONS"),
         ],
         ..NONE
     },
     Def {
         id: "tecs-land",
-        title: "TECS landing",
-        blurb: "TECS on the approach and flare of an automatic landing.",
+        title: msg!("TECS landing"),
+        blurb: msg!("TECS on the approach and flare of an automatic landing."),
         doc: "plane/docs/tecs-total-energy-control-system-for-speed-height-tuning-guide.html",
-        fields: &[("Flare height", "TECS_FLARE_HGT"), ("Approach sink max", "TECS_APPR_SMAX")],
+        fields: &[(msg!("Flare height"), "TECS_FLARE_HGT"), (msg!("Approach sink max"), "TECS_APPR_SMAX")],
         starts: &["TECS_LAND_"],
         ..NONE
     },
     Def {
         id: "fw-steer",
-        title: "Ground steering",
-        blurb: "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up.",
+        title: msg!("Ground steering"),
+        blurb: msg!("Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."),
         doc: "plane/docs/new-roll-and-pitch-tuning.html",
-        rows: Rows::Pid(&[("Steering", "STEER2SRV_")]),
+        rows: Rows::Pid(&[(msg!("tuning grid row: ground steering" => "Steering"), "STEER2SRV_")]),
         fields: &[
-            ("Time constant", "STEER2SRV_TCONST"),
-            ("Min speed", "STEER2SRV_MINSPD"),
-            ("Derate speed", "STEER2SRV_DRTSPD"),
-            ("Derate factor", "STEER2SRV_DRTFCT"),
-            ("Min wheel angle", "STEER2SRV_DRTMIN"),
+            (msg!("Time constant"), "STEER2SRV_TCONST"),
+            (msg!("Min speed"), "STEER2SRV_MINSPD"),
+            (msg!("Derate speed"), "STEER2SRV_DRTSPD"),
+            (msg!("Derate factor"), "STEER2SRV_DRTFCT"),
+            (msg!("Min wheel angle"), "STEER2SRV_DRTMIN"),
         ],
         ..NONE
     },
@@ -238,117 +284,136 @@ const MULTIROTOR: &[Def] = &[
     Def {
         id: "~mot",
         on: ["MOT_", "Q_M_"],
-        title: "Motors and thrust",
-        blurb: "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data.",
+        title: msg!("Motors and thrust"),
+        blurb: msg!(
+            "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+        ),
         doc: "copter/docs/setting-up-for-tuning.html",
         fields: &[
-            ("Thrust expo", "~THST_EXPO"),
-            ("Hover thrust", "~THST_HOVER"),
-            ("Learn hover thrust", "~HOVER_LEARN"),
-            ("Spin when armed", "~SPIN_ARM"),
-            ("Spin min", "~SPIN_MIN"),
-            ("Spin max", "~SPIN_MAX"),
-            ("Battery voltage max", "~BAT_VOLT_MAX"),
-            ("Battery voltage min", "~BAT_VOLT_MIN"),
+            (msg!("Thrust expo"), "~THST_EXPO"),
+            (msg!("Hover thrust"), "~THST_HOVER"),
+            (msg!("Learn hover thrust"), "~HOVER_LEARN"),
+            (msg!("Spin when armed"), "~SPIN_ARM"),
+            (msg!("Spin min"), "~SPIN_MIN"),
+            (msg!("Spin max"), "~SPIN_MAX"),
+            (msg!("Battery voltage max"), "~BAT_VOLT_MAX"),
+            (msg!("Battery voltage min"), "~BAT_VOLT_MIN"),
         ],
         ..NONE
     },
     Def {
         id: "~rate",
         on: ["ATC_", "Q_A_"],
-        title: "Rate controllers (roll, pitch, yaw)",
-        blurb: "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground.",
+        title: msg!("Rate controllers (roll, pitch, yaw)"),
+        blurb: msg!(
+            "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+        ),
         doc: "copter/docs/ac_rollpitchtuning.html",
-        rows: Rows::Pid(&[("Roll", "~RAT_RLL_"), ("Pitch", "~RAT_PIT_"), ("Yaw", "~RAT_YAW_")]),
+        rows: Rows::Pid(&[
+            (msg!("tuning grid row: roll axis" => "Roll"), "~RAT_RLL_"),
+            (msg!("tuning grid row: pitch axis" => "Pitch"), "~RAT_PIT_"),
+            (msg!("tuning grid row: yaw axis" => "Yaw"), "~RAT_YAW_"),
+        ]),
         linked: true,
         ..NONE
     },
     Def {
         id: "~att",
         on: ["ATC_", "Q_A_"],
-        title: "Attitude and input shaping",
-        blurb: "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel).",
+        title: msg!("Attitude and input shaping"),
+        blurb: msg!("Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."),
         doc: "copter/docs/ac_rollpitchtuning.html",
         rows: Rows::Attitude(&[
-            ("Roll", ["~ANG_RLL_P", "~ACC_R_MAX ~ACCEL_R_MAX", "~RATE_R_MAX"]),
-            ("Pitch", ["~ANG_PIT_P", "~ACC_P_MAX ~ACCEL_P_MAX", "~RATE_P_MAX"]),
-            ("Yaw", ["~ANG_YAW_P", "~ACC_Y_MAX ~ACCEL_Y_MAX", "~RATE_Y_MAX"]),
+            (
+                msg!("tuning grid row: roll axis" => "Roll"),
+                ["~ANG_RLL_P", "~ACC_R_MAX ~ACCEL_R_MAX", "~RATE_R_MAX"],
+            ),
+            (
+                msg!("tuning grid row: pitch axis" => "Pitch"),
+                ["~ANG_PIT_P", "~ACC_P_MAX ~ACCEL_P_MAX", "~RATE_P_MAX"],
+            ),
+            (
+                msg!("tuning grid row: yaw axis" => "Yaw"),
+                ["~ANG_YAW_P", "~ACC_Y_MAX ~ACCEL_Y_MAX", "~RATE_Y_MAX"],
+            ),
         ]),
         linked: true,
         fields: &[
-            ("Input time constant", "~INPUT_TC"),
-            ("Angle limit time const", "~ANG_LIM_TC"),
-            ("Rate feed-forward", "~RATE_FF_ENAB"),
-            ("Lean angle max", "~ANGLE_MAX ANGLE_MAX Q_ANGLE_MAX"),
-            ("Angle boost", "~ANGLE_BOOST"),
-            ("Yaw target slew rate", "~RATE_WPY_MAX"),
-            ("Yaw slew rate", "~SLEW_YAW"),
-            ("Throttle mix min", "~THR_MIX_MIN"),
-            ("Throttle mix max", "~THR_MIX_MAX"),
-            ("Throttle mix manual", "~THR_MIX_MAN"),
-            ("Throttle gain boost", "~THR_G_BOOST"),
-            ("Landed roll gain ×", "~LAND_R_MULT"),
-            ("Landed pitch gain ×", "~LAND_P_MULT"),
-            ("Landed yaw gain ×", "~LAND_Y_MULT"),
-            ("Hover roll trim", "~HOVR_ROL_TRM"),
-            ("Piro compensation", "~PIRO_COMP"),
+            (msg!("Input time constant"), "~INPUT_TC"),
+            (msg!("Angle limit time const"), "~ANG_LIM_TC"),
+            (msg!("Rate feed-forward"), "~RATE_FF_ENAB"),
+            (msg!("Lean angle max"), "~ANGLE_MAX ANGLE_MAX Q_ANGLE_MAX"),
+            (msg!("Angle boost"), "~ANGLE_BOOST"),
+            (msg!("Yaw target slew rate"), "~RATE_WPY_MAX"),
+            (msg!("Yaw slew rate"), "~SLEW_YAW"),
+            (msg!("Throttle mix min"), "~THR_MIX_MIN"),
+            (msg!("Throttle mix max"), "~THR_MIX_MAX"),
+            (msg!("Throttle mix manual"), "~THR_MIX_MAN"),
+            (msg!("Throttle gain boost"), "~THR_G_BOOST"),
+            (msg!("Landed roll gain ×"), "~LAND_R_MULT"),
+            (msg!("Landed pitch gain ×"), "~LAND_P_MULT"),
+            (msg!("Landed yaw gain ×"), "~LAND_Y_MULT"),
+            (msg!("Hover roll trim"), "~HOVR_ROL_TRM"),
+            (msg!("Piro compensation"), "~PIRO_COMP"),
         ],
         ..NONE
     },
     Def {
         id: "~pos",
         on: ["PSC_", "Q_P_"],
-        title: "Position controller",
-        blurb: "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2.",
+        title: msg!("Position controller"),
+        blurb: msg!(
+            "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+        ),
         doc: "copter/docs/tuning-process-instructions.html",
         rows: Rows::Pid(&[
-            ("Horizontal position", "~NE_POS_ ~POSXY_"),
-            ("Horizontal velocity", "~NE_VEL_ ~VELXY_"),
-            ("Vertical position", "~D_POS_ ~POSZ_"),
-            ("Vertical velocity", "~D_VEL_ ~VELZ_"),
-            ("Vertical accel", "~D_ACC_ ~ACCZ_"),
+            (msg!("Horizontal position"), "~NE_POS_ ~POSXY_"),
+            (msg!("Horizontal velocity"), "~NE_VEL_ ~VELXY_"),
+            (msg!("Vertical position"), "~D_POS_ ~POSZ_"),
+            (msg!("Vertical velocity"), "~D_VEL_ ~VELZ_"),
+            (msg!("Vertical accel"), "~D_ACC_ ~ACCZ_"),
         ]),
         fields: &[
-            ("Horizontal jerk", "~NE_JERK ~JERK_XY"),
-            ("Vertical jerk", "~D_JERK ~JERK_Z"),
-            ("Lean angle max", "~ANGLE_MAX"),
-            ("Accel filter", "~ACC_XY_FILT"),
+            (msg!("Horizontal jerk"), "~NE_JERK ~JERK_XY"),
+            (msg!("Vertical jerk"), "~D_JERK ~JERK_Z"),
+            (msg!("Lean angle max"), "~ANGLE_MAX"),
+            (msg!("Accel filter"), "~ACC_XY_FILT"),
         ],
         ..NONE
     },
     Def {
         id: "~nav",
         on: ["WP_", "Q_WP_"],
-        title: "Waypoint navigation",
-        blurb: "Speeds, accelerations and corners in Auto, Guided and RTL.",
+        title: msg!("Waypoint navigation"),
+        blurb: msg!("Speeds, accelerations and corners in Auto, Guided and RTL."),
         doc: "copter/docs/tuning-process-instructions.html",
         fields: &[
-            ("Horizontal speed", "~SPD ^SPEED"),
-            ("Climb speed", "~SPD_UP ^SPEED_UP"),
-            ("Descent speed", "~SPD_DN ^SPEED_DN"),
-            ("Horizontal accel", "~ACC ^ACCEL"),
-            ("Vertical accel", "~ACC_Z ^ACCEL_Z"),
-            ("Corner accel", "~ACC_CNR ^ACCEL_C"),
-            ("Jerk", "~JERK ^JERK"),
-            ("Waypoint radius", "~RADIUS_M ^RADIUS"),
-            ("Terrain margin", "~TER_MARGIN ^TER_MARGIN"),
+            (msg!("Horizontal speed"), "~SPD ^SPEED"),
+            (msg!("Climb speed"), "~SPD_UP ^SPEED_UP"),
+            (msg!("Descent speed"), "~SPD_DN ^SPEED_DN"),
+            (msg!("Horizontal accel"), "~ACC ^ACCEL"),
+            (msg!("Vertical accel"), "~ACC_Z ^ACCEL_Z"),
+            (msg!("Corner accel"), "~ACC_CNR ^ACCEL_C"),
+            (msg!("tuning field: jerk limit" => "Jerk"), "~JERK ^JERK"),
+            (msg!("Waypoint radius"), "~RADIUS_M ^RADIUS"),
+            (msg!("Terrain margin"), "~TER_MARGIN ^TER_MARGIN"),
         ],
         ..NONE
     },
     Def {
         id: "~loit",
         on: ["LOIT_", "Q_LOIT_"],
-        title: "Loiter",
-        blurb: "How Loiter answers the sticks: speed, acceleration, lean and braking.",
+        title: msg!("tuning section: loiter mode" => "Loiter"),
+        blurb: msg!("How Loiter answers the sticks: speed, acceleration, lean and braking."),
         doc: "copter/docs/tuning-process-instructions.html",
         fields: &[
-            ("Speed", "~SPEED_MS ~SPEED"),
-            ("Accel max", "~ACC_MAX_M ~ACC_MAX"),
-            ("Lean angle max", "~ANG_MAX"),
-            ("Brake accel", "~BRK_ACC_M ~BRK_ACCEL"),
-            ("Brake jerk", "~BRK_JRK_M ~BRK_JERK"),
-            ("Brake delay", "~BRK_DELAY"),
-            ("Options", "~OPTIONS"),
+            (msg!("tuning field: speed" => "Speed"), "~SPEED_MS ~SPEED"),
+            (msg!("Accel max"), "~ACC_MAX_M ~ACC_MAX"),
+            (msg!("Lean angle max"), "~ANG_MAX"),
+            (msg!("Brake accel"), "~BRK_ACC_M ~BRK_ACCEL"),
+            (msg!("Brake jerk"), "~BRK_JRK_M ~BRK_JERK"),
+            (msg!("Brake delay"), "~BRK_DELAY"),
+            (msg!("tuning field: option bits" => "Options"), "~OPTIONS"),
         ],
         ..NONE
     },
@@ -356,24 +421,24 @@ const MULTIROTOR: &[Def] = &[
 
 const PILOT: &[Def] = &[Def {
     id: "pilot",
-    title: "Pilot feel",
-    blurb: "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro.",
+    title: msg!("Pilot feel"),
+    blurb: msg!("How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."),
     doc: "copter/docs/tuning-process-instructions.html",
     fields: &[
-        ("Yaw rate", "PILOT_Y_RATE"),
-        ("Yaw expo", "PILOT_Y_EXPO"),
-        ("Yaw time constant", "PILOT_Y_RATE_TC"),
-        ("Climb speed", "PILOT_SPD_UP PILOT_SPEED_UP"),
-        ("Descent speed", "PILOT_SPD_DN PILOT_SPEED_DN"),
-        ("Vertical accel", "PILOT_ACC_Z PILOT_ACCEL_Z"),
-        ("Throttle filter", "PILOT_THR_FILT"),
-        ("Acro roll/pitch rate", "ACRO_RP_RATE ACRO_RP_P"),
-        ("Acro roll/pitch expo", "ACRO_RP_EXPO"),
-        ("Acro r/p time const", "ACRO_RP_RATE_TC"),
-        ("Acro yaw rate", "ACRO_Y_RATE ACRO_YAW_P"),
-        ("Acro yaw expo", "ACRO_Y_EXPO"),
-        ("Acro yaw time const", "ACRO_Y_RATE_TC"),
-        ("Acro trainer", "ACRO_TRAINER"),
+        (msg!("Yaw rate"), "PILOT_Y_RATE"),
+        (msg!("Yaw expo"), "PILOT_Y_EXPO"),
+        (msg!("Yaw time constant"), "PILOT_Y_RATE_TC"),
+        (msg!("Climb speed"), "PILOT_SPD_UP PILOT_SPEED_UP"),
+        (msg!("Descent speed"), "PILOT_SPD_DN PILOT_SPEED_DN"),
+        (msg!("Vertical accel"), "PILOT_ACC_Z PILOT_ACCEL_Z"),
+        (msg!("Throttle filter"), "PILOT_THR_FILT"),
+        (msg!("Acro roll/pitch rate"), "ACRO_RP_RATE ACRO_RP_P"),
+        (msg!("Acro roll/pitch expo"), "ACRO_RP_EXPO"),
+        (msg!("Acro r/p time const"), "ACRO_RP_RATE_TC"),
+        (msg!("Acro yaw rate"), "ACRO_Y_RATE ACRO_YAW_P"),
+        (msg!("Acro yaw expo"), "ACRO_Y_EXPO"),
+        (msg!("Acro yaw time const"), "ACRO_Y_RATE_TC"),
+        (msg!("Acro trainer"), "ACRO_TRAINER"),
     ],
     ..NONE
 }];
@@ -381,71 +446,80 @@ const PILOT: &[Def] = &[Def {
 const ROVER: &[Def] = &[
     Def {
         id: "rover-rate",
-        title: "Speed and steering rate",
-        blurb: "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0.",
+        title: msg!("Speed and steering rate"),
+        blurb: msg!(
+            "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+        ),
         doc: "rover/docs/rover-tuning-process.html",
         rows: Rows::Pid(&[
-            ("Speed (throttle)", "ATC_SPEED_"),
-            ("Steering rate", "ATC_STR_RAT_"),
-            ("Balance (pitch)", "ATC_BAL_"),
-            ("Sail", "ATC_SAIL_"),
+            (msg!("Speed (throttle)"), "ATC_SPEED_"),
+            (msg!("Steering rate"), "ATC_STR_RAT_"),
+            (msg!("Balance (pitch)"), "ATC_BAL_"),
+            (msg!("tuning grid row: sailboat sail" => "Sail"), "ATC_SAIL_"),
         ]),
         ..NONE
     },
     Def {
         id: "rover-limits",
-        title: "Speed, turn rate and acceleration",
-        blurb: "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do.",
+        title: msg!("Speed, turn rate and acceleration"),
+        blurb: msg!(
+            "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+        ),
         doc: "rover/docs/rover-tuning-steering-rate.html",
         fields: &[
-            ("Cruise speed", "CRUISE_SPEED"),
-            ("Cruise throttle", "CRUISE_THROTTLE"),
-            ("Acro turn rate", "ACRO_TURN_RATE"),
-            ("Turn rate max", "ATC_STR_RAT_MAX"),
-            ("Turn accel max", "ATC_STR_ACC_MAX"),
-            ("Turn decel max", "ATC_STR_DEC_MAX"),
-            ("Steering angle P", "ATC_STR_ANG_P"),
-            ("Accel max", "ATC_ACCEL_MAX"),
-            ("Decel max", "ATC_DECEL_MAX"),
-            ("Turn lateral g max", "ATC_TURN_MAX_G"),
-            ("Brake", "ATC_BRAKE"),
-            ("Stop speed", "ATC_STOP_SPEED"),
-            ("Throttle slew rate", "MOT_SLEWRATE"),
-            ("Pilot steering", "PILOT_STEER_TYPE"),
+            (msg!("Cruise speed"), "CRUISE_SPEED"),
+            (msg!("Cruise throttle"), "CRUISE_THROTTLE"),
+            (msg!("Acro turn rate"), "ACRO_TURN_RATE"),
+            (msg!("Turn rate max"), "ATC_STR_RAT_MAX"),
+            (msg!("Turn accel max"), "ATC_STR_ACC_MAX"),
+            (msg!("Turn decel max"), "ATC_STR_DEC_MAX"),
+            (msg!("Steering angle P"), "ATC_STR_ANG_P"),
+            (msg!("Accel max"), "ATC_ACCEL_MAX"),
+            (msg!("Decel max"), "ATC_DECEL_MAX"),
+            (msg!("Turn lateral g max"), "ATC_TURN_MAX_G"),
+            (msg!("tuning field: rover braking" => "Brake"), "ATC_BRAKE"),
+            (msg!("Stop speed"), "ATC_STOP_SPEED"),
+            (msg!("Throttle slew rate"), "MOT_SLEWRATE"),
+            (msg!("Pilot steering"), "PILOT_STEER_TYPE"),
         ],
         ..NONE
     },
     Def {
         id: "rover-nav",
-        title: "Navigation",
-        blurb: "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1.",
+        title: msg!("tuning section" => "Navigation"),
+        blurb: msg!(
+            "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+        ),
         doc: "rover/docs/rover-tuning-navigation.html",
-        rows: Rows::Pid(&[("Position", "PSC_POS_"), ("Velocity", "PSC_VEL_")]),
+        rows: Rows::Pid(&[
+            (msg!("tuning grid row: position controller" => "Position"), "PSC_POS_"),
+            (msg!("tuning grid row: velocity controller" => "Velocity"), "PSC_VEL_"),
+        ]),
         fields: &[
-            ("Waypoint speed", "WP_SPEED"),
-            ("Waypoint speed min", "WP_SPEED_MIN"),
-            ("Waypoint radius", "WP_RADIUS"),
-            ("Turn radius", "TURN_RADIUS"),
-            ("Accel", "WP_ACCEL"),
-            ("Jerk", "WP_JERK"),
-            ("Overshoot", "WP_OVERSHOOT"),
-            ("Pivot angle", "WP_PIVOT_ANGLE"),
-            ("Pivot rate", "WP_PIVOT_RATE"),
-            ("Pivot delay", "WP_PIVOT_DELAY"),
-            ("RTL speed", "RTL_SPEED"),
-            ("L1 period", "NAVL1_PERIOD"),
-            ("L1 damping", "NAVL1_DAMPING"),
-            ("Crosstrack integrator", "NAVL1_XTRACK_I"),
-            ("Loiter type", "LOIT_TYPE"),
-            ("Loiter radius", "LOIT_RADIUS"),
-            ("Loiter speed gain", "LOIT_SPEED_GAIN"),
+            (msg!("Waypoint speed"), "WP_SPEED"),
+            (msg!("Waypoint speed min"), "WP_SPEED_MIN"),
+            (msg!("Waypoint radius"), "WP_RADIUS"),
+            (msg!("Turn radius"), "TURN_RADIUS"),
+            (msg!("tuning field: acceleration" => "Accel"), "WP_ACCEL"),
+            (msg!("tuning field: jerk limit" => "Jerk"), "WP_JERK"),
+            (msg!("Overshoot"), "WP_OVERSHOOT"),
+            (msg!("Pivot angle"), "WP_PIVOT_ANGLE"),
+            (msg!("Pivot rate"), "WP_PIVOT_RATE"),
+            (msg!("Pivot delay"), "WP_PIVOT_DELAY"),
+            (msg!("RTL speed"), "RTL_SPEED"),
+            (msg!("L1 period"), "NAVL1_PERIOD"),
+            (msg!("L1 damping"), "NAVL1_DAMPING"),
+            (msg!("Crosstrack integrator"), "NAVL1_XTRACK_I"),
+            (msg!("Loiter type"), "LOIT_TYPE"),
+            (msg!("Loiter radius"), "LOIT_RADIUS"),
+            (msg!("Loiter speed gain"), "LOIT_SPEED_GAIN"),
         ],
         ..NONE
     },
     Def {
         id: "sail",
-        title: "Sailboat",
-        blurb: "Sail angles, heel and tacking.",
+        title: msg!("tuning section" => "Sailboat"),
+        blurb: msg!("Sail angles, heel and tacking."),
         doc: "rover/docs/sailboat-home.html",
         starts: &["SAIL_"],
         ..NONE
@@ -456,18 +530,20 @@ const ROVER: &[Def] = &[
 const COMMON: &[Def] = &[
     Def {
         id: "autotune",
-        title: "Autotune",
-        blurb: "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE.",
+        title: msg!("tuning section" => "Autotune"),
+        blurb: msg!("What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."),
         doc: "copter/docs/autotune.html",
         starts: &["AUTOTUNE_", "Q_AUTOTUNE_"],
         ..NONE
     },
     Def {
         id: "filters",
-        title: "Sensor filters",
-        blurb: "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter.",
+        title: msg!("Sensor filters"),
+        blurb: msg!(
+            "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+        ),
         doc: "copter/docs/setting-up-for-tuning.html",
-        fields: &[("Gyro filter", "INS_GYRO_FILTER"), ("Accel filter", "INS_ACCEL_FILTER")],
+        fields: &[(msg!("Gyro filter"), "INS_GYRO_FILTER"), (msg!("Accel filter"), "INS_ACCEL_FILTER")],
         ..NONE
     },
 ];
@@ -507,11 +583,11 @@ fn grid(d: &Def, vtol: bool, has: &HashSet<&str>) -> Option<Grid> {
         Rows::None => return None,
         Rows::Pid(rows) => {
             let cell = |starts: &str, t: &Term| first(names(d, vtol, starts).into_iter().map(|s| s + t.name).collect());
-            let row = |r: &(&'static str, &str)| (r.0, PID.iter().map(|t| cell(r.1, t)).collect());
+            let row = |r: &(Msg, &str)| (r.0.tr(), PID.iter().map(|t| cell(r.1, t)).collect());
             (PID, rows.iter().map(row).collect())
         }
         Rows::Attitude(rows) => {
-            let row = |r: &(&'static str, [&str; 3])| (r.0, r.1.iter().map(|n| first(names(d, vtol, n))).collect());
+            let row = |r: &(Msg, [&str; 3])| (r.0.tr(), r.1.iter().map(|n| first(names(d, vtol, n))).collect());
             (ATTITUDE, rows.iter().map(row).collect())
         }
     };
@@ -533,7 +609,7 @@ fn section(d: &Def, vtol: bool, has: &HashSet<&str>) -> Option<Section> {
     for (label, all) in d.fields {
         for n in names(d, vtol, all) {
             if has.contains(n.as_str()) && shown.insert(n.clone()) {
-                fields.push((*label, n));
+                fields.push((label.tr(), n));
             }
         }
     }
@@ -547,8 +623,12 @@ fn section(d: &Def, vtol: bool, has: &HashSet<&str>) -> Option<Section> {
     }
     (grid.is_some() || !fields.is_empty()).then(|| Section {
         id: d.id.replace('~', d.kind(vtol)),
-        title: if vtol { format!("VTOL {}", d.title) } else { d.title.into() },
-        blurb: d.blurb,
+        title: if vtol {
+            tr!("VTOL {title}", title = d.title.tr())
+        } else {
+            d.title.tr().into()
+        },
+        blurb: d.blurb.tr(),
         doc: format!("https://ardupilot.org/{}", if vtol { QUADPLANE_GUIDE } else { d.doc }),
         grid,
         fields,

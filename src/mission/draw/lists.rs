@@ -4,6 +4,7 @@
 
 use eframe::egui::{self, Color32, Stroke, pos2, vec2};
 use mcs_mission::MissionKind;
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 
 use super::{PLAN, VEHICLE};
@@ -163,9 +164,9 @@ impl Lists {
             both: lists.iter().any(|(d, ..)| d.both),
             note: lists.iter().any(compared).then(|| {
                 if lists.iter().filter(|l| compared(l)).all(|(d, ..)| d.same) {
-                    "Mission matches vehicle"
+                    tr!("Mission matches vehicle")
                 } else {
-                    "Mission differs from vehicle"
+                    tr!("Mission differs from vehicle")
                 }
             }),
         };
@@ -217,19 +218,18 @@ impl Legend {
         frame.inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             if self.vehicle {
-                let hint = "The mission, geofence and rally points as read from the selected vehicle";
-                row(ui, VEHICLE, false, "On vehicle", hint);
+                let hint = tr!("The mission, geofence and rally points as read from the selected vehicle");
+                row(ui, VEHICLE, false, tr!("On vehicle"), hint);
             }
             if self.plan {
-                let hint = "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle";
-                row(ui, PLAN, self.both, "Mission", hint);
+                let hint = tr!("The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle");
+                row(ui, PLAN, self.both, tr!("Mission"), hint);
             }
             if let Some(note) = self.note {
                 ui.label(egui::RichText::new(note).size(12.0).color(t.text_muted));
             }
             if let Some((text, warn)) = home.filter(|_| self.note.is_some() || self.vehicle) {
-                let hint = "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. \
-                            Use vehicle home (MISSION, the Mission panel) puts the plan's there.";
+                let hint = tr!("Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there.");
                 let color = if *warn { t.warn } else { t.text_muted };
                 let r = ui.label(egui::RichText::new(text).size(12.0).color(color));
                 if *warn {

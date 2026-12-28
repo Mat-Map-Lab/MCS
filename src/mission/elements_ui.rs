@@ -3,6 +3,7 @@
 //! to look at: none is sent itself.
 
 use eframe::egui::{self, Align2, Color32, CursorIcon, FontId, Rect, RichText, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
+use mcs_ui::tr;
 
 use super::geo::{LatLon, home_set};
 use super::los::LosReport;
@@ -78,7 +79,7 @@ pub fn name(plan: &Plan, e: Element) -> String {
     match e {
         Element::Survey(id) => plan.survey_of(id).map(|v| v.name.clone()),
         Element::Runway(id) => plan.runway_of(id).map(|r| r.name.clone()),
-        Element::Home => Some("Home".into()),
+        Element::Home => Some(tr!("ground station at the home position" => "Home").into()),
         Element::Station(id) => plan.station(id).map(|p| p.name.clone()),
         Element::Overlay(id) => plan.overlay(id).map(|o| o.name.clone()),
     }
@@ -87,14 +88,14 @@ pub fn name(plan: &Plan, e: Element) -> String {
 
 /// The faint text after its name.
 fn summary(plan: &Plan, e: Element, units: &Units) -> String {
-    let station = |height: f64| format!("Ground station · {}", units.format(Quantity::Alt, height, 0));
+    let station = |height: f64| format!("{} · {}", tr!("Ground station"), units.format(Quantity::Alt, height, 0));
     match e {
         Element::Survey(id) => plan.survey_of(id).map(|v| {
             let pattern = pattern_name(v.settings.pattern);
             let count = plan.rows().iter().filter(|r| r.survey == Some(id)).count();
             match survey_rows::block_start(plan.rows(), id) {
                 Some(at) => format!("{pattern} · #{}–{}", at + 1, at + count),
-                None => format!("{pattern} · not in the mission yet"),
+                None => format!("{pattern} · {}", tr!("not in the mission yet")),
             }
         }),
         Element::Runway(id) => plan.runway_of(id).map(|r| {
@@ -103,7 +104,10 @@ fn summary(plan: &Plan, e: Element, units: &Units) -> String {
             if held.is_empty() {
                 length
             } else {
-                format!("{length} · holds {}", held.join(", "))
+                format!(
+                    "{length} · {}",
+                    tr!("a runway's waypoints, by number" => "holds {waypoints}", waypoints = held.join(", "))
+                )
             }
         }),
         Element::Home => Some(station(plan.gcs().home_height)),
@@ -154,7 +158,7 @@ impl ElementsPanel {
         let dragged = r.dragged();
         let r = r.on_hover_cursor(if beside { CursorIcon::ResizeHorizontal } else { CursorIcon::ResizeVertical });
         if !dragged {
-            r.on_hover_text("Drag to give the list more or less room; double-click: as it was");
+            r.on_hover_text(tr!("Drag to give the list more or less room; double-click: as it was"));
         }
         // The one shown before is drawn once more when another is chosen: what was being typed in it
         // counts.
@@ -169,7 +173,7 @@ impl ElementsPanel {
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.add_space(8.0);
-                    ui.weak("Select an element here or on the map to change it.");
+                    ui.weak(tr!("Select an element here or on the map to change it."));
                 });
                 return;
             };
@@ -247,7 +251,11 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
             }
             let [eye, cross] = [0.0, 28.0].map(|x| Rect::from_min_size(buttons.min + vec2(x, 0.0), vec2(28.0, ROW)));
             let show = ui.interact(eye, id.with("show"), Sense::click());
-            let what = format!("{} {label}", if hidden { "Show" } else { "Hide" });
+            let what = if hidden {
+                tr!("Show {name}", name = label)
+            } else {
+                tr!("Hide {name}", name = label)
+            };
             show.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &what));
             let ink = see(if show.hovered() { t.text } else { t.text_muted });
             icons::paint(&p, Rect::from_center_size(eye.center(), vec2(16.0, 16.0)), icons::COCKPIT, ink);
@@ -256,21 +264,21 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
                 p.line_segment([eye.center() - d, eye.center() + d], Stroke::new(1.5, ink));
             }
             let what = if hidden {
-                "Show it on the maps"
+                tr!("Show it on the maps")
             } else {
-                "Hide it on the maps: what it does in the mission stays"
+                tr!("Hide it on the maps: what it does in the mission stays")
             };
             if show.on_hover_text(what).clicked() {
                 plan.set_hidden(e, !hidden);
             }
             let delete = ui.interact(cross, id.with("delete"), Sense::click());
-            delete.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Delete {label}")));
+            delete.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Delete {name}", name = label)));
             let ink = if delete.hovered() { t.text } else { t.text_muted };
             p.text(cross.center(), Align2::CENTER_CENTER, "✕", FontId::proportional(t.font_size), ink);
             let what = match e {
-                Element::Survey(_) => "Delete the survey and its waypoints (Undo brings them back)",
-                Element::Runway(_) => "Delete this runway: the waypoints held on it stay where they are, unlocked (Undo brings it back)",
-                _ => "Delete it (Undo brings it back)",
+                Element::Survey(_) => tr!("Delete the survey and its waypoints (Undo brings them back)"),
+                Element::Runway(_) => tr!("Delete this runway: the waypoints held on it stay where they are, unlocked (Undo brings it back)"),
+                _ => tr!("Delete it (Undo brings it back)"),
             };
             if delete.on_hover_text(what).clicked() {
                 plan.remove_element(e);
@@ -285,7 +293,7 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
 
 fn add_menu(ui: &mut Ui, plan: &mut Plan) -> Option<Wish> {
     let mut wish = None;
-    ui.menu_button("+ Add ▾", |ui| {
+    ui.menu_button(tr!("+ Add ▾"), |ui| {
         let tools = |ui: &mut Ui, plan: &mut Plan, rows: &[(Tool, &str, &str)]| {
             for (tool, name, hint) in rows {
                 if ui.button(*name).on_hover_text(*hint).clicked() {
@@ -295,36 +303,44 @@ fn add_menu(ui: &mut Ui, plan: &mut Plan) -> Option<Wish> {
             }
         };
         let surveys = [
-            (Tool::Survey, "Survey polygon", "Click the map for each corner, then Finish (or Esc)"),
+            (Tool::Survey, tr!("Survey polygon"), tr!("Click the map for each corner, then Finish (or Esc)")),
             (
                 Tool::SurveyCircle,
-                "Survey circle",
-                "Click its center on the map, then drag its edge or type the radius",
+                tr!("Survey circle"),
+                tr!("Click its center on the map, then drag its edge or type the radius"),
             ),
             (
                 Tool::SurveyLine,
-                "Survey line",
-                "Click the map along a road, river or shore, then Finish (or Esc)",
+                tr!("Survey line"),
+                tr!("Click the map along a road, river or shore, then Finish (or Esc)"),
             ),
         ];
         tools(ui, plan, &surveys);
         let from = sources(plan);
-        let hint = "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)";
+        let hint = tr!("From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)");
         ui.add_enabled_ui(!from.is_empty(), |ui| {
-            ui.menu_button("Survey from a shape…", |ui| shapes(ui, plan, from))
+            ui.menu_button(tr!("Survey from a shape…"), |ui| shapes(ui, plan, from))
                 .response
                 .on_hover_text(hint)
-                .on_disabled_hover_text("No fence polygons, overlay polygons or lines to start from");
+                .on_disabled_hover_text(tr!("No fence polygons, overlay polygons or lines to start from"));
         });
         ui.separator();
         let others = [
-            (Tool::Runway, "Runway", "Click its landing threshold on the map, then its far end"),
-            (Tool::Gcs, "Ground station", "Click the map where another crew's antenna is, for Antenna LOS"),
+            (
+                Tool::Runway,
+                tr!("mission table column: the runway whose approach the waypoint is held on" => "Runway"),
+                tr!("Click its landing threshold on the map, then its far end"),
+            ),
+            (
+                Tool::Gcs,
+                tr!("Ground station"),
+                tr!("Click the map where another crew's antenna is, for Antenna LOS"),
+            ),
         ];
         tools(ui, plan, &others);
         ui.separator();
-        let hint = "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)";
-        if ui.button("Overlay from a file…").on_hover_text(hint).clicked() {
+        let hint = tr!("Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)");
+        if ui.button(tr!("Overlay from a file…")).on_hover_text(hint).clicked() {
             wish = Some(Wish::OverlayFile);
             ui.close();
         }
@@ -356,7 +372,7 @@ pub(super) fn shared(ui: &mut Ui, title: &str) {
 /// On while this tool is in hand: a click on it starts it, or puts it down.
 pub(super) fn tool_toggle(ui: &mut Ui, plan: &mut Plan, tool: Tool, name: &str, hint: &str) {
     let on = plan.tool() == Some(tool);
-    let hint = if on { "Click a map to place it (Esc cancels)" } else { hint };
+    let hint = if on { tr!("Click a map to place it (Esc cancels)") } else { hint };
     let r = gcs_ui::toggle(ui, on, name, hint);
     if on && r.is_pointer_button_down_on() {
         plan.keep_tool();

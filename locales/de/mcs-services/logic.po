@@ -1,0 +1,1093 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "color"
+msgid "(default)"
+msgstr "(Standard)"
+
+msgid "(missing input)"
+msgstr "(fehlender Eingang)"
+
+msgid "(no position set)"
+msgstr "(keine Position gesetzt)"
+
+msgid "(the conditions must stay true that long; 0 = at once)"
+msgstr "(die Bedingungen müssen so lange erfüllt bleiben; 0 = sofort)"
+
+msgid "+ Add a condition…"
+msgstr "+ Bedingung hinzufügen…"
+
+msgid "+ Add an action…"
+msgstr "+ Aktion hinzufügen…"
+
+msgid "+ Button"
+msgstr "+ Button"
+
+msgid "+ New"
+msgstr "+ Neu"
+
+msgid "+ New logic function"
+msgstr "+ Neue Logikfunktion"
+
+msgid "+ Switch"
+msgstr "+ Schalter"
+
+msgid "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+msgstr "Ein Button kann den Flugmodus wechseln, zu einem Wegpunkt gehen, ein Servo oder Relais setzen, einen Parameter ändern, den Autopiloten neu starten oder einen beliebigen MAVLink-Befehl senden. Ein Schalter tut eines beim Einschalten und etwas anderes beim Ausschalten. Bedienen Sie sie im Tab „Logik-Bedienung“ oder legen Sie sie in den Aktionen-Tab (EINSTELLUNGEN › Aktionen-Tab, Button-Vorrat)."
+
+msgid "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+msgstr "Eine Logikfunktion beobachtet Dinge wie den Flugmodus, den gerade geflogenen Missionsbefehl oder den Akku. Sind ihre Bedingungen erfüllt, zeigt sie Text im HUD, spricht, spielt einen Ton ab oder sendet einen Befehl an das Fahrzeug. Beginnen Sie mit einem Beispiel und ändern Sie es oder erstellen Sie eine neue."
+
+msgid "A window asks: Confirm or Cancel"
+msgstr "Ein Fenster fragt: Bestätigen oder Abbrechen"
+
+msgid "ADS-B out: ident"
+msgstr "ADS-B Out: Ident"
+
+msgid "ARM the vehicle"
+msgstr "das Fahrzeug SCHARFSCHALTEN"
+
+msgid "Above 400 ft: red text on the HUD and an alert sound"
+msgstr "Über 400 ft: roter Text im HUD und ein Alarmton"
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "Aktionen laufen der Reihe nach, jede wartet bis zu 1.5 s auf die Antwort des Fahrzeugs (auf dem Button und im Meldungen-Tab angezeigt); gesendet wird an das in der Verbindungsleiste ausgewählte Fahrzeug."
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "Aktionen laufen der Reihe nach, jede wartet bis zu 1.5 s auf die Antwort des Fahrzeugs (auf dem Schalter und im Meldungen-Tab angezeigt); gesendet wird an das in der Verbindungsleiste ausgewählte Fahrzeug."
+
+msgid "Active now"
+msgstr "Jetzt aktiv"
+
+msgid "Add a switch first (SETTINGS › Buttons & Switches)"
+msgstr "Fügen Sie zuerst einen Schalter hinzu (EINSTELLUNGEN › Buttons & Schalter)"
+
+msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr "Logikfunktionen (und ihre Buttons / Schalter) aus einer Datei hinzufügen, z. B. von einem anderen PC"
+
+msgid "Added {functions}"
+msgstr "{functions} hinzugefügt"
+
+msgid "Added {functions} and {buttons}"
+msgstr "{functions} und {buttons} hinzugefügt"
+
+msgid "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"
+msgstr "Fügt einen Schalter „Halten“ hinzu: Einschalten wechselt zu Loiter, Ausschalten geht zurück zu Auto (jeweils mit Rückfrage)"
+
+msgid "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"
+msgstr "Fügt einen Button „Abwurf“ hinzu (Tab „Logik-Bedienung“ auf FLUG): Drücken setzt Servo 9 auf 1900 µs, nach Rückfrage"
+
+msgid "Airspeed sensor failure: turn on airspeed auto-calibration"
+msgstr "Ausfall des Airspeed-Sensors: automatische Airspeed-Kalibrierung einschalten"
+
+msgid "Also accept another value"
+msgstr "Auch einen weiteren Wert zulassen"
+
+msgid "Also match another phrase"
+msgstr "Auch auf eine weitere Wortfolge prüfen"
+
+msgid "Altitude limit (400 ft)"
+msgstr "Höhengrenze (400 ft)"
+
+msgid "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"
+msgstr "Anstellwinkel 9° oder mehr: gelbes „AOA hoch“ im HUD, solange es andauert"
+
+msgid "Another logic function is active"
+msgstr "Eine andere Logikfunktion ist aktiv"
+
+msgid "Any vehicle"
+msgstr "Beliebiges Fahrzeug"
+
+msgid "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"
+msgstr "Scharf mit weniger als 15 % Akku für 5 Sekunden: fragt, ob RTL gesendet werden soll"
+
+msgid "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"
+msgstr "Scharf, in Auto und bei einem Startbefehl: „Auto-Start“ im HUD, bis der Start abgeschlossen ist"
+
+msgid "Arming and disarming always ask first"
+msgstr "Beim Scharfschalten und Entschärfen wird immer zuerst gefragt"
+
+msgid "Ask first"
+msgstr "Erst fragen"
+
+msgid "Asks Send / Don't send first (Prompt for confirmation is on)"
+msgstr "Fragt zuerst „Senden“ / „Nicht senden“ („Bestätigung verlangen“ ist ein)"
+
+msgid "Asks only when it sends something to the vehicle."
+msgstr "Fragt nur, wenn etwas an das Fahrzeug gesendet wird."
+
+msgid "Auto Landing on the HUD and spoken"
+msgstr "Auto-Landung im HUD und als Ansage"
+
+msgid "Auto Takeoff on the HUD"
+msgstr "Auto-Start im HUD"
+
+msgid "Auxiliary function (RCx_OPTION)"
+msgstr "Zusatzfunktion (RCx_OPTION)"
+
+msgid "BATTERY_RESET, P1 = battery mask (1 = first), P2 = 100 %"
+msgstr "BATTERY_RESET, P1 = Akku-Bitmaske (1 = erster), P2 = 100 %"
+
+msgid "Battery 1: reset to full"
+msgstr "Akku 1: auf voll zurücksetzen"
+
+msgid "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"
+msgstr "Akku unter 25 % für 5 Sekunden: rotes AKKU SCHWACH im HUD, einmal angesagt"
+
+msgid "Black (input boxes)"
+msgstr "Schwarz (Eingabefelder)"
+
+msgid "Bright red (asking to confirm)"
+msgstr "Leuchtend rot (wartet auf Bestätigung)"
+
+msgid "Brown (fence tools)"
+msgstr "Braun (Geofence-Werkzeuge)"
+
+msgid "Button \"{name}\""
+msgstr "Button „{name}“"
+
+msgid "Button color"
+msgstr "Button-Farbe"
+
+msgid "Buttons & switches"
+msgstr "Buttons & Schalter"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 0"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 0"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 1"
+msgstr "CONTROL_HIGH_LATENCY, P1 = 1"
+
+msgid "Calibrate airspeed"
+msgstr "Airspeed kalibrieren"
+
+msgid "Calibrate barometer (ground pressure)"
+msgstr "Barometer kalibrieren (Bodendruck)"
+
+msgid "Calibrate gyros"
+msgstr "Gyros kalibrieren"
+
+msgid "Choose a switch…"
+msgstr "Schalter wählen…"
+
+msgid "Click twice"
+msgstr "Zweimal klicken"
+
+msgid "Click, then click again within 3 s"
+msgstr "Klicken, dann innerhalb von 3 s erneut klicken"
+
+msgid "Click, then hold"
+msgstr "Klicken, dann halten"
+
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "Klicken, dann für die eingestellte Zeit gedrückt halten (Loslassen bricht ab); ein Doppelklick kann ihn nicht auslösen"
+
+msgid "Common command…"
+msgstr "Gängiger Befehl…"
+
+msgid "Conditions met, waiting {hold} s"
+msgstr "Bedingungen erfüllt, warte {hold} s"
+
+msgid "Confirm window"
+msgstr "Bestätigungsfenster"
+
+msgid "Continue"
+msgstr "Fortsetzen"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Critical battery: offer RTL"
+msgstr "Kritischer Akku: RTL anbieten"
+
+msgid "Custom command"
+msgstr "Eigener Befehl"
+
+msgid "Cyan (Overlay)"
+msgstr "Cyan (Overlay)"
+
+msgid "DISARM the vehicle"
+msgstr "das Fahrzeug ENTSCHÄRFEN"
+
+msgid "DO_ADSB_OUT_IDENT. Only when air traffic control asks for it."
+msgstr "DO_ADSB_OUT_IDENT. Nur, wenn die Flugsicherung es verlangt."
+
+msgid "DO_AUX_FUNCTION (ArduPilot): P1 = the function's RCx_OPTION number, P2 = 0 low / 1 middle / 2 high"
+msgstr "DO_AUX_FUNCTION (ArduPilot): P1 = RCx_OPTION-Nummer der Funktion, P2 = 0 niedrig / 1 Mitte / 2 hoch"
+
+msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
+msgstr "DO_DIGICAM_CONTROL, P5 = 1 (auslösen)"
+
+msgid "DO_ENGINE_CONTROL, P1 = 0"
+msgstr "DO_ENGINE_CONTROL, P1 = 0"
+
+msgid "DO_ENGINE_CONTROL, P1 = 1"
+msgstr "DO_ENGINE_CONTROL, P1 = 1"
+
+msgid "DO_FENCE_ENABLE, P1 = 0"
+msgstr "DO_FENCE_ENABLE, P1 = 0"
+
+msgid "DO_FENCE_ENABLE, P1 = 1"
+msgstr "DO_FENCE_ENABLE, P1 = 1"
+
+msgid "DO_FLIGHTTERMINATION, P1 = 1. Stops the motors in flight: the vehicle falls."
+msgstr "DO_FLIGHTTERMINATION, P1 = 1. Stoppt die Motoren im Flug: Das Fahrzeug stürzt ab."
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 0 (release)"
+msgstr "DO_GRIPPER, P1 = Greifer 1, P2 = 0 (loslassen)"
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 1 (grab)"
+msgstr "DO_GRIPPER, P1 = Greifer 1, P2 = 1 (greifen)"
+
+msgid "DO_LAND_START: jumps to the mission's DO_LAND_START item"
+msgstr "DO_LAND_START: springt zum DO_LAND_START-Element der Mission"
+
+msgid "DO_PARACHUTE, P1 = 2 (release)"
+msgstr "DO_PARACHUTE, P1 = 2 (auslösen)"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 0"
+msgstr "DO_PAUSE_CONTINUE, P1 = 0"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 1"
+msgstr "DO_PAUSE_CONTINUE, P1 = 1"
+
+msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr "DO_SET_HOME, P1 = 1 (die aktuelle Position des Fahrzeugs)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 3 (Multicopter-Zustand)"
+
+msgid "DO_VTOL_TRANSITION, P1 = 4 (fixed-wing state)"
+msgstr "DO_VTOL_TRANSITION, P1 = 4 (Starrflügler-Zustand)"
+
+msgid "Dark green (Servos Active)"
+msgstr "Dunkelgrün (Servos aktiv)"
+
+msgid "Dark red (Arm)"
+msgstr "Dunkelrot (Scharfschalten)"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete this button"
+msgstr "Diesen Button löschen"
+
+msgid "Delete this logic function"
+msgstr "Diese Logikfunktion löschen"
+
+msgid "Delete this switch"
+msgstr "Diesen Schalter löschen"
+
+msgid "Doesn't apply now"
+msgstr "Jetzt nicht anwendbar"
+
+msgid "Doesn't apply: no fixed-wing vehicle connected"
+msgstr "Nicht anwendbar: kein Starrflügel-Fahrzeug verbunden"
+
+msgid "Doesn't apply: no multirotor vehicle connected"
+msgstr "Nicht anwendbar: kein Multirotor-Fahrzeug verbunden"
+
+msgid "Doesn't apply: no vehicle connected"
+msgstr "Nicht anwendbar: kein Fahrzeug verbunden"
+
+msgid "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+msgstr "Nicht anwendbar: Fahrzeug {id} ist kein Starrflügel-Fahrzeug"
+
+msgid "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+msgstr "Nicht anwendbar: Fahrzeug {id} ist kein Multirotor-Fahrzeug"
+
+msgid "Doesn't apply: vehicle {id} is not connected"
+msgstr "Nicht anwendbar: Fahrzeug {id} ist nicht verbunden"
+
+msgid "Don't send ({left})"
+msgstr "Nicht senden ({left})"
+
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid "Edit buttons and switches…"
+msgstr "Buttons und Schalter bearbeiten…"
+
+msgid "Edit logic functions…"
+msgstr "Logikfunktionen bearbeiten…"
+
+msgid "Edit on Buttons & Switches…"
+msgstr "Unter „Buttons & Schalter“ bearbeiten…"
+
+msgid "Engine start"
+msgstr "Motor starten"
+
+msgid "Engine stop"
+msgstr "Motor stoppen"
+
+msgid "Examples…"
+msgstr "Beispiele…"
+
+msgid "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"
+msgstr "Ausführung eines Landebefehls in Auto: „Auto-Landung“ im HUD und einmal „Landung“ sagen"
+
+msgid "Export all…"
+msgstr "Alle exportieren…"
+
+msgid "Export failed: {why}"
+msgstr "Export fehlgeschlagen: {why}"
+
+msgid "Export this…"
+msgstr "Diese exportieren…"
+
+msgid "Failsafe alarm"
+msgstr "Failsafe-Alarm"
+
+msgid "Fence breach"
+msgstr "Geofence verletzt"
+
+msgctxt "import / export"
+msgid "File"
+msgstr "Datei"
+
+msgid "Fixed wing (incl. VTOL)"
+msgstr "Starrflügler (inkl. VTOL)"
+
+msgid "Flight mode button"
+msgstr "Flugmodus-Button"
+
+msgid "Flight termination"
+msgstr "Flugabbruch (Termination)"
+
+msgctxt "for which kind of vehicle"
+msgid "For {kindSelect}"
+msgstr "Für {kindSelect}"
+
+msgid "Format the SD card"
+msgstr "SD-Karte formatieren"
+
+msgid "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"
+msgstr "Weiter als 2 km von einer von Ihnen gesetzten Position (anfangs Meigs Field): Warnung im HUD, mit Ansage"
+
+msgid "Geofence off"
+msgstr "Geofence aus"
+
+msgid "Geofence on"
+msgstr "Geofence ein"
+
+msgid "Go back if the vehicle refuses"
+msgstr "Zurückspringen, wenn das Fahrzeug ablehnt"
+
+msgid "Go to a waypoint"
+msgstr "Zu einem Wegpunkt gehen"
+
+msgid "Go to the landing sequence"
+msgstr "Zur Landesequenz gehen"
+
+msgid "Gray (ordinary buttons)"
+msgstr "Grau (gewöhnliche Buttons)"
+
+msgid "Green (Execute, Disarm)"
+msgstr "Grün (Ausführen, Entschärfen)"
+
+msgid "Gripper: grab"
+msgstr "Greifer: greifen"
+
+msgid "Gripper: release"
+msgstr "Greifer: loslassen"
+
+msgid "High angle of attack"
+msgstr "Hoher Anstellwinkel"
+
+msgid "High latency telemetry off"
+msgstr "High-Latency-Telemetrie aus"
+
+msgid "High latency telemetry on"
+msgstr "High-Latency-Telemetrie ein"
+
+msgid "Import failed: {why}"
+msgstr "Import fehlgeschlagen: {why}"
+
+msgid "Import…"
+msgstr "Importieren…"
+
+msgid "Light green (Fence)"
+msgstr "Hellgrün (Geofence)"
+
+msgid "Link quality below 60 % for 3 seconds: yellow text on the HUD"
+msgstr "Verbindungsqualität unter 60 % für 3 Sekunden: gelber Text im HUD"
+
+msgid "Logic Functions…"
+msgstr "Logikfunktionen…"
+
+msgid "Logic function \"{rule}\" wants to:"
+msgstr "Logikfunktion „{rule}“ möchte:"
+
+msgid "Loiter here"
+msgstr "Hier kreisen (Loiter)"
+
+msgid "Loiter hold switch"
+msgstr "Schalter „Loiter halten“"
+
+msgid "Low battery warning"
+msgstr "Warnung bei schwachem Akku"
+
+msgid "MCS logic functions"
+msgstr "MCS-Logikfunktionen"
+
+msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
+msgstr "MISSION_START: ab dem ersten Element (Copter / Rover in Auto, nach dem Scharfschalten)"
+
+msgid "Make MCS react to what the vehicle is doing"
+msgstr "MCS darauf reagieren lassen, was das Fahrzeug tut"
+
+msgid "Make buttons and switches, and what they do (a function can watch them too)"
+msgstr "Buttons und Schalter erstellen und festlegen, was sie tun (eine Funktion kann sie auch beobachten)"
+
+msgctxt "group of inputs"
+msgid "Mission"
+msgstr "Mission"
+
+msgid "Multirotor / heli"
+msgstr "Multirotor / Heli"
+
+msgid "NAV_LOITER_UNLIM: loiter at the current position (ArduPilot: switches to Loiter)"
+msgstr "NAV_LOITER_UNLIM: Loiter an der aktuellen Position (ArduPilot: wechselt zu Loiter)"
+
+msgid "NAV_RETURN_TO_LAUNCH"
+msgstr "NAV_RETURN_TO_LAUNCH"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "No buttons or switches yet."
+msgstr "Noch keine Buttons oder Schalter."
+
+msgid "No conditions yet: add one below."
+msgstr "Noch keine Bedingungen: Fügen Sie unten eine hinzu."
+
+msgid "No confirmation"
+msgstr "Keine Bestätigung"
+
+msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+msgstr "Keine Logikfunktion beobachtet ihn (das ist möglich: „{name}“ ist eine ihrer Bedingungen)."
+
+msgid "No vehicle position"
+msgstr "Keine Fahrzeugposition"
+
+msgid "Not active"
+msgstr "Nicht aktiv"
+
+msgid "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+msgstr "Nicht im Aktionen-Tab: aus dem Button-Vorrat unter EINSTELLUNGEN › Aktionen-Tab hinzufügen."
+
+msgid "Not true now"
+msgstr "Jetzt nicht erfüllt"
+
+msgid "Nothing happens yet: add an action below."
+msgstr "Noch passiert nichts: Fügen Sie unten eine Aktion hinzu."
+
+msgid "Nothing yet (a logic function can still watch it): add an action below."
+msgstr "Noch nichts (eine Logikfunktion kann ihn trotzdem beobachten): Fügen Sie unten eine Aktion hinzu."
+
+msgid "Nothing yet: add an action below."
+msgstr "Noch nichts: Fügen Sie unten eine Aktion hinzu."
+
+msgctxt "a logic switch's state"
+msgid "OFF"
+msgstr "AUS"
+
+msgctxt "a logic switch's state"
+msgid "ON"
+msgstr "EIN"
+
+msgctxt "logic function turned on"
+msgid "On"
+msgstr "Ein"
+
+msgid "On {vehicle}, when {when} for {hold} s: {actions}"
+msgstr "Für {vehicle}, wenn {hold} s lang gilt: {when} → {actions}"
+
+msgid "On {vehicle}, when {when}: {actions}"
+msgstr "Für {vehicle}, wenn gilt: {when} → {actions}"
+
+msgid "Outside the geofence: red FENCE BREACH on the HUD and an alarm"
+msgstr "Außerhalb des Geofence: rotes GEOFENCE VERLETZT im HUD und ein Alarm"
+
+msgid "PREFLIGHT_CALIBRATION, P1 = 1. Keep the vehicle still."
+msgstr "PREFLIGHT_CALIBRATION, P1 = 1. Das Fahrzeug nicht bewegen."
+
+msgid "PREFLIGHT_CALIBRATION, P3 = 1. On the ground only."
+msgstr "PREFLIGHT_CALIBRATION, P3 = 1. Nur am Boden."
+
+msgid "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+msgstr "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (Neustart). ArduPilot verweigert dies im scharfen Zustand."
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (bootloader, for firmware loading)"
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (Bootloader, zum Laden von Firmware)"
+
+msgid "Parachute: release"
+msgstr "Fallschirm: auslösen"
+
+msgid "Pause (hold position)"
+msgstr "Pause (Position halten)"
+
+msgid "Payload release button"
+msgstr "Button für Nutzlastabwurf"
+
+msgid "Pick a common command to fill in the number and parameters"
+msgstr "Einen gängigen Befehl wählen, um Nummer und Parameter auszufüllen"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plugin \"{rule}\" wants to:"
+msgstr "Plugin „{rule}“ möchte:"
+
+msgid "Prompt for confirmation"
+msgstr "Bestätigung verlangen"
+
+msgid "Purple (Reboot Vehicle, Rally)"
+msgstr "Violett (Fahrzeug neu starten, Rally)"
+
+msgid "RC & servos"
+msgstr "RC & Servos"
+
+msgid "Reading the logic functions…"
+msgstr "Logikfunktionen werden gelesen…"
+
+msgctxt "group of inputs"
+msgid "Readouts"
+msgstr "Messwerte"
+
+msgid "Reboot autopilot"
+msgstr "Autopilot neu starten"
+
+msgid "Reboot autopilot to bootloader"
+msgstr "Autopilot in den Bootloader neu starten"
+
+msgid "Red (Servos Safed)"
+msgstr "Rot (Servos gesichert)"
+
+msgid "Relay switch"
+msgstr "Relaisschalter"
+
+msgid "Remove this action"
+msgstr "Diese Aktion entfernen"
+
+msgid "Remove this choice"
+msgstr "Diese Auswahl entfernen"
+
+msgid "Remove this condition"
+msgstr "Diese Bedingung entfernen"
+
+msgid "Remove this phrase"
+msgstr "Diese Wortfolge entfernen"
+
+msgid "Return to launch"
+msgstr "Rückkehr zum Startpunkt (RTL)"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Runs its actions each time it is pressed"
+msgstr "Führt seine Aktionen bei jedem Drücken aus"
+
+msgid "Runs on the first click"
+msgstr "Wird beim ersten Klick ausgeführt"
+
+msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
+msgstr "SCRIPTING (ArduPilot), P1 = 2: stoppt die Lua-Skripte"
+
+msgid "SCRIPTING (ArduPilot), P1 = 3: stops the Lua scripts and starts them again"
+msgstr "SCRIPTING (ArduPilot), P1 = 3: stoppt die Lua-Skripte und startet sie neu"
+
+msgid "STORAGE_FORMAT, P1 = 1 (first card), P2 = 1. Erases everything on it, the logs included."
+msgstr "STORAGE_FORMAT, P1 = 1 (erste Karte), P2 = 1. Löscht alles darauf, auch die Logs."
+
+msgid "Save every logic function and button / switch to a file"
+msgstr "Alle Logikfunktionen und Buttons / Schalter in einer Datei speichern"
+
+msgid "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+msgstr "Nur „{ruleName}“ speichern (und die verwendeten Buttons / Schalter)"
+
+msgid "Saved to {file}"
+msgstr "In {file} gespeichert"
+
+msgid "Scripting: stop"
+msgstr "Scripting: stoppen"
+
+msgid "Scripting: stop and restart"
+msgstr "Scripting: stoppen und neu starten"
+
+msgid "Selected vehicle"
+msgstr "Ausgewähltes Fahrzeug"
+
+msgctxt "logic function question: send the command to the vehicle"
+msgid "Send"
+msgstr "Senden"
+
+msgid "Sent straight away (Prompt for confirmation is off for this function)"
+msgstr "Wird sofort gesendet („Bestätigung verlangen“ ist für diese Funktion aus)"
+
+msgid "Set home here"
+msgstr "Home hier setzen"
+
+msgctxt "group of actions: show text"
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Shown here ▾"
+msgstr "Hier angezeigt ▾"
+
+msgctxt "group of actions"
+msgid "Sound"
+msgstr "Ton"
+
+msgid "Start from an example…"
+msgstr "Mit einem Beispiel beginnen…"
+
+msgid "Start mission"
+msgstr "Mission starten"
+
+msgid "Stay within 2 km of a point"
+msgstr "Innerhalb von 2 km um einen Punkt bleiben"
+
+msgid "Stays on or off: actions for turning on, and for turning off"
+msgstr "Bleibt ein oder aus: Aktionen für das Einschalten und für das Ausschalten"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch"
+msgstr "Schalter"
+
+msgid "Switch \"{name}\""
+msgstr "Schalter „{name}“"
+
+msgid "Switch: off"
+msgstr "Schalter: aus"
+
+msgid "Switch: on"
+msgstr "Schalter: ein"
+
+msgid "Take a picture"
+msgstr "Foto aufnehmen"
+
+msgid "The Actions tab: {presetList}."
+msgstr "Der Aktionen-Tab: {presetList}."
+
+msgid "The Logic Controls tab (right-click a tab bar, Settings column)."
+msgstr "Der Tab „Logik-Bedienung“ (Rechtsklick auf eine Tab-Leiste, Spalte „Einstellungen“)."
+
+msgid "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"
+msgstr "Der Autopilot meldet einen Failsafe: rotes FAILSAFE im HUD, Alarmton und Ansage"
+
+msgid "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"
+msgstr "Der Autopilot meldet, dass Airspeed-Sensor 1 ausgefallen / fehlerhaft ist: ARSPD_AUTOCAL auf 1 setzen (nach Rückfrage) und es ansagen"
+
+msgid "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+msgstr "Die Position als Breite, Länge in Grad (z. B. 41.8594, -87.6085)"
+
+msgctxt "when … then …"
+msgid "Then"
+msgstr "Dann"
+
+msgid "This input no longer exists"
+msgstr "Diesen Eingang gibt es nicht mehr"
+
+msgid "This is the real button: it sends to the vehicle."
+msgstr "Das ist der echte Button: Er sendet an das Fahrzeug."
+
+msgid "This is the real switch: it sends to the vehicle."
+msgstr "Das ist der echte Schalter: Er sendet an das Fahrzeug."
+
+msgid "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\nUnticked: they are sent straight away. Arm and disarm always ask."
+msgstr "Mit Häkchen: Fahrzeugbefehle dieser Funktion fragen zuerst „Senden“ / „Nicht senden“ (empfohlen).\nOhne Häkchen: Sie werden sofort gesendet. Beim Scharfschalten und Entschärfen wird immer gefragt."
+
+msgid "True for a moment each time the button is pressed"
+msgstr "Bei jedem Drücken des Buttons für einen Moment wahr"
+
+msgid "True now"
+msgstr "Jetzt erfüllt"
+
+msgid "Turn off"
+msgstr "Ausschalten"
+
+msgid "Turn off?"
+msgstr "Ausschalten?"
+
+msgid "Turn on"
+msgstr "Einschalten"
+
+msgid "Turn this logic function on or off"
+msgstr "Diese Logikfunktion ein- oder ausschalten"
+
+msgid "Turned off"
+msgstr "Ausgeschaltet"
+
+msgid "Use it"
+msgstr "Verwendung"
+
+msgid "Use the vehicle's position now"
+msgstr "Aktuelle Position des Fahrzeugs verwenden"
+
+msgid "VTOL: transition to forward flight"
+msgstr "VTOL: Transition in den Vorwärtsflug"
+
+msgid "VTOL: transition to hover"
+msgstr "VTOL: Transition in den Schwebeflug"
+
+msgctxt "group of actions"
+msgid "Vehicle"
+msgstr "Fahrzeug"
+
+msgctxt "group of inputs"
+msgid "Vehicle"
+msgstr "Fahrzeug"
+
+msgid "Vehicle (sent once each time it becomes active)"
+msgstr "Fahrzeug (wird bei jedem Aktivwerden einmal gesendet)"
+
+msgid "Vehicle commands are sent without asking."
+msgstr "Fahrzeugbefehle werden ohne Nachfrage gesendet."
+
+msgid "Vehicle here"
+msgstr "Fahrzeug hier"
+
+msgid "Vehicle {vehicleSelect}"
+msgstr "Fahrzeug {vehicleSelect}"
+
+msgid "Wait {field} seconds before it becomes active"
+msgstr "{field} Sekunden warten, bevor sie aktiv wird"
+
+msgid "Waiting for the vehicle's answer"
+msgstr "Warten auf die Antwort des Fahrzeugs"
+
+msgid "Watched by {watcherList}."
+msgstr "Beobachtet von {watcherList}."
+
+msgid "Watching vehicle {watching}"
+msgstr "Beobachtet Fahrzeug {watching}"
+
+msgid "Weak link"
+msgstr "Schwache Verbindung"
+
+msgid "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+msgstr "Wenn aktiviert, springt dieser Schalter auf Aus zurück, falls der Flugcontroller das beim Einschalten Gesendete ablehnt (oder nicht antwortet), und auf Ein, falls er das Ausschalten ablehnt. Wenn deaktiviert, bleibt er, wie Sie ihn gestellt haben; die Ablehnung wird trotzdem auf ihm angezeigt."
+
+msgid "When pressed"
+msgstr "Beim Drücken"
+
+msgid "When turned off"
+msgstr "Beim Ausschalten"
+
+msgid "When turned on"
+msgstr "Beim Einschalten"
+
+msgid "When {matchSelect} of these are true"
+msgstr "Wenn zutrifft: {matchSelect} dieser Bedingungen"
+
+msgid "When {when} for {hold} s: {actions}"
+msgstr "Wenn {hold} s lang gilt: {when} → {actions}"
+
+msgid "When {when}: {actions}"
+msgstr "Wenn gilt: {when} → {actions}"
+
+msgid "Where it is"
+msgstr "Wo er zu finden ist"
+
+msgid "Which buttons, switches and lights this panel shows"
+msgstr "Welche Buttons, Schalter und Leuchten dieses Panel zeigt"
+
+msgid "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\nit stays off, as if turned off, so one set of functions serves a plane and a copter."
+msgstr "Für welche Art von Fahrzeug diese Funktion ist. Ist keines dieser Art verbunden, ist sie nicht anwendbar:\nSie bleibt aus, wie ausgeschaltet, sodass ein Satz Funktionen für ein Flugzeug und einen Copter genügt."
+
+msgid "Which vehicle this function watches, and sends its commands to"
+msgstr "Welches Fahrzeug diese Funktion beobachtet und an welches sie ihre Befehle sendet"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Buttons & Switches)"
+msgstr "Funktioniert nur, solange das Fahrzeug entschärft ist (EINSTELLUNGEN › Buttons & Schalter)"
+
+msgid "Yellow (Mission)"
+msgstr "Gelb (Mission)"
+
+msgid "Your own buttons and switches"
+msgstr "Ihre eigenen Buttons und Schalter"
+
+msgid "action \"{kind}\""
+msgstr "Aktion „{kind}“"
+
+msgctxt "when all of these are true"
+msgid "all"
+msgstr "alle"
+
+msgctxt "between two values"
+msgid "and"
+msgstr "und"
+
+msgctxt "joins conditions"
+msgid "and"
+msgstr "und"
+
+msgctxt "when any of these are true"
+msgid "any"
+msgstr "mindestens eine"
+
+msgid "asks first"
+msgstr "fragt zuerst"
+
+msgid "change mode to {mode}"
+msgstr "in den Modus {mode} wechseln"
+
+msgctxt "logic condition operator"
+msgid "contains"
+msgstr "enthält"
+
+msgctxt "a logic button's actions all succeeded"
+msgid "done"
+msgstr "fertig"
+
+msgid "go to waypoint {seq}"
+msgstr "zu Wegpunkt {seq} gehen"
+
+msgid "input \"{input}\""
+msgstr "Eingang „{input}“"
+
+msgctxt "condition: input is value"
+msgid "is"
+msgstr "ist"
+
+msgctxt "logic condition operator"
+msgid "is"
+msgstr "ist"
+
+msgctxt "logic condition operator"
+msgid "is (=)"
+msgstr "ist (=)"
+
+msgctxt "logic condition operator"
+msgid "is above"
+msgstr "ist über"
+
+msgctxt "logic condition operator"
+msgid "is above (>)"
+msgstr "ist über (>)"
+
+msgctxt "logic condition operator"
+msgid "is at least"
+msgstr "ist mindestens"
+
+msgctxt "logic condition operator"
+msgid "is at least (≥)"
+msgstr "ist mindestens (≥)"
+
+msgctxt "logic condition operator"
+msgid "is at most"
+msgstr "ist höchstens"
+
+msgctxt "logic condition operator"
+msgid "is at most (≤)"
+msgstr "ist höchstens (≤)"
+
+msgctxt "logic condition operator"
+msgid "is below"
+msgstr "ist unter"
+
+msgctxt "logic condition operator"
+msgid "is below (<)"
+msgstr "ist unter (<)"
+
+msgctxt "logic condition operator"
+msgid "is between"
+msgstr "ist zwischen"
+
+msgctxt "logic condition operator"
+msgid "is between (≤ x ≤)"
+msgstr "ist zwischen (≤ x ≤)"
+
+msgctxt "logic condition operator"
+msgid "is not"
+msgstr "ist nicht"
+
+msgctxt "logic condition operator"
+msgid "is not (≠)"
+msgstr "ist nicht (≠)"
+
+msgid "lat, lon (degrees)"
+msgstr "Breite, Länge (Grad)"
+
+msgid "no message just now"
+msgstr "gerade keine Meldung"
+
+msgctxt "a logic button's state"
+msgid "not pressed"
+msgstr "nicht gedrückt"
+
+msgctxt "no actions"
+msgid "nothing"
+msgstr "nichts"
+
+msgctxt "the live value"
+msgid "now: {nowValue}"
+msgstr "jetzt: {nowValue}"
+
+msgctxt "a logic switch's state"
+msgid "off"
+msgstr "aus"
+
+msgctxt "logic function turned off"
+msgid "off"
+msgstr "aus"
+
+msgctxt "a logic switch's state"
+msgid "on"
+msgstr "ein"
+
+msgid "operator \"{op}\""
+msgstr "Operator „{op}“"
+
+msgctxt "either value"
+msgid "or"
+msgstr "oder"
+
+msgctxt "joins conditions"
+msgid "or"
+msgstr "oder"
+
+msgid "play the {sound} sound"
+msgstr "den Ton {sound} abspielen"
+
+msgctxt "a logic button's state"
+msgid "pressed"
+msgstr "gedrückt"
+
+msgid "read the mission from the vehicle"
+msgstr "die Mission vom Fahrzeug lesen"
+
+msgid "return to launch (RTL)"
+msgstr "zum Startpunkt zurückkehren (RTL)"
+
+msgid "say \"{text}\""
+msgstr "„{text}“ sagen"
+
+msgid "send MAV_CMD {command} ({params})"
+msgstr "MAV_CMD {command} senden ({params})"
+
+msgid "sent without asking"
+msgstr "ohne Nachfrage gesendet"
+
+msgid "set parameter {name} to {value}"
+msgstr "Parameter {name} auf {value} setzen"
+
+msgid "set servo {servo} to {pwm} µs"
+msgstr "Servo {servo} auf {pwm} µs setzen"
+
+msgid "show \"{text}\" on the HUD"
+msgstr "„{text}“ im HUD anzeigen"
+
+msgid "show the message \"{text}\""
+msgstr "die Meldung „{text}“ anzeigen"
+
+msgid "switch to {screen}"
+msgstr "zu {screen} wechseln"
+
+msgid "the fixed-wing vehicle"
+msgstr "das Starrflügel-Fahrzeug"
+
+msgid "the multirotor vehicle"
+msgstr "das Multirotor-Fahrzeug"
+
+msgid "the selected vehicle"
+msgstr "das ausgewählte Fahrzeug"
+
+msgid "this isn't an MCS logic functions file"
+msgstr "dies ist keine MCS-Datei mit Logikfunktionen"
+
+msgid "toggle the switch \"{name}\""
+msgstr "den Schalter „{name}“ umschalten"
+
+msgid "turn off the switch \"{name}\""
+msgstr "den Schalter „{name}“ ausschalten"
+
+msgid "turn on the switch \"{name}\""
+msgstr "den Schalter „{name}“ einschalten"
+
+msgid "turn relay {relay} off"
+msgstr "Relais {relay} ausschalten"
+
+msgid "turn relay {relay} on"
+msgstr "Relais {relay} einschalten"
+
+msgid "turn relay {relay} {state}"
+msgstr "Relais {relay} auf {state} stellen"
+
+msgid "turn {state} the switch \"{name}\""
+msgstr "den Schalter „{name}“ auf {state} stellen"
+
+msgctxt "live value"
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "vehicle {sysid}"
+msgstr "Fahrzeug {sysid}"
+
+msgid "vehicle {sysid} (if fixed-wing)"
+msgstr "Fahrzeug {sysid} (falls Starrflügler)"
+
+msgid "vehicle {sysid} (if multirotor)"
+msgstr "Fahrzeug {sysid} (falls Multirotor)"
+
+msgid "when it becomes active"
+msgstr "beim Aktivwerden"
+
+msgid "when it stops"
+msgstr "beim Ende"
+
+msgid "while active"
+msgstr "solange aktiv"
+
+msgid "words in the message"
+msgstr "Wörter in der Meldung"
+
+msgid "write the mission to the vehicle"
+msgstr "die Mission auf das Fahrzeug schreiben"
+
+msgid "{added}. Made by a newer MCS, switched off or without a part: {parts}"
+msgstr "{added}. Mit einem neueren MCS erstellt, ausgeschaltet oder ohne einen Teil: {parts}"
+
+msgctxt "between two values"
+msgid "{low} and {high}"
+msgstr "{low} und {high}"
+
+msgid "{main}."
+msgstr "{main}."
+
+msgid "{main}; when it stops: {stops}."
+msgstr "{main}; wenn es endet: {stops}."
+
+msgid "{name}: OFF, click to turn on"
+msgstr "{name}: AUS, zum Einschalten klicken"
+
+msgid "{name}: ON, click to turn off"
+msgstr "{name}: EIN, zum Ausschalten klicken"
+
+msgid "{n} button / switch"
+msgid_plural "{n} buttons / switches"
+msgstr[0] "{n} Button / Schalter"
+msgstr[1] "{n} Buttons / Schalter"
+
+msgid "{n} function"
+msgid_plural "{n} functions"
+msgstr[0] "{n} Funktion"
+msgstr[1] "{n} Funktionen"
+
+msgid "{subject} {op} {values}"
+msgstr "{subject} {op} {values}"
+
+msgid "… sending"
+msgstr "… wird gesendet"

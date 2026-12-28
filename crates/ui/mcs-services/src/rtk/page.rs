@@ -3,6 +3,7 @@
 use egui::{self, Align, Color32, FontId, Id, Layout, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui, UiBuilder, vec2};
 use mcs_rtk::rtcm::Constellation;
 use mcs_rtk::{RtkState, RtkStatus};
+use mcs_ui::tr;
 
 use super::super::widgets;
 use super::settings::{BAUD_RATES, Kind, parse_ntrip_url};
@@ -171,9 +172,7 @@ impl RtkInject {
             ui.set_max_width(640.0);
             widgets::muted(
                 ui,
-                "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, \
-                 from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK \
-                 Float and RTK Fixed.",
+                tr!("Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."),
             );
         });
         ui.add_space(12.0);
@@ -198,12 +197,12 @@ impl RtkInject {
     fn source(&mut self, ui: &mut Ui, env: Env<'_>) {
         let (locked, connected) = (self.locked(), self.is_connected());
         row(ui, |ui| {
-            label(ui, "Source");
+            label(ui, tr!("where RTK corrections come from" => "Source"));
             ui.spacing_mut().item_spacing.x = 4.0;
             for k in Kind::ALL {
                 let r = ui.add_enabled_ui(!locked, |ui| toggle(ui, k.label(), self.settings.kind == k)).inner;
                 let r = if connected {
-                    r.on_disabled_hover_text("Disconnect to change the source")
+                    r.on_disabled_hover_text(tr!("Disconnect to change the source"))
                 } else {
                     r
                 };
@@ -222,10 +221,10 @@ impl RtkInject {
             let idle = !self.work.busy();
             let size = vec2(96.0, 24.0);
             let button = if connected {
-                egui::Button::new("Disconnect")
+                egui::Button::new(tr!("Disconnect"))
             } else {
                 let t = theme::of(ui.ctx());
-                theme::colored("Connect", t.accent_dim, t.accent)
+                theme::colored(tr!("Connect"), t.accent_dim, t.accent)
             };
             if ui.add_enabled(idle, button.min_size(size)).clicked() {
                 let ctx = ui.ctx().clone();
@@ -233,7 +232,7 @@ impl RtkInject {
             }
             let mut inject = self.settings.inject;
             if ui
-                .add_enabled(idle, egui::Checkbox::new(&mut inject, "Send corrections to the vehicle"))
+                .add_enabled(idle, egui::Checkbox::new(&mut inject, tr!("Send corrections to the vehicle")))
                 .changed()
             {
                 self.set_inject(inject);
@@ -246,21 +245,27 @@ impl RtkInject {
         let t = theme::of(ui.ctx());
         let source = self.status.source.as_deref().unwrap_or_default();
         let (text, color) = match self.status.state {
-            RtkState::Off => ("Not connected".into(), t.text_muted),
-            RtkState::Connecting => (format!("Connecting to {source}…"), t.text_muted),
-            RtkState::Connected => (format!("Connected to {source}"), t.accent),
-            RtkState::Retrying => (format!("{}: trying again…", self.status.error.as_deref().unwrap_or("Lost")), t.danger_text),
+            RtkState::Off => (tr!("Not connected").into(), t.text_muted),
+            RtkState::Connecting => (tr!("Connecting to {source}…", source), t.text_muted),
+            RtkState::Connected => (tr!("Connected to {source}", source), t.accent),
+            RtkState::Retrying => (
+                tr!(
+                    "{error}: trying again…",
+                    error = self.status.error.as_deref().unwrap_or(tr!("packets lost" => "Lost"))
+                ),
+                t.danger_text,
+            ),
         };
         line(ui, &text, color);
     }
 
     fn serial(&mut self, ui: &mut Ui) {
         row(ui, |ui| {
-            label(ui, "Port");
+            label(ui, tr!("Port"));
             let now = self.settings.serial.port.clone();
-            let mut options = vec![(String::new(), "Pick a port…".to_string())];
+            let mut options = vec![(String::new(), tr!("Pick a port…").to_string())];
             if !now.is_empty() && !self.ports.iter().any(|p| p.name == now) {
-                options.push((now.clone(), format!("{now} (not present)")));
+                options.push((now.clone(), tr!("{current} (not present)", current = now)));
             }
             for p in &self.ports {
                 let about = if p.description.is_empty() {
@@ -283,7 +288,7 @@ impl RtkInject {
                 // A base plugged in since the page opened.
                 self.list_ports(ui.ctx());
             }
-            label(ui, "Baud");
+            label(ui, tr!("Baud"));
             let baud = self.settings.serial.baud;
             let combo = egui::ComboBox::from_id_salt("rtk baud").selected_text(baud.to_string()).width(80.0);
             combo.show_ui(ui, |ui| {
@@ -295,38 +300,39 @@ impl RtkInject {
             });
         });
         let mut on = self.settings.ublox_setup;
-        let help = "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a \
-                    survey-in starts. Off: the base sends what it was set up to send.";
-        if choice(ui, &mut on, "Set up a u-blox base (M8P, F9P) when it connects", help) {
+        let help = tr!(
+            "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+        );
+        if choice(ui, &mut on, tr!("Set up a u-blox base (M8P, F9P) when it connects"), help) {
             self.update(|s| s.ublox_setup = on);
         }
     }
 
     fn tcp(&mut self, ui: &mut Ui) {
         row(ui, |ui| {
-            label(ui, "Address");
+            label(ui, tr!("Address"));
             if let Some(host) = field(ui, "TCP address", &self.settings.tcp.host, HOST, "192.168.1.30") {
                 self.update(|s| s.tcp.host = host.trim().into());
             }
-            label(ui, "Port");
+            label(ui, tr!("Port"));
             if let Some(p) = port(ui, "TCP port", self.settings.tcp.port) {
                 self.update(|s| s.tcp.port = p);
             }
-            widgets::small(ui, "A TCP server that streams RTCM 3 (a base on the network, another program).");
+            widgets::small(ui, tr!("A TCP server that streams RTCM 3 (a base on the network, another program)."));
         });
     }
 
     fn udp(&mut self, ui: &mut Ui) {
         row(ui, |ui| {
-            label(ui, "Port");
+            label(ui, tr!("Port"));
             if let Some(p) = port(ui, "UDP port", self.settings.udp.port) {
                 self.update(|s| s.udp.port = p);
             }
             let mut local = self.settings.udp.local_only;
-            if ui.checkbox(&mut local, "This PC only (127.0.0.1)").changed() {
+            if ui.checkbox(&mut local, tr!("This PC only (127.0.0.1)")).changed() {
                 self.update(|s| s.udp.local_only = local);
             }
-            widgets::small(ui, "RTCM 3 sent to this port.");
+            widgets::small(ui, tr!("RTCM 3 sent to this port."));
         });
     }
 
@@ -334,15 +340,24 @@ impl RtkInject {
         ui.add_enabled_ui(enabled, |ui| self.caster(ui));
         row(ui, |ui| {
             ui.add_enabled_ui(enabled, |ui| {
-                label(ui, "Mount");
-                if let Some(mount) = field(ui, "Mountpoint", &self.settings.ntrip.mountpoint, HOST, "MOUNTPOINT") {
+                label(ui, tr!("Mount"));
+                if let Some(mount) = field(ui, "Mountpoint", &self.settings.ntrip.mountpoint, HOST, tr!("MOUNTPOINT")) {
                     self.update(|s| s.ntrip.mountpoint = mount.trim().into());
                 }
             });
             let asking = self.mounts.asking.busy();
             let ready = !asking && !self.settings.ntrip.caster.host.trim().is_empty();
-            let button = egui::Button::new(if asking { "Asking…" } else { "List mountpoints" }).min_size(vec2(120.0, 24.0));
-            if ui.add_enabled(ready, button).on_hover_text("Ask the caster for its source table").clicked() {
+            let button = egui::Button::new(if asking {
+                tr!("waiting for the caster's answer" => "Asking…")
+            } else {
+                tr!("List mountpoints")
+            })
+            .min_size(vec2(120.0, 24.0));
+            if ui
+                .add_enabled(ready, button)
+                .on_hover_text(tr!("Ask the caster for its source table"))
+                .clicked()
+            {
                 self.list_mounts(ui.ctx());
             }
         });
@@ -351,9 +366,8 @@ impl RtkInject {
         }
         ui.add_enabled_ui(enabled, |ui| {
             let mut send = self.settings.ntrip.send_position;
-            let help = "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows \
-                        where the vehicle is. Sent every 10 s.";
-            if choice(ui, &mut send, "Send the vehicle's position to the caster", help) {
+            let help = tr!("Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s.");
+            if choice(ui, &mut send, tr!("Send the vehicle's position to the caster"), help) {
                 self.update(|s| s.ntrip.send_position = send);
             }
         });
@@ -361,8 +375,8 @@ impl RtkInject {
 
     fn caster(&mut self, ui: &mut Ui) {
         row(ui, |ui| {
-            label(ui, "Paste");
-            let hint = "http://user:password@caster:2101/MOUNT (fills in the fields)";
+            label(ui, tr!("Paste"));
+            let hint = tr!("http://user:password@caster:2101/MOUNT (fills in the fields)");
             let width = ui.available_size_before_wrap().x - 20.0;
             if let Some((account, mount)) = field(ui, "Paste", "", width, hint).as_deref().and_then(parse_ntrip_url) {
                 self.set_caster(|c| *c = account);
@@ -373,21 +387,21 @@ impl RtkInject {
         });
         let now = self.settings.ntrip.caster.clone();
         row(ui, |ui| {
-            label(ui, "Caster");
+            label(ui, tr!("Caster"));
             if let Some(host) = field(ui, "Caster", &now.host, HOST, "caster.example.com") {
                 self.set_caster(|c| c.host = host.trim().into());
             }
-            label(ui, "Port");
+            label(ui, tr!("Port"));
             if let Some(p) = port(ui, "Caster port", now.port) {
                 self.set_caster(|c| c.port = p);
             }
         });
         row(ui, |ui| {
-            label(ui, "User");
-            if let Some(user) = field(ui, "Username", &now.username, HOST, "(none)") {
+            label(ui, tr!("label: user name" => "User"));
+            if let Some(user) = field(ui, "Username", &now.username, HOST, tr!("(none)")) {
                 self.set_caster(|c| c.username = user);
             }
-            label(ui, "Password");
+            label(ui, tr!("Password"));
             if let Some(password) = field(ui, "Password", &now.password, HOST, "") {
                 self.set_caster(|c| c.password = password);
             }
@@ -406,11 +420,22 @@ impl RtkInject {
         const USE: f32 = 58.0;
         let width = ui.available_width() - USE - 14.0;
         let widths = [0.24 * width, 0.27 * width, 0.15 * width, 0.21 * width, 0.13 * width, USE];
-        let last = if here.is_some() { "Distance" } else { "Country" };
+        let last = if here.is_some() { tr!("Distance") } else { tr!("Country") };
         let mut picked = None;
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            head(ui, &widths, &["Mountpoint", "Where", "Format", "Systems", last, ""]);
+            head(
+                ui,
+                &widths,
+                &[
+                    tr!("Mountpoint"),
+                    tr!("Where"),
+                    tr!("table column: the stream's data format" => "Format"),
+                    tr!("Systems"),
+                    last,
+                    "",
+                ],
+            );
             let area = egui::ScrollArea::vertical().id_salt("rtk mounts").max_height(238.0);
             area.show_rows(ui, ROW, self.mounts.list.len(), |ui, shown| {
                 for m in self.mounts.list.get(shown).unwrap_or_default() {
@@ -419,7 +444,7 @@ impl RtkInject {
                         0 => {
                             text(ui, &m.name);
                             if m.needs_position {
-                                widgets::small(ui, "(network)").on_hover_text("Needs the vehicle's position (a network stream)");
+                                widgets::small(ui, tr!("(network)")).on_hover_text(tr!("Needs the vehicle's position (a network stream)"));
                             }
                         }
                         1 => drop(text(ui, &m.identifier)),
@@ -428,7 +453,10 @@ impl RtkInject {
                         4 if here.is_some() => drop(text(ui, distance(here, m).map_or("–".into(), show::dist))),
                         4 => drop(text(ui, &m.country)),
                         _ => {
-                            if ui.add_enabled(enabled, egui::Button::new("Use")).clicked() {
+                            if ui
+                                .add_enabled(enabled, egui::Button::new(tr!("button: use this mountpoint" => "Use")))
+                                .clicked()
+                            {
                                 picked = Some((m.name.clone(), m.needs_position));
                             }
                         }
@@ -446,37 +474,38 @@ impl RtkInject {
     }
 
     fn survey_in(&mut self, ui: &mut Ui) {
-        widgets::heading(ui, "Survey-in");
+        widgets::heading(ui, tr!("Survey-in"));
         ui.scope(|ui| {
             ui.set_max_width(640.0);
             widgets::small(
                 ui,
-                "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; \
-                 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or \
-                 lengthen the time and restart. Save the position to use it again at this spot without waiting.",
+                tr!("The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."),
             );
         });
         ui.add_space(6.0);
         let can = self.status.can_configure;
         row(ui, |ui| {
-            label(ui, &format!("Accuracy ({})", show::short_unit()));
+            label(
+                ui,
+                &tr!("survey-in: the position's accuracy, with its unit (m, ft)" => "Accuracy ({accuracyUnit})", accuracyUnit = show::short_unit()),
+            );
             let now = self.settings.survey_in.clone();
             let mut accuracy = now.accuracy_m;
             let input = units::Input::new(units::Quantity::Short).decimals(2).width(PORT).range(0.01, 1000.0);
             if input.ui(ui, "Accuracy", &mut accuracy).changed() {
                 self.update(|s| s.survey_in.accuracy_m = accuracy);
             }
-            label(ui, "Time (s)");
+            label(ui, tr!("Time (s)"));
             let time = field(ui, "Survey-in time", &now.duration_s.to_string(), PORT, "");
             if let Some(s) = time.and_then(|s| s.trim().parse::<u32>().ok()).filter(|s| (1..=86400).contains(s)) {
                 self.update(|set| set.survey_in.duration_s = s);
             }
             let hint = if can {
-                "Start the survey-in again with these limits"
+                tr!("Start the survey-in again with these limits")
             } else {
-                "Connect the base GPS first"
+                tr!("Connect the base GPS first")
             };
-            let labels = ["Restart survey-in", "Restart it?"];
+            let labels = [tr!("Restart survey-in"), tr!("Restart it?")];
             if confirm(ui, "rtkBase", "survey-in", can && !self.work.busy(), labels, 136.0, hint) {
                 self.restart_survey_in(ui.ctx());
             }
@@ -485,30 +514,37 @@ impl RtkInject {
         let t = theme::of(ui.ctx());
         let s = &self.status;
         if let Some(e) = &s.survey_in_error {
-            line(ui, &format!("The survey-in didn't start: {e}"), t.warn);
+            line(ui, &tr!("The survey-in didn't start: {error}", error = e), t.warn);
         }
         if s.survey_in_starting {
-            line(ui, "Starting the survey-in…", t.text);
+            line(ui, tr!("Starting the survey-in…"), t.text);
         } else if let Some(sv) = &s.survey_in {
             let (state, color) = match (sv.valid, sv.active) {
-                (true, _) => ("Position is valid", t.accent),
-                (_, true) => ("Surveying in…", t.text),
-                _ => ("Not surveying", t.text),
+                (true, _) => (tr!("Position is valid"), t.accent),
+                (_, true) => (tr!("Surveying in…"), t.text),
+                _ => (tr!("Not surveying"), t.text),
             };
-            let observations = show::count(sv.observations.into(), "observation", "observations");
-            line(ui, &format!("{state} · {} s · {observations}", sv.duration_s), color);
+            let observations = {
+                let n = u64::from(sv.observations);
+                show::count(n, &tr!("{n} observation" | "{n} observations" % n))
+            };
+            line(
+                ui,
+                &tr!("{state} · {secs} s · {observations}", state, secs = sv.duration_s, observations),
+                color,
+            );
             if let Some(p) = &sv.position {
                 line(ui, &show::position(p), t.text);
             }
         } else {
             let text = if can {
-                "No survey-in reported yet."
+                tr!("No survey-in reported yet.")
             } else {
-                "Connect the base GPS to survey in."
+                tr!("Connect the base GPS to survey in.")
             };
             line(ui, text, t.text_muted);
             if let Some(p) = &s.base {
-                line(ui, &format!("Fixed base at {}", show::position(p)), t.accent);
+                line(ui, &tr!("Fixed base at {position}", position = show::position(p)), t.accent);
             }
         }
         self.base_plot(ui);
@@ -517,11 +553,11 @@ impl RtkInject {
         if let Some(base) = self.status.base.clone().filter(|_| done) {
             ui.add_space(6.0);
             row(ui, |ui| {
-                label(ui, "Save as");
-                if let Some(name) = field(ui, "Name for this position", &self.name, HOST, "Field name") {
+                label(ui, tr!("Save as"));
+                if let Some(name) = field(ui, "Name for this position", &self.name, HOST, tr!("Field name")) {
                     self.name = name;
                 }
-                if ui.button("Save position").clicked() {
+                if ui.button(tr!("Save position")).clicked() {
                     self.save_position(base);
                 }
             });
@@ -529,11 +565,11 @@ impl RtkInject {
     }
 
     fn saved_positions(&mut self, ui: &mut Ui) {
-        widgets::heading(ui, "Saved base positions");
+        widgets::heading(ui, tr!("Saved base positions"));
         if self.positions.is_empty() {
             widgets::small(
                 ui,
-                "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot.",
+                tr!("None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."),
             );
             return;
         }
@@ -545,7 +581,7 @@ impl RtkInject {
         let widths = [0.26 * width, 0.74 * width, USE, REMOVE];
         ui.scope(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            head(ui, &widths, &["Name", "Position", "", ""]);
+            head(ui, &widths, &[tr!("Name"), tr!("table column: a saved base position" => "Position"), "", ""]);
             for p in &self.positions {
                 let in_use = self.status.base.as_ref().is_some_and(|b| {
                     let same = |a: f64, b: f64| a.to_bits() == b.to_bits();
@@ -556,16 +592,24 @@ impl RtkInject {
                     1 => drop(text(ui, show::position(&p.position))),
                     2 => {
                         let hint = if can {
-                            "Make the base a fixed station here: corrections start at once"
+                            tr!("Make the base a fixed station here: corrections start at once")
                         } else {
-                            "Connect the base GPS first"
+                            tr!("Connect the base GPS first")
                         };
-                        if confirm(ui, "rtkBase", ("use", &p.id), can && !self.work.busy(), ["Use", "Use it?"], USE - 12.0, hint) {
+                        if confirm(
+                            ui,
+                            "rtkBase",
+                            ("use", &p.id),
+                            can && !self.work.busy(),
+                            [tr!("button: use this base position" => "Use"), tr!("Use it?")],
+                            USE - 12.0,
+                            hint,
+                        ) {
                             chosen = Some(p.position.clone());
                         }
                     }
                     _ => {
-                        if confirm(ui, "delete", ("remove", &p.id), true, ["Remove", "Remove it?"], REMOVE - 12.0, "") {
+                        if confirm(ui, "delete", ("remove", &p.id), true, [tr!("Remove"), tr!("Remove it?")], REMOVE - 12.0, "") {
                             removed = Some(p.id.clone());
                         }
                     }
@@ -590,7 +634,7 @@ fn distance(here: Option<(f64, f64)>, m: &super::Mountpoint) -> Option<f64> {
 /// What arrives, and what went to the vehicle.
 fn stream(ui: &mut Ui, s: &RtkStatus) {
     let t = theme::of(ui.ctx());
-    widgets::heading(ui, "Received");
+    widgets::heading(ui, tr!("Received"));
     row(ui, |ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         for (system, name) in SYSTEMS {
@@ -614,15 +658,19 @@ fn stream(ui: &mut Ui, s: &RtkStatus) {
             line(ui, e, t.warn);
         }
     } else {
-        line(ui, "Not sent to the vehicle (Send corrections to the vehicle is off)", t.text_muted);
+        line(ui, tr!("Not sent to the vehicle (Send corrections to the vehicle is off)"), t.text_muted);
     }
     if s.waiting_for_position {
-        let text = "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix).";
+        let text = tr!("The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix).");
         line(ui, text, t.warn);
     }
     if s.naks > 0 {
-        let refused = show::count(s.naks.into(), "setting", "settings");
-        let text = format!("The base refused {refused}: it may not have some messages (an M8P has no Galileo).");
+        let n = u64::from(s.naks);
+        let text = show::count(
+            n,
+            &tr!("The base refused {n} setting: it may not have some messages (an M8P has no Galileo)."
+                | "The base refused {n} settings: it may not have some messages (an M8P has no Galileo)." % n),
+        );
         line(ui, &text, t.warn);
     }
     if s.messages.is_empty() {
@@ -633,7 +681,16 @@ fn stream(ui: &mut Ui, s: &RtkStatus) {
     let widths = [0.15 * width, 0.5 * width, 0.15 * width, 0.2 * width];
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        head(ui, &widths, &["Message", "What", "Count", "Last"]);
+        head(
+            ui,
+            &widths,
+            &[
+                tr!("Message"),
+                tr!("What"),
+                tr!("table column: how many received" => "Count"),
+                tr!("table column: when last received" => "Last"),
+            ],
+        );
         for m in &s.messages {
             cells(ui, &widths, false, 22.0, |ui, i| {
                 let shown = match i {
@@ -650,22 +707,29 @@ fn stream(ui: &mut Ui, s: &RtkStatus) {
 
 /// The stream's line: rate, messages, the last one, damaged ones.
 fn received(s: &RtkStatus) -> String {
-    let mut text = format!("{:.2} kB/s · {}", s.bytes_per_s / 1000.0, show::count(s.frames, "message", "messages"));
+    let rate = tr!("{rate} kB/s", rate = format!("{:.2}", s.bytes_per_s / 1000.0));
+    let messages = show::count(s.frames, &tr!("{n} message" | "{n} messages" % s.frames));
+    let mut text = format!("{rate} · {messages}");
     if let Some(ms) = s.last_frame_ms_ago {
-        text += &format!(" · last: {}", show::ms_ago(ms));
+        text += " · ";
+        text += &tr!("last: {ago}", ago = show::ms_ago(ms));
     }
     if s.bad_frames > 0 {
-        text += &format!(" · {} damaged", show::grouped(s.bad_frames));
+        text += " · ";
+        text += &show::count(s.bad_frames, &tr!("{n} damaged" | "{n} damaged" % s.bad_frames));
     }
     text
 }
 
 fn sent(s: &RtkStatus) -> String {
-    let mut text = format!("{} sent to the vehicle", show::grouped(s.sent));
-    for (n, what) in [(s.not_sent, "not sent"), (s.too_long, "too long")] {
-        if n > 0 {
-            text += &format!(" · {} {what}", show::grouped(n));
-        }
+    let mut text = show::count(s.sent, &tr!("{n} sent to the vehicle" | "{n} sent to the vehicle" % s.sent));
+    if s.not_sent > 0 {
+        text += " · ";
+        text += &show::count(s.not_sent, &tr!("{n} not sent" | "{n} not sent" % s.not_sent));
+    }
+    if s.too_long > 0 {
+        text += " · ";
+        text += &show::count(s.too_long, &tr!("{n} too long" | "{n} too long" % s.too_long));
     }
     text
 }

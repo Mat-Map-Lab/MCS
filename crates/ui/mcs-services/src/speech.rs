@@ -1,6 +1,9 @@
 //! Speech (src/core/speech.ts), with Windows' own voices: a line at a time on a thread of its
 //! own. The same line again within a few seconds is skipped, and when too many wait new ones are
 //! dropped, so a burst doesn't pile up.
+//!
+//! In the UI's language if there is a voice for it, else in English: an alert no voice can say
+//! right must still be understood.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -24,8 +27,16 @@ pub struct Voice {
     pub rate: f32,
 }
 
+#[cfg_attr(not(windows), allow(dead_code))] // Only Windows speaks.
+struct Line {
+    text: String,
+    /// The same in English; None: nobody translated it (a vehicle's words, the user's).
+    english: Option<String>,
+    source: Source,
+}
+
 struct State {
-    waiting: VecDeque<(String, Source)>,
+    waiting: VecDeque<Line>,
     saying: Option<Source>,
     /// Stop the line being said.
     cut: bool,
@@ -72,25 +83,38 @@ impl Speech {
 }
 
 impl State {
-    fn add(&mut self, text: &str, source: Source, now: Instant) -> bool {
+    fn add(&mut self, text: &str, english: Option<&str>, source: Source, now: Instant) -> bool {
         let text = text.trim();
         self.said.retain(|_, at| now.duration_since(*at) < REPEAT);
         if text.is_empty() || self.said.contains_key(text) || self.waiting.len() >= MOST_WAITING {
             return false;
         }
         self.said.insert(text.into(), now);
-        self.waiting.push_back((text.into(), source));
+        self.waiting.push_back(Line {
+            text: text.into(),
+            english: english.map(Into::into),
+            source,
+        });
         true
     }
 }
 
 /// Say it; false when it was skipped (a repeat, too many waiting).
 pub fn say(text: &str, source: Source) -> bool {
+    queue(text, None, source)
+}
+
+/// The same for a text of MCS's own, with its English.
+pub fn say_translated(text: &str, english: &str, source: Source) -> bool {
+    queue(&mcs_ui::bidi::unmarked(text), Some(english), source)
+}
+
+fn queue(text: &str, english: Option<&str>, source: Source) -> bool {
     if mcs_platform::quiet() || !mcs_platform::DESKTOP {
         return false;
     }
     let s = speech();
-    let added = s.lock().add(text, source, Instant::now());
+    let added = s.lock().add(text, english, source, Instant::now());
     s.more.notify_all();
     added
 }
@@ -98,7 +122,7 @@ pub fn say(text: &str, source: Source) -> bool {
 /// Take back this source's lines, the one being said too.
 pub fn stop(source: Source) {
     let mut st = speech().lock();
-    st.waiting.retain(|l| l.1 != source);
+    st.waiting.retain(|l| l.source != source);
     st.cut |= st.saying == Some(source);
 }
 
@@ -132,21 +156,33 @@ fn sapi(s: &'static Speech) -> windows::core::Result<()> {
         CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
         let voice: ISpVoice = CoCreateInstance(&SpVoice, None, CLSCTX_ALL)?;
         let tokens: Vec<(String, ISpObjectToken)> = list_voices().unwrap_or_default();
+        let speak: Vec<Vec<u16>> = tokens.iter().map(|t| languages(&t.1)).collect();
         s.lock().voices = tokens.iter().map(|t| t.0.clone()).collect();
         let default = voice.GetVoice().ok();
+        let default_speaks = default.as_ref().map(|t| languages(t)).unwrap_or_default();
         loop {
             let (line, v) = {
                 let mut st = s.lock();
                 loop {
                     if let Some(l) = st.waiting.pop_front() {
-                        st.saying = Some(l.1);
+                        st.saying = Some(l.source);
                         st.cut = false;
-                        break (l.0, st.voice.clone());
+                        break (l, st.voice.clone());
                     }
                     st = s.more.wait(st).unwrap_or_else(PoisonError::into_inner);
                 }
             };
-            let token = tokens.iter().find(|t| t.0 == v.name).map(|t| &t.1).or(default.as_ref());
+            let ours = mcs_ui::i18n::code();
+            let all = || tokens.iter().zip(&speak).map(|(t, l)| (&t.1, speaks(l, ours)));
+            let chosen = tokens.iter().position(|t| t.0 == v.name).and_then(|i| all().nth(i));
+            let usual = || default.as_ref().map(|t| (t, speaks(&default_speaks, ours)));
+            // The user's voice; else the usual one, or the first there is for the language.
+            let found = chosen.or_else(|| usual().filter(|u| u.1).or_else(|| all().find(|t| t.1)).or_else(usual));
+            let token = found.map(|t| t.0);
+            let line = match line.english {
+                Some(english) if !found.is_some_and(|t| t.1) => english,
+                _ => line.text,
+            };
             if let Some(t) = token {
                 let _ = voice.SetVoice(t);
             }
@@ -163,6 +199,41 @@ fn sapi(s: &'static Speech) -> windows::core::Result<()> {
             }
             s.lock().saying = None;
         }
+    }
+}
+
+/// Whether a voice for these Windows languages (LANGIDs) speaks a language of ours (locales/).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn speaks(voice: &[u16], ours: &str) -> bool {
+    // Its low ten bits are the language, the rest the country
+    // (learn.microsoft.com, "Language Identifier Constants and Strings").
+    let wanted = match ours {
+        "de" => 0x07,
+        "es" => 0x0a,
+        "he" => 0x0d,
+        "ja" => 0x11,
+        "pt-BR" => 0x16,
+        "uk" => 0x22,
+        "zh-Hans" => 0x04,
+        _ => 0x09,
+    };
+    // Not the Chinese of Taiwan, Hong Kong and Macao.
+    voice.iter().any(|id| id & 0x3ff == wanted && ![0x404, 0xc04, 0x1404].contains(id))
+}
+
+/// The languages a voice says it has: "407" or "409;9".
+#[cfg(windows)]
+unsafe fn languages(voice: &windows::Win32::Media::Speech::ISpObjectToken) -> Vec<u16> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::core::w;
+    // SAFETY: called from the speech thread, after COM started there; the text is copied, then freed.
+    unsafe {
+        let Ok(text) = voice.OpenKey(w!("Attributes")).and_then(|a| a.GetStringValue(w!("Language"))) else {
+            return Vec::new();
+        };
+        let all = text.to_string().unwrap_or_default();
+        CoTaskMemFree(Some(text.0.cast()));
+        all.split(';').filter_map(|id| u16::from_str_radix(id.trim(), 16).ok()).collect()
     }
 }
 
@@ -217,8 +288,13 @@ mod tests {
             voices: Vec::new(),
         };
         let now = Instant::now();
-        assert!(s.add(" Landing ", Source::Other, now) && !s.add("Landing", Source::Other, now) && !s.add(" ", Source::Other, now));
-        assert!(s.add("Landing", Source::Other, now + REPEAT));
-        assert!(s.add("a", Source::Alert, now) && s.add("b", Source::Alert, now) && !s.add("c", Source::Alert, now));
+        assert!(s.add(" Landing ", None, Source::Other, now) && !s.add("Landing", None, Source::Other, now) && !s.add(" ", None, Source::Other, now));
+        assert!(s.add("Landing", None, Source::Other, now + REPEAT));
+        assert!(s.add("a", None, Source::Alert, now) && s.add("b", None, Source::Alert, now) && !s.add("c", None, Source::Alert, now));
+    }
+    #[test]
+    fn voices_for_a_language() {
+        assert!(speaks(&[0x407], "de") && speaks(&[0x409, 0x9], "en") && speaks(&[0x416], "pt-BR") && speaks(&[0x804], "zh-Hans"));
+        assert!(!speaks(&[0x409], "de") && !speaks(&[0x404], "zh-Hans") && !speaks(&[], "en"));
     }
 }

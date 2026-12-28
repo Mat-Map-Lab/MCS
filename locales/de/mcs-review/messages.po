@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr "Eine .bin zeichnet den Schweregrad ihrer Fehler (ERR) und Ereignisse (EV) auf, nicht den ihrer Textmeldungen: Diese zählen als Info, bis die .tlog desselben Fluges verknüpft ist."
+
+msgid "A .tlog recorded during this flight"
+msgstr "Eine während dieses Fluges aufgezeichnete .tlog"
+
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "Zurück zu den eigenen Schweregraden dieses Logs (nur seine Fehler und Ereignisse)"
+
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Link a .tlog…"
+msgstr ".tlog verknüpfen…"
+
+msgid "Link {bestName}"
+msgstr "{bestName} verknüpfen"
+
+msgid "Linking…"
+msgstr "Wird verknüpft…"
+
+msgid "Looking for this flight's .tlog…"
+msgstr "Die .tlog dieses Fluges wird gesucht…"
+
+msgid "Message severities from {path}"
+msgstr "Schweregrade der Meldungen aus {path}"
+
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "Die meisten Meldungen dieses Logs sind nicht in dieser .tlog: Sie gehört vielleicht zu einem anderen Flug"
+
+msgid "No .tlog of this flight found"
+msgstr "Keine .tlog dieses Fluges gefunden"
+
+msgid "Other .tlog…"
+msgstr "Andere .tlog…"
+
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "Das Telemetrie-Log (.tlog) desselben Fluges wählen: Die Schweregrade seiner Meldungen werden für die Meldungen dieses Logs übernommen"
+
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "Zeichnet {overlap} dieses Fluges auf. Die Schweregrade seiner Meldungen (Fehler, Warnung, Info) werden für die Meldungen dieses Logs übernommen."
+
+msgid "Severities from {name} ({matched} of {total} messages)"
+msgstr "Schweregrade aus {name} ({matched} von {total} Meldungen)"
+
+msgid "Unlink"
+msgstr "Verknüpfung lösen"
+
+msgid "few matched"
+msgstr "wenige passten"

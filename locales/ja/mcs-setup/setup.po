@@ -1,0 +1,3193 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(empty)"
+msgstr "(空)"
+
+msgid "(has an external flash image: MCS cannot load those yet)"
+msgstr "(外部フラッシュのイメージを含みます: MCSはまだ書き込めません)"
+
+msgid "(roll {roll}°, pitch {pitch}°)"
+msgstr "(ロール{roll}°、ピッチ{pitch}°)"
+
+msgid "+ New folder"
+msgstr "+ 新規フォルダー"
+
+msgid "/ (root)"
+msgstr "/(ルート)"
+
+msgid "/APM/LOGS: flight logs"
+msgstr "/APM/LOGS: フライトログ"
+
+msgid "/APM/scripts: Lua scripts"
+msgstr "/APM/scripts: Luaスクリプト"
+
+msgid "/APM/terrain: terrain data"
+msgstr "/APM/terrain: 地形データ"
+
+msgid "0 (false)"
+msgstr "0(false)"
+
+msgid "1 (true)"
+msgstr "1(true)"
+
+msgid "1 / 2 · Move everything to both ends"
+msgstr "1 / 2 · すべてを両端まで動かす"
+
+msgid "2 / 2 · Center the sticks"
+msgstr "2 / 2 · スティックを中央に"
+
+msgid "@PARAM: packed parameters"
+msgstr "@PARAM: パックされたパラメータ"
+
+msgid "@ROMFS: firmware files"
+msgstr "@ROMFS: ファームウェア内のファイル"
+
+msgid "@SYS: system reports"
+msgstr "@SYS: システムレポート"
+
+msgid "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+msgstr "CANアダプター、またはオートパイロット自身のUSBポートをいずれかのCANバスのSLCANに切り替えたもの(DroneCANを切断するまで、そのポートのMAVLinkは停止します)"
+
+msgid "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."
+msgstr "CANバス上のGPSにはDroneCANページからアクセスします。MCSの接続は維持されます。"
+
+msgid "A firmware update is already running."
+msgstr "すでにファームウェアの更新を実行中です。"
+
+msgid "A folder on the vehicle: type it and press Enter"
+msgstr "機体上のフォルダー: 入力してEnterを押します"
+
+msgid "A log is playing: close it first."
+msgstr "ログを再生中です: 先に閉じてください。"
+
+msgid "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+msgstr "モーターテストでは、機体が作業台の上にあっても実際にモーターが回り、アームチェックは無視されます。"
+
+msgid "A node's parameters"
+msgstr "ノードのパラメータ"
+
+msgid "A passthrough is already on: finish it first."
+msgstr "すでにパススルーがオンです: 先に終了してください。"
+
+msgid "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+msgstr "このPCのプログラム(RFD900ツール、u-center)が、オートパイロットのUSBケーブルを通して、オートパイロットのシリアルポートにつながるデバイスと通信します。MCSはパラメータを設定してCOMポートを解放し、プログラムで開くタイミングを知らせます。「終了」を押すとMCSが再接続し、パラメータを元に戻します。"
+
+msgid "A test is running: Stop it or wait for it to end"
+msgstr "テストを実行中です: 「停止」を押すか、終わるまで待ってください"
+
+msgid "Above 600 mG: metal, magnets or current-carrying wires near this compass?"
+msgstr "600 mGを超えています。このコンパスの近くに金属、磁石、電流の流れる配線がありませんか?"
+
+msgid "Accelerometer calibration"
+msgstr "加速度センサーのキャリブレーション"
+
+msgid "Accelerometer calibration (6 positions)"
+msgstr "加速度センサーのキャリブレーション(6姿勢)"
+
+msgctxt "accept compass calibration result"
+msgid "Accept"
+msgstr "適用"
+
+msgctxt "button: accept compass calibration result"
+msgid "Accept"
+msgstr "適用"
+
+msgid "After a successful calibration that wasn't saved by itself"
+msgstr "キャリブレーションに成功し、自動で保存されなかった場合に使います"
+
+msgctxt "select all"
+msgid "All"
+msgstr "すべて"
+
+msgid "All motors (together)"
+msgstr "すべてのモーター(同時)"
+
+msgid "Already set"
+msgstr "設定済み"
+
+msgid "Also found, not used (ArduPilot uses three): {unusedList}. Move one up by changing the priorities in VEHICLE › Full Parameter Tree (COMPASS_PRIOn_ID)."
+msgstr "ほかに検出されたが使われていないもの(ArduPilotが使うのは3つです): {unusedList}。上へ移動するには、「機体 › 全パラメータツリー」で優先順位(COMPASS_PRIOn_ID)を変更してください。"
+
+msgid "An ArduPilot .apj or PX4 .px4 file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+msgstr "このボード用にビルドされたArduPilotの.apjまたはPX4の.px4ファイルです。MCSは、何かを消去する前に、ファイルが接続中のボード用でフラッシュに収まることを確認します。"
+
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "アナログNTSC映像では破線より上の行だけが表示されます。PALでは16行すべてが表示されます。"
+
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "おおよそのプレビューです: 位置はOSDのものですが、テキストは見本で、OSDの記号やフォントは見た目が異なります。薄く表示された項目は画面の端からはみ出しています。"
+
+msgid "An earlier passthrough's settings are still on the vehicle"
+msgstr "以前のパススルーの設定が機体に残っています"
+
+msgctxt "vehicle type"
+msgid "Antenna Tracker"
+msgstr "アンテナトラッカー"
+
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr "ArduPilotにはヘリコプター用のESCキャリブレーションがありません。ESCの説明書に従ってください。"
+
+msgid "ArduPilot keeps its parameters through a firmware update, but a new major version may change some."
+msgstr "ArduPilotのパラメータはファームウェアを更新しても保持されますが、新しいメジャーバージョンでは一部が変わることがあります。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release."
+msgstr "ArduPilotは{vehicleLabel}用ファームウェアのベータを公開していません: 別のリリースを選んでください。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release."
+msgstr "ArduPilotは{vehicleLabel}用ファームウェアの開発版を公開していません: 別のリリースを選んでください。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release."
+msgstr "ArduPilotは{vehicleLabel}用ファームウェアの安定版を公開していません: 別のリリースを選んでください。"
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release."
+msgstr "ArduPilotは{vehicleLabel}用ファームウェアのバージョン{chosenVersion}を公開していません: 別のリリースを選んでください。"
+
+msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+msgstr "ArduPilotはそれぞれの姿勢になるまでいつまでも待ち、途中で停止できません。キャリブレーションを中止するには、オートパイロットを再起動してください。"
+
+msgid "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back."
+msgstr "ArduPilot {version}(4.7.4より前)は、パススルー後に再起動するまでUSBポートの読み取りを停止します。後でUSBとバッテリーを抜けるように準備してください。その後「終了」を押すと設定が元に戻ります。"
+
+msgid "ArduPilot's for the board"
+msgstr "ArduPilotのボード用"
+
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr "アームしてください。機体が拒否した場合は、理由(PreArm: …)が下に表示されます。"
+
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr "QSTABILIZEでアームすると、すべてのVTOLモーターが安定化なしでスロットルスティックに直接追従します。"
+
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr "QSTABILIZEでアームすると、すべてのVTOLモーターがフルスロットルで回ります。"
+
+msgid "Ask the vehicle for its logs again"
+msgstr "機体にログの一覧をもう一度要求します"
+
+msgid "Asking the vehicle for its logs… (a full card takes a few seconds)"
+msgstr "機体にログの一覧を要求しています…(カードがいっぱいの場合は数秒かかります)"
+
+msgid "Autopilot USB, CAN1"
+msgstr "オートパイロットのUSB、CAN1"
+
+msgid "Autopilot USB, CAN2"
+msgstr "オートパイロットのUSB、CAN2"
+
+msgid "Battery cells"
+msgstr "バッテリーのセル数"
+
+msgid "Battery voltage"
+msgstr "バッテリー電圧"
+
+msgid "Baud rate"
+msgstr "ボーレート"
+
+msgid "Beeps heard"
+msgstr "ビープ音を確認"
+
+msgctxt "firmware release"
+msgid "Beta"
+msgstr "ベータ"
+
+msgid "Bind DSM2"
+msgstr "DSM2をバインド"
+
+msgid "Bind DSM8"
+msgstr "DSM8をバインド"
+
+msgid "Bind DSMX"
+msgstr "DSMXをバインド"
+
+msgid "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+msgstr "DSMX 8チャンネル用のバインドモード(MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+
+msgid "Bind mode for a DSM2 transmitter"
+msgstr "DSM2送信機用のバインドモード"
+
+msgid "Bind mode for a DSMX transmitter"
+msgstr "DSMX送信機用のバインドモード"
+
+msgid "Bind now?"
+msgstr "今すぐバインドしますか?"
+
+msgctxt "vehicle type"
+msgid "Blimp"
+msgstr "Blimp"
+
+msgctxt "flight controller board"
+msgid "Board"
+msgstr "ボード"
+
+msgid "Board list not available"
+msgstr "ボード一覧を利用できません"
+
+msgid "Bootloader"
+msgstr "ブートローダー"
+
+msgid "Bootloader file: {error}"
+msgstr "ブートローダーファイル: {error}"
+
+msgid "Bootloader for"
+msgstr "ブートローダーの対象"
+
+msgid "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that."
+msgstr "2つのOSDが同じ種類です: オートパイロットのアーム前チェックはこれを許可しません。"
+
+msgid "Bus counters the nodes report"
+msgstr "ノードが報告するバスのカウンター"
+
+msgid "CAN adapter"
+msgstr "CANアダプター"
+
+msgid "CAN device: Here3, Here4…"
+msgstr "CANデバイス: Here3、Here4…"
+
+msgid "CRC32 of {name}"
+msgstr "{name}のCRC32"
+
+msgid "CRC32 of {name}: {value}"
+msgstr "{name}のCRC32: {value}"
+
+msgctxt "radio table column: write the calibration"
+msgid "Calibrate"
+msgstr "キャリブレーション"
+
+msgid "Calibrate Accel"
+msgstr "加速度をキャリブレーション"
+
+msgid "Calibrate Baro"
+msgstr "気圧計をキャリブレーション"
+
+msgid "Calibrate Gyros"
+msgstr "ジャイロをキャリブレーション"
+
+msgid "Calibrate Level"
+msgstr "水平をキャリブレーション"
+
+msgid "Calibrate Radio"
+msgstr "送信機をキャリブレーション"
+
+msgid "Calibrate accelerometers"
+msgstr "加速度センサーをキャリブレーション"
+
+msgid "Calibrate again"
+msgstr "もう一度キャリブレーション"
+
+msgid "Calibrate at next start"
+msgstr "次回起動時にキャリブレーション"
+
+msgid "Calibrate barometer"
+msgstr "気圧計をキャリブレーション"
+
+msgid "Calibrate every compass from this heading"
+msgstr "この機首方位からすべてのコンパスをキャリブレーションします"
+
+msgid "Calibrate from heading"
+msgstr "機首方位からキャリブレーション"
+
+msgid "Calibrate level"
+msgstr "水平をキャリブレーション"
+
+msgid "Calibrated {n} channel ({list})."
+msgid_plural "Calibrated {n} channels ({list})."
+msgstr[0] "{n}チャンネルをキャリブレーションしました({list})。"
+
+msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+msgstr "すべての加速度センサーをキャリブレーションします。オートパイロットが6つの姿勢を順番に指示します。それぞれの姿勢で機体を静止させてから「完了」をクリックします(または自動で進めます)。オートパイロットを機体に取り付けた状態で行ってください。"
+
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr "キャリブレーションではモーターにフルスロットルが送られます。ESCがキャリブレーションに入らないと、モーターが全速で回ります。"
+
+msgid "Calibration"
+msgstr "キャリブレーション"
+
+msgid "Calibration finished."
+msgstr "キャリブレーションが完了しました。"
+
+msgid "Calibration offsets (COMPASS_OFS*), milligauss"
+msgstr "キャリブレーションのオフセット(COMPASS_OFS*)、ミリガウス"
+
+msgid "Cancel calibration"
+msgstr "キャリブレーションをキャンセル"
+
+msgid "Cancelled."
+msgstr "キャンセルしました。"
+
+msgid "Cancelled. Nothing was written."
+msgstr "キャンセルしました。何も書き込んでいません。"
+
+msgid "Cell voltage"
+msgstr "セル電圧"
+
+msgid "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+msgstr "ロール、ピッチ、ヨーを中央にし、スロットルを一番下まで下げ、スイッチを通常の位置にしてください。その後「保存」を押します。"
+
+msgctxt "radio table column: channel number"
+msgid "Ch"
+msgstr "Ch"
+
+msgid "Changed for the passthrough"
+msgstr "パススルーのために変更した項目"
+
+msgid "Channels"
+msgstr "チャンネル"
+
+msgid "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+msgstr "各モーターが図のとおりの向きに回ることを確認してください。位置が違う場合: 出力を入れ替えるか、「サーボ出力」で出力の機能を設定します。逆向きに回る場合: 3本の配線のうち2本を入れ替えます(またはESCの設定で逆転にします)。"
+
+msgid "Check for updates"
+msgstr "更新を確認"
+
+msgid "Checking for DroneCAN firmware updates: {error}"
+msgstr "DroneCANのファームウェア更新を確認: {error}"
+
+msgid "Checking the board on {port}…"
+msgstr "{port}のボードを確認中…"
+
+msgid "Checking the board…"
+msgstr "ボードを確認中…"
+
+msgid "Checking the chip…"
+msgstr "チップを確認中…"
+
+msgid "Choose a bootloader file first"
+msgstr "先にブートローダーファイルを選んでください"
+
+msgid "Choose a firmware file first"
+msgstr "先にファームウェアファイルを選んでください"
+
+msgid "Choose bootloader file…"
+msgstr "ブートローダーファイルを選択…"
+
+msgid "Choose file…"
+msgstr "ファイルを選択…"
+
+msgid "Choose the board"
+msgstr "ボードを選んでください"
+
+msgid "Choose the board…"
+msgstr "ボードを選択…"
+
+msgctxt "clear the list"
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Close graph"
+msgstr "グラフを閉じる"
+
+msgid "Close the view"
+msgstr "表示を閉じます"
+
+msgid "Collecting (step 1)"
+msgstr "収集中(ステップ1)"
+
+msgid "Collecting (step 2)"
+msgstr "収集中(ステップ2)"
+
+msgid "Commit to flash"
+msgstr "フラッシュに保存"
+
+msgid "Compare"
+msgstr "比較"
+
+msgid "Compare Params: {n} difference"
+msgid_plural "Compare Params: {n} differences"
+msgstr[0] "パラメータを比較: 相違{n}個"
+
+msgid "Compare with a .param file and pick values to take"
+msgstr ".paramファイルと比較し、取り込む値を選びます"
+
+msgid "Compass calibration"
+msgstr "コンパスのキャリブレーション"
+
+msgid "Compass heading now: {heading}°"
+msgstr "現在のコンパスの機首方位: {heading}°"
+
+msgid "Compass {n}"
+msgstr "コンパス{n}"
+
+msgctxt "COMPASS_ENABLE field: compasses on or off"
+msgid "Compasses"
+msgstr "コンパス"
+
+msgid "Compasses (in priority order)"
+msgstr "コンパス(優先順)"
+
+msgid "Confidence {confidence}"
+msgstr "信頼度{confidence}"
+
+msgid "Confirm Arm?"
+msgstr "アームしますか?"
+
+msgid "Confirm Disarm?"
+msgstr "ディスアームしますか?"
+
+msgid "Connect DroneCAN"
+msgstr "DroneCANを接続"
+
+msgid "Connect a vehicle first"
+msgstr "先に機体を接続してください"
+
+msgid "Connect a vehicle to see its files."
+msgstr "機体を接続すると、ファイルが表示されます。"
+
+msgid "Connect the autopilot first (top bar)"
+msgstr "先にオートパイロットを接続してください(上部のバー)"
+
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr "バッテリーを接続してください(USBではありません)。セーフティスイッチがある場合は、ランプが点灯に変わるまで押してください。"
+
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr "バッテリーを接続し、フルスロットルの学習完了を示すビープ音を待ってください。"
+
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "バッテリーを接続してください。ESCのビープ音が2〜3回鳴り、モーターは回りません。"
+
+msgid "Connect the vehicle first"
+msgstr "先に機体を接続してください"
+
+msgid "Connect the vehicle first (system id {sysid})."
+msgstr "先に機体を接続してください(システムID {sysid})。"
+
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr "機体をUSBで接続してください。以後、機体からの報告に応じて各手順に自動でチェックが付きます。"
+
+msgid "Connect to see the bus counters."
+msgstr "接続すると、バスのカウンターが表示されます。"
+
+msgid "Connect to see the bus."
+msgstr "接続すると、バスが表示されます。"
+
+msgid "Connect to see the nodes on the bus."
+msgstr "接続すると、バス上のノードが表示されます。"
+
+msgid "Connect to the CAN bus"
+msgstr "CANバスに接続"
+
+msgid "Connect to the vehicle first"
+msgstr "先に機体に接続してください"
+
+msgid "Connect vehicle {sysid}, then put them back."
+msgstr "機体{sysid}を接続してから、元に戻してください。"
+
+msgid "Connecting to the vehicle again…"
+msgstr "機体に再接続中…"
+
+msgid "Continue by itself when in position and still"
+msgstr "姿勢が合って静止したら自動で進む"
+
+msgid "Continues by itself once in position and still for 2 s."
+msgstr "姿勢が合い、2秒静止すると自動で進みます。"
+
+msgid "Copied {n} path"
+msgid_plural "Copied {n} paths"
+msgstr[0] "{n}個のパスをコピーしました"
+
+msgid "Copied {text}"
+msgstr "{text}をコピーしました"
+
+msgctxt "vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Copter motors: all ESCs at once"
+msgstr "Copterのモーター: すべてのESCを一度に"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+msgstr "このPCのファイルをこのフォルダーにコピーします(それぞれ機体のCRC32で検証します)"
+
+msgid "Copy folder path"
+msgstr "フォルダーのパスをコピー"
+
+msgid "Copy layout to"
+msgstr "レイアウトのコピー先"
+
+msgid "Copy path"
+msgstr "パスをコピー"
+
+msgid "Copy paths"
+msgstr "パスをコピー"
+
+msgid "Copy the messages as text"
+msgstr "メッセージをテキストとしてコピーします"
+
+msgid "Copy the selection to this PC (folders with everything in them)"
+msgstr "選択した項目をこのPCにコピーします(フォルダーは中身もすべて含みます)"
+
+msgid "Copy the text"
+msgstr "テキストをコピーします"
+
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "画面{to}へのコピーが停止しました: {total}件中{done}件の設定を書き込みました"
+
+msgid "Could not list the logs: {error}"
+msgstr "ログの一覧を取得できませんでした: {error}"
+
+msgid "Could not show {path}"
+msgstr "{path}を表示できませんでした"
+
+msgid "Create a folder here"
+msgstr "ここにフォルダーを作成します"
+
+msgctxt "DroneCAN node health"
+msgid "Critical"
+msgstr "重大"
+
+msgctxt "current value"
+msgid "Current"
+msgstr "現在"
+
+msgid "DNA server"
+msgstr "DNAサーバー"
+
+msgid "Date"
+msgstr "日付"
+
+msgid "Debug log"
+msgstr "デバッグログ"
+
+msgid "Deca X (clockwise)"
+msgstr "Deca X(時計回り)"
+
+msgctxt "default value"
+msgid "Default"
+msgstr "デフォルト"
+
+msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
+msgstr "デフォルトは、MAVFTPで読み込んだときだけ分かります(ArduPilot)"
+
+msgctxt "verb"
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete from the vehicle (folders only when empty)"
+msgstr "機体から削除します(フォルダーは空の場合のみ)"
+
+msgid "Delete it? Click again"
+msgstr "削除しますか? もう一度クリック"
+
+msgid "Delete the selection from the vehicle (folders only when empty)"
+msgstr "選択した項目を機体から削除します(フォルダーは空の場合のみ)"
+
+msgid "Delete {n} item"
+msgid_plural "Delete {n} items"
+msgstr[0] "{n}個の項目を削除"
+
+msgid "Delete {n} item? Click again"
+msgid_plural "Delete {n} items? Click again"
+msgstr[0] "{n}個の項目を削除しますか? もう一度クリック"
+
+msgid "Delete {selCount}?"
+msgstr "{selCount}個を削除しますか?"
+
+msgctxt "firmware release"
+msgid "Development (latest)"
+msgstr "開発版(最新)"
+
+msgid "Disarm first"
+msgstr "先にディスアームしてください"
+
+msgid "Disarm first: the vehicle sends its logs only while disarmed"
+msgstr "先にディスアームしてください: 機体はディスアーム中のみログを送信します"
+
+msgid "Disarm first: this writes many parameters"
+msgstr "先にディスアームしてください: 多数のパラメータを書き込みます"
+
+msgid "Disarm the vehicle first"
+msgstr "先に機体をディスアームしてください"
+
+msgctxt "discard parameter changes"
+msgid "Discard"
+msgstr "破棄"
+
+msgid "Disconnect DroneCAN"
+msgstr "DroneCANを切断"
+
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr "バッテリーを外し、通常どおり電源を入れて「パラメータ再読み込み」を押してください。ESC_CALIBRATIONは0に戻っています。"
+
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "表示"
+
+msgid "Don't connect MCS to {com} meanwhile: its messages would go to the device."
+msgstr "その間はMCSを{com}に接続しないでください。MCSのメッセージがデバイスに送られてしまいます。"
+
+msgid "Done: propeller off, battery out"
+msgstr "完了: プロペラなし、バッテリー取り外し済み"
+
+msgid "Done: vehicle is {lower}"
+msgstr "完了: 機体は{lower}"
+
+msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+msgstr "完了: {name}を書き込み、読み戻して一致を確認しました。ボードを取り外し、BOOTを押さずに接続し直してから、上の「ファームウェアを書き込む」を実行してください。"
+
+msgid "Done: {name} was written, verified and started ({port}). Connect to the vehicle again."
+msgstr "完了: {name}を書き込み、検証して起動しました({port})。機体に接続し直してください。"
+
+msgid "Done: {name} was written, verified and started. Connect to the vehicle again."
+msgstr "完了: {name}を書き込み、検証して起動しました。機体に接続し直してください。"
+
+msgid "Done? Close the port in the program, then press Finish."
+msgstr "終わりましたか? プログラムでポートを閉じてから「終了」を押してください。"
+
+msgid "Download failed: {error}. Nothing was written."
+msgstr "ダウンロードに失敗しました: {error}。何も書き込んでいません。"
+
+msgid "Download logs from the vehicle"
+msgstr "機体からログをダウンロード"
+
+msgid "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)"
+msgstr "MAVLink接続で機体側のログをダウンロードします(MAVFTPより数倍高速です)"
+
+msgid "Download via MAVLink…"
+msgstr "MAVLinkでダウンロード…"
+
+msgid "Download with folder contents…"
+msgstr "フォルダーの中身ごとダウンロード…"
+
+msgid "Download {first}"
+msgstr "{first}をダウンロード"
+
+msgid "Download {n} file…"
+msgid_plural "Download {n} files…"
+msgstr[0] "{n}個のファイルをダウンロード…"
+
+msgid "Downloaded {name}"
+msgstr "{name}をダウンロードしました"
+
+msgid "Downloaded {name} ({size})"
+msgstr "{name}をダウンロードしました({size})"
+
+msgid "Downloaded {n} file ({size})"
+msgid_plural "Downloaded {n} files ({size})"
+msgstr[0] "{n}個のファイルをダウンロードしました({size})"
+
+msgid "Downloaded {n} log"
+msgid_plural "Downloaded {n} logs"
+msgstr[0] "{n}件のログをダウンロードしました"
+
+msgid "Downloading log {id}: {pct}%"
+msgstr "ログ{id}をダウンロード中: {pct}%"
+
+msgid "Downloading {file}…"
+msgstr "{file}をダウンロード中…"
+
+msgid "Download…"
+msgstr "PCへダウンロード…"
+
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "項目をドラッグするか、クリックして矢印キーで動かします(Shift: 5ずつ)。"
+
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr "モーターを必要なだけ手動で回します。全部を同時に回して揃って始動するか確認することも、1つずつ回すこともできます。独自のキャリブレーション機能を持つESCの場合: 電源が入る間はフルスロットル、その後ゼロにします。MCSが送信を止めてから{MANUAL_TIMEOUT_S}秒後にモーターは停止します。"
+
+msgid "Drive {motorLabel}? Props off?"
+msgstr "{motorLabel}を回しますか? プロペラは外しましたか?"
+
+msgid "DroneCAN connected: {description}"
+msgstr "DroneCANを接続しました: {description}"
+
+msgid "DroneCAN is already connected: disconnect first"
+msgstr "DroneCANはすでに接続されています: 先に切断してください"
+
+msgid "DroneCAN is not connected"
+msgstr "DroneCANは接続されていません"
+
+msgid "DroneCAN node {node}"
+msgstr "DroneCANノード{node}"
+
+msgid "DroneCAN node {node}, {chip}"
+msgstr "DroneCANノード{node}、{chip}"
+
+msgid "DroneCAN was connected again since"
+msgstr "その後、DroneCANが再接続されました"
+
+msgid "Duration"
+msgstr "時間"
+
+msgid "Duration is above 0 and at most 30 s on a QuadPlane"
+msgstr "QuadPlaneでは、時間は0より大きく30秒以下にしてください"
+
+msgid "Duration is above 0 and at most 600 s"
+msgstr "時間は0より大きく600秒以下にしてください"
+
+msgid "ESC calibration"
+msgstr "ESCキャリブレーション"
+
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr "ESCキャリブレーションがオンです(Q_ESC_CAL = {set})。飛行しないでください。"
+
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr "ESCキャリブレーションが設定されています(ESC_CALIBRATION = {pending})。オートパイロットの次回起動時に実行されます。"
+
+msgid "ESC settings"
+msgstr "ESC設定"
+
+msgid "ESC shown"
+msgstr "表示するESC"
+
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr "ESC_CALIBRATIONは9です(オフ。スロットルスティックを上げた状態での起動時も無効)。キャリブレーション後は0になります。オフにしておきたい場合は、その後もう一度9に設定してください。"
+
+msgid "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)"
+msgstr "Aから順に各モーターを{duration}秒ずつ回します(オートパイロットは一度に1つのモーターだけを回します)"
+
+msgid "Empty folder"
+msgstr "空のフォルダー"
+
+msgid "Ends after"
+msgstr "終了条件"
+
+msgid "Enter the heading, 0 to 359°"
+msgstr "機首方位を0〜359°で入力してください"
+
+msgid "Erase the board's firmware and write this file's: the board is out of action until it ends"
+msgstr "ボードのファームウェアを消去し、このファイルのものを書き込みます: 完了するまでボードは使えません"
+
+msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
+msgstr "ノードに保存されたパラメータを消去します: 再起動後はデフォルトで起動します"
+
+msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
+msgstr "チップのフラッシュの先頭を消去してこのブートローダーを書き込み、読み戻して比較します"
+
+msgid "Erase them?"
+msgstr "消去しますか?"
+
+msgid "Erasing the old firmware (up to 30 s)…"
+msgstr "古いファームウェアを消去中(最大30秒)…"
+
+msgid "Erasing the start of the chip's flash…"
+msgstr "チップのフラッシュの先頭を消去中…"
+
+msgctxt "DroneCAN node health"
+msgid "Error"
+msgstr "エラー"
+
+msgid "Every message on the bus, decoded; graph a field"
+msgstr "バス上のすべてのメッセージをデコードして表示します。フィールドのグラフ表示もできます"
+
+msgid "Every node on the bus"
+msgstr "バス上のすべてのノード"
+
+msgctxt "compass table column: external compass"
+msgid "External"
+msgstr "外付け"
+
+msgctxt "compass calibration status"
+msgid "Failed"
+msgstr "失敗"
+
+msgid "Failed: field strength far from expected here"
+msgstr "失敗: 磁場の強さがこの場所の想定値と大きく異なります"
+
+msgid "Failed: fit too poor (interference, or not turned enough)"
+msgstr "失敗: 適合度が不十分です(干渉、または回転不足)"
+
+msgid "Failed: offsets too large (interference)"
+msgstr "失敗: オフセットが大きすぎます(干渉)"
+
+msgid "Failed: orientation (COMPASS_ORIENT looks wrong)"
+msgstr "失敗: 向き(COMPASS_ORIENTが正しくないようです)"
+
+msgid "Failed: scaling out of range"
+msgstr "失敗: スケーリングが範囲外です"
+
+msgid "Field now"
+msgstr "現在の磁場"
+
+msgid "Field strength now (Earth's field: about 250-650 mG)"
+msgstr "現在の磁場の強さ(地磁気: 約250〜650 mG)"
+
+msgid "File"
+msgstr "ファイル"
+
+msgctxt "message filter tab"
+msgid "Filter"
+msgstr "フィルター"
+
+msgid "Filter names…"
+msgstr "名前で絞り込み…"
+
+msgid "Filter on: {n} type"
+msgid_plural "Filter on: {n} types"
+msgstr[0] "フィルターオン: {n}種類"
+
+msgid "Filter: {error}"
+msgstr "フィルター: {error}"
+
+msgid "Find an item…"
+msgstr "項目を検索…"
+
+msgid "Find beta firmware"
+msgstr "ベータを検索"
+
+msgid "Find firmware"
+msgstr "ファームウェアを検索"
+
+msgid "Finish"
+msgstr "終了"
+
+msgid "Finish passthrough"
+msgstr "パススルーを終了"
+
+msgid "Finishing failed inside MCS: try again."
+msgstr "MCS内部で終了処理に失敗しました: もう一度試してください。"
+
+msgid "Firmware"
+msgstr "ファームウェア"
+
+msgid "Firmware file"
+msgstr "ファームウェアファイル"
+
+msgid "Firmware file: {error}"
+msgstr "ファームウェアファイル: {error}"
+
+msgid "Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in."
+msgstr "ファームウェアはボードのUSBケーブル経由で書き込みます: 機体にUSBで接続するか、切断してからボードをUSBで接続してください。"
+
+msgid "Firmware list not available"
+msgstr "ファームウェア一覧を利用できません"
+
+msgid "Firmware update"
+msgstr "ファームウェアの更新"
+
+msgctxt "compass calibration fitness limit field"
+msgid "Fitness"
+msgstr "適合度"
+
+msgid "Fitness {fitness}"
+msgstr "適合度{fitness}"
+
+msgid "Fix orientation"
+msgstr "向きを修正"
+
+msgid "Flight modes"
+msgstr "フライトモード"
+
+msgid "Folder name"
+msgstr "フォルダー名"
+
+msgid "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+msgstr "ArduPilotの機体にあるフォルダー(SDカードがない機体には、SDカードのフォルダーはありません)"
+
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "フォント"
+
+msgid "Font (DisplayPort)"
+msgstr "フォント(DisplayPort)"
+
+msgid "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+msgstr "オートパイロットのSPKT / DSMポートに接続したSpektrumサテライト受信機用です: 受信機をバインドモードにした後、同じプロトコルで通常どおり送信機をバインドします。"
+
+msgid "For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip starts its own DFU mode (\"STM32 BOOTLOADER\", built into the chip, so this can always be done again). MCS writes the bootloader at the start of flash, reads it back and compares it before the board starts."
+msgstr "ブートローダーがない、または壊れているボード用です。ボードのBOOTボタンを押したまま(またはBOOT0パッドを短絡したまま)USBケーブルを接続すると、チップ自身のDFUモードが起動します(「STM32 BOOTLOADER」、チップに内蔵されているため、いつでもやり直せます)。MCSはブートローダーをフラッシュの先頭に書き込み、読み戻して比較してからボードを起動します。"
+
+msgid "For vehicles too large to turn over: the vehicle level, one position only (less accurate)."
+msgstr "大きすぎて裏返せない機体用です。機体を水平にした1つの姿勢だけで行います(精度は下がります)。"
+
+msgid "For vehicles too large to turn: point the vehicle at a known true heading (not magnetic), enter it and click. Uses the field expected at the GPS position, so it needs a 3D fix. Less thorough than turning the vehicle."
+msgstr "大きすぎて回せない機体用です。機体を既知の真方位(磁方位ではありません)に向け、その値を入力してクリックします。GPS位置で想定される磁場を使うため、3D Fixが必要です。機体を回す方法ほど綿密ではありません。"
+
+msgid "Forget all unwritten changes"
+msgstr "まだ書き込んでいない変更をすべて破棄します"
+
+msgid "Forget the old values?"
+msgstr "以前の値を削除しますか?"
+
+msgid "Forward every frame"
+msgstr "すべてのフレームを転送します"
+
+msgid "Forward everything"
+msgstr "すべて転送"
+
+msgid "Forward only the ticked message types (and service calls), to save link bandwidth"
+msgstr "チェックしたメッセージの種類(とサービス呼び出し)だけを転送し、リンクの帯域を節約します"
+
+msgid "Forward ticked only"
+msgstr "チェックしたものだけ転送"
+
+msgid "Frame: unknown"
+msgstr "フレーム: 不明"
+
+msgid "Frame: {className}, type {type}"
+msgstr "フレーム: {className}、タイプ{type}"
+
+msgid "Frame: {frameName}"
+msgstr "フレーム: {frameName}"
+
+msgid "From a .bin file"
+msgstr ".binファイルから"
+
+msgid "From a file"
+msgstr "ファイルから"
+
+msgid "From the vehicle's attitude estimate: a guide, the autopilot checks for itself"
+msgstr "機体の姿勢推定によるもので、目安です。オートパイロットは独自に確認します"
+
+msgctxt "motor diagram: the vehicle's front"
+msgid "Front"
+msgstr "前"
+
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr "フルスロットル"
+
+msgctxt "servo output table column: SERVOn_FUNCTION"
+msgid "Function"
+msgstr "機能"
+
+msgid "GPS passthrough"
+msgstr "GPSパススルー"
+
+msgid "GPS tunnel to node {ptNode} on 127.0.0.1:{ptPort}"
+msgstr "ノード{ptNode}へのGPSトンネル: 127.0.0.1:{ptPort}"
+
+msgid "GPS: inject RTCM (TCP 5791)"
+msgstr "GPS: RTCMを注入(TCP 5791)"
+
+msgid "GPS: u-center tunnel (TCP 5792)"
+msgstr "GPS: u-centerトンネル(TCP 5792)"
+
+msgid "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+msgstr "ノードIDを要求するデバイスにIDを割り当てます(動的ノードID割り当て)。オートパイロットがすでに行っている場合はオフのままにしてください(オートパイロット自身のCANバスでは行っています)"
+
+msgid "Give screen {to} the same items at the same positions"
+msgstr "画面{to}に同じ項目を同じ位置で設定します"
+
+msgid "Go to…"
+msgstr "移動…"
+
+msgid "Graph this field"
+msgstr "このフィールドをグラフ表示"
+
+msgctxt "hardware version"
+msgid "HW"
+msgstr "HW"
+
+msgid "Hand the port over?"
+msgstr "ポートを引き渡しますか?"
+
+msgctxt "DroneCAN node health"
+msgid "Health"
+msgstr "状態"
+
+msgid "Height above terrain"
+msgstr "地形からの高さ"
+
+msgctxt "vehicle type"
+msgid "Helicopter"
+msgstr "ヘリコプター"
+
+msgid "Hexa X (clockwise)"
+msgstr "Hexa X(時計回り)"
+
+msgid "Hide the messages shown so far"
+msgstr "これまでに表示したメッセージを隠します"
+
+msgid "Higher priority (reboot to apply)"
+msgstr "優先順位を上げます(再起動で反映)"
+
+msgid "Hold still: the autopilot is measuring…"
+msgstr "動かさないでください: オートパイロットが測定しています…"
+
+msgid "Horizontal offset"
+msgstr "水平オフセット"
+
+msgid "How MCS reaches the CAN bus"
+msgstr "MCSからCANバスへの接続方法"
+
+msgctxt "node id"
+msgid "ID"
+msgstr "ID"
+
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr "ESCをキャリブレーションできない場合: 出力をESCに合わせる"
+
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr "モーターが回ってしまう場合、ESCはキャリブレーションに入っていません。スティックを下げ、ディスアームしてバッテリーを外してください。"
+
+msgid "In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791."
+msgstr "u-centerで127.0.0.1:5792へのネットワーク接続(TCPクライアント)を追加してください。RTCM補正データは127.0.0.1:5791に送ります。"
+
+msgctxt "DroneCAN node mode"
+msgid "Initializing"
+msgstr "初期化中"
+
+msgid "Input now"
+msgstr "現在の入力"
+
+msgid "Inspector"
+msgstr "インスペクター"
+
+msgid "Install a bootloader through DFU mode"
+msgstr "DFUモードでブートローダーをインストール"
+
+msgid "Install bootloader"
+msgstr "ブートローダーをインストール"
+
+msgid "Install it?"
+msgstr "インストールしますか?"
+
+msgid "Interface"
+msgstr "インターフェース"
+
+msgid "Interface IP (default)"
+msgstr "インターフェースIP(デフォルト)"
+
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "項目"
+
+msgid "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."
+msgstr "機体を完全に静止させてください。ArduPilotは起動のたびにもこれを行います(INS_GYR_CAL)。"
+
+msgid "Large vehicle calibration"
+msgstr "大型機のキャリブレーション"
+
+msgid "Large vehicle calibration (from a known heading)"
+msgstr "大型機のキャリブレーション(既知の機首方位から)"
+
+msgid "Larger than {viewMaxKb} KB: download it"
+msgstr "{viewMaxKb} KBを超えています: ダウンロードしてください"
+
+msgid "Leave the CAN bus"
+msgstr "CANバスから離れます"
+
+msgid "Leave them as they are"
+msgstr "そのまま残す"
+
+msgctxt "accelerometer calibration position"
+msgid "Level"
+msgstr "水平"
+
+msgctxt "log level"
+msgid "Level"
+msgstr "レベル"
+
+msgid "Level (board orientation)"
+msgstr "水平(ボードの向き)"
+
+msgid "Link SNR (RC_SNR)"
+msgstr "リンクSNR(RC_SNR)"
+
+msgid "Link quality (RC_LQ)"
+msgstr "リンク品質(RC_LQ)"
+
+msgid "Listing {path}…"
+msgstr "{path}の一覧を取得中…"
+
+msgctxt "load firmware section"
+msgid "Load"
+msgstr "書き込み"
+
+msgid "Load a .param file: its values become changes to write"
+msgstr ".paramファイルを読み込みます: 値は書き込む変更になります"
+
+msgid "Load firmware"
+msgstr "ファームウェアを書き込む"
+
+msgid "Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again."
+msgstr "ファームウェアを書き込む: ファイルの選択中に接続またはパラメータ一覧が変わりました。何も保存も書き込みもしていません: 最初からやり直してください。"
+
+msgid "Load firmware: {error}"
+msgstr "ファームウェアを書き込む: {error}"
+
+msgid "Load it?"
+msgstr "書き込みますか?"
+
+msgctxt "onboard log"
+msgid "Log"
+msgstr "ログ"
+
+msgctxt "record to a log file"
+msgid "Log"
+msgstr "記録"
+
+msgid "Log {id}: {error}"
+msgstr "ログ{id}: {error}"
+
+msgid "Log {log} ({index} of {count}): {pct}% of {size}"
+msgstr "ログ{log}({index} / {count}): {size}の{pct}%"
+
+msgid "Log {log}: {pct}% of {size}"
+msgstr "ログ{log}: {size}の{pct}%"
+
+msgid "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)"
+msgstr "各ノード用に公開されている新しいファームウェアを探します(ArduPilotのファームウェア一覧、1日1回ダウンロード)"
+
+msgid "Looking for the autopilot's USB port…"
+msgstr "オートパイロットのUSBポートを探しています…"
+
+msgid "Looking for the board: plug in its USB cable…"
+msgstr "ボードを探しています: USBケーブルを接続してください…"
+
+msgid "Lower priority (reboot to apply)"
+msgstr "優先順位を下げます(再起動で反映)"
+
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr "スロットルスティックを素早くゼロまで下げてください。ESCのビープ音が鳴れば、範囲の学習は完了です。"
+
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr "スロットルスティックをゼロまで下げてディスアームしてください。ESCのビープ音がもう一度鳴れば完了です。"
+
+msgid "MAVLink CAN: which messages the autopilot forwards"
+msgstr "MAVLink CAN: オートパイロットが転送するメッセージ"
+
+msgid "MCS could not start the update ({error}). Nothing was written."
+msgstr "MCSは更新を開始できませんでした({error})。何も書き込んでいません。"
+
+msgid "MCS disconnects and leaves {com} to the other program"
+msgstr "MCSは切断し、{com}を別のプログラムに譲ります"
+
+msgid "MCS forgets the old values listed below and changes nothing on the vehicle"
+msgstr "MCSは以下の以前の値を削除します。機体側は何も変更しません"
+
+msgid "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again."
+msgstr "MCSで内部エラーが発生しました(システムログを参照)。DFUモードはチップに内蔵されています: ボードを再びDFUモードにして、もう一度インストールしてください。"
+
+msgid "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again."
+msgstr "更新中にMCSで内部エラーが発生しました(システムログを参照)。ボードが起動しない場合は、もう一度書き込んでください。"
+
+msgid "MCS is connected to something else: disconnect first."
+msgstr "MCSは別のものに接続しています: 先に切断してください。"
+
+msgid "MCS is connected to the autopilot on {current}, not {port}"
+msgstr "MCSは{port}ではなく{current}のオートパイロットに接続しています"
+
+msgid "MCS is node {localNode}"
+msgstr "MCSはノード{localNode}です"
+
+msgid "MCS looks for a board in DFU mode after you press Install bootloader."
+msgstr "「ブートローダーをインストール」を押すと、MCSがDFUモードのボードを探します。"
+
+msgid "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+msgstr "「ファームウェアを書き込む」を押すとMCSがボードを探すため、ポートを選ぶ必要はありません。USBケーブルは押す前でも後でも接続できます。ArduPilotまたはPX4が動作中のボードはブートローダーで再起動し(ディスアーム中のみ)、すでにブートローダーにあるボードはそのまま使います。"
+
+msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
+msgstr "MCSは接続中のオートパイロットをブートローダーで再起動し、切断してから、同じUSBケーブルでファームウェアを書き込みます。"
+
+msgid "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first."
+msgstr "MCSはパススルーが確実に終わるまで待ち、{com}で機体{sysid}に接続して元に戻します。先に自分で接続してもかまいません。"
+
+msgid "MCS was connected to something else meanwhile."
+msgstr "その間に、MCSが別のものに接続されました。"
+
+msgid "MCS {error}. Nothing was written."
+msgstr "MCS: {error}。何も書き込んでいません。"
+
+msgid "MCS's node id must be 1-127"
+msgstr "MCSのノードIDは1〜127にしてください"
+
+msgid "MCS's own node id on the bus (1-127): pick one no device uses"
+msgstr "バス上でのMCS自身のノードID(1-127): どのデバイスも使っていないIDを選んでください"
+
+msgid "MSP OSD: airspeed is shown at GSPEED's position, in its place"
+msgstr "MSP OSD: 対気速度は、GSPEEDの代わりにその位置に表示されます"
+
+msgid "MSP OSD: wind is shown within MESSAGE"
+msgstr "MSP OSD: 風はMESSAGEの中に表示されます"
+
+msgctxt "DroneCAN node mode"
+msgid "Maintenance"
+msgstr "メンテナンス"
+
+msgid "Manual throttle"
+msgstr "手動スロットル"
+
+msgid "Manual throttle stopped"
+msgstr "手動スロットルを停止しました"
+
+msgid "Manual throttle stopped: its page was no longer shown."
+msgstr "手動スロットルを停止しました: ページが表示されなくなったためです。"
+
+msgid "Manual throttle stopped: see the log."
+msgstr "手動スロットルを停止しました: ログを確認してください。"
+
+msgid "Manual throttle stopped: the connection changed."
+msgstr "手動スロットルを停止しました: 接続が変わったためです。"
+
+msgid "Manual throttle: {error}"
+msgstr "手動スロットル: {error}"
+
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr "最大"
+
+msgctxt "maximum value"
+msgid "Max"
+msgstr "最大"
+
+msgctxt "radio table column: RCn_MAX"
+msgid "Max"
+msgstr "最大"
+
+msgctxt "servo output table column: SERVOn_MAX"
+msgid "Max"
+msgstr "最大"
+
+msgid "Maximum: {rangeMax} µs"
+msgstr "最大: {rangeMax} µs"
+
+msgid "Measure the gyro offsets: keep the vehicle still"
+msgstr "ジャイロのオフセットを測定します。機体を動かさないでください"
+
+msgid "Message time"
+msgstr "メッセージの表示時間"
+
+msgid "Messages the nodes log (debug.LogMessage)"
+msgstr "ノードが記録するメッセージ(debug.LogMessage)"
+
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr "最小"
+
+msgctxt "minimum value"
+msgid "Min"
+msgstr "最小"
+
+msgctxt "radio table column: RCn_MIN"
+msgid "Min"
+msgstr "最小"
+
+msgctxt "servo output table column: SERVOn_MIN"
+msgid "Min"
+msgstr "最小"
+
+msgid "Minimum: {rangeMin} µs"
+msgstr "最小: {rangeMin} µs"
+
+msgctxt "DroneCAN node mode"
+msgid "Mode"
+msgstr "モード"
+
+msgid "Mode now: {mode}"
+msgstr "現在のモード: {mode}"
+
+msgid "Mode switch"
+msgstr "モードスイッチ"
+
+msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
+msgid "Mode {m}"
+msgstr "モード{m}"
+
+msgid "Mode: {mode}"
+msgstr "モード: {mode}"
+
+msgid "Modified"
+msgstr "変更あり"
+
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr "モーター"
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
+msgstr "モーターテストはArduPilotのマルチコプターとQuadPlane用です。"
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+msgstr "モーターテストはArduPilotのマルチコプターとQuadPlane用です。PX4ではQGroundControlのActuatorsページを使ってください。"
+
+msgid "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+msgstr "モーターテストはマルチコプターとQuadPlane用です: この飛行機にはVTOLモーターがありません(Q_ENABLEが0)。出力は「サーボ出力」に表示されます。"
+
+msgid "Motor Test ›"
+msgstr "モーターテスト ›"
+
+msgid "Motor test (all in sequence)"
+msgstr "モーターテスト(全モーターを順番に)"
+
+msgid "Motor test stopped"
+msgstr "モーターテストを停止しました"
+
+msgid "Motor test {letter}"
+msgstr "モーターテスト{letter}"
+
+msgid "Motors are still tested by letter: A is the first motor clockwise from the front."
+msgstr "この場合もモーターは文字で選んでテストします: Aは前方から時計回りで最初のモーターです。"
+
+msgid "Mounted outside the autopilot (e.g. in the GPS module)"
+msgstr "オートパイロットの外部に取り付け(GPSモジュール内など)"
+
+msgid "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+msgstr "両方のスティックを縁に沿って一周させ、すべてのスイッチとノブを両端まで動かす操作を、数回行ってください。下に範囲が記録されていきます。"
+
+msgid "Move the throttle stick to maximum."
+msgstr "スロットルスティックを最大にしてください。"
+
+msgid "Multicast CAN1 (SITL)"
+msgstr "マルチキャストCAN1(SITL)"
+
+msgid "Multicast CAN2 (SITL)"
+msgstr "マルチキャストCAN2(SITL)"
+
+msgid "Needs a 3D GPS fix"
+msgstr "GPSの3D Fixが必要です"
+
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr "今はバッテリーを接続したままオートパイロットを絶対に再起動しないでください。モーターがフルスロットルで回る可能性があります。キャリブレーションがすでに完了していれば、「パラメータ再読み込み」でパラメータが0に戻っていることを確認できます。"
+
+msgid "New folder"
+msgstr "新規フォルダー"
+
+msgid "New folder {name}"
+msgstr "新規フォルダー{name}"
+
+msgid "New offsets (milligauss)"
+msgstr "新しいオフセット(ミリガウス)"
+
+msgid "Next motor…"
+msgstr "次のモーター…"
+
+msgid "Next: center the sticks"
+msgstr "次へ: スティックを中央に"
+
+msgid "No / or \\ in a name"
+msgstr "名前に/と\\は使えません"
+
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr "これらのパラメータにはキャリブレーションするESCがありません。スロットルまたはモーターの機能に設定された出力がありません。"
+
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "この機体の一覧にOSDパラメータ(OSD_TYPE)がありません: ファームウェアがOSD非対応でビルドされています。"
+
+msgid "No RC channel parameters (RC1_MIN …)."
+msgstr "RCチャンネルのパラメータがありません(RC1_MIN …)。"
+
+msgid "No RC input: is the transmitter on and the receiver bound?"
+msgstr "RC入力がありません: 送信機の電源は入っていて、受信機はバインド済みですか?"
+
+msgid "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written."
+msgstr "DFUモードのボードが見つかりませんでした。ボードのBOOTボタンを押したままUSBケーブルを接続し、もう一度試してください。何も書き込んでいません。"
+
+msgid "No compass in the parameter list."
+msgstr "パラメータ一覧にコンパスがありません。"
+
+msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
+msgstr "このフレームの図はありません({clsParam} {clsValue}、{typeParam} {typeValue})。"
+
+msgid "No file chosen"
+msgstr "ファイル未選択"
+
+msgid "No file chosen (the board's _bl.bin)"
+msgstr "ファイル未選択(ボードの_bl.bin)"
+
+msgid "No filter: everything is forwarded"
+msgstr "フィルターなし: すべて転送されます"
+
+msgid "No logs on the vehicle."
+msgstr "機体にログがありません。"
+
+msgid "No names match the filter."
+msgstr "絞り込みに一致する名前がありません。"
+
+msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+msgstr "dronecan.protocol.CanStatsまたはStatsを送信したノードはまだありません(ArduPilotの周辺機器は数秒ごとに送信します)。"
+
+msgid "No nodes heard yet."
+msgstr "まだノードを受信していません。"
+
+msgid "No passthrough is on."
+msgstr "オンになっているパススルーはありません。"
+
+msgid "No published beta firmware for node {node}"
+msgstr "ノード{node}用に公開されているベータファームウェアはありません"
+
+msgid "No published firmware for node {node}"
+msgstr "ノード{node}用に公開されているファームウェアはありません"
+
+msgid "No signal"
+msgstr "信号なし"
+
+msgid "Node"
+msgstr "ノード"
+
+msgid "Node id"
+msgstr "ノードID"
+
+msgid "Node {id}"
+msgstr "ノード{id}"
+
+msgid "Node {node} (gone)"
+msgstr "ノード{node}(消失)"
+
+msgid "Node {node} restarting"
+msgstr "ノード{node}を再起動しています"
+
+msgid "Node {node}: already runs {file}"
+msgstr "ノード{node}: すでに{file}で動作しています"
+
+msgid "Node {node}: asking it to update from {file}…"
+msgstr "ノード{node}: {file}での更新を要求しています…"
+
+msgid "Node {node}: downloading {file}…"
+msgstr "ノード{node}: {file}をダウンロード中…"
+
+msgid "Node {node}: image sent, waiting for it to restart…"
+msgstr "ノード{node}: イメージを送信しました。再起動を待っています…"
+
+msgid "Node {node}: update cancelled"
+msgstr "ノード{node}: 更新をキャンセルしました"
+
+msgid "Node {node}: update failed"
+msgstr "ノード{node}: 更新に失敗しました"
+
+msgid "Node {node}: update failed: {message}"
+msgstr "ノード{node}: 更新に失敗しました: {message}"
+
+msgid "Node {node}: updated from {file}"
+msgstr "ノード{node}: {file}で更新しました"
+
+msgid "Node {node}: updating from {file}, {pct}% ({sent} of {total})"
+msgstr "ノード{node}: {file}で更新中、{pct}%({sent} / {total})"
+
+msgid "Nodes"
+msgstr "ノード"
+
+msgid "Node…"
+msgstr "ノード…"
+
+msgid "Non-default"
+msgstr "デフォルト以外"
+
+msgctxt "select none"
+msgid "None"
+msgstr "なし"
+
+msgid "Nose down"
+msgstr "機首下"
+
+msgid "Nose up"
+msgstr "機首上"
+
+msgid "Not a name"
+msgstr "名前として使えません"
+
+msgid "Not calibrated"
+msgstr "未キャリブレーション"
+
+msgid "Not connected: pick how MCS reaches the CAN bus and Connect."
+msgstr "未接続: MCSからCANバスへの接続方法を選び、「接続」を押してください。"
+
+msgid "Not deleted:"
+msgstr "削除できなかったもの:"
+
+msgid "Not downloaded:"
+msgstr "ダウンロードできなかったもの:"
+
+msgid "Not drawn: only an MSP OSD shows it (not DisplayPort)"
+msgstr "描画されません: 表示できるのはMSP OSDだけです(DisplayPortは不可)"
+
+msgid "Not heard for more than 3 s"
+msgstr "3秒を超えて受信がありません"
+
+msgid "Not in this position yet"
+msgstr "まだこの姿勢になっていません"
+
+msgid "Not saved yet: Accept"
+msgstr "未保存: 「適用」を押してください"
+
+msgid "Not shown by an OSD on a port set to MSP (32)"
+msgstr "MSP (32)に設定したポートのOSDには表示されません"
+
+msgid "Not started"
+msgstr "未開始"
+
+msgid "Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest)."
+msgstr "まだ使っていませんか? オートパイロットは、プログラムからの最後のデータから{timeoutS}秒後にパススルーを終了します(早ければ{left}秒後)。"
+
+msgid "Nothing heard yet."
+msgstr "まだ何も受信していません。"
+
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr "この方法ではここで設定するものはありません。スロットルスティックで行い、ESCにはオートパイロットとは別に給電する必要があります。以下の各手順は、完了したことが機体から確認できると自動でチェックが付きます。"
+
+msgid "Nothing was written."
+msgstr "何も書き込んでいません。"
+
+msgid "Now"
+msgstr "現在"
+
+msgid "Now: roll {roll}°, pitch {pitch}°"
+msgstr "現在: ロール{roll}°、ピッチ{pitch}°"
+
+msgctxt "DroneCAN node health"
+msgid "OK"
+msgstr "OK"
+
+msgid "OSD screens"
+msgstr "OSD画面"
+
+msgid "OSD settings"
+msgstr "OSDの設定"
+
+msgid "OSD setup"
+msgstr "OSDの設定"
+
+msgid "OSD type"
+msgstr "OSDの種類"
+
+msgid "Octa X (clockwise)"
+msgstr "Octa X(時計回り)"
+
+msgid "OctaQuad X (Betaflight, reversed)"
+msgstr "OctaQuad X(Betaflight、反転)"
+
+msgid "OctaQuad X (clockwise)"
+msgstr "OctaQuad X(時計回り)"
+
+msgctxt "DroneCAN node mode"
+msgid "Offline"
+msgstr "オフライン"
+
+msgid "Offsets"
+msgstr "オフセット"
+
+msgid "Offsets {offsets}"
+msgstr "オフセット{offsets}"
+
+msgid "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."
+msgstr "DroneCANページでMAVLink CAN1(またはCAN2)を選び、「接続」を押してください。"
+
+msgid "Onboard calibration"
+msgstr "オンボードキャリブレーション"
+
+msgid "One position only: for vehicles too large to turn over"
+msgstr "1つの姿勢のみ: 大きすぎて裏返せない機体用"
+
+msgid "Only ArduPilot updates its own bootloader"
+msgstr "自身のブートローダーを更新できるのはArduPilotだけです"
+
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr "キャリブレーションの対象はPWM(通常、OneShot、OneShot125)で駆動するESCだけです。DShotとCANのESCには不要です。先にラジオをキャリブレーションしてください。ビープ音はESCによって異なります。ESCの説明書に別の記載がある場合は、それに従ってください。"
+
+msgid "Only parameters that differ from the node's default"
+msgstr "ノードのデフォルトと異なるパラメータのみ"
+
+msgid "Only parameters with unwritten changes"
+msgstr "まだ書き込んでいない変更があるパラメータのみ"
+
+msgid "Open DroneCAN"
+msgstr "DroneCANを開く"
+
+msgid "Open on REVIEW: {saved}"
+msgstr "レビューで開く: {saved}"
+
+msgctxt "DroneCAN node mode"
+msgid "Operational"
+msgstr "稼働中"
+
+msgctxt "radio table column: the channel's function"
+msgid "Option"
+msgstr "オプション"
+
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "オプション"
+
+msgid "Or press the safety switch on the vehicle"
+msgstr "または機体のセーフティスイッチを押してください"
+
+msgid "Or tick the board's second USB port: MCS stays connected on this one."
+msgstr "または、ボードの2つ目のUSBポートにチェックを入れてください。MCSはこのポートで接続を維持します。"
+
+msgctxt "compass table column: priority order"
+msgid "Order"
+msgstr "順序"
+
+msgid "Orientation"
+msgstr "向き"
+
+msgid "Orientation {oldOrientation} → {newOrientation}"
+msgstr "向き{oldOrientation} → {newOrientation}"
+
+msgid "Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry radio's) is never restarted: the vehicle at its other end may be far away."
+msgstr "ほかのデバイス(テレメトリ無線機、ジョイスティック、GPS)は受信するだけで、何も送信しません。USBシリアルアダプターのポート(テレメトリ無線機のポート)は決して再起動しません: 相手側の機体が遠くにいる可能性があるためです。"
+
+msgid "Other sensors"
+msgstr "その他のセンサー"
+
+msgid "Output type"
+msgstr "出力タイプ"
+
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr "出力{n}はDroneCANで送信されます。このESCにキャリブレーションは不要です。"
+
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr "出力{n}はDShotを使用しています。このESCにキャリブレーションは不要です。"
+
+msgid "Output {n}: {pwm}"
+msgstr "出力{n}: {pwm}"
+
+msgid "Outside the screen: not drawn"
+msgstr "画面の外: 描画されません"
+
+msgid "Overlaps {others}"
+msgstr "{others}と重なっています"
+
+msgid "PWM maximum"
+msgstr "PWM最大値"
+
+msgid "PWM minimum"
+msgstr "PWM最小値"
+
+msgid "Passthrough"
+msgstr "パススルー"
+
+msgid "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back."
+msgstr "パススルーは自動的に終了しました({timeoutS}秒間データなし)。「終了」を押すと設定が元に戻ります。"
+
+msgid "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish."
+msgstr "パススルーはオートパイロットが再起動するまで続きます。「終了」を押す前にUSBとバッテリーを抜いてください。"
+
+msgid "Passthrough on 127.0.0.1:{tcpPort}: point u-center (TCP client) there"
+msgstr "127.0.0.1:{tcpPort}でパススルー中: u-center(TCPクライアント)の接続先に指定してください"
+
+msgid "Passthrough on {com}"
+msgstr "{com}でパススルー中"
+
+msgid "Passthrough to SERIAL{port}"
+msgstr "SERIAL{port}へのパススルー"
+
+msgid "Pick a message on the left to see its fields."
+msgstr "左でメッセージを選ぶと、フィールドが表示されます。"
+
+msgid "Pick a node (or double-click one on the Nodes tab)."
+msgstr "ノードを選んでください(またはノードタブでダブルクリックします)。"
+
+msgid "Pick a port"
+msgstr "ポートを選択"
+
+msgid "Pick the device's baud rate"
+msgstr "デバイスのボーレートを選択"
+
+msgid "Pick the port the device is on"
+msgstr "デバイスがつながっているポートを選択"
+
+msgid "Pick the serial port"
+msgstr "シリアルポートを選んでください"
+
+msgctxt "stick axis"
+msgid "Pitch"
+msgstr "ピッチ"
+
+msgid "Pitch stick forward (away from you) → PWM goes DOWN"
+msgstr "ピッチスティックを前へ(自分から遠ざける) → PWMが下がる"
+
+msgid "Pitch ↕ · Roll ↔"
+msgstr "ピッチ ↕ · ロール ↔"
+
+msgid "Pitch ↕ · Yaw ↔"
+msgstr "ピッチ ↕ · ヨー ↔"
+
+msgctxt "vehicle type"
+msgid "Plane (and QuadPlane)"
+msgstr "Plane(QuadPlaneを含む)"
+
+msgid "Port…"
+msgstr "ポート…"
+
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr "「次回起動時にキャリブレーション」を押してください。ESC_CALIBRATIONを3に設定するだけで、まだ何も動きません。"
+
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr "プロペラを外してください。オートパイロットにはUSBからのみ給電し、バッテリー(ESCの電源)は外したままにします。"
+
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr "プロペラなし、バッテリー未接続: オートパイロットはUSBだけで動作しています。"
+
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr "プロペラを外してください。オートパイロットにのみ給電し(USB)、ESCには給電しないでください。バッテリーは外しておきます。"
+
+msgid "Props off?"
+msgstr "プロペラは外しましたか?"
+
+msgid "Props off? Set it?"
+msgstr "プロペラは外しましたか? 設定しますか?"
+
+msgid "Published by ArduPilot"
+msgstr "ArduPilotが公開"
+
+msgid "Put the settings back"
+msgstr "設定を元に戻す"
+
+msgid "Put the vehicle level on a flat surface, the right way up."
+msgstr "機体を平らな面に、正しい向きで水平に置いてください。"
+
+msgid "Put the vehicle on its LEFT side (left wing / arms down)."
+msgstr "機体の左側を下にして置いてください(左の翼 / アームが下)。"
+
+msgid "Put the vehicle on its RIGHT side (right wing / arms down)."
+msgstr "機体の右側を下にして置いてください(右の翼 / アームが下)。"
+
+msgid "Putting the settings back…"
+msgstr "設定を元に戻しています…"
+
+msgid "Quad + (no yaw torque)"
+msgstr "Quad +(ヨートルクなし)"
+
+msgid "Quad + (reversed)"
+msgstr "Quad +(反転)"
+
+msgid "Quad X (Betaflight, reversed)"
+msgstr "Quad X(Betaflight、反転)"
+
+msgid "Quad X (clockwise)"
+msgstr "Quad X(時計回り)"
+
+msgid "Quad X (no yaw torque)"
+msgstr "Quad X(ヨートルクなし)"
+
+msgid "QuadPlane VTOL motors"
+msgstr "QuadPlaneのVTOLモーター"
+
+msgid "QuadPlane: at most 30 s per motor and 8 motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
+msgstr "QuadPlane: モーターごとに最大30秒、連続テストは最大8個のモーターまでです。ArduPlane 4.5以前はテストの実行中に「停止」を拒否します: 時間は短くしてください。"
+
+msgid "RCn_TRIM: center / rest position"
+msgstr "RCn_TRIM: 中央 / 静止位置"
+
+msgid "RMS of the fit, lower is better; the autopilot's limit is {limit} (COMPASS_CAL_FIT)"
+msgstr "適合のRMSで、低いほど良好です。オートパイロットの上限は{limit}です(COMPASS_CAL_FIT)"
+
+msgid "RSSI"
+msgstr "RSSI"
+
+msgid "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)"
+msgstr "TCP 127.0.0.1:5791に送ったRTCM補正データを、バス上のGPSに渡します(Here3)"
+
+msgid "RTCM injection on 127.0.0.1:{ptPort}"
+msgstr "127.0.0.1:{ptPort}でRTCMを注入中"
+
+msgid "Radio Calibration ›"
+msgstr "ラジオキャリブレーション ›"
+
+msgid "Radio calibration"
+msgstr "ラジオキャリブレーション"
+
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr "出力の最小値を、モーターが回り始める直前(約20 µs下)まで上げます。次に、スロットルスティックを最大にして、モーターが最高速度に達するところに最大値を設定します。リバース対応ESCやブラシ付きESCは範囲が固定されていることが多いため、最小値と最大値をその範囲に合わせ、トリムをモーターが止まる位置に設定してください。これらは「サーボ出力」と同じ設定です。"
+
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr "スロットルをゆっくり上げてモーターが追従することを確認し、ディスアームしてください。"
+
+msgid "Read and edit the selected node's parameters"
+msgstr "選択したノードのパラメータを読み込んで編集します"
+
+msgid "Read every parameter of the node"
+msgstr "ノードのすべてのパラメータを読み込みます"
+
+msgid "Read every parameter of {label}"
+msgstr "{label}のすべてのパラメータを読み込みます"
+
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr "この機体のESCのキャリブレーション方法を確認するには、パラメータを読み込んでください。"
+
+msgid "Read the parameters to see the OSD settings."
+msgstr "OSDの設定を表示するにはパラメータを読み込んでください。"
+
+msgid "Read the parameters to see the channels."
+msgstr "パラメータを読み込むと、チャンネルが表示されます。"
+
+msgid "Read the parameters to see the compasses."
+msgstr "コンパスを表示するには、パラメータを読み込んでください。"
+
+msgid "Read the parameters to see the frame."
+msgstr "パラメータを読み込むと、フレームが表示されます。"
+
+msgid "Read this folder again (F5)"
+msgstr "このフォルダーをもう一度読み込みます(F5)"
+
+msgid "Read this vehicle's parameters first"
+msgstr "先にこの機体のパラメータを読み込んでください"
+
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr "先にこの機体のパラメータを読み込んでください(「パラメータ再読み込み」)"
+
+msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+msgstr "先にこの機体のパラメータを読み込んでください(パラメータ再読み込み): フレームはパラメータから判断します"
+
+msgid "Read {name}"
+msgstr "{name}を読み込む"
+
+msgid "Reading ArduPilot's firmware list…"
+msgstr "ArduPilotのファームウェア一覧を読み込み中…"
+
+msgid "Reading it back: comparing the chip's flash with the file… {pct}%"
+msgstr "読み戻し中: チップのフラッシュをファイルと比較しています… {pct}%"
+
+msgid "Reading {label}'s parameters: {error}"
+msgstr "{label}のパラメータの読み込み: {error}"
+
+msgid "Reading {label}…"
+msgstr "{label}を読み込み中…"
+
+msgid "Reading {label}… {n} parameter"
+msgid_plural "Reading {label}… {n} parameters"
+msgstr[0] "{label}を読み込み中… パラメータ{n}個"
+
+msgid "Reading {name} ({index} of {count})… {done}"
+msgstr "{name}を読み込み中({index} / {count})… {done}"
+
+msgid "Reading {name} ({index} of {count})… {done} of {total}"
+msgstr "{name}を読み込み中({index} / {count})… {done} / {total}"
+
+msgid "Reading {name}… {done}"
+msgstr "{name}を読み込み中… {done}"
+
+msgid "Reading {name}… {done} of {total}"
+msgstr "{name}を読み込み中… {done} / {total}"
+
+msgid "Ready: open {com} in your program"
+msgstr "準備完了: プログラムで{com}を開いてください"
+
+msgid "Recent ({count})"
+msgstr "最近({count})"
+
+msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
+msgstr "すべてのCANフレームを、ログフォルダーの.canファイルに記録します(SLCANのテキスト行)"
+
+msgid "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+msgstr "すべてのスティックとスイッチのPWMの最小値と最大値を記録し、その後それぞれの中央を記録します。プロペラを外してください: モーターがスティックに反応することがあります。"
+
+msgid "Refresh Params first: the ports are listed from the vehicle's parameters"
+msgstr "先に「パラメータ再読み込み」を押してください。ポートの一覧は機体のパラメータから作成されます"
+
+msgid "Refresh to read its parameters."
+msgstr "再読み込みするとパラメータを読み込みます。"
+
+msgid "Release"
+msgstr "投下"
+
+msgid "Rename"
+msgstr "名前を変更"
+
+msgid "Rename the selected file or folder (F2)"
+msgstr "選択したファイルまたはフォルダーの名前を変更します(F2)"
+
+msgid "Rename {from}"
+msgstr "{from}の名前を変更"
+
+msgid "Replace {names} in {folder} on the vehicle?"
+msgstr "機体の{folder}にある{names}を置き換えますか?"
+
+msgid "Reset to defaults"
+msgstr "デフォルトに戻す"
+
+msgid "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."
+msgstr "気圧計の地上気圧をリセットします(ここが高度0になります)。ボードに風と日光が当たらないようにしてください。"
+
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "画面{screen}のリセットが停止しました: {total}件中{done}件の設定を書き込みました"
+
+msgid "Restart"
+msgstr "再起動"
+
+msgid "Restart it? Click again"
+msgstr "再起動しますか? もう一度クリック"
+
+msgid "Restart node {node}"
+msgstr "ノード{node}を再起動"
+
+msgid "Restart the selected node"
+msgstr "選択したノードを再起動します"
+
+msgid "Restart this node"
+msgstr "このノードを再起動します"
+
+msgid "Restarting the autopilot into its bootloader…"
+msgstr "オートパイロットをブートローダーで再起動しています…"
+
+msgid "Resting cell voltage"
+msgstr "セル静止電圧"
+
+msgid "Resting voltage"
+msgstr "静止電圧"
+
+msgctxt "radio table column: reversed"
+msgid "Rev"
+msgstr "反転"
+
+msgid "Reverse channel {ch}"
+msgstr "チャンネル{ch}を反転"
+
+msgid "Reverse output {n}"
+msgstr "出力{n}を反転"
+
+msgid "Reverse this input (RCn_REVERSED)"
+msgstr "この入力を反転します(RCn_REVERSED)"
+
+msgid "Right-click a node for more"
+msgstr "ノードを右クリックすると、ほかの操作が表示されます"
+
+msgid "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."
+msgstr "ノード一覧でGPSを右クリックします。Here3+ / Here4: 「GPS: u-centerトンネル」。Here3へのRTCM補正データ: 「GPS: RTCMを注入」。"
+
+msgctxt "stick axis"
+msgid "Roll"
+msgstr "ロール"
+
+msgid "Roll stick right → PWM goes up"
+msgstr "ロールスティックを右へ → PWMが上がる"
+
+msgctxt "vehicle type"
+msgid "Rover / Boat"
+msgstr "ローバー / ボート"
+
+msgid "Rover motors: by hand"
+msgstr "Roverのモーター: 手動"
+
+msgid "SITL (simulated)"
+msgstr "SITL(シミュレーション)"
+
+msgid "SLCAN (serial)"
+msgstr "SLCAN(シリアル)"
+
+msgid "SLCAN through the autopilot needs MCS connected to it on a serial (USB) port"
+msgstr "オートパイロット経由のSLCANには、MCSがシリアル(USB)ポートでオートパイロットに接続している必要があります"
+
+msgctxt "software version"
+msgid "SW"
+msgstr "SW"
+
+msgctxt "software CRC"
+msgid "SW CRC"
+msgstr "SW CRC"
+
+msgid "Safety switch: not reported"
+msgstr "セーフティスイッチ: 報告なし"
+
+msgid "Safety switch: off (outputs live)"
+msgstr "セーフティスイッチ: オフ(出力は有効)"
+
+msgid "Safety switch: on (press it)"
+msgstr "セーフティスイッチ: オン(押してください)"
+
+msgid "Save a successful result without Accept"
+msgstr "成功した結果を「適用」なしで保存する"
+
+msgid "Save automatically when done"
+msgstr "完了時に自動で保存"
+
+msgid "Save calibration"
+msgstr "キャリブレーションを保存"
+
+msgid "Save the node's parameters to its flash (Write does this too)"
+msgstr "ノードのパラメータをフラッシュに保存します(「書き込み」でも保存されます)"
+
+msgid "Save the parameters before loading firmware"
+msgstr "ファームウェアを書き込む前にパラメータを保存"
+
+msgid "Save the parameters to a file first"
+msgstr "先にパラメータをファイルに保存する"
+
+msgid "Save the result"
+msgstr "結果を保存します"
+
+msgid "Save the shown values to a .param file (text parameters are left out)"
+msgstr "表示中の値を.paramファイルに保存します(文字列のパラメータは除きます)"
+
+msgid "Save to file"
+msgstr "ファイルに保存"
+
+msgid "Saved"
+msgstr "保存済み"
+
+msgid "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+msgstr "ログフォルダー内の、この機体専用のフォルダーに保存されます。ダウンロード中にこのウィンドウを閉じてもかまいません。"
+
+msgid "Saved {label}'s parameters"
+msgstr "{label}のパラメータを保存しました"
+
+msgid "Scale {scale}"
+msgstr "スケール{scale}"
+
+msgid "Screen on arming"
+msgstr "アーム時の画面"
+
+msgid "Screen on disarming"
+msgstr "ディスアーム時の画面"
+
+msgid "Screen on failsafe"
+msgstr "フェイルセーフ時の画面"
+
+msgid "Screen {from} copied to screen {to}"
+msgstr "画面{from}を画面{to}にコピーしました"
+
+msgid "Screen {n}"
+msgstr "画面{n}"
+
+msgid "Screen {screen} reset to its default layout"
+msgstr "画面{screen}をデフォルトのレイアウトに戻しました"
+
+msgid "Search message types…"
+msgstr "メッセージの種類を検索…"
+
+msgid "Search names…"
+msgstr "名前を検索…"
+
+msgid "Second OSD"
+msgstr "2台目のOSD"
+
+msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn:"
+msgstr "上から見た図で、機首が上です。各モーターに、テストの文字、出力(モーターn = SERVOx_FUNCTIONが「Motor n」の出力)、プロペラが回るべき向きを示します:"
+
+msgid "Select all"
+msgstr "すべて選択"
+
+msgid "Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s"
+msgstr "機体が指示された姿勢で2秒静止したら、「完了」を自動で送信します"
+
+msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr "ファームウェアをノードに送信します: 再起動するまでノードは使えません"
+
+msgctxt "sensor bus type"
+msgid "Serial"
+msgstr "シリアル"
+
+msgid "Serial device: telemetry radio, GPS…"
+msgstr "シリアルデバイス: テレメトリ無線機、GPS…"
+
+msgid "Serial passthrough"
+msgstr "シリアルパススルー"
+
+msgid "Servo Output ›"
+msgstr "サーボ出力 ›"
+
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr "ESC_CALIBRATIONを0に戻します。次回は通常の起動になります"
+
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr "ESC_CALIBRATIONを3に設定します。オートパイロットの電源を入れ直すとキャリブレーションが実行されます"
+
+msgid "Set Q_ESC_CAL to 0"
+msgstr "Q_ESC_CALを0に設定"
+
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr "Q_ESC_CALを1に設定します。QSTABILIZEでアーム中、モーターがスロットルスティックに追従します"
+
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr "Q_ESC_CALを2に設定します。QSTABILIZEでアーム中、モーターがフルスロットルで回ります"
+
+msgid "Set up by ArduPilot as SERIAL{secondPort}"
+msgstr "ArduPilotがSERIAL{secondPort}として設定済み"
+
+msgid "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+msgstr "オートパイロットが水平とみなす姿勢を設定します(AHRS_TRIM)。機体を水平飛行時の姿勢に置き(飛行機は巡航時の迎え角、マルチコプターは水平)、静止させてからクリックします。"
+
+msgid "Show file"
+msgstr "ファイルを表示"
+
+msgid "Show in its folder: {saved}"
+msgstr "フォルダーで表示: {saved}"
+
+msgid "Show only names containing this"
+msgstr "この文字を含む名前だけを表示します"
+
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "画面{screen}のデフォルトの項目をデフォルトの位置に表示します。他の設定は変わりません"
+
+msgid "Show the selected file as text (up to {viewMaxKb} KB)"
+msgstr "選択したファイルをテキストとして表示します(最大{viewMaxKb} KB)"
+
+msgid "Shown from (switch PWM)"
+msgstr "表示の下限(スイッチPWM)"
+
+msgid "Shown up to (switch PWM)"
+msgstr "表示の上限(スイッチPWM)"
+
+msgid "Sidebar height"
+msgstr "サイドバーの高さ"
+
+msgid "Sidebar spacing"
+msgstr "サイドバーの間隔"
+
+msgid "Simple Accel Cal"
+msgstr "簡易加速度キャリブレーション"
+
+msgid "Simple accel calibration"
+msgstr "簡易加速度キャリブレーション"
+
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr "一部の出力はDroneCANで送信されます(CAN_Dn_UC_ESC_BM)。これらのESCにキャリブレーションは不要です。"
+
+msgid "Sort by name"
+msgstr "名前で並べ替え"
+
+msgid "Sort by size"
+msgstr "サイズで並べ替え"
+
+msgctxt "log source"
+msgid "Source"
+msgstr "発信元"
+
+msgid "Spektrum bind"
+msgstr "Spektrumのバインド"
+
+msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
+msgstr "サンプルのある球面の区画: {filled} / 80(各マスは機体の周囲の1方向です)"
+
+msgid "Spin all in sequence"
+msgstr "すべて順番に回す"
+
+msgid "Spin all? Props off?"
+msgstr "すべて回しますか? プロペラは外しましたか?"
+
+msgid "Spin maximum"
+msgstr "最大回転"
+
+msgid "Spin minimum"
+msgstr "最小回転"
+
+msgid "Spin motor {letter} at {throttle} % for {duration} s"
+msgstr "モーター{letter}を{throttle} %で{duration}秒間回します"
+
+msgid "Spin when armed"
+msgstr "アーム時の回転"
+
+msgid "Spin {letter}? Props off?"
+msgstr "{letter}を回しますか? プロペラは外しましたか?"
+
+msgid "Spin {motor}"
+msgstr "{motor}を回す"
+
+msgid "Spinning {spinningLabel}…"
+msgstr "{spinningLabel}を回転中…"
+
+msgctxt "firmware release"
+msgid "Stable"
+msgstr "安定版"
+
+msgid "Stable versions"
+msgstr "安定版のバージョン"
+
+msgid "Stable versions (reading…)"
+msgstr "安定版のバージョン(読み込み中…)"
+
+msgid "Stand the vehicle on its nose (nose pointing straight down)."
+msgstr "機体を機首で立ててください(機首が真下)。"
+
+msgid "Stand the vehicle on its tail (nose pointing straight up)."
+msgstr "機体を尾部で立ててください(機首が真上)。"
+
+msgctxt "button: start compass calibration"
+msgid "Start"
+msgstr "開始"
+
+msgid "Start again"
+msgstr "最初からやり直す"
+
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr "{rangeMin} µsから始まり、その後はスライダーでモーターの出力を設定します"
+
+msgid "Start calibrating every compass"
+msgstr "すべてのコンパスのキャリブレーションを開始します"
+
+msgid "Start compass calibration"
+msgstr "コンパスのキャリブレーションを開始"
+
+msgid "Start manual throttle"
+msgstr "手動スロットルを開始"
+
+msgid "Start passthrough"
+msgstr "パススルーを開始"
+
+msgid "Start recording"
+msgstr "記録を開始"
+
+msgid "Start the six-position calibration"
+msgstr "6姿勢キャリブレーションを開始します"
+
+msgid "Start, then turn the vehicle slowly through every orientation (each side down, nose up and down, round and round) until each bar is full. Away from metal, cars and power lines. The autopilot judges the result."
+msgstr "開始したら、すべてのバーがいっぱいになるまで、機体をあらゆる向きにゆっくり回してください(各側面を下、機首を上と下、さらに繰り返し回転)。金属、車、送電線から離れて行ってください。結果はオートパイロットが判定します。"
+
+msgid "Starting failed inside MCS: try again."
+msgstr "MCS内部で開始処理に失敗しました: もう一度試してください。"
+
+msgid "Starting the bootloader…"
+msgstr "ブートローダーを起動中…"
+
+msgid "Starting the new firmware…"
+msgstr "新しいファームウェアを起動中…"
+
+msgid "Starting…"
+msgstr "開始中…"
+
+msgid "Starting… waiting for the autopilot to ask for the first position."
+msgstr "開始しています… オートパイロットが最初の姿勢を指示するのを待っています。"
+
+msgid "Stats"
+msgstr "統計"
+
+msgctxt "transmitter sticks"
+msgid "Sticks"
+msgstr "スティック"
+
+msgid "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"
+msgstr "スティック1-4: チャンネルに割り当てる軸(RCMAP_*。選ぶと2つのチャンネルが入れ替わります)。その他: チャンネルの機能(RCn_OPTION)"
+
+msgid "Still changed: {list}."
+msgstr "まだ変更されたままです: {list}。"
+
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr "プロペラを外したまま、「モーターテスト」ですべてのモーターが同じスロットルで回り始めることを確認してください。"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+msgstr "停止(ArduPlane 4.5以前では実行中のテストを停止できません: 設定した時間が過ぎると自動で終わります)"
+
+msgid "Stop graphing"
+msgstr "グラフ表示をやめる"
+
+msgid "Stop not confirmed: the vehicle still reports armed. Press Stop again."
+msgstr "停止を確認できません: 機体はまだアーム中と報告しています。もう一度「停止」を押してください。"
+
+msgid "Stop the motor now"
+msgstr "モーターを今すぐ停止"
+
+msgid "Stop the motor test now"
+msgstr "モーターテストを今すぐ停止します"
+
+msgid "Stop the passthrough"
+msgstr "パススルーを停止します"
+
+msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+msgstr "更新を中止します(ノードは古いファームウェアのままになるか、ブートローダーで待機します)"
+
+msgid "Stop this transfer (and the rest of the batch)"
+msgstr "この転送を停止します(一括転送の残りも停止します)"
+
+msgid "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+msgstr "中止します。消去前なら、ボードのファームウェアはそのまま残ります。消去後は、書き込みが行われるまでボードはブートローダーで待機します。"
+
+msgid "Stop. The chip's DFU mode is built in: the install can be done again."
+msgstr "中止します。DFUモードはチップに内蔵されているため、インストールはやり直せます。"
+
+msgid "Stopping…"
+msgstr "停止中…"
+
+msgctxt "vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch channel"
+msgstr "切り替えチャンネル"
+
+msgid "Switch method"
+msgstr "切り替え方法"
+
+msgid "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"
+msgstr "オートパイロットのUSBポートをSLCANに切り替えて接続します(切断するまで、そのポートのMAVLinkは停止します)"
+
+msgid "Switch to MANUAL"
+msgstr "MANUALに切り替え"
+
+msgid "Switch to MANUAL."
+msgstr "MANUALに切り替えてください。"
+
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr "QSTABILIZEに切り替え、セーフティスイッチをオフにしてアームしてください。"
+
+msgid "Switch to SLCAN?"
+msgstr "SLCANに切り替えますか?"
+
+msgid "Switching screens"
+msgstr "画面の切り替え"
+
+msgid "Take the air pressure now as the ground's"
+msgstr "現在の気圧を地上の気圧とします"
+
+msgid "Take the attitude now as level"
+msgstr "現在の姿勢を水平とします"
+
+msgid "Take {n} value from file"
+msgid_plural "Take {n} values from file"
+msgstr[0] "ファイルから{n}個の値を取り込む"
+
+msgid "Test"
+msgstr "テスト"
+
+msgid "Test C moves the tail servo, not a motor."
+msgstr "テストCで動くのはモーターではなくテールサーボです。"
+
+msgid "Text resolution (DisplayPort)"
+msgstr "テキスト解像度(DisplayPort)"
+
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr "ESCからメロディーとビープ音が2回鳴ります(フルスロットルを学習)。数秒後、バッテリーのセル数分のビープ音と長いビープ音が1回鳴れば完了です。"
+
+msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+msgstr "マルチキャストグループに参加するネットワークインターフェースのIPv4アドレス(空欄: デフォルトのインターフェース)"
+
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42)."
+msgstr "OSDはオフで、オートパイロットは他の設定を隠しています。設定するには: 種類を選び、オートパイロットを再起動してから、「パラメータ再読み込み」を押してください。シリアルポートのOSDでは、そのポートのSERIALn_PROTOCOLの設定も必要です: MSP (32)、DJI FPV (33)、またはDisplayPort (42)。"
+
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "OSDの設定はまだパラメータ一覧にありません: オートパイロットを再起動してから、パラメータ再読み込みを行ってください。"
+
+msgid "The adapter's serial speed (USB adapters ignore it)"
+msgstr "アダプターのシリアル速度(USBアダプターでは無視されます)"
+
+msgid "The autopilot did not restart into its bootloader ({error}). Nothing was written."
+msgstr "オートパイロットはブートローダーで再起動しませんでした({error})。何も書き込んでいません。"
+
+msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
+msgstr "オートパイロットはブートローダーを更新しませんでした: {error}。理由は機体のメッセージに表示されます。"
+
+msgid "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)"
+msgstr "プログラムがこの時間何も送信しないと、オートパイロットは自動的にパススルーを終了します(SERIAL_PASSTIMO)"
+
+msgid "The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."
+msgstr "オートパイロットは、プログラムからの最後のデータから{timeoutS}秒後にパススルーを終了します。プログラムに応答がない場合は終了しています。「終了」を押してから、もう一度開始してください。"
+
+msgid "The autopilot isn't back on MAVLink. Restart it (unplug USB and battery), then try again."
+msgstr "オートパイロットがMAVLinkに復帰していません。再起動し(USBとバッテリーを外します)、もう一度試してください。"
+
+msgid "The autopilot now forwards everything"
+msgstr "オートパイロットはすべてを転送するようになりました"
+
+msgid "The autopilot now forwards {n} message type"
+msgid_plural "The autopilot now forwards {n} message types"
+msgstr[0] "オートパイロットは{n}種類のメッセージを転送するようになりました"
+
+msgid "The autopilot on {port} is armed: disarm it to load firmware."
+msgstr "{port}のオートパイロットはアーム中です: ファームウェアを書き込むにはディスアームしてください。"
+
+msgid "The autopilot on {port} refused to restart into its bootloader ({answer})."
+msgstr "{port}のオートパイロットがブートローダーでの再起動を拒否しました({answer})。"
+
+msgid "The autopilot's bootloader is up to date (written now, or it already was)."
+msgstr "オートパイロットのブートローダーは最新です(いま書き込んだか、すでに最新でした)。"
+
+msgid "The board's second USB port isn't there."
+msgstr "ボードの2つ目のUSBポートがありません。"
+
+msgid "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
+msgstr "ブートローダーは、USB経由でファームウェアを書き込むためのものです。ArduPilotのファームウェアには専用のブートローダーが含まれています。更新が必要になることはまれです(ボードの新機能や、ArduPilotのリリースノートで求められる修正など)。"
+
+msgid "The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode, below."
+msgstr "接続中のArduPilotが、自身のファームウェアからブートローダーを書き換えます(数秒)。書き込み中に電源が切れると、下のDFUモードでの復旧が必要になります。"
+
+msgid "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"
+msgstr "接続中のArduPilotが、ファームウェアに内蔵されたブートローダーを書き込みます。応答があるまで電源を切らないでください"
+
+msgid "The connection changed after the vehicle was chosen: nothing was loaded. Start again."
+msgstr "機体の選択後に接続が変わりました: 何も書き込んでいません。最初からやり直してください。"
+
+msgid "The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written."
+msgstr "ファームウェアのダウンロード中に接続が変わりました: 機体を接続し直して、最初からやり直してください。何も書き込んでいません。"
+
+msgid "The connection changed: waiting for the vehicle"
+msgstr "接続が変わりました: 機体を待っています"
+
+msgid "The device is on"
+msgstr "デバイスの接続先"
+
+msgid "The device's own rate. Set the same one in the program: the autopilot passes it on to the device."
+msgstr "デバイス自体のボーレートです。プログラムでも同じ値を設定してください。オートパイロットがデバイスに伝えます。"
+
+msgid "The file dialog didn't open: {error}"
+msgstr "ファイルダイアログを開けませんでした: {error}"
+
+msgid "The file matches the shown values."
+msgstr "ファイルは表示中の値と一致しています。"
+
+msgid "The filter is for MAVLink CAN connections."
+msgstr "フィルターはMAVLink CAN接続用です。"
+
+msgid "The flight mode switch (set in Flight modes above)"
+msgstr "フライトモードスイッチ(上の「フライトモード」で設定)"
+
+msgid "The folder above"
+msgstr "1つ上のフォルダー"
+
+msgid "The folder above (Backspace)"
+msgstr "1つ上のフォルダー(Backspace)"
+
+msgid "The folder or vehicle shown changed: nothing was done"
+msgstr "表示中のフォルダーまたは機体が変わったため、何も行いませんでした"
+
+msgid "The folder shown changed: nothing was deleted"
+msgstr "表示中のフォルダーが変わったため、何も削除しませんでした"
+
+msgid "The install failed."
+msgstr "インストールに失敗しました。"
+
+msgid "The last 100 messages, newest first"
+msgstr "最新のメッセージ100件、新しい順"
+
+msgid "The last passthrough's settings are still changed: put them back (or keep them) first."
+msgstr "前回のパススルーの設定が変更されたままです: 先に元に戻してください(またはそのまま残してください)。"
+
+msgid "The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is written unless the board reports the same board id."
+msgstr "一覧はArduPilotのものです(firmware.ardupilot.org、読み込みは1日1回まで)。ファイルはボードに触れる前にダウンロードされ、ボードが同じボードIDを報告しない限り何も書き込まれません。"
+
+msgid "The node whose parameters are shown"
+msgstr "パラメータを表示しているノード"
+
+msgid "The parameters are changed on Start and put back on Finish."
+msgstr "パラメータは開始時に変更され、終了時に元に戻ります。"
+
+msgid "The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware."
+msgstr "パラメータは読み込まれていません。控えを残すには、ファームウェアを書き込む前にパラメータを読み込んで(全パラメータツリー)保存してください。"
+
+msgid "The port's own baud rate"
+msgstr "ポート自体のボーレート"
+
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr "ラジオがキャリブレーションされていません。この場合、ArduCopterはESCキャリブレーションを省略します。"
+
+msgid "The serial port of the CAN adapter, or of the autopilot"
+msgstr "CANアダプターまたはオートパイロットのシリアルポート"
+
+msgid "The stick is at maximum but output {n} isn't near its Max ({max} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr "スティックは最大ですが、出力{n}が最大値({max} µs)に近くありません。このままではESCがフルスロットルを学習しません。THR_MAXと出力の最大値を確認してください。"
+
+msgid "The update failed."
+msgstr "更新に失敗しました。"
+
+msgid "The vehicle can't compute a CRC32"
+msgstr "機体はCRC32を計算できません"
+
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr "スロットルスティックがゼロになる前に機体がディスアームしました。ESCが範囲を学習していない可能性があります。バッテリーを外して最初からやり直してください。"
+
+msgid "The vehicle doesn't say (a virtual file)"
+msgstr "機体から情報がありません(仮想ファイル)"
+
+msgid "The vehicle ended the manual throttle test."
+msgstr "機体が手動スロットルテストを終了しました。"
+
+msgid "The vehicle had no GPS time when it wrote this log"
+msgstr "このログの書き込み時、機体にGPS時刻がありませんでした"
+
+msgid "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs."
+msgstr "機体はアーム中です。それでも実行しますか: {what}。実行中はテレメトリリンクを共用します。"
+
+msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+msgstr "機体はアーム中です(モーターテストでもアームされます): 先に「停止」を押すか、ディスアームしてください"
+
+msgid "The vehicle is armed and MAVLink CAN shares its link. {what} anyway?"
+msgstr "機体はアーム中で、MAVLink CANは機体のリンクを共用しています。それでも実行しますか: {what}"
+
+msgid "The vehicle is armed: disarm it before loading firmware."
+msgstr "機体はアーム中です: ファームウェアを書き込む前にディスアームしてください。"
+
+msgid "The vehicle is armed: disarm it first."
+msgstr "機体はアーム中です: 先にディスアームしてください。"
+
+msgid "The vehicle is no longer connected."
+msgstr "機体はもう接続されていません。"
+
+msgid "The vehicle is no longer heard: connect to it again."
+msgstr "機体からの受信が途絶えています: 接続し直してください。"
+
+msgid "The vehicle isn't connected (no heartbeat)"
+msgstr "機体が接続されていません(ハートビートなし)"
+
+msgid "The vehicle's CRC32 of the selected file (to compare with a copy)"
+msgstr "選択したファイルの、機体側のCRC32(コピーとの比較用)"
+
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr "これらのモーターはブラシ付きに設定されています。キャリブレーションするESCの範囲はありません。"
+
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr "これらのモーターはデジタルプロトコルのDShotを使用しています。このESCにキャリブレーションは不要です。"
+
+msgid "This file has an external flash image: not supported yet"
+msgstr "このファイルには外部フラッシュのイメージが含まれています: まだ対応していません"
+
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr "この出力タイプはキャリブレーションできないESC用です。代わりに「サーボ出力」で各出力の最小値と最大値を設定してください。"
+
+msgid "This page stopped working. Restart MCS to use it again."
+msgstr "このページの動作が停止しました。再び使うにはMCSを再起動してください。"
+
+msgid "This screen already has its default layout"
+msgstr "この画面はすでにデフォルトのレイアウトです"
+
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "この画面はオフで、オートパイロットは項目を隠しています。有効にしてから、パラメータ再読み込みを行ってください。"
+
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "この画面の項目はまだパラメータ一覧にありません: パラメータ再読み込みを行ってください。"
+
+msgid "This vehicle doesn't report a safety switch."
+msgstr "この機体はセーフティスイッチの状態を報告していません。"
+
+msgctxt "motor test throttle"
+msgid "Throttle"
+msgstr "スロットル"
+
+msgctxt "stick axis"
+msgid "Throttle"
+msgstr "スロットル"
+
+msgid "Throttle (forward motor): by hand"
+msgstr "スロットル(前進用モーター): 手動"
+
+msgid "Throttle and roll on the right stick"
+msgstr "右スティックでスロットルとロール"
+
+msgid "Throttle and yaw on the left stick"
+msgstr "左スティックでスロットルとヨー"
+
+msgid "Throttle is 0 to 100 %"
+msgstr "スロットルは0〜100 %です"
+
+msgid "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+msgstr "スロットルはモーター出力範囲に対するパーセントです: 低い値(5 %)から始め、モーターが回らない場合だけ上げてください。設定した時間が過ぎると、オートパイロットが各テストを自動で停止します。"
+
+msgid "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle"
+msgstr "スロットルの最小値{lo} µsが、スロットルフェイルセーフ{fsThrottle} µs + 10を超えていません: アイドルでフェイルセーフが作動します"
+
+msgid "Throttle stick"
+msgstr "スロットルスティック"
+
+msgid "Throttle stick (RC{ch}): {pwm}"
+msgstr "スロットルスティック(RC{ch}): {pwm}"
+
+msgid "Throttle trim {trim} isn't at the bottom (was the throttle down?)"
+msgstr "スロットルのトリム{trim}が最下端にありません(スロットルは下げてありましたか?)"
+
+msgid "Throttle up → PWM goes up"
+msgstr "スロットルを上げる → PWMが上がる"
+
+msgid "Throttle ↕ · Roll ↔"
+msgstr "スロットル ↕ · ロール ↔"
+
+msgid "Throttle ↕ · Yaw ↔"
+msgstr "スロットル ↕ · ヨー ↔"
+
+msgctxt "radio table column: RCn_TRIM"
+msgid "Trim"
+msgstr "トリム"
+
+msgctxt "servo output table column: SERVOn_TRIM"
+msgid "Trim"
+msgstr "トリム"
+
+msgid "Trim pitch"
+msgstr "トリム ピッチ"
+
+msgid "Trim roll"
+msgstr "トリム ロール"
+
+msgid "True heading"
+msgstr "真方位"
+
+msgid "Turn calibration off"
+msgstr "キャリブレーションをオフにする"
+
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr "キャリブレーションをオフにしてください(Q_ESC_CALを0に戻す)。オートパイロットも起動のたびにこれを行います。"
+
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr "下のボタンのどちらかでキャリブレーションをオンにします: 「スロットルスティック」(自分でスティックを動かす)または「フルスロットル」(アームでフルスロットル、ディスアームでゼロを送信)。"
+
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr "セーフティスイッチをオフにします。ランプが点灯に変わるまで押してください。"
+
+msgid "Turn the vehicle upside down (on its back)."
+msgstr "機体を裏返してください(背面が下)。"
+
+msgid "Two motors at one place are a coaxial pair (one above the other)."
+msgstr "同じ位置にある2つのモーターは同軸ペアです(上下に配置)。"
+
+msgid "Type a name"
+msgstr "名前を入力してください"
+
+msgid "Unique id"
+msgstr "固有ID"
+
+msgid "Units"
+msgstr "単位"
+
+msgctxt "DroneCAN node mode"
+msgid "Unknown"
+msgstr "不明"
+
+msgctxt "sensor bus type"
+msgid "Unknown"
+msgstr "不明"
+
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr "USBも抜いて、オートパイロットの電源を切ってください。"
+
+msgid "Unusual for Earth's field: interference, or a compass problem"
+msgstr "地磁気として異常な値です: 干渉、またはコンパスの問題"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Update (latest published)"
+msgstr "更新(公開されている最新版)"
+
+msgid "Update beta"
+msgstr "ベータに更新"
+
+msgid "Update bootloader"
+msgstr "ブートローダーを更新"
+
+msgid "Update from file…"
+msgstr "ファイルから更新…"
+
+msgid "Update it?"
+msgstr "更新しますか?"
+
+msgid "Update node {pickNode} ({pickName}) with"
+msgstr "ノード{pickNode}({pickName})を次で更新:"
+
+msgid "Update the autopilot's bootloader"
+msgstr "オートパイロットのブートローダーを更新"
+
+msgid "Update the selected node from a .bin or .apj file"
+msgstr "選択したノードを.binまたは.apjファイルで更新します"
+
+msgid "Update the selected node with its latest published beta"
+msgstr "選択したノードを、公開されている最新のベータに更新します"
+
+msgid "Update the selected node with its latest published firmware"
+msgstr "選択したノードを、公開されている最新のファームウェアに更新します"
+
+msgctxt "DroneCAN node mode"
+msgid "Updating"
+msgstr "更新中"
+
+msgid "Upload files here…"
+msgstr "ここにファイルをアップロード…"
+
+msgid "Upload into {folder}"
+msgstr "{folder}にアップロード"
+
+msgid "Upload {name}"
+msgstr "{name}をアップロード"
+
+msgid "Upload {n} file"
+msgid_plural "Upload {n} files"
+msgstr[0] "{n}個のファイルをアップロード"
+
+msgid "Uploaded {name} (checked)"
+msgstr "{name}をアップロードしました(検証済み)"
+
+msgid "Uploaded {n} file ({size})"
+msgid_plural "Uploaded {n} files ({size})"
+msgstr[0] "{n}個のファイルをアップロードしました({size})"
+
+msgid "Uploading {name} ({index} of {count})… {done}"
+msgstr "{name}をアップロード中({index} / {count})… {done}"
+
+msgid "Uploading {name} ({index} of {count})… {done} of {total}"
+msgstr "{name}をアップロード中({index} / {count})… {done} / {total}"
+
+msgid "Uploading {name}… {done}"
+msgstr "{name}をアップロード中… {done}"
+
+msgid "Uploading {name}… {done} of {total}"
+msgstr "{name}をアップロード中… {done} / {total}"
+
+msgid "Upside down"
+msgstr "裏返し"
+
+msgid "Uptime"
+msgstr "稼働時間"
+
+msgctxt "compass table column: use for navigation"
+msgid "Use"
+msgstr "使用"
+
+msgid "Use the board's second USB port ({secondCom}): MCS stays connected"
+msgstr "ボードの2つ目のUSBポート({secondCom})を使う: MCSの接続を維持"
+
+msgid "Use the device's own baud rate in the program: the autopilot passes it on."
+msgstr "プログラムではデバイス自体のボーレートを使ってください。オートパイロットがそれを伝えます。"
+
+msgid "Use this compass for navigation"
+msgstr "このコンパスをナビゲーションに使います"
+
+msgid "Use this screen"
+msgstr "この画面を使う"
+
+msgid "Value"
+msgstr "値"
+
+msgid "Vehicle {sysid} is connected: put them back now."
+msgstr "機体{sysid}が接続されています。今すぐ元に戻してください。"
+
+msgid "Vendor"
+msgstr "ベンダー"
+
+msgid "Verifying: comparing the board's flash with the file…"
+msgstr "検証中: ボードのフラッシュをファイルと比較しています…"
+
+msgid "Vertical offset"
+msgstr "垂直オフセット"
+
+msgctxt "view a file"
+msgid "View"
+msgstr "表示"
+
+msgid "View as text"
+msgstr "テキストとして表示"
+
+msgid "View {name}"
+msgstr "{name}を表示"
+
+msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+msgstr "DFUモードのボードを待っています: BOOTボタンを押したままUSBケーブルを接続してください…"
+
+msgid "Waiting for the autopilot to end passthrough: {n} s"
+msgid_plural "Waiting for the autopilot to end passthrough: {n} s"
+msgstr[0] "オートパイロットがパススルーを終了するのを待っています: {n}秒"
+
+msgid "Waiting for the autopilot to return to MAVLink…"
+msgstr "オートパイロットがMAVLinkに戻るのを待っています…"
+
+msgid "Waiting to start"
+msgstr "開始待ち"
+
+msgid "Waiting…"
+msgstr "待機中…"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Warning levels (the item blinks)"
+msgstr "警告レベル(項目が点滅)"
+
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr "「スロットルスティック」の場合: スロットルスティックを最大にしてください。"
+
+msgid "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+msgstr "チェックしたチャンネルのRCn_MIN、RCn_TRIM、RCn_MAXを書き込みます"
+
+msgid "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+msgstr "ハイライト表示の変更を書き込み(ENABLEパラメータは最後)、ノードのフラッシュに保存します"
+
+msgid "Write this channel's new range and trim"
+msgstr "このチャンネルの新しい範囲とトリムを書き込みます"
+
+msgid "Write {n} parameter to {label}"
+msgid_plural "Write {n} parameters to {label}"
+msgstr[0] "{label}に{n}個のパラメータを書き込む"
+
+msgid "Writing 888 / 888"
+msgstr "書き込み中 888 / 888"
+
+msgid "Writing {writtenSoFar} / {writeTotal}"
+msgstr "書き込み中 {writtenSoFar} / {writeTotal}"
+
+msgid "Writing… keep the board powered."
+msgstr "書き込み中… ボードの電源を切らないでください。"
+
+msgid "Writing… {pct}%"
+msgstr "書き込み中… {pct}%"
+
+msgctxt "stick axis"
+msgid "Yaw"
+msgstr "ヨー"
+
+msgid "Yaw stick right → PWM goes up"
+msgstr "ヨースティックを右へ → PWMが上がる"
+
+msgid "a firmware update is running"
+msgstr "ファームウェアの更新を実行中です"
+
+msgid "a reserved name on Windows"
+msgstr "Windowsの予約名です"
+
+msgid "a telemetry log is playing: MAVLink CAN needs a live vehicle"
+msgstr "テレメトリログの再生中です: MAVLink CANには実際の機体が必要です"
+
+msgid "accelerometers"
+msgstr "加速度センサー"
+
+msgid "all motors"
+msgstr "すべてのモーター"
+
+msgid "allocating node ids"
+msgstr "ノードIDを割り当て中"
+
+msgid "asking…"
+msgstr "問い合わせ中…"
+
+msgid "attempt {attempt}"
+msgstr "{attempt}回目"
+
+msgid "board id {boardId}"
+msgstr "ボードID {boardId}"
+
+msgid "calibrated"
+msgstr "キャリブレーション済み"
+
+msgid "class {cls}"
+msgstr "クラス{cls}"
+
+msgid "client connected"
+msgstr "クライアント接続中"
+
+msgid "column {column}, row {row}"
+msgstr "列{column}、行{row}"
+
+msgid "compasses"
+msgstr "コンパス"
+
+msgid "connect a vehicle first (MAVLink CAN goes through the autopilot)"
+msgstr "先に機体を接続してください(MAVLink CANはオートパイロットを経由します)"
+
+msgctxt "log level"
+msgid "debug"
+msgstr "デバッグ"
+
+msgctxt "log with no data"
+msgid "empty"
+msgstr "空"
+
+msgctxt "log level"
+msgid "error"
+msgstr "エラー"
+
+msgid "frame"
+msgstr "フレーム"
+
+msgid "from {node} · {count} heard"
+msgstr "{node}から · {count}件受信"
+
+msgid "id {id}"
+msgstr "ID {id}"
+
+msgid "id {id}, with node {peer}"
+msgstr "ID {id}、相手ノード{peer}"
+
+msgctxt "log level"
+msgid "info"
+msgstr "情報"
+
+msgid "last {seconds} s"
+msgstr "直近{seconds}秒"
+
+msgid "logging to {logName}"
+msgstr "{logName}に記録中"
+
+msgid "no 3D fix"
+msgstr "3D Fixなし"
+
+msgid "no signal"
+msgstr "信号なし"
+
+msgid "node {node} has not told its name yet"
+msgstr "ノード{node}はまだ名前を通知していません"
+
+msgid "node {node} is not on the bus"
+msgstr "ノード{node}はバス上にありません"
+
+msgid "not a name a file on this PC can have"
+msgstr "このPCのファイル名として使えない名前です"
+
+msgid "not calibrated"
+msgstr "未キャリブレーション"
+
+msgid "not found at the last boot"
+msgstr "前回の起動時に見つかりませんでした"
+
+msgid "not moved: unchanged"
+msgstr "動きなし: 変更なし"
+
+msgid "not on node"
+msgstr "ノードになし"
+
+msgid "not on this node: {unknown}"
+msgstr "このノードにないもの: {unknown}"
+
+msgctxt "no files or folders"
+msgid "nothing"
+msgstr "なし"
+
+msgctxt "OSD screen"
+msgid "off"
+msgstr "オフ"
+
+msgid "on channel"
+msgstr "チャンネル"
+
+msgid "other parameters were read meanwhile"
+msgstr "その間に別のパラメータが読み込まれました"
+
+msgid "pick the SLCAN serial port"
+msgstr "SLCANのシリアルポートを選んでください"
+
+msgid "radio channels"
+msgstr "RCチャンネル"
+
+msgid "reading…"
+msgstr "読み込み中…"
+
+msgctxt "DroneCAN service message"
+msgid "request"
+msgstr "要求"
+
+msgctxt "DroneCAN service message"
+msgid "response"
+msgstr "応答"
+
+msgid "saving to flash ({error})"
+msgstr "フラッシュへの保存({error})"
+
+msgid "sensor {sensor}"
+msgstr "センサー{sensor}"
+
+msgid "serial ports"
+msgstr "シリアルポート"
+
+msgid "the autopilot restarts"
+msgstr "オートパイロットの再起動"
+
+msgid "the bootloader"
+msgstr "ブートローダー"
+
+msgid "the filter is for MAVLink CAN only"
+msgstr "フィルターはMAVLink CAN専用です"
+
+msgid "the firmware"
+msgstr "ファームウェア"
+
+msgid "type {id}"
+msgstr "タイプ{id}"
+
+msgid "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+msgstr "u-centerがTCP 127.0.0.1:5792経由でこのノードのGPSと通信します(Here3+ / Here4、tunnel.Targetted)"
+
+msgctxt "firmware version"
+msgid "unknown"
+msgstr "不明"
+
+msgctxt "log date"
+msgid "unknown"
+msgstr "不明"
+
+msgid "waiting for a client"
+msgstr "クライアントを待っています"
+
+msgctxt "log level"
+msgid "warning"
+msgstr "警告"
+
+msgid "{busy}: waiting for the vehicle…"
+msgstr "{busy}: 機体を待っています…"
+
+msgid "{chip} on {bus} bus {busNumber}"
+msgstr "{chip}({bus}バス{busNumber})"
+
+msgid "{chosenCount} selected, {chosenSize}"
+msgstr "{chosenCount}件選択中、{chosenSize}"
+
+msgid "{error}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written."
+msgstr "{error}。MCSがボードを探している間に、ボードのUSBケーブルを接続してください(接続済みの場合は、一度抜いて挿し直してください)。何も書き込んでいません。"
+
+msgid "{error}. Is the port still open in the other program? Close it there, then try again."
+msgstr "{error}。ポートが別のプログラムで開いたままではありませんか? そちらで閉じてから、もう一度試してください。"
+
+msgid "{error}. Nothing was written."
+msgstr "{error}。何も書き込んでいません。"
+
+msgid "{failed} of {total} parameters weren't written: see the error above."
+msgstr "{total}個中{failed}個のパラメータを書き込めませんでした: 上のエラーを確認してください。"
+
+msgid "{folder}: no free name for {name}"
+msgstr "{folder}: {name}に使える空いた名前がありません"
+
+msgid "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+msgstr "{hint}。別の軸を選ぶと、現在その軸を使っているチャンネルと入れ替わります(RCMAP_*、反映には再起動が必要)。"
+
+msgid "{label} has no parameters"
+msgstr "{label}にはパラメータがありません"
+
+msgid "{label}: parameters erased; restart it to get the defaults"
+msgstr "{label}: パラメータを消去しました。再起動するとデフォルトになります"
+
+msgid "{label}: parameters saved to flash"
+msgstr "{label}: パラメータをフラッシュに保存しました"
+
+msgid "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+msgstr "{label}: オートパイロットはバインドモードを開始しましたが、まだ確認されていません({answer})。送信機をバインドする前に受信機を確認してください。"
+
+msgid "{label}: the receiver is in bind mode. Bind the transmitter now."
+msgstr "{label}: 受信機はバインドモードです。いま送信機をバインドしてください。"
+
+msgid "{label}: wrote {n} parameter and saved it"
+msgid_plural "{label}: wrote {n} parameters and saved them"
+msgstr[0] "{label}: {n}個のパラメータを書き込んで保存しました"
+
+msgid "{label}: wrote {wrote} of {total}. Not written: {notWritten}"
+msgstr "{label}: {total}個中{wrote}個を書き込みました。書き込めなかったもの: {notWritten}"
+
+msgid "{letter} (Motor {n})"
+msgstr "{letter}(モーター{n})"
+
+msgid "{list} and {last}"
+msgstr "{list}と{last}"
+
+msgid "{name} (channel {ch}) didn't move"
+msgstr "{name}(チャンネル{ch})が動きませんでした"
+
+msgid "{name} (the node kept {keptValue})"
+msgstr "{name}(ノード側は{keptValue}のまま)"
+
+msgid "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port."
+msgstr "{name}はUSBシリアルアダプター(おそらくテレメトリ無線機)で、ボード自身のUSBポートではありません。"
+
+msgid "{name} is no longer there."
+msgstr "{name}はもうありません。"
+
+msgid "{name} is not a USB port."
+msgstr "{name}はUSBポートではありません。"
+
+msgid "{name}: no signal on channel {ch}"
+msgstr "{name}: チャンネル{ch}に信号がありません"
+
+msgid "{name}: not empty"
+msgstr "{name}: 空ではありません"
+
+msgid "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"
+msgstr "{name}: 動作範囲が{travel} µsしかありません(送信機のエンドポイントまたはレートが100 %未満の可能性があります)"
+
+msgid "{name}: trim {trim} is far from the center (was the stick centered?)"
+msgstr "{name}: トリム{trim}が中央から大きくずれています(スティックは中央にありましたか?)"
+
+msgid "{n} already there, kept"
+msgid_plural "{n} already there, kept"
+msgstr[0] "{n}個はすでに存在するため、そのまま残しました"
+
+msgid "{n} failed:"
+msgid_plural "{n} failed:"
+msgstr[0] "失敗{n}件:"
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "ファイル{n}個"
+
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "フォルダー{n}個"
+
+msgid "{n} node"
+msgid_plural "{n} nodes"
+msgstr[0] "ノード{n}個"
+
+msgid "{n} parameter of {label}"
+msgid_plural "{n} parameters of {label}"
+msgstr[0] "{label}のパラメータ{n}個"
+
+msgid "{n} value differs and is ready to write (highlighted)"
+msgid_plural "{n} values differ and are ready to write (highlighted)"
+msgstr[0] "{n}個の値が異なり、書き込みの準備ができています(ハイライト表示)"
+
+msgid "{path} is outside the folder picked"
+msgstr "{path}は選択したフォルダーの外にあります"
+
+msgid "{path} is too big to view (over {size} KiB): download it instead"
+msgstr "{path}は大きすぎて表示できません({size} KiB超): 代わりにダウンロードしてください"
+
+msgid "{path}: a link or a file, not a folder: nothing is saved through it"
+msgstr "{path}: フォルダーではなく、リンクまたはファイルです。これを経由した保存は行いません"
+
+msgid "{platform}, version {version}, board id {boardId}:"
+msgstr "{platform}、バージョン{version}、ボードID {boardId}:"
+
+msgid "{position} done"
+msgstr "{position}: 完了"
+
+msgid "{release} (beta)"
+msgstr "{release}(ベータ)"
+
+msgid "{rxErrors} bad"
+msgstr "不良{rxErrors}"
+
+msgid "{selRows} selected"
+msgstr "{selRows}行選択中"
+
+msgid "{sensor}, address {address}"
+msgstr "{sensor}、アドレス{address}"
+
+msgid "{shownCount} shown"
+msgstr "{shownCount}件表示"
+
+msgid "{speed} · {left} left"
+msgstr "{speed} · 残り{left}"
+
+msgid "{summary} (board id {boardId})"
+msgstr "{summary}(ボードID {boardId})"
+
+msgid "{s} s without data from the program"
+msgstr "プログラムからのデータが{s}秒間ない"
+
+msgid "{text} is not an IPv4 address"
+msgstr "{text}はIPv4アドレスではありません"
+
+msgid "{toBus} B in, {fromBus} B out"
+msgstr "入力{toBus} B、出力{fromBus} B"
+
+msgid "{what} into…"
+msgstr "{what} - 保存先フォルダー…"
+
+msgid "{what}: cancelled"
+msgstr "{what}: キャンセルしました"
+
+msgid "{what}: {error}. The test may have started: watch the motors and use Stop"
+msgstr "{what}: {error}。テストが始まっている可能性があります: モーターに注意し、「停止」を使ってください"
+
+msgctxt "parent folder"
+msgid "↑ Up"
+msgstr "↑ 上へ"
+
+msgid "↺ counter-clockwise"
+msgstr "↺ 反時計回り"
+
+msgid "↻ clockwise"
+msgstr "↻ 時計回り"
+
+msgid "⇧ Upload…"
+msgstr "⇧ 機体へアップロード…"
+
+msgid "⇩ Download…"
+msgstr "⇩ PCへダウンロード…"
+
+msgid "⇪ Write"
+msgstr "⇪ 書き込み"
+
+msgid "⇪ Write ({pendingCount})"
+msgstr "⇪ 書き込み({pendingCount})"
+
+msgid "■ Stop"
+msgstr "■ 停止"
+
+msgid "⚠ Remove all propellers before calibrating ESCs."
+msgstr "⚠ ESCをキャリブレーションする前に、すべてのプロペラを外してください。"
+
+msgid "⚠ Remove all propellers before testing motors."
+msgstr "⚠ モーターをテストする前に、すべてのプロペラを取り外してください。"
+
+msgid "✓ Accelerometer calibration successful."
+msgstr "✓ 加速度センサーのキャリブレーションに成功しました。"
+
+msgid "✓ In position and still"
+msgstr "✓ 姿勢が合い、静止しています"
+
+msgid "✓ In position: hold it still"
+msgstr "✓ 姿勢が合いました: 動かさないでください"
+
+msgid "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."
+msgstr "✗ キャリブレーションに失敗しました。下のメッセージを確認し、もう一度試してください(それぞれの姿勢で機体を静止させてください)。"
+
+msgid "⟳ Refresh"
+msgstr "⟳ 再読み込み"

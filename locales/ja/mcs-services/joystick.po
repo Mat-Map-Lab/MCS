@@ -1,0 +1,395 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ Add axis"
+msgstr "+ 軸を追加"
+
+msgid "+ Add button"
+msgstr "+ ボタンを追加"
+
+msgid "-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges"
+msgstr "-100〜100: 0は直線、100は中央付近で緩やか、端で急になります"
+
+msgid "Actions tab buttons (their confirmation applies)"
+msgstr "アクションタブのボタン(それぞれの確認方法が適用されます)"
+
+msgid "Arm?"
+msgstr "アームしますか?"
+
+msgid "Axis {n}"
+msgstr "軸{n}"
+
+msgid "Back to MCS's {presetLabel} setup for the devices plugged in"
+msgstr "接続中の機器に対するMCSの{presetLabel}設定に戻します"
+
+msgid "Button {n}"
+msgstr "ボタン{n}"
+
+msgid "Channel {channel}"
+msgstr "チャンネル{channel}"
+
+msgid "Channel {modeCh} is the flight mode channel ({modeParam}): take it off the joystick and use a mode button instead."
+msgstr "チャンネル{modeCh}はフライトモードチャンネル({modeParam})です。ジョイスティックの割り当てから外し、代わりにモードボタンを使ってください。"
+
+msgid "Connect a vehicle of this kind"
+msgstr "この種類の機体を接続してください"
+
+msgid "Deadzone %"
+msgstr "デッドゾーン%"
+
+msgid "Detect"
+msgstr "検出"
+
+msgid "Device and axis"
+msgstr "機器と軸"
+
+msgid "Device and button"
+msgstr "機器とボタン"
+
+msgid "Devices plugged in: {plugged}. Each axis and button below can use any of them."
+msgstr "接続中の機器: {plugged}。下の軸とボタンには、どの機器でも使えます。"
+
+msgid "Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS isn't the active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on SETTINGS › Confirmations: \"Click twice\" = press the button twice, \"Click, then hold\" = hold it."
+msgstr "機器: Xbox型ゲームパッドと、Windowsがゲームコントローラーとして認識するすべてのジョイスティック、スロットル、ペダル、ゲームパッド。MCSがアクティブウィンドウでなくても読み取ります。複数使う場合、使用中のどれか1つでも外れるとジョイスティックはオフになります。アクションタブのボタンは「設定 › 確認方法」の設定どおりに確認します: 「2回クリック」= ボタンを2回押す、「クリック後に長押し」= 押し続ける。"
+
+msgid "Disarm?"
+msgstr "ディスアームしますか?"
+
+msgid "Does (while the joystick is on)"
+msgstr "動作(ジョイスティックがオンの間)"
+
+msgid "Don't add a button"
+msgstr "ボタンを追加しない"
+
+msgid "Drive with the joystick?"
+msgstr "ジョイスティックで操縦しますか?"
+
+msgctxt "what a joystick axis drives"
+msgid "Drives"
+msgstr "操作対象"
+
+msgid "Driving vehicle {active}. It turns off by itself if any of its devices, the link or the vehicle goes."
+msgstr "機体{active}を操縦中です。使用中の機器、リンク、機体のいずれかが失われると自動でオフになります。"
+
+msgid "Expo"
+msgstr "エクスポ"
+
+msgid "Flight modes (set at once; RTL asks as set for it)"
+msgstr "フライトモード(すぐに切り替え。RTLは設定どおりに確認します)"
+
+msgid "Forward (x)"
+msgstr "前進(x)"
+
+msgid "Give the button a job (press a button on a device to pick it first)"
+msgstr "ボタンに役割を割り当てます(先に機器のボタンを押すと選択できます)"
+
+msgid "Hand the sticks back to the RC radio"
+msgstr "操縦をRC送信機に戻します"
+
+msgid "Hand the sticks back to the RC radio (never asks)"
+msgstr "操縦をRC送信機に戻します(確認しません)"
+
+msgid "Held now: {heldNow}"
+msgstr "現在押されているボタン: {heldNow}"
+
+msgid "If MCS stops sending, the vehicle goes back to its RC radio after {time} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can."
+msgstr "MCSが送信を止めると、機体は{time}秒後にRC送信機の操作に戻ります(RC_OVERRIDE_TIME)。可能なときは、MCSがただちにチャンネルを返します。"
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle disarms (FS_PILOT_INPUT)."
+msgstr "スティック入力が{timeout}秒間届かない場合(FS_PILOT_TIMEOUT)、機体はディスアームします(FS_PILOT_INPUT)。"
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle does action {fs} (FS_PILOT_INPUT)."
+msgstr "スティック入力が{timeout}秒間届かない場合(FS_PILOT_TIMEOUT)、機体は動作{fs}を行います(FS_PILOT_INPUT)。"
+
+msgid "If the sticks stop arriving for {timeout} s (FS_PILOT_TIMEOUT), the vehicle warns only (FS_PILOT_INPUT)."
+msgstr "スティック入力が{timeout}秒間届かない場合(FS_PILOT_TIMEOUT)、機体は警告のみ行います(FS_PILOT_INPUT)。"
+
+msgid "Joystick ON · Turn off"
+msgstr "ジョイスティックON · オフにする"
+
+msgid "Joystick not turned on: {why}"
+msgstr "ジョイスティックをオンにできませんでした: {why}"
+
+msgid "Joystick off"
+msgstr "ジョイスティックオフ"
+
+msgctxt "spoken alert"
+msgid "Joystick off, {why}"
+msgstr "ジョイスティックオフ、{why}"
+
+msgid "Joystick off: {why}"
+msgstr "ジョイスティックオフ: {why}"
+
+msgid "Last stop: {lastStop}."
+msgstr "前回の停止理由: {lastStop}。"
+
+msgid "Lateral (y)"
+msgstr "横(y)"
+
+msgctxt "a joystick axis that rests at one end"
+msgid "Lever"
+msgstr "レバー"
+
+msgctxt "live value"
+msgid "Live"
+msgstr "現在値"
+
+msgid "MCS can't drive {firmware} with a joystick yet"
+msgstr "MCSはまだ{firmware}をジョイスティックで操縦できません"
+
+msgid "MCS is closing"
+msgstr "MCSを終了中です"
+
+msgid "MCS's joystick loop failed"
+msgstr "MCSのジョイスティック処理が停止しました"
+
+msgid "Make servos live"
+msgstr "サーボを有効にする"
+
+msgctxt "a button that sets this flight mode"
+msgid "Mode {savedModeName}"
+msgstr "モード{savedModeName}"
+
+msgid "Move it…"
+msgstr "動かしてください…"
+
+msgid "Move the stick, lever or pedal this row should use (click again or Esc to cancel)"
+msgstr "この行で使うスティック、レバー、ペダルを動かしてください(もう一度クリックするかEscでキャンセル)"
+
+msgid "No joystick for {firmware}"
+msgstr "{firmware}ではジョイスティックを使えません"
+
+msgid "Not sent: {error}"
+msgstr "送信できませんでした: {error}"
+
+msgctxt "a joystick button does nothing"
+msgid "Nothing"
+msgstr "なし"
+
+msgid "Off. Connect a vehicle of this kind to drive it."
+msgstr "オフ。操縦するには、この種類の機体を接続してください。"
+
+msgid "Off. Reading the vehicle's parameters to turn it on…"
+msgstr "オフ。オンにするため、機体のパラメータを読み込み中…"
+
+msgid "Off. Ready."
+msgstr "オフ。準備完了。"
+
+msgid "Off: {blocked}."
+msgstr "オフ: {blocked}。"
+
+msgid "PWM sent (vehicle's RCn_MIN / TRIM / MAX)"
+msgstr "送信するPWM(機体のRCn_MIN / TRIM / MAX)"
+
+msgid "Percent of the travel near rest that counts as rest"
+msgstr "静止位置付近で静止とみなす、可動範囲に対する割合(%)"
+
+msgid "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else."
+msgstr "操縦入力フェイルセーフがオフです(FS_PILOT_INPUT 0)。MCSが送信を止めると、スラスターは停止しますが、機体はそれ以外何もしません。"
+
+msgid "Plug a device in to see its axes"
+msgstr "機器を接続すると軸が表示されます"
+
+msgid "Plug a device with buttons in"
+msgstr "ボタンのある機器を接続してください"
+
+msgid "Press a button on any device to pick it"
+msgstr "いずれかの機器のボタンを押して選択"
+
+msgid "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back."
+msgstr "RC_OVERRIDE_TIMEが-1のため、オーバーライドはタイムアウトしません。リンクが切れると、復帰するまで機体は最後のスティック位置を保持します。"
+
+msgid "Remove this axis"
+msgstr "この軸を削除"
+
+msgid "Remove this button"
+msgstr "このボタンを削除"
+
+msgid "Reset this setup?"
+msgstr "この設定をリセットしますか?"
+
+msgid "Reset to MCS's default"
+msgstr "MCSのデフォルトに戻す"
+
+msgid "Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim."
+msgstr "片側で静止するもの(トリガー、スロットルレバー、スライダー、ペダル): アイドルでチャンネルの最小値を送信します。オフ: スティック。中央でトリム値を送信します。"
+
+msgid "Reverse"
+msgstr "反転"
+
+msgctxt "kind of vehicle"
+msgid "Rover / Boat"
+msgstr "ローバー / ボート"
+
+msgid "Safe the servos"
+msgstr "サーボを無効にする"
+
+msgctxt "value sent to the vehicle"
+msgid "Sent"
+msgstr "送信値"
+
+msgid "Set current to {n} - {command}"
+msgstr "現在の項目を{n} - {command}に変更"
+
+msgid "Set current to {n} - {command}?"
+msgstr "現在の項目を{n} - {command}にしますか?"
+
+msgid "Setup for"
+msgstr "設定対象"
+
+msgid "Start sending the sticks to the vehicle"
+msgstr "スティック入力の機体への送信を開始します"
+
+msgid "Stick: the other way. Lever: its idle end is the other one."
+msgstr "スティック: 逆方向にします。レバー: アイドル側の端を反対にします。"
+
+msgid "Sub: the vehicle's button (BTNn_FUNCTION)"
+msgstr "Sub: 機体側のボタン(BTNn_FUNCTION)"
+
+msgid "The connected vehicle's kind"
+msgstr "接続中の機体の種類"
+
+msgid "The joystick drives the vehicle (set it up in the Joystick panel)"
+msgstr "ジョイスティックで機体を操縦します(設定はジョイスティックパネル)"
+
+msgid "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)."
+msgstr "機体はRCオーバーライドを無視します: RC_OPTIONSの「Ignore MAVLink Overrides」(ビット1)が有効です。"
+
+msgid "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0."
+msgstr "機体はRCオーバーライドを無視します: RC_OVERRIDE_TIMEが0です。"
+
+msgid "The vehicle takes sticks only from ground station {vehicleGcs} ({gcsParam}); MCS is {gcsId} (SETTINGS > General > This GCS ID)."
+msgstr "機体は地上局{vehicleGcs}({gcsParam})からのスティック入力だけを受け付けます。MCSは{gcsId}です(設定 > 一般 > このGCSのID)。"
+
+msgid "The vehicle's RCn_MIN / TRIM / MAX"
+msgstr "機体のRCn_MIN / TRIM / MAX"
+
+msgid "Then move the stick, lever or pedal it should use (or pick it in the new row)"
+msgstr "続けて、使うスティック、レバー、ペダルを動かしてください(または新しい行で選択)"
+
+msgid "Then move the stick, lever or pedal this row should use, on any device"
+msgstr "続けて、この行で使うスティック、レバー、ペダルを動かしてください(どの機器でも可)"
+
+msgid "Then press the button on any device (or pick it in the new row) and choose what it does"
+msgstr "続けて機器のボタンを押し(または新しい行で選び)、動作を選んでください"
+
+msgid "Turn joystick on"
+msgstr "ジョイスティックをオンにする"
+
+msgid "Value sent"
+msgstr "送信値"
+
+msgid "Vehicle button {n} (BTN{n}_FUNCTION)"
+msgstr "機体側ボタン{n}(BTN{n}_FUNCTION)"
+
+msgid "Vertical (z)"
+msgstr "上下(z)"
+
+msgid "What would be sent if it were on (nothing goes out while it is off)"
+msgstr "オンの場合に送信される値(オフの間は何も送信しません)"
+
+msgid "What would be sent if it were on (nothing goes out while it is off): PWM in the vehicle's RCn_MIN / TRIM / MAX"
+msgstr "オンの場合に送信される値(オフの間は何も送信しません): 機体のRCn_MIN / TRIM / MAXに基づくPWM"
+
+msgid "Yaw (r)"
+msgstr "ヨー(r)"
+
+msgid "a joystick button can't press that button"
+msgstr "ジョイスティックのボタンではそのボタンを押せません"
+
+msgid "a telemetry log is playing: nothing can be sent"
+msgstr "テレメトリログの再生中です: 何も送信できません"
+
+msgid "already at the first item"
+msgstr "すでに最初の項目です"
+
+msgid "already at the last item"
+msgstr "すでに最後の項目です"
+
+msgid "another vehicle is selected now: confirm again"
+msgstr "別の機体が選択されています。もう一度確認してください"
+
+msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
+msgstr "このボタン / スイッチは削除されています(設定 > ボタンとスイッチ)"
+
+msgid "no mission read from the vehicle"
+msgstr "機体からミッションを読み込んでいません"
+
+msgid "no vehicle connected"
+msgstr "機体が接続されていません"
+
+msgctxt "no buttons held"
+msgid "none"
+msgstr "なし"
+
+msgctxt "no devices"
+msgid "none"
+msgstr "なし"
+
+msgid "range not read"
+msgstr "範囲未読み込み"
+
+msgid "the game controller was unplugged"
+msgstr "ゲームコントローラーが取り外されました"
+
+msgid "the game controllers aren't read yet"
+msgstr "ゲームコントローラーをまだ読み取っていません"
+
+msgid "the setup changed"
+msgstr "設定が変更されました"
+
+msgid "the setup changed while MCS read the parameters: try again"
+msgstr "MCSがパラメータを読み込んでいる間に設定が変更されました。もう一度試してください"
+
+msgid "the vehicle changed while MCS read its parameters"
+msgstr "MCSがパラメータを読み込んでいる間に機体が変わりました"
+
+msgid "the vehicle didn't send {modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again"
+msgstr "機体が{modeParam}(フライトモードチャンネル)を送ってこなかったため、スティックがそのチャンネルを使っていないか確認できません。もう一度試してください"
+
+msgid "the vehicle doesn't report a safety switch"
+msgstr "機体がセーフティスイッチの状態を報告していません"
+
+msgid "the vehicle link was lost"
+msgstr "機体とのリンクが失われました"
+
+msgid "turned off"
+msgstr "オフにしました"
+
+msgid "turned off by a joystick button"
+msgstr "ジョイスティックのボタンでオフにしました"
+
+msgid "{confirmLabel} Keep holding {name} for {seconds} s"
+msgstr "{confirmLabel} {name}をあと{seconds}秒押し続けてください"
+
+msgid "{confirmLabel} Press {name} again"
+msgstr "{confirmLabel} {name}をもう一度押してください"
+
+msgid "{firmware} has no such mode"
+msgstr "{firmware}にそのモードはありません"
+
+msgid "{firmware} has no {name} mode"
+msgstr "{firmware}に{name}モードはありません"
+
+msgid "{label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "{label}: 実行しませんでした。機体がディスアーム中のときだけ使えます(設定 › 確認方法)"
+
+msgid "{label}: not done, the joystick is off or drives another vehicle now"
+msgstr "{label}: 実行しませんでした。ジョイスティックがオフか、別の機体を操縦しています"
+
+msgid "{min} to {max}"
+msgstr "{min}〜{max}"
+
+msgid "{name} (not plugged in)"
+msgstr "{name}(未接続)"
+
+msgid "{name} let go: cancelled"
+msgstr "{name}を離しました: キャンセル"
+
+msgid "{name}: not done, the joystick drives vehicle {active}, not the one selected"
+msgstr "{name}: 実行しませんでした。ジョイスティックは選択中の機体ではなく機体{active}を操縦しています"
+
+msgid "{name}: not done, {a}"
+msgstr "{name}: 実行しませんでした。{a}"

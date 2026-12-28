@@ -1,6 +1,7 @@
 //! SETTINGS > Confirmations (src/layout/ConfirmationsEditor.tsx): how each risky button asks, with
 //! a sample of it to try. The Actions tab's page shows its own rows of it.
 
+use mcs_ui::{msg, tr};
 use std::time::{Duration, Instant};
 
 use egui::text::LayoutJob;
@@ -13,29 +14,28 @@ use mcs_ui::button_color::{self, Look, REBOOT_COLOR};
 use mcs_ui::confirm::Risky;
 use mcs_ui::confirm_styles;
 use mcs_ui::confirm_styles::{CONFIRMABLE, Mode, Place, STYLES, Sample, Style, TWICE};
+use mcs_ui::i18n::Msg;
 use mcs_ui::theme::{self, Theme};
 
 const HOLD_CHOICES: [u32; 10] = [500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10_000];
 /// "✓" after a try.
 const TRIED: Duration = Duration::from_millis(1500);
 
-const ALLOW_ARMED: &str = "Allow while armed: unchecked, the button works only while the vehicle is disarmed";
-const ONLY_ARMED: &str = "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed";
+const ALLOW_ARMED: Msg = msg!("Allow while armed: unchecked, the button works only while the vehicle is disarmed");
+const ONLY_ARMED: Msg = msg!("Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed");
 
 /// The page of every button that asks.
 pub fn page(ui: &mut Ui) {
     frame(ui, "confirmations", |ui| {
-        let hint = "Every MCS button back to its default (your own buttons and switches keep theirs)";
-        if ui.button("All to defaults").on_hover_text(hint).clicked() {
+        let hint = tr!("Every MCS button back to its default (your own buttons and switches keep theirs)");
+        if ui.button(tr!("All to defaults")).on_hover_text(hint).clicked() {
             STYLES.reset();
         }
         intro(
             ui,
-            "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold \
-             for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks \
-             Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is \
-             disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and \
-             switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them.",
+            tr!(
+                "How each risky button asks before it acts. *Click twice*: click, then click again within 3 s. *Click, then hold*: click, then press and hold for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. *Confirm window*: a window asks Confirm or Cancel. *No confirmation*: runs on the first click. *Allow while armed*: unchecked buttons work only while the vehicle is disarmed. *Ask only while armed* (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons & Switches) are at the end; theirs is saved with them."
+            ),
         );
         table(ui, None, |_| true);
     });
@@ -101,16 +101,23 @@ pub fn table(ui: &mut Ui, place: Option<Place>, mine: impl Fn(&LogicControl) -> 
     ui.spacing_mut().item_spacing.y = 4.0;
     let shown = || CONFIRMABLE.iter().filter(|c| place.is_none_or(|p| c.place == p));
     let heads = row(ui, 38.0, t.border);
-    let only = if shown().any(|c| c.def.only_armed) { "Ask only while armed" } else { "" };
+    let only = if shown().any(|c| c.def.only_armed) { tr!("Ask only while armed") } else { "" };
     let hints = [
         "",
         "",
         "",
-        ALLOW_ARMED,
-        ONLY_ARMED,
-        "The button as it looks in MCS: try its confirmation here (it does nothing)",
+        ALLOW_ARMED.tr(),
+        ONLY_ARMED.tr(),
+        tr!("The button as it looks in MCS: try its confirmation here (it does nothing)"),
     ];
-    let texts = ["Button", "Confirmation", "Hold", "Allow while armed", only, "Try it"];
+    let texts = [
+        tr!("Button"),
+        tr!("Confirmation"),
+        tr!("hold time" => "Hold"),
+        tr!("Allow while armed"),
+        only,
+        tr!("Try it"),
+    ];
     for (i, ((text, hint), head)) in texts.into_iter().zip(hints).zip(heads).enumerate() {
         let g = ui.painter().layout(text.into(), theme::semibold(12.0), t.text_muted, head.width());
         let at = Align2::LEFT_CENTER.align_size_within_rect(g.size(), head).min;
@@ -151,11 +158,11 @@ fn entry(ui: &mut Ui, t: Theme, id: &'static str) {
     let Some(c) = confirm_styles::confirmable(id) else { return };
     let row = Row {
         id: c.id,
-        label: c.label,
-        hint: c.hint,
+        label: c.label.tr(),
+        hint: c.hint.tr(),
         always: c.always,
         def: c.def,
-        sample: c.sample,
+        sample: c.sample.map(Msg::tr),
     };
     let mut styles = STYLES.get();
     if let Some(s) = row.ui(ui, t, styles.get(id)) {
@@ -171,22 +178,22 @@ fn own(ui: &mut Ui, t: Theme, mine: impl Fn(&LogicControl) -> bool) {
     if !controls.iter().any(&mine) {
         return;
     }
-    group(ui, t, "Your buttons & switches");
+    group(ui, t, tr!("Your buttons & switches"));
     for (i, c) in controls.iter().enumerate().filter(|c| mine(c.1)) {
-        let name = if c.name.trim().is_empty() { "(unnamed)" } else { &c.name };
+        let name = if c.name.trim().is_empty() { tr!("(unnamed)") } else { &c.name };
         let is_button = c.kind == ControlType::Button;
         let sends = c.actions.iter().chain(&c.off_actions).any(|a| catalog::action(a.kind).vehicle);
         let row = Row {
             id: &c.id,
-            label: &if is_button { name.into() } else { format!("{name} (switch)") },
+            label: &if is_button { name.into() } else { tr!("{name} (switch)", name) },
             hint: if sends {
-                "Asks only when it sends something to the vehicle"
+                tr!("Asks only when it sends something to the vehicle")
             } else {
-                "Sends nothing to the vehicle yet, so it doesn't ask"
+                tr!("Sends nothing to the vehicle yet, so it doesn't ask")
             },
             always: false,
             def: TWICE,
-            sample: Sample::Plain(name, &if is_button { format!("{name}?") } else { "Turn on?".into() }),
+            sample: Sample::Plain(name, &if is_button { tr!("{name}?", name) } else { tr!("Turn on?").into() }),
         };
         if let Some(s) = row.ui(ui, t, style_of(c)) {
             let mut all = controls.to_vec();
@@ -229,7 +236,7 @@ struct Row<'a> {
     hint: &'a str,
     always: bool,
     def: Style,
-    sample: Sample<'a>,
+    sample: Sample<&'a str>,
 }
 
 impl Row<'_> {
@@ -275,28 +282,32 @@ impl Row<'_> {
                         ui.selectable_value(&mut s.hold_ms, ms, secs(ms));
                     }
                 });
-                r.response.on_hover_text("How long to hold");
+                r.response.on_hover_text(tr!("How long to hold"));
             }
             Mode::None => {
-                ui.label(RichText::new("No safety check").font(theme::semibold(small.size)).color(t.warn));
+                ui.label(RichText::new(tr!("No safety check")).font(theme::semibold(small.size)).color(t.warn));
             }
             _ => {}
         });
         if !c.always {
             cell((3, at[3]), &mut |ui| {
-                ui.checkbox(&mut s.allow_armed, "").on_hover_text(ALLOW_ARMED);
+                ui.checkbox(&mut s.allow_armed, "").on_hover_text(ALLOW_ARMED.tr());
             });
         }
         if c.def.only_armed {
             cell((4, at[4]), &mut |ui| {
-                ui.checkbox(&mut s.only_armed, "").on_hover_text(ONLY_ARMED);
+                ui.checkbox(&mut s.only_armed, "").on_hover_text(ONLY_ARMED.tr());
             });
         }
         cell((5, at[5]), &mut |ui| c.sample(ui, t, before));
         let same = before.same(c.def);
         cell((6, at[6]), &mut |ui| {
-            let hint = format!("Back to the default: {}", c.def.mode.label());
-            if ui.add_enabled(!same, Button::new("Default")).on_hover_text(hint).clicked() {
+            let hint = tr!("Back to the default: {defaultMode}", defaultMode = c.def.mode.label());
+            if ui
+                .add_enabled(!same, Button::new(tr!("button: back to the default" => "Default")))
+                .on_hover_text(hint)
+                .clicked()
+            {
                 s = c.def;
             }
         });
@@ -321,7 +332,7 @@ impl Row<'_> {
             b = b.font(theme::bold(t.font_size)).size(vec2(150.0, 24.0));
         }
         let id = Id::unique("tried").with(c.id);
-        if b.ui(ui, "Try this confirmation (does nothing)") {
+        if b.ui(ui, tr!("Try this confirmation (does nothing)")) {
             ui.data_mut(|d| d.insert_temp(id, Instant::now()));
         }
         let since: Option<Instant> = ui.data(|d| d.get_temp(id));

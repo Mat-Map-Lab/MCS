@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add another {tabBase}"
+msgstr "Weiteres Panel hinzufügen: {tabBase}"
+
+msgid "Add another {title} here (each copy has its own settings)"
+msgstr "Weiteres Panel hier hinzufügen: {title} (jede Kopie hat eigene Einstellungen)"
+
+msgid "Add panel"
+msgstr "Panel hinzufügen"
+
+msgid "Add panel here"
+msgstr "Panel hier hinzufügen"
+
+msgid "Add panel…"
+msgstr "Panel hinzufügen…"
+
+msgid "Add {title} here"
+msgstr "{title} hier hinzufügen"
+
+msgid "Close other tabs"
+msgstr "Andere Tabs schließen"
+
+msgid "Closing the window does the same"
+msgstr "Das Schließen des Fensters bewirkt dasselbe"
+
+msgid "Its own OS window: any monitor, Windows Snap"
+msgstr "Ein eigenes Windows-Fenster: beliebiger Monitor, Andocken mit Windows Snap"
+
+msgid "Map type"
+msgstr "Kartentyp"
+
+msgid "Move {title} here (only one per screen)"
+msgstr "{title} hierher verschieben (nur einmal pro Bildschirm)"
+
+msgid "Pop out"
+msgstr "Abdocken"
+
+msgid "Pop out into its own window (drag it anywhere, even to another monitor)"
+msgstr "In ein eigenes Fenster abdocken (lässt sich überallhin ziehen, auch auf einen anderen Monitor)"
+
+msgid "Pop out this tab"
+msgstr "Diesen Tab abdocken"
+
+msgid "Put this screen's panels back in their default places"
+msgstr "Die Panels dieses Bildschirms wieder an ihre Standardplätze setzen"
+
+msgid "Reset {screenName} layout"
+msgstr "Layout von {screenName} zurücksetzen"
+
+msgid "Return to MCS"
+msgstr "Zurück zu MCS"
+
+msgid "Return to MCS (closing this window does the same), or drag it to a place in another MCS window"
+msgstr "Zurück zu MCS (das Schließen dieses Fensters bewirkt dasselbe), oder an eine Stelle in einem anderen MCS-Fenster ziehen"
+
+msgid "Return window to MCS"
+msgstr "Fenster zu MCS zurückholen"
+
+msgid "Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."
+msgstr "Die Bildschirme sind gesperrt (🔒 unter ⚙ oben rechts): Zum Hinzufügen von Panels entsperren."
+
+msgid "This screen has no panels yet."
+msgstr "Dieser Bildschirm hat noch keine Panels."
+
+msgid "This screen's panels are in their own windows."
+msgstr "Die Panels dieses Bildschirms sind in eigenen Fenstern."
+
+msgid "This tab in its own OS window"
+msgstr "Dieser Tab in einem eigenen Windows-Fenster"
+
+msgctxt "OS window"
+msgid "Window"
+msgstr "Fenster"
+
+msgid "Window: pop out, add panels here"
+msgstr "Fenster: abdocken, Panels hier hinzufügen"
+
+msgctxt "panel is in this group"
+msgid "here"
+msgstr "hier"
+
+msgctxt "panel is open on this screen"
+msgid "open"
+msgstr "offen"
+
+msgctxt "panels open on this screen"
+msgid "{count} open"
+msgstr "{count} offen"
+
+msgid "{panel} is shown in its own window."
+msgstr "{panel} wird in einem eigenen Fenster angezeigt."
+
+msgid "{screen}'s layout stopped working. The other screens still work."
+msgstr "Das Layout von {screen} funktioniert nicht mehr. Die anderen Bildschirme funktionieren weiterhin."
+
+msgid "{title} is in this group: show it"
+msgstr "{title} ist in dieser Gruppe: anzeigen"

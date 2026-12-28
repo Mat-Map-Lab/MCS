@@ -7,22 +7,24 @@ use mcs_sitl::{SITL_TCP_PORT, SitlChannel, SitlFrame, SitlOptions, SitlVehicle};
 use serde::{Deserialize, Serialize};
 
 use mcs_platform::settings::Key;
+use mcs_ui::i18n::Msg;
+use mcs_ui::msg;
 
 use mcs_pages::screen::Screen;
 
-pub const VEHICLES: [(SitlVehicle, &str); 6] = [
-    (SitlVehicle::Plane, "Plane"),
-    (SitlVehicle::QuadPlane, "QuadPlane"),
-    (SitlVehicle::Copter, "Copter"),
-    (SitlVehicle::Heli, "Heli"),
-    (SitlVehicle::Rover, "Rover"),
-    (SitlVehicle::Boat, "Boat"),
+pub const VEHICLES: [(SitlVehicle, Msg); 6] = [
+    (SitlVehicle::Plane, msg!("ArduPilot vehicle type" => "Plane")),
+    (SitlVehicle::QuadPlane, Msg::as_is("QuadPlane")),
+    (SitlVehicle::Copter, msg!("ArduPilot vehicle type" => "Copter")),
+    (SitlVehicle::Heli, msg!("ArduPilot vehicle type: helicopter" => "Heli")),
+    (SitlVehicle::Rover, msg!("ArduPilot vehicle type" => "Rover")),
+    (SitlVehicle::Boat, msg!("ArduPilot vehicle type" => "Boat")),
 ];
 
-pub const CHANNELS: [(SitlChannel, &str); 3] = [
-    (SitlChannel::Stable, "Stable (latest release)"),
-    (SitlChannel::Beta, "Beta"),
-    (SitlChannel::Latest, "Latest (development)"),
+pub const CHANNELS: [(SitlChannel, Msg); 3] = [
+    (SitlChannel::Stable, msg!("Stable (latest release)")),
+    (SitlChannel::Beta, msg!("ArduPilot release channel" => "Beta")),
+    (SitlChannel::Latest, msg!("Latest (development)")),
 ];
 
 pub const SPEEDS: [u32; 5] = [1, 2, 3, 5, 10];

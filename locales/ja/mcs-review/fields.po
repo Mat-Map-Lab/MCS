@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Click for the left axis, right-click for the right"
+msgstr "クリックで左軸、右クリックで右軸"
+
+msgid "Click: left axis · right-click: right axis"
+msgstr "クリック: 左軸 · 右クリック: 右軸"
+
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "名前、単位、各フィールドの内容で検索できます。入力ミスや略語でもかまいません"
+
+msgid "No field matches."
+msgstr "一致するフィールドはありません。"
+
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "検索(GPS.Alt、高度、エレベーター…)"

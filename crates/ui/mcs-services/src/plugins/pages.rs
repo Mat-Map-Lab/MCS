@@ -12,6 +12,7 @@ use serde_json::{Map, Value, json};
 use super::host::Host;
 use super::service::{self, State};
 use mcs_ui::theme::{self, Theme};
+use mcs_ui::tr;
 use mcs_util::sync::lock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,7 +74,10 @@ pub fn open(host: &Arc<Host>, id: &str, which: Which, theme: Value) -> Result<()
     if all.get(id).is_none_or(|p| *p.folders() != folders) {
         let (to, name): (Weak<Host>, String) = (Arc::downgrade(host), id.into());
         let started = Pages::start(folders, &first, move |m| hear(&to, &name, m));
-        all.insert(id.into(), started.map_err(|e| format!("{} can't show its pages: {e}", m.name))?);
+        all.insert(
+            id.into(),
+            started.map_err(|e| tr!("{name} can't show its pages: {error}", name = m.name, error = e))?,
+        );
     }
     let pages = all.get(id).ok_or_else(|| format!("{} can't show its pages", m.name))?;
     let url = match which {

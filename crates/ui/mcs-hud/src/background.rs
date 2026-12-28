@@ -2,6 +2,7 @@
 //! horizon, the terrain ahead (Synthetic Vision) or one of the user's video streams. Each HUD has its own, chosen in its tab's menu.
 
 use egui::{self, Button, Id, RichText, Ui};
+use mcs_ui::tr;
 
 use mcs_platform as platform;
 use mcs_platform::settings::Key;
@@ -65,8 +66,8 @@ mod picture {
         let corner = Rect::from_min_size(rect.min + vec2(10.0, 10.0), vec2(29.0, 29.0));
         ui.scope_builder(UiBuilder::new().max_rect(corner), |ui| {
             ui.spacing_mut().interact_size = corner.size();
-            let hint = "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture.";
-            if icons::view(ui, icons::CROP, "Crop to fill", crop, hint) {
+            let hint = mcs_ui::tr!("Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture.");
+            if icons::view(ui, icons::CROP, mcs_ui::tr!("Crop to fill"), crop, hint) {
                 CROP.at(&at.copy).set(&!crop);
             }
         });
@@ -95,7 +96,7 @@ mod picture {
                     if let State::Ended { end, .. } = state {
                         r.on_hover_text(&end.message);
                     }
-                    let b = egui::Button::new(RichText::new("Try again now").size(size));
+                    let b = egui::Button::new(RichText::new(mcs_ui::tr!("Try again now")).size(size));
                     if retry && ui.add_sized(vec2(BUTTON, high - 4.0), b).clicked() {
                         players.retry(&stream.id);
                     }
@@ -127,8 +128,8 @@ mod picture {
 fn choices() -> Vec<(String, String)> {
     #[allow(unused_mut)]
     let mut all = vec![
-        (HORIZON.to_string(), "Horizon".to_string()),
-        (SYNTHETIC.to_string(), "Synthetic Vision".to_string()),
+        (HORIZON.to_string(), tr!("Horizon").to_string()),
+        (SYNTHETIC.to_string(), tr!("Synthetic Vision").to_string()),
     ];
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -141,7 +142,11 @@ fn choices() -> Vec<(String, String)> {
 /// The HUD tab's own settings, in its menu.
 pub fn menu(ui: &mut Ui, copy: &str) {
     crate::editor::presets::menu(ui, copy);
-    ui.label(RichText::new("Background").size(11.0).color(theme::of(ui.ctx()).text_muted));
+    ui.label(
+        RichText::new(tr!("what the HUD is drawn over" => "Background"))
+            .size(11.0)
+            .color(theme::of(ui.ctx()).text_muted),
+    );
     let all = choices();
     let saved = BACKGROUND.get_at(copy);
     let current = all.iter().position(|c| c.0 == saved).unwrap_or(0);
@@ -153,9 +158,9 @@ pub fn menu(ui: &mut Ui, copy: &str) {
     }
     if platform::DESKTOP {
         let text = if all.iter().any(|c| c.0.starts_with("video:")) {
-            "Edit video streams…"
+            tr!("Edit video streams…")
         } else {
-            "Add a video stream…"
+            tr!("Add a video stream…")
         };
         if ui.button(text).clicked() {
             ui.ctx().data_mut(|d| d.insert_temp(asked(), true));

@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "2D 定位"
+
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "3D 定位"
+
+msgid "ARMED"
+msgstr "已解锁"
+
+msgid "Connect using the controls at the top right"
+msgstr "使用右上角的控件进行连接"
+
+msgid "DISARMED"
+msgstr "已上锁"
+
+msgctxt "compass point"
+msgid "E"
+msgstr "东"
+
+msgid "EKF"
+msgstr "EKF"
+
+msgid "LINK LOST"
+msgstr "链路丢失"
+
+msgid "Logic function text"
+msgstr "逻辑功能文字"
+
+msgid "MCS on the PC has none connected"
+msgstr "电脑上的 MCS 未连接任何载具"
+
+msgctxt "compass point"
+msgid "N"
+msgstr "北"
+
+msgctxt "compass point"
+msgid "NE"
+msgstr "东北"
+
+msgid "NO POSITION"
+msgstr "无位置"
+
+msgid "NO VEHICLE"
+msgstr "无载具"
+
+msgctxt "compass point"
+msgid "NW"
+msgstr "西北"
+
+msgid "New item"
+msgstr "新项目"
+
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "未定位"
+
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "无 GPS"
+
+msgid "No heartbeat for {seconds} s"
+msgstr "{seconds} 秒无心跳"
+
+msgid "Not Ready to Arm"
+msgstr "不可解锁"
+
+msgid "Position lost: attitude only"
+msgstr "位置丢失：仅姿态"
+
+msgid "PreArm: example status message"
+msgstr "PreArm：示例状态消息"
+
+msgid "Press Start on SIMULATE"
+msgstr "请在模拟屏幕上按“启动”"
+
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK 固定解"
+
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK 浮点解"
+
+msgid "Ready to Arm"
+msgstr "可解锁"
+
+msgctxt "compass point"
+msgid "S"
+msgstr "南"
+
+msgctxt "compass point"
+msgid "SE"
+msgstr "东南"
+
+msgctxt "compass point"
+msgid "SW"
+msgstr "西南"
+
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "静态"
+
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "未知"
+
+msgid "VIBE"
+msgstr "振动"
+
+msgctxt "compass point"
+msgid "W"
+msgstr "西"

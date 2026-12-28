@@ -1,0 +1,43 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "בחר תיקייה. עד אז נעשה שימוש בתיקיית ברירת המחדל."
+
+msgid "Map tiles: {names}"
+msgstr "אריחי מפה: {names}"
+
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "אין כאן אריחי מפה (אין תיקיית gmapcache\\TileDBv3\\en)."
+
+msgid "No terrain here (no srtm folder)."
+msgstr "אין כאן פני שטח (אין תיקיית srtm)."
+
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "אין אריחי פני שטח (.hgt) בתיקיית srtm."
+
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "בחר את התיקייה שמכילה את gmapcache ואת srtm, לא אחת מהן."
+
+msgid "Terrain Tiles (AWS): {n} tile"
+msgid_plural "Terrain Tiles (AWS): {n} tiles"
+msgstr[0] "אריחי פני שטח (AWS): אריח אחד"
+msgstr[1] "אריחי פני שטח (AWS): שני אריחים"
+msgstr[2] "אריחי פני שטח (AWS): {n} אריחים"
+
+msgid "Terrain: {n} tile (.hgt)"
+msgid_plural "Terrain: {n} tiles (.hgt)"
+msgstr[0] "פני שטח: אריח אחד (.hgt)"
+msgstr[1] "פני שטח: שני אריחים (.hgt)"
+msgstr[2] "פני שטח: {n} אריחים (.hgt)"
+
+msgid "The map cache is empty."
+msgstr "מטמון המפות ריק."
+
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} עדיין לא קיימת: היא נוצרת כשמורדים אריחי מפה."
+
+msgid "{dir} doesn't exist."
+msgstr "{dir} לא קיימת."

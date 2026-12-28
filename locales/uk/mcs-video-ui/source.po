@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture device"
+msgstr "Пристрій захоплення"
+
+msgid "RTSP camera"
+msgstr "RTSP-камера"
+
+msgid "UDP stream"
+msgstr "UDP-потік"
+
+msgid "Web stream"
+msgstr "Вебпотік"

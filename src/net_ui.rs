@@ -3,6 +3,7 @@
 //! download. `mcs-net` owns all of it, with the administrator's policy over the user's choice;
 //! vehicle links never depend on it.
 
+use mcs_ui::tr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -72,17 +73,17 @@ pub fn status() -> Option<NetStatus> {
 
 pub fn state_name(s: NetworkState) -> &'static str {
     match s {
-        NetworkState::Online => "Online",
-        NetworkState::MirrorsOnly => "Mirrors only",
-        NetworkState::Off => "Offline",
+        NetworkState::Online => tr!("network state" => "Online"),
+        NetworkState::MirrorsOnly => tr!("network state" => "Mirrors only"),
+        NetworkState::Off => tr!("network state" => "Offline"),
     }
 }
 
 fn state_hint(s: NetworkState) -> &'static str {
     match s {
-        NetworkState::Online => "The outside services, each by its setting below",
-        NetworkState::MirrorsOnly => "Only the mirrors and tile servers you or your organization set",
-        NetworkState::Off => "Nothing leaves this PC: maps and terrain from what is already on it",
+        NetworkState::Online => tr!("The outside services, each by its setting below"),
+        NetworkState::MirrorsOnly => tr!("Only the mirrors and tile servers you or your organization set"),
+        NetworkState::Off => tr!("Nothing leaves this PC: maps and terrain from what is already on it"),
     }
 }
 
@@ -109,7 +110,7 @@ pub fn change(ctx: &Context, work: impl FnOnce() -> Result<(), String> + Send + 
 /// was chosen.
 pub fn state_choice(ui: &mut Ui) -> bool {
     let Some(s) = status() else {
-        note(ui, "Network status not known yet.");
+        note(ui, tr!("Network status not known yet."));
         return false;
     };
     let mut chosen = false;
@@ -122,9 +123,9 @@ pub fn state_choice(ui: &mut Ui) -> bool {
         }
     });
     if s.locked {
-        note(ui, "🔒 Set by your organization's policy.");
+        note(ui, &format!("🔒 {}", tr!("Set by your organization's policy.")));
     }
-    note(ui, "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected.");
+    note(ui, tr!("Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."));
     chosen
 }
 
@@ -136,37 +137,41 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
     };
     let t = theme::of(ui.ctx());
     let down = s.no_connection && s.state != NetworkState::Off;
-    let label = if down { "No connection" } else { state_name(s.state) };
+    let label = if down { tr!("No connection") } else { state_name(s.state) };
     let color = match s.state {
         _ if down => t.danger,
         NetworkState::Online => t.accent,
         NetworkState::MirrorsOnly => t.warn,
         NetworkState::Off => t.text_muted,
     };
-    let mut hint = if down {
-        "Requests are failing: the network seems down.".to_string()
+    let mut hint = vec![if down {
+        tr!("Requests are failing: the network seems down.").to_string()
     } else {
-        format!("Network: {label}.")
-    };
-    hint += if s.locked {
-        " Set by your organization's policy."
+        tr!("Network: {label}.", label)
+    }];
+    hint.push(if s.locked {
+        tr!("Set by your organization's policy.").into()
     } else {
-        " Click to change."
-    };
+        tr!("Click to change.").into()
+    });
     if s.metered {
-        hint += " The connection is metered: large downloads ask first.";
+        hint.push(tr!("The connection is metered: large downloads ask first.").into());
     }
-    hint += " Vehicle links are never affected.";
+    hint.push(tr!("Vehicle links are never affected.").into());
     let mut open = false;
     let stay = MenuConfig::new().close_behavior(PopupCloseBehavior::CloseOnClickOutside);
     let (r, _) = MenuButton::from_button(Button::new("").min_size(size)).config(stay).ui(ui, |ui| {
         ui.set_width(320.0);
-        ui.label(RichText::new("NETWORK").font(theme::bold(11.0)).color(t.text_muted));
+        ui.label(
+            RichText::new(tr!("the network menu's heading" => "NETWORK"))
+                .font(theme::bold(11.0))
+                .color(t.text_muted),
+        );
         if ui.with_layout(egui::Layout::top_down(egui::Align::Min), state_choice).inner {
             ui.close();
         }
         ui.separator();
-        if ui.button("Online services…").clicked() {
+        if ui.button(tr!("Online services…")).clicked() {
             open = true;
             ui.close();
         }
@@ -178,13 +183,13 @@ pub fn indicator(ui: &mut Ui, size: egui::Vec2) -> bool {
     let mark = if s.locked {
         "🔒"
     } else if s.metered {
-        "metered"
+        tr!("metered")
     } else {
         ""
     };
     let right = egui::Align2::RIGHT_CENTER;
     p.text(r.rect.right_center() - vec2(6.0, 0.0), right, mark, FontId::proportional(10.0), t.text_muted);
-    r.on_hover_text(hint);
+    r.on_hover_text(hint.join(" "));
     open
 }
 
@@ -197,13 +202,13 @@ pub fn ask(ctx: &Context) {
         ui.set_width(420.0);
         let (question, why) = if metered {
             (
-                format!("The connection is metered. Download from {label} on it?"),
-                "Large downloads (simulators, firmware, radar loops) ask first on a metered connection.",
+                tr!("The connection is metered. Download from {label} on it?", label),
+                tr!("Large downloads (simulators, firmware, radar loops) ask first on a metered connection."),
             )
         } else {
             (
-                format!("MCS wants to download from {label}."),
-                "Its setting is Ask first (SETTINGS > Online services).",
+                tr!("MCS wants to download from {label}.", label),
+                tr!("Its setting is Ask first (SETTINGS > Online services)."),
             )
         };
         ui.label(RichText::new(question).font(theme::bold(15.0)));
@@ -211,14 +216,14 @@ pub fn ask(ctx: &Context) {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             let mut answer = None;
-            if !metered && ui.button("Allow").on_hover_text("Turn it On: not asked again").clicked() {
+            if !metered && ui.button(tr!("Allow")).on_hover_text(tr!("Turn it On: not asked again")).clicked() {
                 answer = Some(AskAnswer::Allow);
             }
-            let once = if metered { "Download" } else { "Just this once" };
-            if ui.button(once).on_hover_text("Allowed until MCS closes").clicked() {
+            let once = if metered { tr!("Download") } else { tr!("Just this once") };
+            if ui.button(once).on_hover_text(tr!("Allowed until MCS closes")).clicked() {
                 answer = Some(AskAnswer::JustThisOnce);
             }
-            if ui.button("Not now").on_hover_text("Not asked again until MCS closes").clicked() {
+            if ui.button(tr!("Not now")).on_hover_text(tr!("Not asked again until MCS closes")).clicked() {
                 answer = Some(AskAnswer::NotNow);
             }
             answer

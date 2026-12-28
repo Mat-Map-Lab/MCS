@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Allow"
+msgstr "Erlauben"
+
+msgid "Allowed until MCS closes"
+msgstr "Erlaubt, bis MCS geschlossen wird"
+
+msgid "Click to change."
+msgstr "Zum Ändern klicken."
+
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "Die Einstellung dafür ist „Erst fragen“ (EINSTELLUNGEN > Online-Dienste)."
+
+msgid "Just this once"
+msgstr "Nur dieses Mal"
+
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "Bei großen Downloads (Simulatoren, Firmware, Radarschleifen) wird auf einer getakteten Verbindung zuerst gefragt."
+
+msgid "MCS wants to download from {label}."
+msgstr "MCS möchte von {label} herunterladen."
+
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "Nur Mirrors"
+
+msgctxt "the network menu's heading"
+msgid "NETWORK"
+msgstr "NETZWERK"
+
+msgid "Network status not known yet."
+msgstr "Netzwerkstatus noch nicht bekannt."
+
+msgid "Network: {label}."
+msgstr "Netzwerk: {label}."
+
+msgid "No connection"
+msgstr "Keine Verbindung"
+
+msgid "Not asked again until MCS closes"
+msgstr "Keine weitere Nachfrage, bis MCS geschlossen wird"
+
+msgid "Not now"
+msgstr "Nicht jetzt"
+
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "Nichts verlässt diesen PC: Karten und Gelände aus dem, was bereits darauf ist"
+
+msgctxt "network state"
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "network state"
+msgid "Online"
+msgstr "Online"
+
+msgid "Online services…"
+msgstr "Online-Dienste…"
+
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "Nur die Mirrors und Kachelserver, die Sie oder Ihre Organisation festgelegt haben"
+
+msgid "Requests are failing: the network seems down."
+msgstr "Anfragen schlagen fehl: Das Netzwerk scheint ausgefallen zu sein."
+
+msgid "Set by your organization's policy."
+msgstr "Durch die Richtlinie Ihrer Organisation festgelegt."
+
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "Die Verbindung ist getaktet. Trotzdem von {label} herunterladen?"
+
+msgid "The connection is metered: large downloads ask first."
+msgstr "Die Verbindung ist getaktet: Bei großen Downloads wird zuerst gefragt."
+
+msgid "The outside services, each by its setting below"
+msgstr "Die externen Dienste, jeder nach seiner Einstellung unten"
+
+msgid "Turn it On: not asked again"
+msgstr "Einschalten: keine weitere Nachfrage"
+
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "Fahrzeugverbindungen (seriell, UDP, TCP, die GCS-Weiterleitung) sind nie betroffen."
+
+msgid "Vehicle links are never affected."
+msgstr "Fahrzeugverbindungen sind nie betroffen."
+
+msgid "metered"
+msgstr "getaktet"

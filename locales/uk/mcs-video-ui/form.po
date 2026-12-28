@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream"
+msgstr "Додати потік"
+
+msgid "Choose a device"
+msgstr "Виберіть пристрій"
+
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "Видалити цей потік: панелі та HUD, що його показують, залишаться без відео"
+
+msgid "Device"
+msgstr "Пристрій"
+
+msgid "Edit"
+msgstr "Редагувати"
+
+msgid "Find out from the address"
+msgstr "Визначити за адресою"
+
+msgid "Kind of source"
+msgstr "Тип джерела"
+
+msgid "Kind of stream"
+msgstr "Тип потоку"
+
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS слухає цей порт. Налаштуйте камеру або бортовий комп'ютер надсилати RTP-відео (H.264 або H.265) на адресу цього ПК."
+
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "Назва"
+
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "Пристрій захоплення не знайдено. Під’єднайте його: він з’явиться в списку, щойно комп’ютер його розпізнає."
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "Налаштуйте камеру один раз, а потім вибирайте її за назвою: на панелі «Відео» або за HUD (клацніть правою кнопкою вкладку HUD)."
+
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "Джерело"
+
+msgid "Transport"
+msgstr "Транспорт"
+
+msgid "User name (if needed)"
+msgstr "Ім’я користувача (якщо потрібно)"
+
+msgid "Video file (MP4, WebM)"
+msgstr "Відеофайл (MP4, WebM)"
+
+msgid "{label} (not connected)"
+msgstr "{label} (не під’єднано)"

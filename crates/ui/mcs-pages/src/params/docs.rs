@@ -1,6 +1,7 @@
 //! ArduPilot's parameter documentation (the "parameter dictionary"): loading the set that fits the
 //! vehicle, and saying which one is shown.
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -63,7 +64,7 @@ impl Docs {
         match &self.set.docs_version {
             Some(v) => format!("ArduPilot {v}"),
             None if self.set.docs_match == DocsMatch::MissionPlanner => "Mission Planner".into(),
-            None => "latest ArduPilot".into(),
+            None => tr!("latest ArduPilot").into(),
         }
     }
 
@@ -73,43 +74,47 @@ impl Docs {
         let release = m.docs_version.as_deref().unwrap_or_default();
         let (text, hint, warn) = match m.docs_match {
             DocsMatch::Exact => (
-                format!("{source} (matches the vehicle)"),
-                format!("ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."),
+                tr!("{source} (matches the vehicle)", source),
+                tr!(
+                    "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs.",
+                    release
+                ),
                 false,
             ),
             DocsMatch::Closest => (
                 match vehicle {
-                    Some(v) => format!("{source} (closest to the vehicle's {v})"),
-                    None => format!("{source} (closest to the vehicle's version)"),
+                    Some(v) => tr!("{source} (closest to the vehicle's {version})", source, version = v),
+                    None => tr!("{source} (closest to the vehicle's version)", source),
                 },
-                format!(
-                    "ArduPilot has published no parameter dictionary for {}; this is the nearest published release of the same series. \
-                     A parameter added in between has no description.",
-                    vehicle.unwrap_or_default()
+                tr!(
+                    "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description.",
+                    version = vehicle.unwrap_or_default()
                 ),
                 false,
             ),
             DocsMatch::Latest => {
                 let why = match vehicle {
-                    Some(v) => format!("No parameter dictionary for {v} on this PC or the server (development builds have none), so the latest is shown."),
-                    None => "The vehicle hasn't reported its firmware version, so the latest dictionary is shown.".into(),
+                    Some(v) => tr!(
+                        "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown.",
+                        version = v
+                    ),
+                    None => tr!("The vehicle hasn't reported its firmware version, so the latest dictionary is shown.").into(),
                 };
                 (
                     match vehicle {
-                        Some(v) => format!("{source}, not the vehicle's {v}"),
-                        None => format!("{source} (vehicle version unknown)"),
+                        Some(v) => tr!("{source}, not the vehicle's {version}", source, version = v),
+                        None => tr!("{source} (vehicle version unknown)", source),
                     },
-                    format!("{why} Options and ranges may differ from the vehicle's."),
+                    format!("{why} {}", tr!("Options and ranges may differ from the vehicle's.")),
                     vehicle.is_some(),
                 )
             }
             DocsMatch::MissionPlanner => (
                 match vehicle {
-                    Some(v) => format!("{source}'s copy, not the vehicle's {v}"),
-                    None => format!("{source}'s copy"),
+                    Some(v) => tr!("{source}'s copy, not the vehicle's {version}", source, version = v),
+                    None => tr!("{source}'s copy", source),
                 },
-                "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another \
-                 version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+                tr!("ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use.")
                     .into(),
                 true,
             ),
@@ -117,7 +122,7 @@ impl Docs {
         let date = if m.file_date.is_empty() {
             String::new()
         } else {
-            format!(" Downloaded {}.", m.file_date)
+            format!(" {}", tr!("Downloaded {fileDate}.", fileDate = m.file_date))
         };
         Fit {
             text,

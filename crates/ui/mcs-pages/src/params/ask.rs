@@ -1,6 +1,7 @@
 //! Questions and notices of the vehicle pages, asked from any thread. Drawn over
 //! everything, once per frame.
 
+use mcs_ui::tr;
 use std::collections::VecDeque;
 use std::sync::PoisonError;
 use std::time::{Duration, Instant};
@@ -84,14 +85,14 @@ impl Params {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let size = egui::vec2(72.0, 26.0);
                     if q.answer.is_none() {
-                        let ok = ui.add(egui::Button::new("OK").min_size(size));
+                        let ok = ui.add(egui::Button::new(tr!("OK")).min_size(size));
                         if new {
                             ok.request_focus();
                         }
                         return ok.clicked().then_some(false);
                     }
-                    let no = ui.add(egui::Button::new("No").min_size(size));
-                    let yes = ui.add_enabled(ready, theme::colored("Yes", t.accent_dim, t.accent).min_size(size));
+                    let no = ui.add(egui::Button::new(tr!("No")).min_size(size));
+                    let yes = ui.add_enabled(ready, theme::colored(tr!("Yes"), t.accent_dim, t.accent).min_size(size));
                     if new {
                         no.request_focus();
                     }

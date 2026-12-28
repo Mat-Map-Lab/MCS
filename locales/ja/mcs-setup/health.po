@@ -1,0 +1,131 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+{rise} in {seconds} s"
+msgstr "{seconds}秒で+{rise}"
+
+msgid "All pre-arm checks pass."
+msgstr "すべてのアーム前チェックに合格しています。"
+
+msgid "Ask the autopilot to run its checks now"
+msgstr "オートパイロットに今すぐチェックを実行させます"
+
+msgid "Attitude"
+msgstr "姿勢"
+
+msgid "Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {recentSeconds} s means that IMU is clipping now."
+msgstr "30未満は良好、60超は問題ありです。クリッピング数は機体の起動時からの累計で、0のままであるべきです。「{recentSeconds}秒で+N」は、そのIMUが現在クリッピングしていることを示します。"
+
+msgid "Clipping"
+msgstr "クリッピング"
+
+msgid "Compass"
+msgstr "コンパス"
+
+msgid "Constant position mode"
+msgstr "定位置モード"
+
+msgid "Downloading terrain for {areaNames}; MCS sends it to the vehicle when it arrives."
+msgstr "{areaNames}の地形をダウンロード中です。届いたらMCSが機体に送信します。"
+
+msgid "EKF not initialized"
+msgstr "EKF未初期化"
+
+msgctxt "button: open the page that fixes a pre-arm failure"
+msgid "Fix ›"
+msgstr "修正 ›"
+
+msgid "GPS glitching"
+msgstr "GPSグリッチ"
+
+msgid "Horizontal position (absolute)"
+msgstr "水平位置(絶対)"
+
+msgid "Horizontal position (relative)"
+msgstr "水平位置(相対)"
+
+msgid "Horizontal velocity"
+msgstr "水平速度"
+
+msgid "IMU{imu}: clipped {n} time since the vehicle started, {rise} in the last {seconds} s"
+msgid_plural "IMU{imu}: clipped {n} times since the vehicle started, {rise} in the last {seconds} s"
+msgstr[0] "IMU{imu}: 機体の起動時から{n}回クリッピング、直近{seconds}秒で{rise}回"
+
+msgid "It has all the blocks it asked for. The autopilot also needs its own position and home (a GPS fix) before this check passes."
+msgstr "要求したブロックはすべて揃っています。このチェックに合格するには、オートパイロット自身の位置とホーム(GPS Fix)も必要です。"
+
+msgid "It has no terrain under its position yet: it will ask for it."
+msgstr "現在位置の地形がまだありません。これから機体が要求します。"
+
+msgid "MCS can't send terrain for {areaNames}: it isn't in the terrain folder, and MCS can't download it (MCS is offline, ArduPilot terrain is off in SETTINGS > Online services, or there is no internet)."
+msgstr "MCSは{areaNames}の地形を送信できません。地形フォルダーになく、ダウンロードもできません(MCSがオフライン、「設定 > オンラインサービス」でArduPilotの地形がオフ、またはインターネット接続なし)。"
+
+msgid "No EKF status received from the vehicle yet."
+msgstr "機体からEKFステータスをまだ受信していません。"
+
+msgid "No data from the vehicle: whether it is ready to arm isn't known."
+msgstr "機体からデータがないため、アーム可能かどうか分かりません。"
+
+msgid "No vibration data received from the vehicle yet."
+msgstr "機体から振動データをまだ受信していません。"
+
+msgid "Open the VEHICLE page for this"
+msgstr "該当する機体ページを開きます"
+
+msgid "Position (horiz)"
+msgstr "位置(水平)"
+
+msgid "Position (vert)"
+msgstr "位置(垂直)"
+
+msgid "Pre-arm checks are failing. Waiting for the reasons from the vehicle…"
+msgstr "アーム前チェックに失敗しています。機体からの理由を待っています…"
+
+msgid "Predicted horizontal position (absolute)"
+msgstr "予測水平位置(絶対)"
+
+msgid "Predicted horizontal position (relative)"
+msgstr "予測水平位置(相対)"
+
+msgid "Re-check"
+msgstr "再チェック"
+
+msgid "Re-checks every {recheckSeconds} s while open"
+msgstr "開いている間、{recheckSeconds}秒ごとに再チェックします"
+
+msgid "Terrain alt"
+msgstr "地形高度"
+
+msgid "The terrain data has no height in {areaNames}."
+msgstr "地形データには{areaNames}の標高がありません。"
+
+msgid "The vehicle is armed."
+msgstr "機体はアーム中です。"
+
+msgid "The vehicle isn't running pre-arm checks, so nothing here says it is ready."
+msgstr "機体はアーム前チェックを実行していないため、ここの表示は準備完了を意味しません。"
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}."
+msgstr[0] "機体には地形ブロックが{n}個不足しており、{loaded}個を保持しています。"
+
+msgid "The vehicle lacks {n} terrain block and holds {loaded}; MCS has sent {sent}."
+msgid_plural "The vehicle lacks {n} terrain blocks and holds {loaded}; MCS has sent {sent}."
+msgstr[0] "機体には地形ブロックが{n}個不足しており、{loaded}個を保持しています。MCSは{sent}個を送信済みです。"
+
+msgid "Velocity"
+msgstr "速度"
+
+msgid "Vertical position (above ground)"
+msgstr "垂直位置(対地)"
+
+msgid "Vertical position (absolute)"
+msgstr "垂直位置(絶対)"
+
+msgid "Vertical velocity"
+msgstr "垂直速度"
+
+msgid "Waiting for the vehicle's pre-arm state…"
+msgstr "機体のアーム前チェックの状態を待っています…"

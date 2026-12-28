@@ -4,6 +4,8 @@
 
 use egui::{self, RichText, Stroke, TextEdit, Ui, vec2};
 use mcs_logic::model::{Action, ControlType, LogicControl, PressConfirm};
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 use super::button;
 use super::functions::sign;
@@ -17,19 +19,19 @@ use mcs_ui::theme;
 const SELECTED: Key<Option<String>> = Key::new("controls.selected", || None);
 
 /// The colors MCS's own buttons have (src/shell/buttonColor.ts).
-const COLORS: [(&str, &str); 12] = [
-    ("#5d8a26", "Green (Execute, Disarm)"),
-    ("#1d6b30", "Dark green (Servos Active)"),
-    ("#6a2020", "Dark red (Arm)"),
-    ("#b42318", "Red (Servos Safed)"),
-    ("#e04040", "Bright red (asking to confirm)"),
-    ("#6b3a0c", "Brown (fence tools)"),
-    ("#ffe14d", "Yellow (Mission)"),
-    ("#3ddc84", "Light green (Fence)"),
-    ("#c084fc", "Purple (Reboot Vehicle, Rally)"),
-    ("#00e5ff", "Cyan (Overlay)"),
-    ("#30343a", "Gray (ordinary buttons)"),
-    ("#1a1c1e", "Black (input boxes)"),
+const COLORS: [(&str, Msg); 12] = [
+    ("#5d8a26", msg!("Green (Execute, Disarm)")),
+    ("#1d6b30", msg!("Dark green (Servos Active)")),
+    ("#6a2020", msg!("Dark red (Arm)")),
+    ("#b42318", msg!("Red (Servos Safed)")),
+    ("#e04040", msg!("Bright red (asking to confirm)")),
+    ("#6b3a0c", msg!("Brown (fence tools)")),
+    ("#ffe14d", msg!("Yellow (Mission)")),
+    ("#3ddc84", msg!("Light green (Fence)")),
+    ("#c084fc", msg!("Purple (Reboot Vehicle, Rally)")),
+    ("#00e5ff", msg!("Cyan (Overlay)")),
+    ("#30343a", msg!("Gray (ordinary buttons)")),
+    ("#1a1c1e", msg!("Black (input boxes)")),
 ];
 
 const HOLDS: [u32; 10] = [500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 8000, 10_000];
@@ -44,9 +46,9 @@ pub fn mark(ui: &mut Ui, kind: ControlType, on: bool, name: &str) {
     let t = theme::of(ui.ctx());
     let color = if on { egui::Color32::from_rgb(0x30, 0xd1, 0x58) } else { t.text_muted };
     let hint = match (kind, on) {
-        (ControlType::Button, _) => "Button",
-        (_, true) => "Switch: on",
-        _ => "Switch: off",
+        (ControlType::Button, _) => tr!("Button"),
+        (_, true) => tr!("Switch: on"),
+        _ => tr!("Switch: off"),
     };
     ui.label(RichText::new(sign(kind, on)).color(color)).on_hover_text(hint);
     ui.add(egui::Label::new(name).truncate());
@@ -83,7 +85,7 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
     for c in around.controls {
         let on = selected.is_some_and(|s| s.id == c.id);
         let mark = |ui: &mut Ui| {
-            let hint = if c.kind == ControlType::Button { "Button" } else { "Switch" };
+            let hint = if c.kind == ControlType::Button { tr!("Button") } else { tr!("Switch") };
             ui.label(RichText::new(sign(c.kind, true)).color(t.text_muted)).on_hover_text(hint);
         };
         if parts::item(ui, on, &c.name, false, mark) {
@@ -97,24 +99,24 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
             let n = around.controls.iter().filter(|c| c.kind == kind).count() + 1;
             add(link, LogicControl::new(new_id(), format!("{name} {n}"), kind));
         };
-        if widgets::primary(ui, "+ Button")
-            .on_hover_text("Runs its actions each time it is pressed")
+        if widgets::primary(ui, tr!("+ Button"))
+            .on_hover_text(tr!("Runs its actions each time it is pressed"))
             .clicked()
         {
             new(ControlType::Button, "Button");
         }
-        let hint = "Stays on or off: actions for turning on, and for turning off";
-        if ui.button("+ Switch").on_hover_text(hint).clicked() {
+        let hint = tr!("Stays on or off: actions for turning on, and for turning off");
+        if ui.button(tr!("+ Switch")).on_hover_text(hint).clicked() {
             new(ControlType::Switch, "Switch");
         }
-        if ui.selectable_label(*examples, "Examples…").clicked() {
+        if ui.selectable_label(*examples, tr!("Examples…")).clicked() {
             *examples = !*examples;
         }
     });
     if *examples {
         ui.add_space(6.0);
         for (title, make) in TEMPLATES {
-            if parts::example(ui, title, "") {
+            if parts::example(ui, title.tr(), "") {
                 add(link, make());
                 *examples = false;
             }
@@ -125,16 +127,16 @@ fn list(ui: &mut Ui, link: &Link, around: &Around<'_>, selected: Option<&LogicCo
 /// True: show the examples.
 fn intro(ui: &mut Ui) -> bool {
     ui.set_max_width(620.0);
-    ui.label(RichText::new("Your own buttons and switches").font(theme::bold(16.0)));
+    ui.label(RichText::new(tr!("Your own buttons and switches")).font(theme::bold(16.0)));
     ui.add_space(6.0);
     widgets::muted(
         ui,
-        "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. \
-         A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, \
-         or put them on the Actions tab (SETTINGS › Actions tab, button bank).",
+        tr!(
+            "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+        ),
     );
     ui.add_space(8.0);
-    widgets::primary(ui, "Start from an example…").clicked()
+    widgets::primary(ui, tr!("Start from an example…")).clicked()
 }
 
 fn edit(ui: &mut Ui, link: &Link, control: &LogicControl, around: &Around<'_>) {
@@ -160,15 +162,14 @@ fn edit(ui: &mut Ui, link: &Link, control: &LogicControl, around: &Around<'_>) {
 fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -> bool {
     let t = theme::of(ui.ctx());
     let is_switch = c.kind == ControlType::Switch;
-    let kind = if is_switch { "switch" } else { "button" };
     let mut delete = false;
     ui.horizontal(|ui| {
         ui.label(RichText::new(sign(c.kind, true)).size(16.0).color(t.text_muted));
         let name = TextEdit::singleline(&mut c.name).font(theme::semibold(16.0)).desired_width(300.0);
-        ui.add(name.hint_text("Name").char_limit(40));
-        ui.label(RichText::new(if is_switch { "Switch" } else { "Button" }).color(t.text_muted));
+        ui.add(name.hint_text(tr!("Name")).char_limit(40));
+        ui.label(RichText::new(if is_switch { tr!("Switch") } else { tr!("Button") }).color(t.text_muted));
         push_right(ui, 90.0);
-        delete = parts::delete(ui, &c.id, &format!("Delete this {kind}"));
+        delete = parts::delete(ui, &c.id, if is_switch { tr!("Delete this switch") } else { tr!("Delete this button") });
     });
     ui.add_space(8.0);
     asks(ui, c);
@@ -176,47 +177,62 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
     color(ui, c);
 
     let (on, none) = if is_switch {
-        ("When turned on", "Nothing yet: add an action below.")
+        (tr!("When turned on"), tr!("Nothing yet: add an action below."))
     } else {
-        ("When pressed", "Nothing yet (a logic function can still watch it): add an action below.")
+        (
+            tr!("When pressed"),
+            tr!("Nothing yet (a logic function can still watch it): add an action below."),
+        )
     };
     actions(ui, on, &mut c.actions, around, none);
     if is_switch {
-        actions(ui, "When turned off", &mut c.off_actions, around, none);
+        actions(ui, tr!("When turned off"), &mut c.off_actions, around, none);
         ui.add_space(10.0);
         mcs_pages::setup_screen::check(
             ui,
             &mut c.revert_on_refusal,
-            "Go back if the vehicle refuses",
-            "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it \
-             refuses turning off. When disabled, it stays where you put it; the refusal still shows on it.",
+            tr!("Go back if the vehicle refuses"),
+            tr!(
+                "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+            ),
         );
     }
     ui.add_space(8.0);
     widgets::muted(
         ui,
-        &format!(
-            "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the {kind} and in the Messages tab), sent to the vehicle \
-             selected in the connection bar."
-        ),
+        if is_switch {
+            tr!(
+                "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+            )
+        } else {
+            tr!(
+                "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+            )
+        },
     );
 
-    heading(ui, "Use it");
+    heading(ui, tr!("Use it"));
     ui.horizontal(|ui| {
         button::ui(ui, link, c, vec2(180.0, 46.0), around.v);
         ui.add_space(6.0);
-        small(ui, &format!("This is the real {kind}: it sends to the vehicle."));
+        let real = if is_switch {
+            tr!("This is the real switch: it sends to the vehicle.")
+        } else {
+            tr!("This is the real button: it sends to the vehicle.")
+        };
+        small(ui, real);
     });
 
-    heading(ui, "Where it is");
-    small(ui, "•  The Logic Controls tab (right-click a tab bar, Settings column).");
+    heading(ui, tr!("Where it is"));
+    let item = |text: &str| format!("•  {text}");
+    small(ui, &item(tr!("The Logic Controls tab (right-click a tab bar, Settings column).")));
     let presets = crate::actions::grid::presets_with(&c.id);
     small(
         ui,
         &if presets.is_empty() {
-            "•  Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab.".into()
+            item(tr!("Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."))
         } else {
-            format!("•  The Actions tab: {}.", presets.join(", "))
+            item(&tr!("The Actions tab: {presetList}.", presetList = presets.join(", ")))
         },
     );
     let watched = format!("ctrl:{}", c.id);
@@ -226,12 +242,15 @@ fn editor(ui: &mut Ui, link: &Link, c: &mut LogicControl, around: &Around<'_>) -
         small(
             ui,
             &if watchers.is_empty() {
-                format!("•  No logic function watches it (a function can: \"{}\" is one of its conditions).", c.name)
+                item(&tr!(
+                    "No logic function watches it (a function can: \"{name}\" is one of its conditions).",
+                    name = c.name
+                ))
             } else {
-                format!("•  Watched by {}.", watchers.join(", "))
+                item(&tr!("Watched by {watcherList}.", watcherList = watchers.join(", ")))
             },
         );
-        if ui.link(RichText::new("Logic Functions…").size(12.0)).clicked() {
+        if ui.link(RichText::new(tr!("Logic Functions…")).size(12.0)).clicked() {
             open_page(ui.ctx(), Page::Logic);
         }
     });
@@ -256,18 +275,18 @@ fn actions(ui: &mut Ui, title: &str, list: &mut Vec<Action>, around: &Around<'_>
 fn asks(ui: &mut Ui, c: &mut LogicControl) {
     let t = theme::of(ui.ctx());
     ui.horizontal_wrapped(|ui| {
-        ui.label("Ask first");
+        ui.label(tr!("Ask first"));
         let modes = [
-            (PressConfirm::Double, "Click twice"),
-            (PressConfirm::Hold, "Click, then hold"),
-            (PressConfirm::Dialog, "Confirm window"),
-            (PressConfirm::None, "No confirmation"),
+            (PressConfirm::Double, tr!("Click twice")),
+            (PressConfirm::Hold, tr!("Click, then hold")),
+            (PressConfirm::Dialog, tr!("Confirm window")),
+            (PressConfirm::None, tr!("No confirmation")),
         ];
         let about = match c.confirm {
-            PressConfirm::Double => "Click, then click again within 3 s",
-            PressConfirm::Hold => "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it",
-            PressConfirm::Dialog => "A window asks: Confirm or Cancel",
-            PressConfirm::None => "Runs on the first click",
+            PressConfirm::Double => tr!("Click, then click again within 3 s"),
+            PressConfirm::Hold => tr!("Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"),
+            PressConfirm::Dialog => tr!("A window asks: Confirm or Cancel"),
+            PressConfirm::None => tr!("Runs on the first click"),
         };
         ui.scope(|ui| select(ui, "confirm", &mut c.confirm, &modes)).response.on_hover_text(about);
         // The same room for each: what follows stays.
@@ -283,14 +302,14 @@ fn asks(ui: &mut Ui, c: &mut LogicControl) {
                 let options: Vec<_> = names.iter().map(|(ms, n)| (*ms, n.as_str())).collect();
                 ui.scope(|ui| select(ui, "hold", &mut c.hold_ms, &options))
                     .response
-                    .on_hover_text("How long to hold");
+                    .on_hover_text(tr!("How long to hold"));
             } else if c.confirm == PressConfirm::None {
-                ui.label(RichText::new("No safety check").size(12.0).color(t.warn));
+                ui.label(RichText::new(tr!("No safety check")).size(12.0).color(t.warn));
             }
         });
-        ui.checkbox(&mut c.allow_armed, "Allow while armed")
-            .on_hover_text("Allow while armed: unchecked, the button works only while the vehicle is disarmed");
-        small(ui, "Asks only when it sends something to the vehicle.");
+        ui.checkbox(&mut c.allow_armed, tr!("Allow while armed"))
+            .on_hover_text(tr!("Allow while armed: unchecked, the button works only while the vehicle is disarmed"));
+        small(ui, tr!("Asks only when it sends something to the vehicle."));
     });
 }
 
@@ -298,9 +317,9 @@ fn color(ui: &mut Ui, c: &mut LogicControl) {
     let t = theme::of(ui.ctx());
     let now = c.color.as_deref().and_then(theme::from_hex);
     ui.horizontal(|ui| {
-        ui.label("Button color");
+        ui.label(tr!("Button color"));
         if now.is_none() {
-            ui.label(RichText::new("(default)").color(t.text_muted));
+            ui.label(RichText::new(tr!("color" => "(default)")).color(t.text_muted));
         }
     });
     ui.horizontal(|ui| {
@@ -314,18 +333,18 @@ fn color(ui: &mut Ui, c: &mut LogicControl) {
                 _ => Stroke::new(1.0, t.border),
             };
             ui.painter().rect(rect, 3.0, color, line, egui::StrokeKind::Inside);
-            if r.on_hover_text(name).clicked() {
+            if r.on_hover_text(name.tr()).clicked() {
                 c.color = Some(hex.into());
             }
         }
         ui.add_space(8.0);
-        ui.label("Custom");
+        ui.label(tr!("color" => "Custom"));
         let picked = now.unwrap_or(t.bg_raised);
         let mut rgb = [picked.r(), picked.g(), picked.b()];
-        if ui.color_edit_button_srgb(&mut rgb).on_hover_text("Any color").changed() {
+        if ui.color_edit_button_srgb(&mut rgb).on_hover_text(tr!("Any color")).changed() {
             c.color = Some(theme::to_hex(egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2])));
         }
-        if ui.add_enabled(now.is_some(), egui::Button::new("Default")).clicked() {
+        if ui.add_enabled(now.is_some(), egui::Button::new(tr!("color" => "Default"))).clicked() {
             c.color = None;
         }
     });

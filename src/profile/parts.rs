@@ -2,6 +2,8 @@
 //! (src/profiles/profile.ts), which never change.
 
 use crate::dock::Panel;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Group {
@@ -17,10 +19,10 @@ impl Group {
 
     pub fn title(self) -> &'static str {
         match self {
-            Self::Screens => "Screens",
-            Self::Look => "Layout and look",
-            Self::Settings => "Settings",
-            Self::Computer => "This computer",
+            Self::Screens => tr!("profile part group" => "Screens"),
+            Self::Look => tr!("profile part group" => "Layout and look"),
+            Self::Settings => tr!("profile part group" => "Settings"),
+            Self::Computer => tr!("profile part group" => "This computer"),
         }
     }
 }
@@ -28,30 +30,30 @@ impl Group {
 /// A part made of plain settings.
 pub struct Category {
     pub id: &'static str,
-    pub name: &'static str,
-    pub hint: &'static str,
+    pub name: Msg,
+    pub hint: Msg,
     pub group: Group,
     pub keys: &'static [&'static str],
 }
 
-const fn category(id: &'static str, name: &'static str, group: Group, hint: &'static str, keys: &'static [&'static str]) -> Category {
+const fn category(id: &'static str, name: Msg, group: Group, hint: Msg, keys: &'static [&'static str]) -> Category {
     Category { id, name, hint, group, keys }
 }
 
 pub const LOGIC: Category = category(
     "logic",
-    "Logic functions",
+    msg!("Logic functions"),
     Group::Settings,
-    "Every logic function and its buttons / switches (replaces the ones here)",
+    msg!("Every logic function and its buttons / switches (replaces the ones here)"),
     &[],
 );
 
 /// ArduPilot's documentation files, for files only: a preset stays on this PC, which has them.
 pub const DOCS: Category = category(
     "paramDocs",
-    "Parameter dictionary (for offline use)",
+    msg!("Parameter dictionary (for offline use)"),
     Group::Computer,
-    "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each",
+    msg!("The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"),
     &[],
 );
 
@@ -68,16 +70,16 @@ pub const ACTION_PRESETS: &str = "actions.presets.v1";
 pub const CATEGORIES: [Category; 17] = [
     category(
         "screenList",
-        "Screen list",
+        msg!("Screen list"),
         Group::Look,
-        "Order, names and icons of the screens; hidden built-in screens",
+        msg!("Order, names and icons of the screens; hidden built-in screens"),
         &[SCREENS],
     ),
     category(
         "hud",
-        "HUD layout",
+        msg!("HUD layout"),
         Group::Look,
-        "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets",
+        msg!("HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets"),
         &[
             HUD_LAYOUT,
             "hud.aoaZones.v1",
@@ -97,45 +99,47 @@ pub const CATEGORIES: [Category; 17] = [
     ),
     category(
         "actions",
-        "Actions tab",
+        msg!("Actions tab"),
         Group::Look,
-        "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame",
+        msg!("The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"),
         &[ACTIONS, ACTION_PRESETS, "actions.altFrame", "actions.bank.hideUsed"],
     ),
     category(
         "confirm",
-        "Confirmations",
+        msg!("Confirmations"),
         Group::Look,
-        "How each risky button asks (SETTINGS > Confirmations)",
+        msg!("How each risky button asks (SETTINGS > Confirmations)"),
         &[CONFIRMATIONS],
     ),
     category(
         "adsb",
-        "ADS-B traffic",
+        msg!("ADS-B traffic"),
         Group::Look,
-        "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types",
+        msg!("Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types"),
         &["adsb.display.v1"],
     ),
     category(
         "theme",
-        "Theme",
+        msg!("Theme"),
         Group::Look,
-        "Colors in use and your saved themes",
+        msg!("Colors in use and your saved themes"),
         &["theme.current.v1", "theme.presets.v1"],
     ),
     category(
         "units",
-        "Units",
+        msg!("Units"),
         Group::Settings,
-        "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)",
+        msg!("Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)"),
         &[UNITS, "coords.format.v1"],
     ),
     category(
         "maps",
-        "Map settings",
+        msg!("Map settings"),
         Group::Settings,
-        "Base map and source per kind, Online, your tile servers, the flight track length, the terrain \
-         source (SRTM or Terrain Tiles), the 3D views' terrain radius",
+        msg!(
+            "Base map and source per kind, Online, your tile servers, the flight track length, the terrain \
+         source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+        ),
         &[
             "map.type",
             "map.kindSource",
@@ -151,11 +155,13 @@ pub const CATEGORIES: [Category; 17] = [
     ),
     category(
         "params",
-        "Parameter groups and favorites",
+        msg!("Parameter groups and favorites"),
         Group::Settings,
-        "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, \
+        msg!(
+            "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, \
          battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the \
-         live graph's loop, window and rate)",
+         live graph's loop, window and rate)"
+        ),
         &[
             "params.groups",
             "params.favourites",
@@ -181,31 +187,33 @@ pub const CATEGORIES: [Category; 17] = [
     ),
     category(
         "joystick",
-        "Joystick",
+        msg!("Joystick"),
         Group::Settings,
-        "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle",
+        msg!("The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"),
         &["joystick.setups.v3"],
     ),
     category(
         "missionPlanning",
-        "Mission planning",
+        msg!("Mission planning"),
         Group::Settings,
-        "The terrain caution distance the mission table and Mission Graph mark legs by; runway dimensions",
+        msg!("The terrain caution distance the mission table and Mission Graph mark legs by; runway dimensions"),
         &["plan.clearance", "plan.runwayDims"],
     ),
     category(
         "sim",
-        "Simulator options",
+        msg!("Simulator options"),
         Group::Settings,
-        "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments",
+        msg!("SIMULATE: vehicle, start position, speed-up, custom build, extra arguments"),
         &["sim.options"],
     ),
     category(
         "system",
-        "Other system settings",
+        msg!("Other system settings"),
         Group::Settings,
-        "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken \
-         alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing",
+        msg!(
+            "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken \
+         alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing"
+        ),
         &[
             "conn.pullParams",
             "conn.autoReconnect",
@@ -221,10 +229,12 @@ pub const CATEGORIES: [Category; 17] = [
     ),
     category(
         "connection",
-        "Connection fields",
+        msg!("Connection fields"),
         Group::Computer,
-        "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this \
-         GCS's MAVLink system id (each ground station has its own)",
+        msg!(
+            "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this \
+         GCS's MAVLink system id (each ground station has its own)"
+        ),
         &[
             "conn.port",
             "conn.baud",
@@ -237,23 +247,23 @@ pub const CATEGORIES: [Category; 17] = [
     ),
     category(
         "dataDir",
-        "Map and terrain data folder",
+        msg!("Map and terrain data folder"),
         Group::Computer,
-        "A folder on this PC: the other PC may not have it",
+        msg!("A folder on this PC: the other PC may not have it"),
         &["data.dir"],
     ),
     category(
         "tlogDir",
-        "Telemetry log folder",
+        msg!("Telemetry log folder"),
         Group::Computer,
-        "A folder on this PC: the other PC may not have it",
+        msg!("A folder on this PC: the other PC may not have it"),
         &["tlog.dir"],
     ),
     category(
         "rtkBases",
-        "RTK base positions",
+        msg!("RTK base positions"),
         Group::Computer,
-        "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood",
+        msg!("Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"),
         &["rtk.positions.v1"],
     ),
 ];
@@ -450,7 +460,8 @@ pub const HUD_ELEMENTS: [&str; 21] = [
 
 /// Settings that are never in a profile: where the user was, what belongs to this PC, secrets.
 #[cfg(test)]
-pub const NOT_IN_PROFILES: [&str; 24] = [
+pub const NOT_IN_PROFILES: [&str; 25] = [
+    "ui.language.v1",
     "oldApp.broughtOver",
     "system.page",
     "vehicle.page",

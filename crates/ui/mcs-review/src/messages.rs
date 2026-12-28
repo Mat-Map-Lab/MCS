@@ -2,13 +2,14 @@
 //! Pointing at one marks its moment in the other panels, a click keeps the mark there. The list
 //! follows the moment pointed at elsewhere: its latest message lit, and scrolled to.
 
+use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 
 use egui::{self, CursorIcon, FontId, Margin, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use mcs_dataflash::log::ReviewText;
 
 use super::Review;
-use super::state::{Level, Levels, fmt_time, level_of};
+use super::state::{Level, Levels, bold, fmt_time, level_of, parts};
 use super::summary::{LogFormat, file_name};
 use mcs_platform::settings::Key;
 use mcs_ui::draw::{Breaker, block, empty, line, line_count, line_height, search_box, span};
@@ -65,7 +66,12 @@ impl MessagesPanel {
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = vec2(12.0, 4.0);
-                search_box(ui, &mut self.filter, "Filter", ui.available_width().min(170.0));
+                search_box(
+                    ui,
+                    &mut self.filter,
+                    tr!("placeholder: filter messages by text" => "Filter"),
+                    ui.available_width().min(170.0),
+                );
                 for (l, n) in counts {
                     let color = match l {
                         Level::Error => t.danger,
@@ -79,7 +85,9 @@ impl MessagesPanel {
         });
         kept.set(&levels);
         if unknown {
-            let note = "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked.";
+            let note = tr!(
+                "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+            );
             let margin = Margin {
                 left: 8,
                 right: 8,
@@ -100,7 +108,7 @@ impl MessagesPanel {
         let Some(s) = r.summary() else { return };
         self.lay_out(ui, t, &s.texts, r, levels);
         if self.rows.is_empty() {
-            empty(ui, t, "No messages.");
+            empty(ui, t, tr!("No messages."));
             return;
         }
         let now = r.cursor.and_then(|at| self.rows.partition_point(|x| x.time <= at).checked_sub(1));
@@ -207,7 +215,7 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
     let bad = |s: String| RichText::new(s).color(t.danger);
     ui.spacing_mut().item_spacing.x = 6.0;
     if r.link.busy {
-        ui.label(muted("Linking…"));
+        ui.label(muted(tr!("Linking…")));
         return;
     }
     if let Some((path, matched, total)) = r.link.linked.clone() {
@@ -218,7 +226,12 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
             top: 1,
             bottom: 1,
         };
-        let text = format!("Severities from {} ({matched} of {total} messages)", file_name(&path));
+        let text = tr!(
+            "Severities from {name} ({matched} of {total} messages)",
+            name = bold(&file_name(&path)),
+            matched,
+            total
+        );
         let warning = if matched * 2 < total { 100.0 } else { 0.0 };
         let needs = Breaker::new(ui, theme::bold(t.font_size)).width(&text) + warning + 80.0;
         if needs > ui.available_size_before_wrap().x {
@@ -228,38 +241,43 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
             ui.set_max_width(needs.min(ui.available_size_before_wrap().x));
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                ui.label("Severities from ");
-                ui.label(RichText::new(file_name(&path)).font(theme::bold(t.font_size)));
-                ui.label(format!(" ({matched} of {total} messages)"));
+                for (part, is_bold) in parts(&text) {
+                    let part = RichText::new(part);
+                    ui.label(if is_bold { part.font(theme::bold(t.font_size)) } else { part });
+                }
                 ui.add_space(6.0);
                 // Matched by their texts only: few in common, likely another flight.
                 if matched * 2 < total {
-                    ui.label(bad("⚠ few matched".into()))
-                        .on_hover_text("Most of this log's messages aren't in that .tlog: it may be another flight");
+                    ui.label(bad(format!("⚠ {}", tr!("few matched"))))
+                        .on_hover_text(tr!("Most of this log's messages aren't in that .tlog: it may be another flight"));
                     ui.add_space(6.0);
                 }
-                let unlink = ui.button("Unlink");
-                if unlink.on_hover_text("Back to this log's own severities (its errors and events only)").clicked() {
+                let unlink = ui.button(tr!("Unlink"));
+                if unlink
+                    .on_hover_text(tr!("Back to this log's own severities (its errors and events only)"))
+                    .clicked()
+                {
                     r.unlink_tlog();
                 }
             });
         });
-        shown.response.on_hover_text(format!("Message severities from {}", path.display()));
+        shown.response.on_hover_text(tr!("Message severities from {path}", path = path.display()));
         return;
     }
     let best = r.link.found.as_ref().and_then(|f| f.first()).map(|b| (b.path.clone(), b.overlap));
     if let Some((path, overlap)) = &best {
-        let text = format!("Link {}", file_name(Path::new(path)));
-        let about = format!(
-            "{path}\nRecording for {} of this flight. Its messages' severities (error, warning, info) go on this log's messages.",
-            fmt_time(*overlap, 0)
+        let text = tr!("Link {bestName}", bestName = file_name(Path::new(path)));
+        let about = tr!(
+            "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages.",
+            overlap = fmt_time(*overlap, 0)
         );
+        let about = format!("{path}\n{about}");
         if ui.add(theme::colored(&text, t.accent_dim, t.accent)).on_hover_text(about).clicked() {
             r.link_tlog(Path::new(path));
         }
     }
-    let other = ui.button(if best.is_some() { "Other .tlog…" } else { "Link a .tlog…" });
-    let about = "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages";
+    let other = ui.button(if best.is_some() { tr!("Other .tlog…") } else { tr!("Link a .tlog…") });
+    let about = tr!("Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages");
     if other.on_hover_text(about).clicked() {
         r.pick_and_link();
     }
@@ -268,9 +286,9 @@ fn link_control(ui: &mut Ui, t: Theme, r: &mut Review) {
         return;
     }
     let state = match r.link.found {
-        None => "Looking for this flight's .tlog…",
-        Some(_) if best.is_some() => "A .tlog recorded during this flight",
-        Some(_) => "No .tlog of this flight found",
+        None => tr!("Looking for this flight's .tlog…"),
+        Some(_) if best.is_some() => tr!("A .tlog recorded during this flight"),
+        Some(_) => tr!("No .tlog of this flight found"),
     };
     // On a line of its own when there is no room, not broken up.
     ui.add(egui::Label::new(muted(state)).extend());

@@ -2,6 +2,7 @@
 //! against its calibrated range, the calibration that records each stick's and switch's range and
 //! then the centers, the flight mode switch, channel options, and Spektrum bind.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -68,10 +69,16 @@ impl Radio {
             let list: Vec<_> = rows.iter().map(|r| r.ch.to_string()).collect();
             self.result = Some(match answer {
                 Ok(0) => {
-                    let s = if rows.len() == 1 { "" } else { "s" };
-                    (true, format!("Calibrated {} channel{s} ({}).", rows.len(), list.join(", ")))
+                    let list = list.join(", ");
+                    (
+                        true,
+                        tr!("Calibrated {n} channel ({list})." | "Calibrated {n} channels ({list})." % rows.len(), list),
+                    )
                 }
-                Ok(failed) => (false, format!("{failed} of {total} parameters weren't written: see the error above.")),
+                Ok(failed) => (
+                    false,
+                    tr!("{failed} of {total} parameters weren't written: see the error above.", failed, total),
+                ),
                 Err(e) => (false, e),
             });
             self.phase = Phase::Idle;
@@ -84,15 +91,17 @@ impl Radio {
             self.binding = None;
             match self.bind.result() {
                 Some((true, words)) if words.ends_with(": accepted") => {
-                    toast::info(ctx, format!("{what}: the receiver is in bind mode. Bind the transmitter now."));
+                    toast::info(ctx, tr!("{label}: the receiver is in bind mode. Bind the transmitter now.", label = what));
                 }
                 // Started but not confirmed: say so, so the operator checks the receiver first.
                 Some((true, words)) => {
                     let answer = words.rsplit(": ").next().unwrap_or_default();
                     toast::warn(
                         ctx,
-                        format!(
-                            "{what}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+                        tr!(
+                            "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter.",
+                            label = what,
+                            answer
                         ),
                     );
                 }
@@ -126,7 +135,7 @@ impl Radio {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx<'_>) {
-        if kit::px4_note(ui, cx, "Radio calibration") {
+        if kit::px4_note(ui, cx, tr!("Radio calibration")) {
             return;
         }
         self.drawn = true;
@@ -153,11 +162,15 @@ impl Radio {
             _ => None,
         };
 
-        kit::toolbar(ui, cx, "radio channels", |ui| {
-            ui.weak("Sticks");
+        kit::toolbar(ui, cx, tr!("radio channels"), |ui| {
+            ui.weak(tr!("transmitter sticks" => "Sticks"));
             let chosen = STICK_MODE.get();
-            for (m, hint) in [(1, "Throttle and roll on the right stick"), (2, "Throttle and yaw on the left stick")] {
-                if ui.selectable_label(chosen == m, format!("Mode {m}")).on_hover_text(hint).clicked() {
+            for (m, hint) in [(1, tr!("Throttle and roll on the right stick")), (2, tr!("Throttle and yaw on the left stick"))] {
+                if ui
+                    .selectable_label(chosen == m, tr!("transmitter stick mode (Mode 1 / Mode 2)" => "Mode {m}", m))
+                    .on_hover_text(hint)
+                    .clicked()
+                {
                     STICK_MODE.set(&m);
                 }
             }
@@ -194,12 +207,12 @@ impl Radio {
             body(ui);
         }
         ui.add_space(4.0);
-        kit::section(ui, "Channels", |ui| {
+        kit::section(ui, tr!("Channels"), |ui| {
             if channels.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
-                    "Read the parameters to see the channels."
+                    tr!("Read the parameters to see the channels.")
                 } else {
-                    "No RC channel parameters (RC1_MIN …)."
+                    tr!("No RC channel parameters (RC1_MIN …).")
                 });
                 return;
             }
@@ -211,19 +224,21 @@ impl Radio {
     }
 
     fn steps(&mut self, ui: &mut Ui, cx: &Cx<'_>, t: &Theme, pwm: &[u16], plan: Option<&[Row]>) {
-        let blocked = kit::blocked(cx).or((!cx.p.editable()).then_some("Read this vehicle's parameters first"));
+        let blocked = kit::blocked(cx).or((!cx.p.editable()).then_some(tr!("Read this vehicle's parameters first")));
         match &self.phase {
-            Phase::Idle => step(ui, t, "Calibration", |ui| {
+            Phase::Idle => step(ui, t, tr!("Calibration"), |ui| {
                 kit::help(
                     ui,
-                    "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks.",
+                    tr!(
+                        "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+                    ),
                 );
                 let no_rc = !(1..=MAX_RC as u8).any(|ch| pwm_of(pwm, ch).is_some());
                 if no_rc && live(cx).is_some() {
-                    ui.colored_label(t.warn, "No RC input: is the transmitter on and the receiver bound?");
+                    ui.colored_label(t.warn, tr!("No RC input: is the transmitter on and the receiver bound?"));
                 }
-                let why = blocked.or(no_rc.then_some("Start recording"));
-                if button(ui, "Calibrate Radio", Look::Primary, why, "Start recording") {
+                let why = blocked.or(no_rc.then_some(tr!("Start recording")));
+                if button(ui, tr!("Calibrate Radio"), Look::Primary, why, tr!("Start recording")) {
                     (self.seen, self.result) = Default::default();
                     self.skip.clear();
                     self.seen.add(pwm);
@@ -233,38 +248,46 @@ impl Radio {
                     ui.colored_label(if *ok { t.accent } else { t.danger_text }, text);
                 }
             }),
-            Phase::Capture => step(ui, t, "1 / 2 · Move everything to both ends", |ui| {
-                ui.label("Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below.");
+            Phase::Capture => step(ui, t, tr!("1 / 2 · Move everything to both ends"), |ui| {
+                ui.label(tr!(
+                    "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+                ));
                 ui.horizontal_wrapped(|ui| {
-                    if button(ui, "Next: center the sticks", Look::Primary, None, "") {
+                    if button(ui, tr!("Next: center the sticks"), Look::Primary, None, "") {
                         self.phase = Phase::Center;
                     }
-                    if button(ui, "Cancel", Look::Plain, None, "") {
+                    if button(ui, tr!("Cancel"), Look::Plain, None, "") {
                         self.phase = Phase::Idle;
                     }
                 });
             }),
-            Phase::Center | Phase::Writing { .. } => step(ui, t, "2 / 2 · Center the sticks", |ui| {
+            Phase::Center | Phase::Writing { .. } => step(ui, t, tr!("2 / 2 · Center the sticks"), |ui| {
                 let writing = match &self.phase {
-                    Phase::Writing { done, total, .. } => Some(format!("Writing {} / {total}", done.load(Ordering::Relaxed))),
+                    Phase::Writing { done, total, .. } => Some(tr!(
+                        "Writing {writtenSoFar} / {writeTotal}",
+                        writtenSoFar = done.load(Ordering::Relaxed),
+                        writeTotal = total
+                    )),
                     _ => None,
                 };
-                ui.label("Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save.");
+                ui.label(tr!(
+                    "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+                ));
                 let rows = plan.unwrap_or_default();
                 for w in rows.iter().filter(|r| !self.skip.contains(&r.ch)).flat_map(|r| &r.warnings) {
                     ui.colored_label(t.warn, format!("• {w}"));
                 }
                 let rows: Vec<Row> = rows.iter().filter(|r| r.moved && !self.skip.contains(&r.ch)).cloned().collect();
                 ui.horizontal_wrapped(|ui| {
-                    let hint = "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels";
+                    let hint = tr!("Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels");
                     let off = writing.is_some() || rows.is_empty();
-                    let save = theme::colored(writing.as_deref().unwrap_or("Save calibration"), t.accent_dim, t.accent);
+                    let save = theme::colored(writing.as_deref().unwrap_or(tr!("Save calibration")), t.accent_dim, t.accent);
                     let save = save.min_size(vec2(140.0, 0.0));
                     let save = ui.add_enabled(blocked.is_none() && !off, save).on_hover_text(hint);
                     if save.on_disabled_hover_text(blocked.unwrap_or(hint)).clicked() {
                         self.save(ui.ctx(), cx, rows);
                     }
-                    if button(ui, "Cancel", Look::Plain, writing.is_some().then_some(""), "") {
+                    if button(ui, tr!("Cancel"), Look::Plain, writing.is_some().then_some(""), "") {
                         self.phase = Phase::Idle;
                     }
                 });
@@ -294,25 +317,27 @@ impl Radio {
     /// Spektrum satellite receivers have no bind button: the autopilot puts the one on its DSM port
     /// into bind mode (https://ardupilot.org/copter/docs/common-spektrum-rc.html).
     fn spektrum(&mut self, ui: &mut Ui, cx: &Cx<'_>, t: &Theme) {
-        step(ui, t, "Spektrum bind", |ui| {
+        step(ui, t, tr!("Spektrum bind"), |ui| {
             kit::help(
                 ui,
-                "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol.",
+                tr!(
+                    "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+                ),
             );
             ui.horizontal_wrapped(|ui| {
                 let sysid = cx.vehicle.map(|v| v.sysid);
                 for (protocol, label, hint) in [
-                    (DsmProtocol::Dsm2, "Bind DSM2", "Bind mode for a DSM2 transmitter"),
-                    (DsmProtocol::Dsmx, "Bind DSMX", "Bind mode for a DSMX transmitter"),
+                    (DsmProtocol::Dsm2, tr!("Bind DSM2"), tr!("Bind mode for a DSM2 transmitter")),
+                    (DsmProtocol::Dsmx, tr!("Bind DSMX"), tr!("Bind mode for a DSMX transmitter")),
                     (
                         DsmProtocol::Dsmx8,
-                        "Bind DSM8",
-                        "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)",
+                        tr!("Bind DSM8"),
+                        tr!("Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"),
                     ),
                 ] {
                     let why = kit::blocked(cx).or(self.bind.is_busy().then_some(hint));
                     let id = ("spektrumBind", sysid, label);
-                    if ask_as(ui, "spektrumBind", id, label, "Bind now?", Look::Plain, why, hint)
+                    if ask_as(ui, "spektrumBind", id, label, tr!("Bind now?"), Look::Plain, why, hint)
                         && let Some(sysid) = sysid
                     {
                         self.binding = Some(label);
@@ -329,19 +354,19 @@ impl Radio {
         let grid = egui::Grid::new("rc channels").spacing(vec2(14.0, 5.0)).min_col_width(20.0).striped(true);
         grid.show(ui, |ui| {
             let mut heads = vec![
-                ("Ch", ""),
+                (tr!("radio table column: channel number" => "Ch"), ""),
                 (
-                    "Option",
-                    "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)",
+                    tr!("radio table column: the channel's function" => "Option"),
+                    tr!("Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"),
                 ),
-                ("Input now", ""),
-                ("Rev", "Reverse this input (RCn_REVERSED)"),
-                ("Min", "RCn_MIN"),
-                ("Trim", "RCn_TRIM: center / rest position"),
-                ("Max", "RCn_MAX"),
+                (tr!("Input now"), ""),
+                (tr!("radio table column: reversed" => "Rev"), tr!("Reverse this input (RCn_REVERSED)")),
+                (tr!("radio table column: RCn_MIN" => "Min"), "RCn_MIN"),
+                (tr!("radio table column: RCn_TRIM" => "Trim"), tr!("RCn_TRIM: center / rest position")),
+                (tr!("radio table column: RCn_MAX" => "Max"), "RCn_MAX"),
             ];
             if plan.is_some() {
-                heads.push(("Calibrate", ""));
+                heads.push((tr!("radio table column: write the calibration" => "Calibrate"), ""));
             }
             for (text, hint) in heads {
                 let r = ui.label(RichText::new(text).font(theme::semibold(12.0)).color(t.text_muted));
@@ -361,14 +386,14 @@ impl Radio {
                 if let Some(axis) = map.iter().position(|c| *c == ch) {
                     axis_choice(ui, cx, map, ch, axis);
                 } else if mode == Some(ch.into()) {
-                    kit::chip(ui, "Mode switch", None).on_hover_text("The flight mode switch (set in Flight modes above)");
+                    kit::chip(ui, tr!("Mode switch"), None).on_hover_text(tr!("The flight mode switch (set in Flight modes above)"));
                 } else {
                     Field::new(&format!("RC{ch}_OPTION")).show_value().ui(ui, cx.params, cx.p);
                 }
                 let seen = (!matches!(self.phase, Phase::Idle)).then(|| self.seen.of(ch)).flatten();
                 let marks = ["MIN", "TRIM", "MAX"].map(|w| cx.p.value(&format!("RC{ch}_{w}")));
                 bar(ui, t, pwm_of(pwm, ch), marks, seen);
-                param_check(ui, cx, &format!("RC{ch}_REVERSED"), &format!("Reverse channel {ch}"));
+                param_check(ui, cx, &format!("RC{ch}_REVERSED"), &tr!("Reverse channel {ch}", ch));
                 for what in ["MIN", "TRIM", "MAX"] {
                     Field::new(&format!("RC{ch}_{what}")).unit("").width(64.0).ui(ui, cx.params, cx.p);
                 }
@@ -378,11 +403,11 @@ impl Radio {
                         let text = format!("{} · {} · {}", r.min, r.trim, r.max);
                         let still = !matches!(self.phase, Phase::Writing { .. });
                         let c = ui.add_enabled(still, egui::Checkbox::new(&mut on, text));
-                        if c.on_hover_text("Write this channel's new range and trim").changed() {
+                        if c.on_hover_text(tr!("Write this channel's new range and trim")).changed() {
                             _ = if on { self.skip.remove(&ch) } else { self.skip.insert(ch) };
                         }
                     }
-                    Some(_) => _ = ui.weak("not moved: unchanged"),
+                    Some(_) => _ = ui.weak(tr!("not moved: unchanged")),
                     None => {}
                 }
                 ui.end_row();
@@ -408,17 +433,18 @@ fn axis_choice(ui: &mut Ui, cx: &Cx<'_>, map: [u8; 4], ch: u8, axis: usize) {
     };
     let on = cx.p.editable() && RCMAP.iter().all(|n| cx.p.param(n).is_some());
     let r = ui.add_enabled_ui(on, |ui| {
-        let list = egui::ComboBox::from_id_salt(("rc axis", ch)).selected_text(*axis_name).width(180.0);
+        let list = egui::ComboBox::from_id_salt(("rc axis", ch)).selected_text(axis_name.tr()).width(180.0);
         list.show_ui(ui, |ui| {
             for (a, name) in AXES.into_iter().enumerate() {
-                if ui.selectable_label(a == axis, name).clicked() && a != axis {
+                if ui.selectable_label(a == axis, name.tr()).clicked() && a != axis {
                     super::write_in_turn(cx, remap(map, ch, a));
                 }
             }
         });
     });
-    r.response.on_hover_text(format!(
-        "{direction}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+    r.response.on_hover_text(tr!(
+        "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply).",
+        hint = direction.tr()
     ));
 }
 
@@ -442,7 +468,7 @@ fn bar(ui: &mut Ui, t: &Theme, now: Option<u16>, marks: [Option<f64>; 3], seen: 
     let text = now.map_or("–".into(), |v| v.to_string());
     let at = pos2(r.right() - 6.0, r.center().y);
     p.text(at, Align2::RIGHT_CENTER, text, theme::semibold(12.0), t.text);
-    response.on_hover_text(now.map_or("No signal".into(), |v| format!("{v} µs")));
+    response.on_hover_text(now.map_or(tr!("No signal").into(), |v| format!("{v} µs")));
 }
 
 /// Both sticks as the pilot holds them.
@@ -450,9 +476,9 @@ fn sticks(ui: &mut Ui, t: &Theme, map: [u8; 4], pwm: &[u16], get: status::Get) {
     let [roll, pitch, throttle, yaw] = map.map(|ch| stick(pwm, ch, get));
     // Up is stick forward / throttle up; pitch forward lowers its PWM.
     let both = if STICK_MODE.get() == 2 {
-        [(yaw, -throttle, "Throttle ↕ · Yaw ↔"), (roll, pitch, "Pitch ↕ · Roll ↔")]
+        [(yaw, -throttle, tr!("Throttle ↕ · Yaw ↔")), (roll, pitch, tr!("Pitch ↕ · Roll ↔"))]
     } else {
-        [(yaw, pitch, "Pitch ↕ · Yaw ↔"), (roll, -throttle, "Throttle ↕ · Roll ↔")]
+        [(yaw, pitch, tr!("Pitch ↕ · Yaw ↔")), (roll, -throttle, tr!("Throttle ↕ · Roll ↔"))]
     };
     let frame = egui::Frame::new().fill(t.bg_panel).stroke(Stroke::new(1.0, t.border)).corner_radius(4.0);
     frame.inner_margin(Margin::same(8)).show(ui, |ui| {
@@ -478,10 +504,10 @@ fn sticks(ui: &mut Ui, t: &Theme, map: [u8; 4], pwm: &[u16], get: status::Get) {
 /// The flight mode switch: its channel, the position it is in and the six modes.
 fn modes(ui: &mut Ui, cx: &Cx<'_>, t: &Theme, (channel, slots): (&str, &str), pwm: &[u16]) {
     let now = cx.p.value(channel).and_then(|ch| pwm_of(pwm, ch as u8));
-    step(ui, t, "Flight modes", |ui| {
+    step(ui, t, tr!("Flight modes"), |ui| {
         ui.horizontal_wrapped(|ui| {
-            Field::new(channel).label("on channel").number().width(48.0).ui(ui, cx.params, cx.p);
-            ui.weak(now.map_or("no signal".into(), |v| format!("{v} µs")));
+            Field::new(channel).label(tr!("on channel")).number().width(48.0).ui(ui, cx.params, cx.p);
+            ui.weak(now.map_or(tr!("no signal").into(), |v| format!("{v} µs")));
         });
         ui.spacing_mut().item_spacing.y = 2.0;
         for (i, (range, _)) in SLOTS.iter().enumerate() {

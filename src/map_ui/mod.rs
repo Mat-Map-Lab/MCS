@@ -9,7 +9,9 @@ pub mod fly_to;
 pub mod geo;
 pub mod globe;
 pub mod guided;
+use mcs_ui::i18n::Msg;
 pub use mcs_ui::icons;
+use mcs_ui::{msg, tr};
 pub mod jump;
 pub mod layers;
 pub mod loops;
@@ -70,8 +72,8 @@ impl MapUi {
     pub fn map_items(&mut self, ui: &mut Ui, at: (f64, f64)) {
         self.measure.menu(ui, at);
         if ui
-            .button("Jump to…")
-            .on_hover_text("Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)")
+            .button(tr!("Jump to…"))
+            .on_hover_text(tr!("Move the map to coordinates (decimal degrees, degrees-minutes-seconds, UTM or MGRS)"))
             .clicked()
         {
             self.jump = Some(jump::Jump::default());
@@ -96,12 +98,12 @@ impl MapUi {
                 self.map_items(ui, at);
                 more(ui, at);
                 ui.separator();
-                let hint = "Edit mission: change the commands, geofence and rally points on this map (Done switches back)";
-                if ui.button("Edit mission").on_hover_text(hint).clicked() {
+                let hint = tr!("Edit mission: change the commands, geofence and rally points on this map (Done switches back)");
+                if ui.button(tr!("Edit mission")).on_hover_text(hint).clicked() {
                     self.edit_plan = true;
                     ui.close();
                 }
-                if ui.button("Clear track").on_hover_text(CLEAR_TRACK).clicked() {
+                if ui.button(tr!("Clear track")).on_hover_text(CLEAR_TRACK.tr()).clicked() {
                     clear = true;
                     ui.close();
                 }
@@ -124,7 +126,7 @@ impl MapUi {
     }
 }
 
-pub const CLEAR_TRACK: &str = "Clear the line behind the vehicle";
+pub const CLEAR_TRACK: Msg = msg!("Clear the line behind the vehicle");
 
 /// A menu's first line: the point it is for.
 pub fn position(ui: &mut Ui, (lat, lon): (f64, f64)) {

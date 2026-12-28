@@ -1,0 +1,190 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Another vehicle or parameter list is shown now: not written"
+msgstr "Зараз показано інший апарат або список параметрів: не записано"
+
+msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
+msgstr "ArduPilot не опублікував словника параметрів для {version}; це найближчий опублікований випуск тієї самої серії. Параметр, доданий між ними, не має опису."
+
+msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
+msgstr "Словник параметрів ArduPilot для випуску {release}, тобто прошивки, на якій працює апарат."
+
+msgid "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+msgstr "Словника параметрів ArduPilot немає на цьому ПК, і його не вдалося завантажити; показано копію Mission Planner (вона може бути для іншої версії). НАЛАШТУВАННЯ > Онлайн-сервіси > Словники параметрів: там їх можна завантажити для роботи офлайн."
+
+msgid "Commit Params"
+msgstr "Зафіксувати параметри"
+
+msgid "Downloaded {fileDate}."
+msgstr "Завантажено {fileDate}."
+
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr "Калібрування ESC встановлено: цей перезапуск може запустити мотори на повному газі. Спершу скасуйте його в АПАРАТ > Калібрування ESC"
+
+msgid "Load from file"
+msgstr "Завантажити з файлу"
+
+msgid "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?"
+msgstr "Після ввімкнення функції з’явилися нові параметри. Апарат ЗААРМЛЕНО: перечитати всі параметри зараз?"
+
+msgid "No"
+msgstr "Ні"
+
+msgid "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown."
+msgstr "Немає словника параметрів для {version} ні на цьому ПК, ні на сервері (для збірок для розробників їх не буває), тому показано найновіший."
+
+msgid "No vehicle connected"
+msgstr "Апарат не під’єднано"
+
+msgid "Not on this vehicle ({count}): {names}"
+msgstr "Немає на цьому апараті ({count}): {names}"
+
+msgid "Not written:"
+msgstr "Не записано:"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Options and ranges may differ from the vehicle's."
+msgstr "Варіанти й діапазони можуть відрізнятися від тих, що в апараті."
+
+msgid "Parameter file"
+msgstr "Файл параметрів"
+
+msgid "Parameters"
+msgstr "Параметри"
+
+msgid "Parameters committed to the autopilot's permanent storage."
+msgstr "Параметри зафіксовано в постійній пам’яті автопілота."
+
+msgid "Reading cancelled"
+msgstr "Читання скасовано"
+
+msgid "Reboot the autopilot for these to take effect:\n"
+msgstr "Щоб ці зміни набули чинності, перезавантажте автопілот:\n"
+
+msgid "Refresh Params"
+msgstr "Оновити параметри"
+
+msgid "Set {list}?"
+msgstr "Встановити {list}?"
+
+msgid "Set {name} to {value}?"
+msgstr "Встановити {name} на {value}?"
+
+msgid "The vehicle hasn't reported its firmware version, so the latest dictionary is shown."
+msgstr "Апарат не повідомив версію своєї прошивки, тому показано найновіший словник."
+
+msgid "The vehicle is ARMED."
+msgstr "Апарат ЗААРМЛЕНО."
+
+msgid "The vehicle is ARMED. Re-read all parameters anyway?"
+msgstr "Апарат ЗААРМЛЕНО. Усе одно перечитати всі параметри?"
+
+msgid "The vehicle is ARMED. Read all parameters anyway?"
+msgstr "Апарат ЗААРМЛЕНО. Усе одно прочитати всі параметри?"
+
+msgid "These parameters aren't from a connected vehicle"
+msgstr "Ці параметри не від під’єднаного апарата"
+
+msgid "These parameters were read on an earlier connection: press Refresh Params first"
+msgstr "Ці параметри прочитано під час попереднього з’єднання: спершу натисніть «Оновити параметри»"
+
+msgid "Vehicle not connected"
+msgstr "Апарат не під’єднано"
+
+msgid "Write Params"
+msgstr "Записати параметри"
+
+msgid "Write {n} parameter?"
+msgid_plural "Write {n} parameters?"
+msgstr[0] "Записати {n} параметр?"
+msgstr[1] "Записати {n} параметри?"
+msgstr[2] "Записати {n} параметрів?"
+
+msgid "Yes"
+msgstr "Так"
+
+msgid "another parameter list was loaded meanwhile"
+msgstr "тим часом завантажено інший список параметрів"
+
+msgid "file {file}"
+msgstr "файл {file}"
+
+msgid "latest ArduPilot"
+msgstr "найновіший ArduPilot"
+
+msgid "not in the list"
+msgstr "немає у списку"
+
+msgid "parameter list"
+msgstr "список параметрів"
+
+msgid "reading them stopped unexpectedly"
+msgstr "їх читання несподівано припинилося"
+
+msgid "telemetry log"
+msgstr "лог телеметрії"
+
+msgid "the vehicle kept {name} = {got}"
+msgstr "апарат залишив {name} = {got}"
+
+msgid "the vehicle kept {value}"
+msgstr "апарат залишив {value}"
+
+msgid "written, but another parameter list was loaded meanwhile"
+msgstr "записано, але тим часом завантажено інший список параметрів"
+
+msgid "{component} is no longer on the link"
+msgstr "{component} більше немає на каналі зв’язку"
+
+msgid "{name} = {v} is outside {min} … {max}"
+msgstr "{name} = {v} поза межами {min} … {max}"
+
+msgid "{name} is read-only"
+msgstr "{name}: лише для читання"
+
+msgid "{name} to {value}"
+msgstr "{name} на {value}"
+
+msgid "{name}: Vehicle not connected"
+msgstr "{name}: апарат не під’єднано"
+
+msgid "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)"
+msgstr "{name}: {error} (вашу новішу зміну на {newer} теж не надіслано: встановіть її знову)"
+
+msgid "{n} value differs and is ready to write (highlighted)."
+msgid_plural "{n} values differ and are ready to write (highlighted)."
+msgstr[0] "{n} значення відрізняється й готове до запису (виділено)."
+msgstr[1] "{n} значення відрізняються й готові до запису (виділено)."
+msgstr[2] "{n} значень відрізняються й готові до запису (виділено)."
+
+msgid "{param} isn't in this vehicle's parameter list (read the parameters first)"
+msgstr "{param} немає у списку параметрів цього апарата (спершу прочитайте параметри)"
+
+msgid "{source} (closest to the vehicle's version)"
+msgstr "{source} (найближчий до версії апарата)"
+
+msgid "{source} (closest to the vehicle's {version})"
+msgstr "{source} (найближчий до версії апарата {version})"
+
+msgid "{source} (matches the vehicle)"
+msgstr "{source} (відповідає апарату)"
+
+msgid "{source} (vehicle version unknown)"
+msgstr "{source} (версія апарата невідома)"
+
+msgid "{source}'s copy"
+msgstr "копія {source}"
+
+msgid "{source}'s copy, not the vehicle's {version}"
+msgstr "копія {source}, не для версії апарата {version}"
+
+msgid "{source}, not the vehicle's {version}"
+msgstr "{source}, не для версії апарата {version}"
+
+msgid "{value} is outside {low} … {high}."
+msgstr "{value} поза межами {low} … {high}."

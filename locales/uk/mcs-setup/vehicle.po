@@ -1,0 +1,1987 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{name}\" is empty: right-click a parameter in any parameter list and choose \"Add to {name}\"."
+msgstr "Група «{name}» порожня: клацніть параметр правою кнопкою в будь-якому списку параметрів і виберіть «Додати до „{name}“»."
+
+msgid "(edit below)"
+msgstr "(редагуйте нижче)"
+
+msgid "+ Another battery monitor…"
+msgstr "+ Ще один монітор акумулятора…"
+
+msgid "+ New group"
+msgstr "+ Нова група"
+
+msgid "A whole number, 1 … {MAX_STEP}"
+msgstr "Ціле число, 1 … {MAX_STEP}"
+
+msgctxt "tuning field: acceleration"
+msgid "Accel"
+msgstr "Прискорення"
+
+msgid "Accel filter"
+msgstr "Фільтр прискорення"
+
+msgid "Accel max"
+msgstr "Макс. прискорення"
+
+msgid "Acceleration limit"
+msgstr "Обмеження прискорення"
+
+msgid "Accelerometer"
+msgstr "Акселерометр"
+
+msgctxt "PID graph line"
+msgid "Achieved"
+msgstr "Досягнуте"
+
+msgid "Acro pitch rate"
+msgstr "Швидкість тангажа Acro"
+
+msgid "Acro r/p time const"
+msgstr "Стала часу крену/тангажа Acro"
+
+msgid "Acro roll rate"
+msgstr "Швидкість крену Acro"
+
+msgid "Acro roll/pitch expo"
+msgstr "Експо крену/тангажа Acro"
+
+msgid "Acro roll/pitch rate"
+msgstr "Швидкість крену/тангажа Acro"
+
+msgid "Acro trainer"
+msgstr "Тренувальний режим Acro"
+
+msgid "Acro turn rate"
+msgstr "Швидкість повороту Acro"
+
+msgid "Acro yaw expo"
+msgstr "Експо рискання Acro"
+
+msgid "Acro yaw rate"
+msgstr "Швидкість рискання Acro"
+
+msgid "Acro yaw time const"
+msgstr "Стала часу рискання Acro"
+
+msgctxt "failsafe field: the action taken"
+msgid "Action"
+msgstr "Дія"
+
+msgid "Action on breach"
+msgstr "Дія в разі порушення"
+
+msgid "Add an empty group and name it"
+msgstr "Додати порожню групу й дати їй назву"
+
+msgid "Add to favorites"
+msgstr "Додати до обраного"
+
+msgid "Add to {group}"
+msgstr "Додати до «{group}»"
+
+msgctxt "failsafe field: delay before acting"
+msgid "After"
+msgstr "Через"
+
+msgid "After a flight: the mAh the charger put back into this battery, against the mAh the vehicle counted"
+msgstr "Після польоту: скільки mAh зарядний пристрій повернув у цей акумулятор порівняно з mAh, які порахував апарат"
+
+msgid "Airspeed and throttle"
+msgstr "Повітряна швидкість і газ"
+
+msgid "Airspeed max"
+msgstr "Макс. повітряна швидкість"
+
+msgid "Airspeed min"
+msgstr "Мін. повітряна швидкість"
+
+msgid "Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids"
+msgstr "Також показувати D_FF, PDMX, індекси режекторних фільтрів та ILMI в таблицях PID"
+
+msgid "Amps per volt"
+msgstr "Ампери на вольт"
+
+msgid "Angle P"
+msgstr "P кута"
+
+msgid "Angle boost"
+msgstr "Компенсація тяги за кутом"
+
+msgid "Angle error to rate gain"
+msgstr "Коефіцієнт переходу від похибки кута до кутової швидкості"
+
+msgid "Angle limit time const"
+msgstr "Стала часу межі кута"
+
+msgid "Angle to rate gains, the acceleration and rate limits AUTOTUNE sets, and how stick inputs are smoothed (the feel)."
+msgstr "Коефіцієнти переходу від кута до кутової швидкості, обмеження прискорення й кутової швидкості, які задає AUTOTUNE, та згладжування вводу зі стіків (відчуття керування)."
+
+msgid "Approach sink max"
+msgstr "Макс. зниження на заході"
+
+msgid "ArduPilot docs ↗"
+msgstr "Документація ArduPilot ↗"
+
+msgid "ArduPilot's guide: {doc}"
+msgstr "Посібник ArduPilot: {doc}"
+
+msgid "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB"
+msgstr "Опублікована прошивка ArduPilot або файл .apj / .px4 — у політний контролер через USB"
+
+msgid "Arm only above"
+msgstr "Армінг лише вище ніж"
+
+msgid "Arrow step"
+msgstr "Крок стрілок"
+
+msgid "At most {maxGroups} groups"
+msgstr "Максимальна кількість груп: {maxGroups}"
+
+msgid "Attitude and input shaping"
+msgstr "Просторове положення й формування входу"
+
+msgid "Attitude and limits"
+msgstr "Просторове положення й обмеження"
+
+msgctxt "geofence field"
+msgid "Auto enable"
+msgstr "Автоувімкнення"
+
+msgctxt "tuning section"
+msgid "Autotune"
+msgstr "Автотюн"
+
+msgid "Back to 1 / 5 / 10 / 100"
+msgstr "Повернути 1 / 5 / 10 / 100"
+
+msgid "Back to the live view"
+msgstr "Назад до перегляду наживо"
+
+msgid "Back to the vehicle's value ({vehicleValue})"
+msgstr "Повернути значення апарата ({vehicleValue})"
+
+msgid "Balance (pitch)"
+msgstr "Баланс (тангаж)"
+
+msgid "Bank limit"
+msgstr "Обмеження крену"
+
+msgid "Barometer"
+msgstr "Барометр"
+
+msgctxt "failsafe section: battery"
+msgid "Battery"
+msgstr "Акумулятор"
+
+msgctxt "preflight section: batteries"
+msgid "Battery"
+msgstr "Акумулятор"
+
+msgid "Battery 1 has no monitor: the battery failsafe can't work. Set it up on Battery Monitor."
+msgstr "Акумулятор 1 не має монітора: фейлсейф акумулятора не може працювати. Налаштуйте його на сторінці «Монітор акумулятора»."
+
+msgid "Battery Monitor"
+msgstr "Монітор акумулятора"
+
+msgid "Battery Monitor ›"
+msgstr "Монітор акумулятора ›"
+
+msgid "Battery monitor"
+msgstr "Монітор акумулятора"
+
+msgid "Battery monitor setup"
+msgstr "Налаштування монітора акумулятора"
+
+msgid "Battery voltage max"
+msgstr "Макс. напруга акумулятора"
+
+msgid "Battery voltage min"
+msgstr "Мін. напруга акумулятора"
+
+msgid "Battery {n}"
+msgstr "Акумулятор {n}"
+
+msgid "Battery {n} ({prefix}_)"
+msgstr "Акумулятор {n} ({prefix}_)"
+
+msgctxt "tuning field: rover braking"
+msgid "Brake"
+msgstr "Гальмування"
+
+msgid "Brake accel"
+msgstr "Прискорення гальмування"
+
+msgid "Brake delay"
+msgstr "Затримка гальмування"
+
+msgid "Brake jerk"
+msgstr "Ривок гальмування"
+
+msgctxt "sensor bus"
+msgid "Bus"
+msgstr "Шина"
+
+msgid "CAN devices: node list, parameters, firmware updates, inspector"
+msgstr "Пристрої CAN: список вузлів, параметри, оновлення прошивок, інспектор"
+
+msgid "Calibrate"
+msgstr "Калібрування"
+
+msgid "Calibrate from a measurement"
+msgstr "Калібрувати за вимірюванням"
+
+msgid "Calibrated"
+msgstr "Відкалібровано"
+
+msgid "Calibrates at next start"
+msgstr "Калібрується під час наступного запуску"
+
+msgid "Calibration left on"
+msgstr "Калібрування залишено ввімкненим"
+
+msgctxt "battery capacity field"
+msgid "Capacity"
+msgstr "Ємність"
+
+msgid "Cell count (for the per-cell voltages)"
+msgstr "Кількість банок (для напруги на банку)"
+
+msgctxt "battery cell count"
+msgid "Cells"
+msgstr "Банки"
+
+msgid "Changes are written to the vehicle straight away."
+msgstr "Зміни одразу записуються в апарат."
+
+msgid "Charger put back"
+msgstr "Повернув зарядний пристрій"
+
+msgid "Chip"
+msgstr "Чип"
+
+msgid "Circle radius"
+msgstr "Радіус кола"
+
+msgid "Climb max"
+msgstr "Макс. набір висоти"
+
+msgid "Climb speed"
+msgstr "Швидкість набору висоти"
+
+msgid "Collapse all"
+msgstr "Згорнути все"
+
+msgid "Compare Params"
+msgstr "Порівняти параметри"
+
+msgid "Compass and velocity variances, or position and one of them, at {threshold} or more (velocity alone at {velocityAlone} without optical flow)"
+msgstr "Дисперсії компаса й швидкості або положення й однієї з них досягли {threshold} чи більше (без оптичного потоку досить самої швидкості від {velocityAlone})"
+
+msgid "Compass {compass}, velocity {velocity}, position {position}"
+msgstr "Компас {compass}, швидкість {velocity}, положення {position}"
+
+msgid "Compasses off"
+msgstr "Компаси вимкнено"
+
+msgid "Configure"
+msgstr "Конфігурація"
+
+msgid "Connect a vehicle to read its parameters, or Load from file to view one offline."
+msgstr "Під’єднайте апарат, щоб прочитати його параметри, або скористайтеся «Завантажити з файлу», щоб переглянути їх офлайн."
+
+msgid "Connect a vehicle to see its {what}."
+msgstr "Під’єднайте апарат, щоб побачити: {what}."
+
+msgid "Copy name"
+msgstr "Копіювати назву"
+
+msgid "Copy table"
+msgstr "Копіювати таблицю"
+
+msgid "Copy the table as tab-separated text, for a forum post or a spreadsheet"
+msgstr "Копіювати таблицю як текст із табуляцією для допису на форумі або електронної таблиці"
+
+msgid "Corner accel"
+msgstr "Прискорення в поворотах"
+
+msgid "Crash and vibration checks, failsafe options, and (Sub) leaks, pressure and temperature."
+msgstr "Виявлення аварії та вібрації, опції фейлсейфів і (Sub) протікання, тиск і температура."
+
+msgid "Crash check"
+msgstr "Виявлення аварії"
+
+msgctxt "battery failsafe level"
+msgid "Critical"
+msgstr "Критичний"
+
+msgid "Critical action"
+msgstr "Дія за критичного заряду"
+
+msgid "Critical remaining"
+msgstr "Критичний залишок"
+
+msgid "Critical voltage"
+msgstr "Критична напруга"
+
+msgid "Crosstrack integrator"
+msgstr "Інтегратор бічного відхилення"
+
+msgid "Cruise airspeed"
+msgstr "Крейсерська повітряна швидкість"
+
+msgid "Cruise speed"
+msgstr "Крейсерська швидкість"
+
+msgid "Cruise throttle"
+msgstr "Крейсерський газ"
+
+msgid "Current offset"
+msgstr "Зміщення струму"
+
+msgid "Current pin"
+msgstr "Пін струму"
+
+msgid "D-term filter (Hz)"
+msgstr "Фільтр складової D (Hz)"
+
+msgid "Dead reckon for"
+msgstr "Числення шляху протягом"
+
+msgid "Dead reckoning action"
+msgstr "Дія під час числення шляху"
+
+msgid "Decel max"
+msgstr "Макс. сповільнення"
+
+msgid "Default: {defaultValue}"
+msgstr "Типове: {defaultValue}"
+
+msgid "Delete \"{name}\"?"
+msgstr "Видалити «{name}»?"
+
+msgid "Delete group"
+msgstr "Видалити групу"
+
+msgid "Delete the group \"{name}\" (its parameters and their values are not changed)"
+msgstr "Видалити групу «{name}» (її параметри та їхні значення не змінюються)"
+
+msgid "Derate factor"
+msgstr "Коефіцієнт послаблення"
+
+msgid "Derate speed"
+msgstr "Швидкість початку послаблення"
+
+msgid "Derivative feed-forward gain"
+msgstr "Диференціальний коефіцієнт feed-forward"
+
+msgid "Derivative gain"
+msgstr "Диференціальний коефіцієнт"
+
+msgid "Descent speed"
+msgstr "Швидкість зниження"
+
+msgid "Description"
+msgstr "Опис"
+
+msgctxt "PID graph line"
+msgid "Desired"
+msgstr "Бажане"
+
+msgid "Desired and achieved in {unit}; P, I, D and FF as the vehicle sends them (PID_TUNING)."
+msgstr "Бажане й досягнуте в {unit}; P, I, D і FF такі, як їх надсилає апарат (PID_TUNING)."
+
+msgid "Detected and reported only: no failsafe action."
+msgstr "Лише виявлення й повідомлення: без дії фейлсейфу."
+
+msgid "Device ID"
+msgstr "ID пристрою"
+
+msgid "Disarm first: the autopilot calibrates only while disarmed"
+msgstr "Спершу виконайте дизармінг: автопілот калібрує, лише коли апарат дизармлено"
+
+msgid "Disarm first: the autopilot refuses to reboot while armed"
+msgstr "Спершу виконайте дизармінг: автопілот відмовляється перезавантажуватися, коли апарат заармлено"
+
+msgid "Discard group changes"
+msgstr "Відкинути зміни групи"
+
+msgid "Double-click to rename"
+msgstr "Клацніть двічі, щоб перейменувати"
+
+msgid "Drag to resize · double-click to fit the names"
+msgstr "Перетягніть, щоб змінити розмір · двічі клацніть, щоб умістити назви"
+
+msgid "Drag to set the trim (800 … 2200 µs, the Position bar's scale); written when let go"
+msgstr "Перетягніть, щоб задати тример (800 … 2200 µs, шкала смуги «Позиція»); записується, коли відпустите"
+
+msgid "Drag trim"
+msgstr "Перетягування тримера"
+
+msgid "EKF (position estimate)"
+msgstr "EKF (оцінка положення)"
+
+msgid "EKF bad"
+msgstr "EKF ненадійний"
+
+msgid "ESC Calibration"
+msgstr "Калібрування ESC"
+
+msgid "Each cell (the monitor measures them)"
+msgstr "Кожна банка (монітор вимірює їх)"
+
+msgid "Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor)."
+msgstr "Низький і критичний рівні кожного монітора та дії апарата на кожному з них (ті самі налаштування, що й на сторінці «Монітор акумулятора»)."
+
+msgid "Each output's function, reverse, min / trim / max, live position"
+msgstr "Функція кожного виходу, реверс, мін. / тример / макс., поточне положення"
+
+msgid "Each ▲ ▼ click, wheel notch or Up / Down key changes the value by {m} µs"
+msgstr "Кожне клацання ▲ ▼, крок коліщатка або натискання клавіші Up / Down змінює значення на {m} µs"
+
+msgid "Edit the four amounts"
+msgstr "Редагувати чотири кроки"
+
+msgid "Enabled, but no fence type is ticked."
+msgstr "Увімкнено, але не позначено жодного типу геозони."
+
+msgid "Equidistant"
+msgstr "Рівновіддалені"
+
+msgid "Error filter (Hz)"
+msgstr "Фільтр похибки (Hz)"
+
+msgid "Error notch filter index"
+msgstr "Індекс режекторного фільтра похибки"
+
+msgid "Every parameter, grouped by prefix"
+msgstr "Усі параметри, згруповані за префіксом"
+
+msgid "Expand all"
+msgstr "Розгорнути все"
+
+msgctxt "battery failsafe settings heading"
+msgid "Failsafe"
+msgstr "Фейлсейф"
+
+msgid "Failsafe flow"
+msgstr "Схема фейлсейфів"
+
+msgid "Failsafe setup"
+msgstr "Налаштування фейлсейфів"
+
+msgid "Failsafes"
+msgstr "Фейлсейфи"
+
+msgid "Favorites"
+msgstr "Обране"
+
+msgid "Feed-forward does most of the work: set FF, then I equal to FF, then raise P until it overshoots and back it off, then D in small steps. AUTOTUNE is the recommended way. Changing SCALING_SPEED after a tune needs a new tune."
+msgstr "Feed-forward виконує більшу частину роботи: задайте FF, потім I рівним FF, далі збільшуйте P до появи перерегулювання й трохи зменште, а потім D малими кроками. Рекомендований спосіб — AUTOTUNE. Якщо змінити SCALING_SPEED після тюнінгу, потрібен новий тюнінг."
+
+msgid "Feed-forward gain"
+msgstr "Коефіцієнт feed-forward"
+
+msgid "Feed-forward speed"
+msgstr "Швидкість для feed-forward"
+
+msgctxt "failsafe field: fence on/off"
+msgid "Fence"
+msgstr "Геозона"
+
+msgctxt "geofence field: which fence types"
+msgid "Fences"
+msgstr "Геозони"
+
+msgctxt "value in the file"
+msgid "File"
+msgstr "Файл"
+
+msgid "Files on the vehicle: logs, scripts, system reports"
+msgstr "Файли на апараті: логи, скрипти, системні звіти"
+
+msgid "Filter (Hz)"
+msgstr "Фільтр (Hz)"
+
+msgid "Flare height"
+msgstr "Висота вирівнювання"
+
+msgid "Fold every section to its title: open the ones you are tuning"
+msgstr "Згорнути кожен розділ до заголовка: відкрийте ті, які налаштовуєте"
+
+msgid "Fold this section to its title"
+msgstr "Згорнути цей розділ до заголовка"
+
+msgid "Forget the unwritten changes to this group's parameters"
+msgstr "Забути незаписані зміни параметрів цієї групи"
+
+msgid "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."
+msgstr "З параметрів id пристроїв автопілота (лише для читання). Адреса — це адреса I2C або id вузла на DroneCAN."
+
+msgid "Full Parameter Tree"
+msgstr "Повне дерево параметрів"
+
+msgid "GCS failsafe"
+msgstr "Фейлсейф GCS"
+
+msgid "GCS lost"
+msgstr "Втрачено GCS"
+
+msgid "GCS_PID_MASK: the loops the vehicle sends PID_TUNING for"
+msgstr "GCS_PID_MASK: контури, для яких апарат надсилає PID_TUNING"
+
+msgid "Gain scaling speed"
+msgstr "Швидкість масштабування коефіцієнтів"
+
+msgid "Geofence"
+msgstr "Геозона"
+
+msgid "Go to its settings"
+msgstr "Перейти до його налаштувань"
+
+msgid "Ground station (GCS)"
+msgstr "Наземна станція (GCS)"
+
+msgid "Ground steering"
+msgstr "Кермування на землі"
+
+msgid "Guessed from the voltage: type the real count"
+msgstr "Визначено приблизно за напругою: введіть справжню кількість"
+
+msgid "Gyro and accelerometer low-pass filters: smaller props allow a higher gyro filter. The rate filters (FLTT, FLTD) start at half the gyro filter."
+msgstr "Фільтри нижніх частот гіроскопа й акселерометра: менші пропелери дозволяють вищу частоту фільтра гіроскопа. Фільтри кутової швидкості (FLTT, FLTD) спершу задають удвічі нижчими за фільтр гіроскопа."
+
+msgid "Gyro filter"
+msgstr "Фільтр гіроскопа"
+
+msgid "Hardware & files"
+msgstr "Обладнання й файли"
+
+msgid "Hardware ID"
+msgstr "ID обладнання"
+
+msgid "Hardware ids copied (tab-separated)"
+msgstr "Id обладнання скопійовано (розділено табуляцією)"
+
+msgid "Height demand filter"
+msgstr "Фільтр заданої висоти"
+
+msgid "Height filter"
+msgstr "Фільтр висоти"
+
+msgid "Hide the live graph"
+msgstr "Сховати графік наживо"
+
+msgid "Highest PWM the output sends (µs)"
+msgstr "Найбільше значення PWM, яке надсилає вихід (µs)"
+
+msgid "Horizontal accel"
+msgstr "Горизонтальне прискор."
+
+msgid "Horizontal jerk"
+msgstr "Горизонтальний ривок"
+
+msgid "Horizontal position"
+msgstr "Горизонтальне положення"
+
+msgid "Horizontal speed"
+msgstr "Горизонтальна швидкість"
+
+msgid "Hover roll trim"
+msgstr "Тример крену на зависанні"
+
+msgid "Hover thrust"
+msgstr "Газ зависання"
+
+msgid "How Loiter answers the sticks: speed, acceleration, lean and braking."
+msgstr "Як Loiter реагує на стіки: швидкість, прискорення, нахил і гальмування."
+
+msgid "How fast the plane reaches the bank and pitch it is asked for, its rate limits, and the bank and pitch limits navigation and TECS stay within."
+msgstr "Як швидко літак досягає заданих крену й тангажа, обмеження його кутових швидкостей, а також обмеження крену й тангажа, яких дотримуються навігація й TECS."
+
+msgid "How the sticks map to rates and climb speeds (input shaping), in the stabilized modes and Acro."
+msgstr "Як стіки перетворюються на кутові швидкості й швидкості набору висоти (формування входу) у стабілізованих режимах і Acro."
+
+msgid "I-term leak minimum"
+msgstr "Мінімум витоку складової I"
+
+msgid "In VTOL modes these are the quadplane's rate PIDs (Q_A_RAT_*), shown as sent."
+msgstr "У режимах VTOL це PID кутової швидкості квадроплана (Q_A_RAT_*), показані так, як надіслано."
+
+msgid "Increment: {increment}"
+msgstr "Крок: {increment}"
+
+msgid "Input time constant"
+msgstr "Стала часу входу"
+
+msgid "Inside the fence"
+msgstr "У межах геозони"
+
+msgid "Install Firmware"
+msgstr "Встановлення прошивки"
+
+msgid "Integral gain"
+msgstr "Інтегральний коефіцієнт"
+
+msgid "Integrator gain"
+msgstr "Коеф. інтегратора"
+
+msgid "Integrator limit"
+msgstr "Межа інтегратора"
+
+msgid "Internal pressure"
+msgstr "Внутрішній тиск"
+
+msgid "Internal temperature"
+msgstr "Внутрішня температура"
+
+msgid "Its controller runs in the autonomous modes (Auto, Guided, RTL, SmartRTL)."
+msgstr "Його регулятор працює в автономних режимах (Auto, Guided, RTL, SmartRTL)."
+
+msgctxt "tuning field: jerk limit"
+msgid "Jerk"
+msgstr "Ривок"
+
+msgid "Keep the amounts as they were (Esc)"
+msgstr "Залишити кроки, як були (Esc)"
+
+msgid "L1 damping"
+msgstr "Демпфування L1"
+
+msgid "L1 period"
+msgstr "Період L1"
+
+msgid "Landed pitch gain ×"
+msgstr "Коеф. тангажа на землі ×"
+
+msgid "Landed roll gain ×"
+msgstr "Коеф. крену на землі ×"
+
+msgid "Landed yaw gain ×"
+msgstr "Коеф. рискання на землі ×"
+
+msgctxt "PID loop: Plane landing"
+msgid "Landing"
+msgstr "Посадка"
+
+msgid "Large offsets"
+msgstr "Великі зміщення"
+
+msgctxt "failsafe field: Sub leak detector"
+msgid "Leak"
+msgstr "Протікання"
+
+msgid "Lean angle max"
+msgstr "Макс. кут нахилу"
+
+msgid "Learn hover thrust"
+msgstr "Визначати газ зависання"
+
+msgid "Learn the cruise speed first. Speed: P (most important), then I (lower than P), D can stay 0, leave FF at 0. Steering rate: FF first (the most important), then P about 20 % of FF and I about P, both below FF; D normally 0."
+msgstr "Спершу визначте крейсерську швидкість. Швидкість: P (найважливіший), потім I (менший за P), D може лишатися 0, FF залиште 0. Кутова швидкість повороту: спершу FF (найважливіший), потім P приблизно 20 % від FF і I приблизно як P, обидва менші за FF; D зазвичай 0."
+
+msgid "Left wheel rate"
+msgstr "Швидкість лівого колеса"
+
+msgctxt "button: back to the live view"
+msgid "Live"
+msgstr "Наживо"
+
+msgid "Live response"
+msgstr "Відгук наживо"
+
+msgid "Live response: {loop_name}"
+msgstr "Відгук наживо: {loop_name}"
+
+msgid "Load a .param file (its values become changes to write)"
+msgstr "Завантажити файл .param (його значення стануть змінами для запису)"
+
+msgctxt "tuning section: loiter mode"
+msgid "Loiter"
+msgstr "Loiter"
+
+msgid "Loiter bank limit"
+msgstr "Обмеження крену в Loiter"
+
+msgid "Loiter speed gain"
+msgstr "Коеф. швидкості Loiter"
+
+msgid "Loiter type"
+msgstr "Тип барражування"
+
+msgid "Long action"
+msgstr "Довга дія"
+
+msgid "Long after"
+msgstr "Довгий через"
+
+msgctxt "battery failsafe level"
+msgid "Low"
+msgstr "Низький"
+
+msgid "Low action"
+msgstr "Дія за низького заряду"
+
+msgid "Low remaining"
+msgstr "Низький залишок"
+
+msgid "Low voltage"
+msgstr "Низька напруга"
+
+msgid "Lowest PWM the output sends (µs)"
+msgstr "Найменше значення PWM, яке надсилає вихід (µs)"
+
+msgid "MAVLink options"
+msgstr "Опції MAVLink"
+
+msgid "MCS heard the vehicle {seconds} s ago"
+msgstr "MCS отримувала дані від апарата {seconds} s тому"
+
+msgctxt "geofence margin"
+msgid "Margin"
+msgstr "Запас"
+
+msgid "Max accel"
+msgstr "Макс. прискорення"
+
+msgid "Max altitude"
+msgstr "Макс. висота"
+
+msgid "Max rate"
+msgstr "Макс. кут. швидкість"
+
+msgid "Measured current"
+msgstr "Виміряний струм"
+
+msgid "Measured voltage"
+msgstr "Виміряна напруга"
+
+msgid "Messages from the vehicle"
+msgstr "Повідомлення від апарата"
+
+msgid "Min altitude"
+msgstr "Мін. висота"
+
+msgid "Min must be below Max"
+msgstr "Мін. має бути меншим за макс."
+
+msgid "Min speed"
+msgstr "Мін. швидкість"
+
+msgid "Min wheel angle"
+msgstr "Мін. кут колеса"
+
+msgctxt "battery monitor type field"
+msgid "Monitor"
+msgstr "Монітор"
+
+msgid "Monitor off"
+msgstr "Монітор вимкнено"
+
+msgid "Monitor on"
+msgstr "Монітор увімкнено"
+
+msgid "Monitor type, sensor scaling and calibration"
+msgstr "Тип монітора, масштаб і калібрування датчика"
+
+msgid "Monitor type, sensor scaling and calibration, failsafes"
+msgstr "Тип монітора, масштаб і калібрування датчиків, фейлсейфи"
+
+msgid "Monitors that are off: pick one to set it up"
+msgstr "Вимкнені монітори: виберіть один, щоб налаштувати його"
+
+msgid "More PID terms"
+msgstr "Більше складових PID"
+
+msgid "Motor Test"
+msgstr "Тест моторів"
+
+msgid "Motors and thrust"
+msgstr "Мотори й тяга"
+
+msgctxt "tuning section"
+msgid "Navigation"
+msgstr "Навігація"
+
+msgid "Navigation (L1)"
+msgstr "Навігація (L1)"
+
+msgid "Needs a live reading."
+msgstr "Потрібне поточне показання."
+
+msgid "No EKF status reported"
+msgstr "Немає даних про стан EKF"
+
+msgid "No GCS for"
+msgstr "Без GCS протягом"
+
+msgid "No GCS heartbeat"
+msgstr "Немає heartbeat від GCS"
+
+msgid "No RC"
+msgstr "Немає RC"
+
+msgid "No RC channels reported"
+msgstr "Немає даних про канали RC"
+
+msgid "No RC for"
+msgstr "Без RC протягом"
+
+msgid "No RC, or throttle above {value} µs (reversed)"
+msgstr "Немає RC або газ вище {value} µs (реверс)"
+
+msgid "No RC, or throttle below {value} µs"
+msgstr "Немає RC або газ нижче {value} µs"
+
+msgid "No battery data received from the vehicle yet."
+msgstr "Від апарата ще не отримано даних про акумулятор."
+
+msgid "No battery monitor parameters (BATT_MONITOR)."
+msgstr "Немає параметрів монітора акумулятора (BATT_MONITOR)."
+
+msgid "No description available."
+msgstr "Опису немає."
+
+msgid "No failsafe parameters in this vehicle's list."
+msgstr "У списку цього апарата немає параметрів фейлсейфів."
+
+msgid "No fence status reported"
+msgstr "Немає даних про стан геозони"
+
+msgid "No groups (Param Groups → + New group)"
+msgstr "Груп немає («Групи параметрів» → «+ Нова група»)"
+
+msgid "No groups: press + New group."
+msgstr "Груп немає: натисніть «+ Нова група»."
+
+msgid "No joystick input from the GCS"
+msgstr "Немає даних джойстика від GCS"
+
+msgid "No output reported"
+msgstr "Немає даних про вихід"
+
+msgid "No parameters match."
+msgstr "Немає відповідних параметрів."
+
+msgid "No parameters read yet (Refresh Params on VEHICLE > Full Parameter Tree, or connect a vehicle)."
+msgstr "Параметри ще не прочитано (скористайтеся «Оновити параметри» в АПАРАТ > Повне дерево параметрів або під’єднайте апарат)."
+
+msgid "No parameters read yet: Refresh Params."
+msgstr "Параметри ще не прочитано: натисніть «Оновити параметри»."
+
+msgid "No radio or GCS failsafe is on"
+msgstr "Не ввімкнено ні фейлсейф радіо, ні фейлсейф GCS"
+
+msgid "No reading"
+msgstr "Немає показів"
+
+msgid "No reading from this monitor (connected, and rebooted since it was set up?)."
+msgstr "Немає показань цього монітора (чи його під’єднано й чи перезавантажено автопілот після налаштування?)."
+
+msgid "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+msgstr "У параметрах немає id датчиків (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+
+msgid "No tuning parameters in this vehicle's list."
+msgstr "У списку цього апарата немає параметрів тюнінгу."
+
+msgid "No tuning sections"
+msgstr "Немає розділів тюнінгу"
+
+msgid "None of this group's parameters are on this vehicle."
+msgstr "На цьому апараті немає жодного параметра цієї групи."
+
+msgid "None yet."
+msgstr "Поки немає."
+
+msgid "Not calibrated (defaults)"
+msgstr "Не відкалібровано (типові значення)"
+
+msgid "Not calibrated: IMU {list}"
+msgstr "Не відкалібровано: IMU {list}"
+
+msgid "Not in the {dictionary} dictionary"
+msgstr "Немає у словнику {dictionary}"
+
+msgid "Not in the {docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script."
+msgstr "Немає у словнику параметрів {docs}: параметр може походити з новішої чи старішої прошивки, драйвера конкретної плати або скрипту Lua."
+
+msgid "Not on this vehicle: {missingList}"
+msgstr "Немає на цьому апараті: {missingList}"
+
+msgid "Not this vehicle's parameters"
+msgstr "Параметри не цього апарата"
+
+msgid "Nothing happens"
+msgstr "Нічого не відбувається"
+
+msgid "Nothing received yet for {name}. {when}"
+msgstr "Для {name} ще нічого не отримано. {when}"
+
+msgid "Nothing to check in these parameters."
+msgstr "У цих параметрах немає чого перевіряти."
+
+msgid "Off. Pick the kind of monitor to set it up; its settings appear after a reboot and Refresh Params."
+msgstr "Вимкнено. Виберіть тип монітора, щоб налаштувати його; його налаштування з’являться після перезавантаження й «Оновити параметри»."
+
+msgid "Off: a trim slider moves only the trim. Turn on to keep Min and Max the same distance either side of it"
+msgstr "Вимк.: повзунок тримера змінює лише тример. Увімкніть, щоб мін. і макс. лишалися на однаковій відстані по обидва боки від нього"
+
+msgid "Off: {list}"
+msgstr "Вимкнено: {list}"
+
+msgid "On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+msgstr "На симетричному мультироторі запис коефіцієнта крену також записує такий самий коефіцієнт тангажа (і навпаки). ArduPilot налаштовує крен і тангаж разом, лише коли рама симетрична."
+
+msgid "On-screen display over the FPV video: what each screen shows and where"
+msgstr "Накладання на FPV-відео: що і де показує кожен екран"
+
+msgid "On: dragging a trim slider also sets Min and Max the same distance either side of the trim (half the present Min … Max span)"
+msgstr "Увімк.: перетягування повзунка тримера також встановлює мін. і макс. на однаковій відстані по обидва боки від тримера (половина поточного діапазону мін. … макс.)"
+
+msgid "Only favorites (★)"
+msgstr "Лише обране (★)"
+
+msgid "Only parameters that differ from the firmware default"
+msgstr "Лише параметри, що відрізняються від типових значень прошивки"
+
+msgid "Only this GCS"
+msgstr "Лише ця GCS"
+
+msgid "Open every section"
+msgstr "Відкрити всі розділи"
+
+msgid "Open this section"
+msgstr "Відкрити цей розділ"
+
+msgid "Open {label}"
+msgstr "Відкрити {label}"
+
+msgctxt "button: open a setup page"
+msgid "Open ›"
+msgstr "Відкрити ›"
+
+msgid "Options"
+msgstr "Опції"
+
+msgctxt "failsafe field: option bits"
+msgid "Options"
+msgstr "Опції"
+
+msgctxt "tuning field: option bits"
+msgid "Options"
+msgstr "Опції"
+
+msgid "Other failsafes"
+msgstr "Інші фейлсейфи"
+
+msgid "Outside the fence"
+msgstr "За межами геозони"
+
+msgid "Outside {min} … {max}"
+msgstr "Поза межами {min} … {max}"
+
+msgid "Overshoot"
+msgstr "Виліт за траєкторію"
+
+msgid "PD sum maximum"
+msgstr "Максимум суми PD"
+
+msgid "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel"
+msgstr "Контури PID, просторове положення, навігація (L1), швидкість і висота (TECS), керування позицією, відчуття керування"
+
+msgid "PWM at the center / neutral position (µs)"
+msgstr "PWM у центральному / нейтральному положенні (µs)"
+
+msgid "Pack voltage or capacity runs low"
+msgstr "Напруга або ємність акумулятора стає низькою"
+
+msgid "Parameter"
+msgstr "Параметр"
+
+msgid "Parameter dictionary: {error}"
+msgstr "Словник параметрів: {error}"
+
+msgid "Pilot feel"
+msgstr "Відчуття керування"
+
+msgid "Pilot input lost"
+msgstr "Втрачено керування пілота"
+
+msgid "Pilot steering"
+msgstr "Кермування пілота"
+
+msgid "Piro compensation"
+msgstr "Компенсація піруету"
+
+msgctxt "tuning grid row: pitch axis"
+msgid "Pitch"
+msgstr "Тангаж"
+
+msgid "Pitch (balance bot)"
+msgstr "Тангаж (балансувальний робот)"
+
+msgid "Pitch damping"
+msgstr "Демпфування тангажа"
+
+msgid "Pitch feed-forward"
+msgstr "Feed-forward тангажа"
+
+msgid "Pitch limit down"
+msgstr "Обмеження тангажа вниз"
+
+msgid "Pitch limit up"
+msgstr "Обмеження тангажа вгору"
+
+msgid "Pitch max"
+msgstr "Макс. тангаж"
+
+msgid "Pitch min"
+msgstr "Мін. тангаж"
+
+msgid "Pitch rate"
+msgstr "Кутова швидкість тангажа"
+
+msgid "Pitch rate max down"
+msgstr "Макс. кут. швидкість тангажа вниз"
+
+msgid "Pitch rate max up"
+msgstr "Макс. кут. швидкість тангажа вгору"
+
+msgid "Pitch time constant"
+msgstr "Стала часу тангажа"
+
+msgid "Pitch trim"
+msgstr "Тример тангажа"
+
+msgid "Pivot angle"
+msgstr "Кут розвороту на місці"
+
+msgid "Pivot delay"
+msgstr "Затримка розвороту на місці"
+
+msgid "Pivot rate"
+msgstr "Швидкість розвороту на місці"
+
+msgctxt "vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plane: short, then long (the GCS failsafe uses only the long stage)."
+msgstr "Plane: спершу короткий, потім довгий етап (фейлсейф GCS використовує лише довгий)."
+
+msgid "Plane: the long stage only ({action})."
+msgstr "Plane: лише довгий етап ({action})."
+
+msgid "Play a lost link at 4× speed: watch which action the radio and GCS failsafes take, and when"
+msgstr "Відтворити втрату зв’язку на швидкості 4×: подивіться, яку дію виконують фейлсейфи радіо й GCS і коли"
+
+msgctxt "servo output table column: live position"
+msgid "Position"
+msgstr "Положення"
+
+msgctxt "tuning grid row: position controller"
+msgid "Position"
+msgstr "Положення"
+
+msgid "Position controller"
+msgstr "Регулятор положення"
+
+msgid "Position error to velocity, velocity to acceleration, and (vertical) acceleration to throttle. Usually needs little tuning once roll and pitch are tuned. Keep the vertical acceleration P : I at 1 : 2."
+msgstr "Похибка положення в швидкість, швидкість у прискорення, (вертикальне) прискорення в газ. Зазвичай майже не потребує тюнінгу, коли крен і тангаж уже налаштовано. Тримайте співвідношення P : I вертикального прискорення 1 : 2."
+
+msgid "Pre-arm checks not run"
+msgstr "Перевірки перед армінгом не виконано"
+
+msgid "Pre-arm checks pass"
+msgstr "Перевірки перед армінгом пройдено"
+
+msgid "Preflight"
+msgstr "Перед польотом"
+
+msgid "Preflight check"
+msgstr "Передпольотна перевірка"
+
+msgid "Pressure above"
+msgstr "Тиск вище"
+
+msgid "Priorities, orientation, onboard and large-vehicle calibration"
+msgstr "Пріоритети, орієнтація, бортове калібрування й калібрування великих апаратів"
+
+msgid "Priority {priority}"
+msgstr "Пріоритет {priority}"
+
+msgid "Priority {priority}: not found at the last boot"
+msgstr "Пріоритет {priority}: не знайдено під час останнього запуску"
+
+msgid "Proportional gain"
+msgstr "Пропорційний коефіцієнт"
+
+msgid "Protocol"
+msgstr "Протокол"
+
+msgid "Put {param} back to {value}, the value it had before you changed it here"
+msgstr "Повернути {param} значення {value}, яке було до вашої зміни тут"
+
+msgid "RTL speed"
+msgstr "Швидкість RTL"
+
+msgid "Radio (RC)"
+msgstr "Радіо (RC)"
+
+msgid "Radio Calibration"
+msgstr "Калібрування радіо"
+
+msgid "Radio lost"
+msgstr "Втрачено радіо"
+
+msgid "Radio, GCS, EKF, battery and geofence: what trips each, what happens"
+msgstr "Радіо, GCS, EKF, акумулятор і геозона: через що спрацьовує кожен і що тоді відбувається"
+
+msgid "Raise the damper in 0.05 steps until the tail wags, then halve it. Tune the sideslip integrator only after the damper."
+msgstr "Збільшуйте коефіцієнт демпфера кроками по 0.05, доки хвіст не почне виляти, потім зменште його вдвічі. Інтегратор ковзання налаштовуйте лише після демпфера."
+
+msgid "Range: {min} … {max}"
+msgstr "Діапазон: {min} … {max}"
+
+msgid "Rate controllers (roll, pitch, yaw)"
+msgstr "Регулятори кутової швидкості (крен, тангаж, рискання)"
+
+msgid "Rate feed-forward"
+msgstr "Feed-forward кутової швидкості"
+
+msgid "Rate limit"
+msgstr "Обмеження кутової швидкості"
+
+msgid "Reach a telemetry radio or GPS wired to the autopilot from a program on this PC"
+msgstr "Доступ до радіомодема телеметрії або GPS, під’єднаного до автопілота, з програми на цьому ПК"
+
+msgid "Read all parameters from the vehicle"
+msgstr "Прочитати всі параметри з апарата"
+
+msgid "Read all parameters from {pickedName} (picked in the vehicle list, top right)"
+msgstr "Прочитати всі параметри з {pickedName} (вибрано у списку апаратів угорі праворуч)"
+
+msgid "Read the parameters (VEHICLE > Tuning) to graph a PID loop."
+msgstr "Прочитайте параметри (АПАРАТ > Тюнінг), щоб побудувати графік PID-контуру."
+
+msgid "Read the parameters (VEHICLE > Tuning) to see the tuning."
+msgstr "Прочитайте параметри (АПАРАТ > Тюнінг), щоб побачити тюнінг."
+
+msgid "Read the parameters to check the setup."
+msgstr "Прочитайте параметри, щоб перевірити налаштування."
+
+msgid "Read the parameters to see the battery monitors."
+msgstr "Прочитайте параметри, щоб побачити монітори акумулятора."
+
+msgid "Read the parameters to see the failsafes."
+msgstr "Прочитайте параметри, щоб побачити фейлсейфи."
+
+msgid "Read the parameters to see the sensors."
+msgstr "Прочитайте параметри, щоб побачити датчики."
+
+msgid "Read the parameters to see the tuning."
+msgstr "Прочитайте параметри, щоб побачити тюнінг."
+
+msgid "Read-only"
+msgstr "Лише для читання"
+
+msgid "Read-only, from the parameters ({source})."
+msgstr "Лише для читання, з параметрів ({source})."
+
+msgid "Reading parameters…"
+msgstr "Читання параметрів…"
+
+msgid "Reading parameters… {loadPercent}%"
+msgstr "Читання параметрів… {loadPercent}%"
+
+msgid "Reading parameters… {progress}"
+msgstr "Читання параметрів… {progress}"
+
+msgid "Ready to arm"
+msgstr "Готовий до армінгу"
+
+msgctxt "command being sent: reboot the autopilot"
+msgid "Reboot"
+msgstr "Перезавантаження"
+
+msgid "Reboot needed:"
+msgstr "Потрібне перезавантаження:"
+
+msgid "Reboot needed: {names} (VEHICLE > Tuning)."
+msgstr "Потрібне перезавантаження: {names} (АПАРАТ > Тюнінг)."
+
+msgid "Reboot required"
+msgstr "Потрібне перезавантаження"
+
+msgid "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
+msgstr "Репетиція: радіо й зв’язок із GCS втрачено в T+0. Підсвічено те, що апарат робив би зараз (заармлений і в польоті)."
+
+msgid "Remove from favorites"
+msgstr "Прибрати з обраного"
+
+msgid "Rename \"{name}\""
+msgstr "Перейменувати «{name}»"
+
+msgid "Restart the autopilot (the link drops for a few seconds)"
+msgstr "Перезапустити автопілот (зв’язок зникне на кілька секунд)"
+
+msgid "Restore ({old})"
+msgstr "Відновити ({old})"
+
+msgid "Return altitude"
+msgstr "Висота повернення"
+
+msgid "Return to"
+msgstr "Повернення до"
+
+msgctxt "servo output table column: reversed"
+msgid "Reverse"
+msgstr "Реверс"
+
+msgid "Right wheel rate"
+msgstr "Швидкість правого колеса"
+
+msgctxt "tuning grid row: roll axis"
+msgid "Roll"
+msgstr "Крен"
+
+msgid "Roll and pitch together"
+msgstr "Крен і тангаж разом"
+
+msgid "Roll compensation"
+msgstr "Компенсація крену"
+
+msgid "Roll rate"
+msgstr "Кутова швидкість крену"
+
+msgid "Roll rate max"
+msgstr "Макс. кут. швидкість крену"
+
+msgid "Roll time constant"
+msgstr "Стала часу крену"
+
+msgid "Roll, pitch and yaw rate"
+msgstr "Кутова швидкість крену, тангажа й рискання"
+
+msgctxt "vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Rudder mix"
+msgstr "Мікс керма напрямку"
+
+msgctxt "tuning grid row: sailboat sail"
+msgid "Sail"
+msgstr "Вітрило"
+
+msgid "Sail angles, heel and tacking."
+msgstr "Кути вітрила, крен і зміна галсу."
+
+msgid "Sail heel"
+msgstr "Крен під вітрилом"
+
+msgctxt "tuning section"
+msgid "Sailboat"
+msgstr "Вітрильник"
+
+msgid "Save the shown values to a .param file"
+msgstr "Зберегти показані значення у файл .param"
+
+msgid "Save these amounts (Enter)"
+msgstr "Зберегти ці кроки (Enter)"
+
+msgid "Save to the autopilot's permanent storage (ArduPilot already does this on every write)"
+msgstr "Зберегти в постійну пам’ять автопілота (ArduPilot уже робить це під час кожного запису)"
+
+msgid "Search name or description…"
+msgstr "Пошук за назвою або описом…"
+
+msgid "Seconds since the link was lost"
+msgstr "Секунди від втрати зв’язку"
+
+msgid "Select a parameter to see its description and options."
+msgstr "Виберіть параметр, щоб побачити його опис і варіанти."
+
+msgid "Sensor"
+msgstr "Датчик"
+
+msgid "Sensor filters"
+msgstr "Фільтри датчиків"
+
+msgid "Sensors found at the last boot"
+msgstr "Датчики, знайдені під час останнього запуску"
+
+msgid "Sensors found: chip, protocol, bus, address, device id"
+msgstr "Знайдені датчики: чип, протокол, шина, адреса, ID пристрою"
+
+msgid "Sent in every mode but MANUAL."
+msgstr "Надсилається в усіх режимах, крім MANUAL."
+
+msgid "Sent only during the landing stage of an automatic landing."
+msgstr "Надсилається лише на етапі посадки під час автоматичної посадки."
+
+msgid "Sent only in VTOL modes."
+msgstr "Надсилається лише в режимах VTOL."
+
+msgid "Servo Output"
+msgstr "Виходи серво"
+
+msgid "Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter Tree."
+msgstr "Сторінку «Виходи серво» призначено для апаратів з ArduPilot. PX4 призначає виходи власними параметрами приводів (PWM_MAIN_…, PWM_AUX_…): див. АПАРАТ › Повне дерево параметрів."
+
+msgid "Set ACRO_TURN_RATE to about the vehicle's top turn rate, and ATC_STR_RAT_MAX to the same. Set the acceleration limits to what the vehicle can do."
+msgstr "Задайте ACRO_TURN_RATE приблизно рівним найбільшій кутовій швидкості повороту апарата, а ATC_STR_RAT_MAX — таким самим. Обмеження прискорення задайте відповідно до можливостей апарата."
+
+msgid "Set before the first tuning flight: a thrust curve that isn't linearized can't be tuned well. Don't set the expo above 0.75 without thrust-stand data."
+msgstr "Задайте перед першим польотом для тюнінгу: якщо крива тяги не лінеаризована, добре налаштувати апарат не вдасться. Не задавайте експо понад 0.75 без даних зі стенда для вимірювання тяги."
+
+msgid "Set {param} = {value}"
+msgstr "Встановити {param} = {value}"
+
+msgctxt "preflight section: the setup pages' statuses"
+msgid "Setup"
+msgstr "Налаштування"
+
+msgid "Setup not checked: connect the vehicle these parameters are from."
+msgstr "Налаштування не перевірено: під’єднайте апарат, з якого ці параметри."
+
+msgid "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+msgstr "Налаштування не перевірено: ці параметри прочитано не з під’єднаного апарата. «Оновити параметри» прочитає їх."
+
+msgid "Short action"
+msgstr "Коротка дія"
+
+msgid "Short after"
+msgstr "Короткий через"
+
+msgid "Show the live graph"
+msgstr "Показати графік наживо"
+
+msgid "Shown only: these parameters weren't read from the connected vehicle"
+msgstr "Лише показано: ці параметри прочитано не з під’єднаного апарата"
+
+msgid "Sideslip gain"
+msgstr "Коефіцієнт ковзання"
+
+msgid "Sideslip integrator"
+msgstr "Інтегратор ковзання"
+
+msgid "Sink max"
+msgstr "Макс. зниження"
+
+msgid "Sink min"
+msgstr "Мін. зниження"
+
+msgid "Six-position calibration, level, gyros, barometer"
+msgstr "Калібрування в шести положеннях, рівень, гіроскопи, барометр"
+
+msgid "Slew rate limit"
+msgstr "Обмеження швидкості зміни"
+
+msgctxt "tuning field: speed"
+msgid "Speed"
+msgstr "Швидкість"
+
+msgid "Speed (throttle)"
+msgstr "Швидкість (газ)"
+
+msgid "Speed and height (TECS)"
+msgstr "Швидкість і висота (TECS)"
+
+msgid "Speed and steering rate"
+msgstr "Швидкість і кутова швидкість повороту"
+
+msgid "Speed filter"
+msgstr "Фільтр швидкості"
+
+msgid "Speed weight"
+msgstr "Вага швидкості"
+
+msgid "Speed, turn rate and acceleration"
+msgstr "Швидкість, кутова швидкість повороту й прискорення"
+
+msgid "Speeds, accelerations and corners in Auto, Guided and RTL."
+msgstr "Швидкості, прискорення й повороти в Auto, Guided і RTL."
+
+msgid "Spin each motor: order and direction, with the frame's diagram"
+msgstr "Прокрутити кожен мотор: порядок і напрямок, зі схемою рами"
+
+msgid "Spin max"
+msgstr "Макс. оберти"
+
+msgid "Spin min"
+msgstr "Мін. оберти"
+
+msgid "Stall airspeed"
+msgstr "Повітряна швидкість звалювання"
+
+msgctxt "tuning grid row: ground steering"
+msgid "Steering"
+msgstr "Кермування"
+
+msgid "Steering angle P"
+msgstr "P кута повороту"
+
+msgid "Steering on the ground (takeoff and landing rolls, taxiing) when ground steering is set up."
+msgstr "Кермування на землі (розбіг, пробіг, рулювання), якщо його налаштовано."
+
+msgid "Steering rate"
+msgstr "Кутова швидкість повороту"
+
+msgid "Stick and switch ranges, reverse, mode switch, channel options"
+msgstr "Діапазони стіків і перемикачів, реверс, перемикач режимів, опції каналів"
+
+msgid "Sticks come from the GCS's joystick"
+msgstr "Стіки надходять від джойстика GCS"
+
+msgid "Stop reading; the parameters shown stay as they are"
+msgstr "Припинити читання; показані параметри лишаються без змін"
+
+msgid "Stop speed"
+msgstr "Швидкість зупинки"
+
+msgctxt "PID loops the vehicle streams (check boxes follow)"
+msgid "Stream"
+msgstr "Потік"
+
+msgid "Synthetic airspeed"
+msgstr "Синтетична повітряна швидкість"
+
+msgid "TECS landing"
+msgstr "TECS на посадці"
+
+msgid "TECS on the approach and flare of an automatic landing."
+msgstr "TECS на заході й вирівнюванні під час автоматичної посадки."
+
+msgid "Take {param} out of {group}"
+msgstr "Прибрати {param} з «{group}»"
+
+msgid "Takeoff integrator"
+msgstr "Інтегратор на зльоті"
+
+msgid "Target filter (Hz)"
+msgstr "Фільтр цілі (Hz)"
+
+msgid "Target notch filter index"
+msgstr "Індекс режекторного фільтра цілі"
+
+msgid "Teach PWM ESCs the throttle range: Copter, QuadPlane, a plane's motor"
+msgstr "Навчити ESC з PWM діапазону газу: Copter, QuadPlane, мотор літака"
+
+msgid "Temperature above"
+msgstr "Температура вище"
+
+msgid "Terrain data lost"
+msgstr "Втрачено дані рельєфу"
+
+msgid "Terrain margin"
+msgstr "Запас над рельєфом"
+
+msgid "The PID graph is for ArduPilot vehicles."
+msgstr "Графік PID призначено для апаратів з ArduPilot."
+
+msgid "The PID loop graphed"
+msgstr "PID-контур на графіку"
+
+msgid "The autopilot stops hearing a ground station's heartbeat (only once it has heard one)."
+msgstr "Автопілот перестає отримувати heartbeat наземної станції (лише якщо раніше вже його отримував)."
+
+msgid "The inner loops. ArduPilot's order: set up the motors and filters, get a stable hover, set the notch filters, tune roll and pitch by hand (raise D until it oscillates and back off, then P, with I equal to P), then AUTOTUNE, then input shaping. Change values on the ground."
+msgstr "Внутрішні контури. Порядок ArduPilot: налаштуйте мотори й фільтри, досягніть стабільного зависання, задайте режекторні фільтри, вручну налаштуйте крен і тангаж (збільшуйте D до появи коливань і трохи зменште, потім P, причому I дорівнює P), далі AUTOTUNE, а потім формування входу. Змінюйте значення на землі."
+
+msgid "The limits TECS works within: set them before tuning TECS. AIRSPEED_MAX at least 50 % above AIRSPEED_MIN; AIRSPEED_MIN lets it turn at the bank limit without stalling."
+msgstr "Межі, у яких працює TECS: задайте їх до тюнінгу TECS. AIRSPEED_MAX має бути щонайменше на 50 % вищим за AIRSPEED_MIN; AIRSPEED_MIN має дозволяти поворот на обмеженні крену без звалювання."
+
+msgid "The mAh the vehicle counted for that flight (from its reading now, or type it from the log / OSD)"
+msgstr "Скільки mAh апарат порахував за той політ (з його поточного показання, або введіть із логу / OSD)"
+
+msgid "The parameter list changed: compare the file again."
+msgstr "Список параметрів змінився: порівняйте файл ще раз."
+
+msgid "The position estimate becomes untrustworthy: its variances stay above the threshold."
+msgstr "Оцінка положення стає ненадійною: її дисперсії лишаються вище порога."
+
+msgid "The receiver loses the transmitter, or the throttle channel drops below the failsafe value the receiver is set to send."
+msgstr "Приймач втрачає передавач, або канал газу падає нижче значення фейлсейфу, яке приймач налаштовано надсилати."
+
+msgid "The vehicle crosses the fence: altitude, circle around home, or the polygons uploaded on MISSION › Fence."
+msgstr "Апарат перетинає геозону: висоту, коло навколо домашньої точки або полігони, записані на апарат через МІСІЯ › Геозона."
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}"
+msgstr "Апарат враховує лише heartbeat від GCS {id} ({name}); MCS надсилає як {ours}"
+
+msgid "The vehicle only counts GCS {id}'s heartbeats ({name}); MCS sends as {ours}. It reports its GCS failsafe on"
+msgstr "Апарат враховує лише heartbeat від GCS {id} ({name}); MCS надсилає як {ours}. Він повідомляє, що його фейлсейф GCS спрацював"
+
+msgid "The vehicle reports its GCS failsafe on: \"{message}\""
+msgstr "Апарат повідомляє, що його фейлсейф GCS спрацював: «{message}»"
+
+msgid "The yaw rate controller runs only with YAW_RATE_ENABLE on, in ACRO."
+msgstr "Регулятор кутової швидкості рискання працює лише з увімкненим YAW_RATE_ENABLE, у режимі ACRO."
+
+msgid "These parameters aren't the connected vehicle's: no live checks."
+msgstr "Ці параметри не від під’єднаного апарата: перевірок наживо немає."
+
+msgid "These parameters weren't read from the connected vehicle on this connection ({source}): shown only, not written. Refresh Params reads them."
+msgstr "Ці параметри прочитано не з під’єднаного апарата під час цього з’єднання ({source}): вони лише показані й не записуються. «Оновити параметри» прочитає їх."
+
+msgid "This GCS ID"
+msgstr "ID цієї GCS"
+
+msgid "This monitor's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "Налаштувань цього монітора ще немає в списку параметрів: перезавантажте автопілот, потім «Оновити параметри»."
+
+msgid "This parameter list has no servo outputs (SERVO1_FUNCTION …)."
+msgstr "У цьому списку параметрів немає виходів серво (SERVO1_FUNCTION …)."
+
+msgid "This vehicle lists no PID loops to stream (GCS_PID_MASK)."
+msgstr "У списку цього апарата немає PID-контурів для передавання (GCS_PID_MASK)."
+
+msgid "Throttle (ch {ch}) {pwm} µs"
+msgstr "Газ (канал {ch}) {pwm} µs"
+
+msgid "Throttle (speed)"
+msgstr "Газ (швидкість)"
+
+msgid "Throttle below"
+msgstr "Газ нижче"
+
+msgid "Throttle damping"
+msgstr "Демпфування газу"
+
+msgid "Throttle failsafe"
+msgstr "Фейлсейф газу"
+
+msgid "Throttle filter"
+msgstr "Фільтр газу"
+
+msgid "Throttle gain boost"
+msgstr "Підсилення коеф. за газом"
+
+msgid "Throttle in turns"
+msgstr "Газ у поворотах"
+
+msgid "Throttle limit slew"
+msgstr "Швидкість зміни межі газу"
+
+msgid "Throttle max"
+msgstr "Макс. газ"
+
+msgid "Throttle min"
+msgstr "Мін. газ"
+
+msgid "Throttle mix manual"
+msgstr "Мікс газу, ручний"
+
+msgid "Throttle mix max"
+msgstr "Макс. мікс газу"
+
+msgid "Throttle mix min"
+msgstr "Мін. мікс газу"
+
+msgid "Throttle slew rate"
+msgstr "Швидкість зміни газу"
+
+msgid "Throttle to pitch"
+msgstr "Газ у тангаж"
+
+msgid "Thrust expo"
+msgstr "Експо тяги"
+
+msgid "Tick {name} under Stream to have the vehicle send it."
+msgstr "Позначте {name} у розділі «Потік», щоб апарат надсилав ці дані."
+
+msgid "Time constant"
+msgstr "Стала часу"
+
+msgid "Trim must be between Min and Max"
+msgstr "Тример має бути між мін. і макс."
+
+msgid "Tune"
+msgstr "Тюнінг"
+
+msgid "Tune roll and pitch first. A lower NAVL1_PERIOD turns more sharply; if the plane weaves after a turn, raise it by 1 or 2. Keep NAVL1_DAMPING above about 0.6. A starting WP_RADIUS is the plane's turn radius."
+msgstr "Спершу налаштуйте крен і тангаж. Менше значення NAVL1_PERIOD дає крутіші повороти; якщо після повороту літак виляє, збільште його на 1 або 2. Тримайте NAVL1_DAMPING вище приблизно 0.6. Початкове значення WP_RADIUS — радіус повороту літака."
+
+msgid "Tune speed and steering first. PSC_VEL_I 0, then 20 % of P; raise PSC_VEL_P until corners track without oscillating on the straights; PSC_VEL_D at most 10 % of P. Leave PSC_POS_P at 0.2, PSC_VEL_FF at 0 and PSC_VEL_IMAX at 1."
+msgstr "Спершу налаштуйте швидкість і кермування. PSC_VEL_I 0, потім 20 % від P; збільшуйте PSC_VEL_P, доки апарат не проходитиме повороти точно й без коливань на прямих; PSC_VEL_D не більше 10 % від P. Залиште PSC_POS_P 0.2, PSC_VEL_FF 0 і PSC_VEL_IMAX 1."
+
+msgid "Tune the pitch loop first: TECS can't fix it. If height oscillates, raise TECS_TIME_CONST in steps of 1 (not above 10), then TECS_PTCH_DAMP in 0.1 steps. Set TECS_CLMB_MAX to about 80 % of the measured best climb."
+msgstr "Спершу налаштуйте контур тангажа: TECS не може виправити його. Якщо висота коливається, збільшуйте TECS_TIME_CONST кроками по 1 (не більше 10), потім TECS_PTCH_DAMP кроками по 0.1. Задайте TECS_CLMB_MAX приблизно 80 % від виміряної найкращої швидкості набору висоти."
+
+msgid "Tuning"
+msgstr "Тюнінг"
+
+msgid "Tuning is for ArduPilot vehicles."
+msgstr "Тюнінг призначено для апаратів з ArduPilot."
+
+msgid "Turn accel max"
+msgstr "Макс. прискорення повороту"
+
+msgid "Turn decel max"
+msgstr "Макс. сповільнення повороту"
+
+msgid "Turn lateral g max"
+msgstr "Макс. бічне g у повороті"
+
+msgid "Turn radius"
+msgstr "Радіус повороту"
+
+msgid "Turn rate max"
+msgstr "Макс. швидкість повороту"
+
+msgid "Turns on by itself ({autoLabel})."
+msgstr "Вмикається автоматично ({autoLabel})."
+
+msgid "Undo"
+msgstr "Скасувати дію"
+
+msgid "Units: {units}"
+msgstr "Одиниці: {units}"
+
+msgid "VTOL vertical acceleration"
+msgstr "Вертикальне прискорення VTOL"
+
+msgid "VTOL {title}"
+msgstr "VTOL {title}"
+
+msgid "Values as the vehicle sends them (PID_TUNING)."
+msgstr "Значення такі, як їх надсилає апарат (PID_TUNING)."
+
+msgid "Values at −{seconds} s"
+msgstr "Значення на −{seconds} s"
+
+msgid "Variance above"
+msgstr "Дисперсія вище"
+
+msgid "Vehicle type for the parameter dictionary of this file"
+msgstr "Тип апарата для словника параметрів цього файлу"
+
+msgid "Vehicle type…"
+msgstr "Тип апарата…"
+
+msgid "Vehicle {sysid} is picked: Refresh Params reads its parameters"
+msgstr "Вибрано апарат {sysid}: «Оновити параметри» прочитає його параметри"
+
+msgid "Vehicle {waitingFor} is armed: its parameters will be read when it disarms (Refresh Params reads them now)"
+msgstr "Апарат {waitingFor} заармлено: його параметри буде прочитано після дизармінгу («Оновити параметри» прочитає їх зараз)"
+
+msgid "Vehicle's GCS id"
+msgstr "ID GCS в апараті"
+
+msgctxt "tuning grid row: velocity controller"
+msgid "Velocity"
+msgstr "Швидкість"
+
+msgid "Velocity east"
+msgstr "Швидкість на схід"
+
+msgid "Velocity north"
+msgstr "Швидкість на північ"
+
+msgid "Vertical accel"
+msgstr "Вертикальне прискор."
+
+msgid "Vertical acceleration"
+msgstr "Вертикальне прискорення"
+
+msgid "Vertical jerk"
+msgstr "Вертикальний ривок"
+
+msgid "Vertical position"
+msgstr "Вертикальне положення"
+
+msgid "Vibration failsafe"
+msgstr "Фейлсейф вібрації"
+
+msgid "Voltage multiplier"
+msgstr "Множник напруги"
+
+msgid "Voltage pin"
+msgstr "Пін напруги"
+
+msgid "Voltage used"
+msgstr "Яка напруга використовується"
+
+msgid "Warn only"
+msgstr "Лише попередити"
+
+msgid "Waypoint navigation"
+msgstr "Навігація за точками"
+
+msgid "Waypoint radius"
+msgstr "Радіус точки маршруту"
+
+msgid "Waypoint radius max"
+msgstr "Макс. радіус точки маршруту"
+
+msgid "Waypoint speed"
+msgstr "Швидкість за маршрутом"
+
+msgid "Waypoint speed min"
+msgstr "Мін. швидкість за маршрутом"
+
+msgid "What AUTOTUNE tunes and how hard. QuadPlane: QUICKTUNE is now recommended over QAUTOTUNE."
+msgstr "Що налаштовує AUTOTUNE і наскільки агресивно. QuadPlane: тепер замість QAUTOTUNE рекомендовано QUICKTUNE."
+
+msgid "What a clamp meter / power meter reads now, with a load drawing at least {MIN_AMPS} A (the monitor says {monitorAmps} A)"
+msgstr "Що зараз показують струмові кліщі / вимірювач потужності, коли навантаження споживає щонайменше {MIN_AMPS} A (монітор показує {monitorAmps} A)"
+
+msgid "What a voltmeter reads across the battery now (the monitor says {monitorVolts} V)"
+msgstr "Що зараз показує вольтметр на акумуляторі (монітор показує {monitorVolts} V)"
+
+msgid "What stops it arming and what to look at before a flight, with the page that fixes it"
+msgstr "Що не дає виконати армінг і що перевірити перед польотом, зі сторінкою, де це виправити"
+
+msgid "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."
+msgstr "Що спричиняє кожен фейлсейф і що тоді робить апарат. Пунктирна доріжка — це прогалина: нічого не відбувається. Клацніть фейлсейф, щоб перейти до його налаштувань."
+
+msgid "Write all highlighted changes to the vehicle (also changes made outside this group)"
+msgstr "Записати всі виділені зміни в апарат (також зміни, зроблені поза цією групою)"
+
+msgid "Write the highlighted changes to the vehicle"
+msgstr "Записати виділені зміни в апарат"
+
+msgid "Writing to the vehicle: the flow shows its values until it confirms the new ones."
+msgstr "Запис в апарат: схема показує його поточні значення, доки він не підтвердить нові."
+
+msgctxt "tuning grid row: yaw axis"
+msgid "Yaw"
+msgstr "Рискання"
+
+msgid "Yaw (Acro)"
+msgstr "Рискання (Acro)"
+
+msgid "Yaw damper"
+msgstr "Демпфер рискання"
+
+msgid "Yaw damper and turn coordination"
+msgstr "Демпфер рискання й координація поворотів"
+
+msgid "Yaw expo"
+msgstr "Експо рискання"
+
+msgid "Yaw in turns"
+msgstr "Рискання в поворотах"
+
+msgid "Yaw rate"
+msgstr "Кутова швидкість рискання"
+
+msgid "Yaw rate controller"
+msgstr "Регулятор кутової швидкості рискання"
+
+msgid "Yaw slew rate"
+msgstr "Швидкість зміни рискання"
+
+msgid "Yaw target slew rate"
+msgstr "Швидкість зміни цілі рискання"
+
+msgid "Yaw time constant"
+msgstr "Стала часу рискання"
+
+msgid "You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended."
+msgstr "Після порушення геозони ви не матимете керування літальним апаратом: зі значенням {value} будь-яка зміна режиму відхиляється, доки апарат не повернеться в межі геозони. Наполегливо рекомендуємо встановити {safe}."
+
+msgid "Your favorite parameters (★)"
+msgstr "Ваші обрані параметри (★)"
+
+msgid "Your own parameter groups, to tune together"
+msgstr "Ваші власні групи параметрів для спільного тюнінгу"
+
+msgid "Your parameter group (right-click a parameter to add it). Double-click to rename."
+msgstr "Ваша група параметрів (щоб додати параметр, клацніть його правою кнопкою). Двічі клацніть, щоб перейменувати."
+
+msgid "after {seconds} s"
+msgstr "через {seconds} s"
+
+msgctxt "failsafe stage start"
+msgid "at once"
+msgstr "одразу"
+
+msgid "battery monitors"
+msgstr "монітори акумулятора"
+
+msgid "below {volts} V"
+msgstr "нижче {volts} V"
+
+msgid "below {volts} V or {charge} mAh left"
+msgstr "нижче {volts} V або залишок {charge} mAh"
+
+msgid "bit {bit} ({value})"
+msgstr "біт {bit} ({value})"
+
+msgid "failsafes"
+msgstr "фейлсейфи"
+
+msgid "for 1 s"
+msgstr "протягом 1 s"
+
+msgid "loading / not available"
+msgstr "завантажується / недоступно"
+
+msgid "lost at T+0"
+msgstr "втрачено в T+0"
+
+msgid "node {node}"
+msgstr "вузол {node}"
+
+msgctxt "no bits set"
+msgid "none"
+msgstr "немає"
+
+msgctxt "no sensor"
+msgid "none"
+msgstr "немає"
+
+msgid "none for this component"
+msgstr "немає для цього компонента"
+
+msgid "not available for PX4"
+msgstr "недоступно для PX4"
+
+msgid "not connected (values may be stale)"
+msgstr "не під’єднано (значення можуть бути застарілими)"
+
+msgid "not on vehicle"
+msgstr "немає на апараті"
+
+msgctxt "failsafe lane: this failsafe is off"
+msgid "off"
+msgstr "вимк."
+
+msgctxt "fence failsafe stage start"
+msgid "on breach"
+msgstr "у разі порушення"
+
+msgid "read on an earlier connection: Refresh Params (values may be stale)"
+msgstr "прочитано під час попереднього з’єднання: натисніть «Оновити параметри» (значення можуть бути застарілими)"
+
+msgid "reading too small to calibrate from"
+msgstr "показання замале для калібрування"
+
+msgid "sensors"
+msgstr "датчики"
+
+msgid "servo outputs"
+msgstr "виходи серво"
+
+msgid "setup checks"
+msgstr "перевірки налаштувань"
+
+msgid "still flying as before…"
+msgstr "летить, як і раніше…"
+
+msgid "tuning"
+msgstr "тюнінг"
+
+msgid "vehicle {sysid} via {source}"
+msgstr "апарат {sysid} через {source}"
+
+msgid "{cells}S (guess)"
+msgstr "{cells}S (приблизно)"
+
+msgid "{cells}S (measured)"
+msgstr "{cells}S (виміряно)"
+
+msgid "{cells}S: {lowest} V (3.0 V/cell) to {highest} V (4.35 V/cell)"
+msgstr "{cells}S: від {lowest} V (3.0 V/банку) до {highest} V (4.35 V/банку)"
+
+msgid "{charge} mAh left"
+msgstr "залишок {charge} mAh"
+
+msgid "{component} via {source}"
+msgstr "{component} через {source}"
+
+msgid "{count} on"
+msgstr "увімкнено: {count}"
+
+msgid "{heard}; the vehicle cleared its GCS failsafe"
+msgstr "{heard}; апарат скинув свій фейлсейф GCS"
+
+msgid "{mah} mAh used"
+msgstr "Витрачено {mah} mAh"
+
+msgid "{mah} mAh used of {capacity}"
+msgstr "Витрачено {mah} mAh з {capacity}"
+
+msgid "{min} … {max}, step {step}"
+msgstr "{min} … {max}, крок {step}"
+
+msgid "{names} take effect after the autopilot restarts."
+msgstr "{names}: набудуть чинності після перезапуску автопілота."
+
+msgid "{name} is picked: Refresh Params reads its parameters"
+msgstr "Вибрано: {name}. «Оновити параметри» прочитає його параметри"
+
+msgid "{name} isn't in this vehicle's parameter list"
+msgstr "{name} немає у списку параметрів цього апарата"
+
+msgid "{name} takes effect after the autopilot restarts."
+msgstr "{name}: набуде чинності після перезапуску автопілота."
+
+msgid "{n} parameter"
+msgid_plural "{n} parameters"
+msgstr[0] "{n} параметр"
+msgstr[1] "{n} параметри"
+msgstr[2] "{n} параметрів"
+
+msgid "{n} to check"
+msgstr "перевірити: {n}"
+
+msgid "{perCell} V / cell"
+msgstr "{perCell} V / банку"
+
+msgid "{remaining} % left"
+msgstr "Залишилося {remaining} %"
+
+msgid "{shown} (not a listed option)"
+msgstr "{shown} (немає серед варіантів)"
+
+msgid "{trim} µs: Min and Max move with it (Equidistant)"
+msgstr "{trim} µs: «Мін.» і «Макс.» рухаються разом із ним («Рівновіддалені»)"
+
+msgid "{volts} V now"
+msgstr "зараз {volts} V"
+
+msgid "{volts} V/cell"
+msgstr "{volts} V/банку"
+
+msgid "{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree."
+msgstr "{what}: лише для апаратів з ArduPilot. Для PX4 скористайтеся сторінками Sensors / Radio / Power у QGroundControl або АПАРАТ › Повне дерево параметрів."
+
+msgid "…the vehicle counted"
+msgstr "…порахував апарат"
+
+msgid "⇪ Write Params"
+msgstr "⇪ Записати параметри"
+
+msgid "⇪ Write Params ({pendingCount})"
+msgstr "⇪ Записати параметри ({pendingCount})"
+
+msgid "■ Pause"
+msgstr "■ Пауза"
+
+msgid "▶ Rehearse lost link"
+msgstr "▶ Репетиція втрати зв’язку"
+
+msgid "● on the graph"
+msgstr "● на графіку"
+
+msgid "★ Remove from favorites"
+msgstr "★ Прибрати з обраного"
+
+msgid "☆ Add to favorites"
+msgstr "☆ Додати до обраного"
+
+msgid "✓ In {group}: remove"
+msgstr "✓ У «{group}»: прибрати"
+
+msgid "⟳ Reboot autopilot"
+msgstr "⟳ Перезавантажити автопілот"
+
+msgid "⟳ Refresh Params"
+msgstr "⟳ Оновити параметри"

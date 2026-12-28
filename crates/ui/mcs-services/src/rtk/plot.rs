@@ -2,6 +2,7 @@
 //! positions around their average, rings at round distances, colored by fix type: the cloud
 //! shrinks to a dot when RTK Fixed takes hold) beside the fix type and satellite count over time.
 
+use mcs_ui::tr;
 use std::f64::consts::TAU;
 
 use egui::{self, Align2, Color32, FontId, Id, LayerId, Order, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
@@ -28,10 +29,10 @@ fn color(t: &Theme, c: FixClass) -> Color32 {
 
 impl RtkInject {
     pub(super) fn vehicle_gps(&mut self, ui: &mut Ui, env: Env<'_>) {
-        widgets::heading(ui, "Vehicle GPS");
+        widgets::heading(ui, tr!("Vehicle GPS"));
         let t = theme::of(ui.ctx());
         let Some((snapshot, v)) = env.snapshot.zip(env.v).filter(|(_, v)| v.connected) else {
-            widgets::muted(ui, "No vehicle connected.");
+            widgets::muted(ui, tr!("No vehicle connected."));
             return;
         };
         let of = (snapshot.link, v.sysid);
@@ -47,21 +48,24 @@ impl RtkInject {
                     ui.label(value);
                 });
             };
-            value(ui, "Satellites", satellites(v.gps_sats));
+            value(ui, tr!("Satellites"), satellites(v.gps_sats));
             value(ui, "HDOP", hdop(v.gps_hdop));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                let clear = ui.add_enabled(any, egui::Button::new("Clear"));
-                if clear.on_hover_text("Start the plots over (after moving the vehicle, say)").clicked() {
+                let clear = ui.add_enabled(any, egui::Button::new(tr!("button: start the plots over" => "Clear")));
+                if clear.on_hover_text(tr!("Start the plots over (after moving the vehicle, say)")).clicked() {
                     self.vehicle.clear();
                 }
                 ui.add_space(12.0);
-                let hint = format!("Every position of the last {:.0} minutes", HISTORY_S / 60.0);
-                if page::toggle(ui, "All", self.all).on_hover_text(hint).clicked() {
+                let hint = tr!("Every position of the last minute" | "Every position of the last {n} minutes" % MINUTES);
+                if page::toggle(ui, tr!("scatter plot: every position kept" => "All"), self.all)
+                    .on_hover_text(hint)
+                    .clicked()
+                {
                     self.all = true;
                 }
-                let hint = "The positions since the fix type last changed";
-                if page::toggle(ui, "This fix", !self.all).on_hover_text(hint).clicked() {
+                let hint = tr!("The positions since the fix type last changed");
+                if page::toggle(ui, tr!("This fix"), !self.all).on_hover_text(hint).clicked() {
                     self.all = false;
                 }
             });
@@ -69,7 +73,7 @@ impl RtkInject {
         ui.add_space(6.0);
         let samples = self.vehicle.of(of);
         if samples.is_empty() {
-            widgets::muted(ui, "Waiting for a position…");
+            widgets::muted(ui, tr!("Waiting for a position…"));
         } else {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 20.0;
@@ -82,7 +86,7 @@ impl RtkInject {
             ui.spacing_mut().item_spacing.x = 5.0;
             for (class, label) in LEGEND {
                 dot(ui, color(&t, class));
-                ui.label(RichText::new(label).size(12.0).color(t.text_muted));
+                ui.label(RichText::new(label.tr()).size(12.0).color(t.text_muted));
                 ui.add_space(9.0);
             }
         });
@@ -94,8 +98,12 @@ impl RtkInject {
             return;
         }
         let text = match &self.status.base_fix {
-            Some(f) => format!("Base fixes: {} satellites, horizontal accuracy ±{}", f.satellites, show::short(f.h_acc_m, 2)),
-            None => "No fixes from the base yet.".into(),
+            Some(f) => tr!(
+                "Base fixes: {satellites} satellites, horizontal accuracy ±{accuracy}",
+                satellites = f.satellites,
+                accuracy = show::short(f.h_acc_m, 2)
+            ),
+            None => tr!("No fixes from the base yet.").into(),
         };
         ui.add_space(4.0);
         ui.label(RichText::new(text).size(12.0).color(theme::of(ui.ctx()).text_muted));
@@ -158,6 +166,9 @@ fn nearest<'a, T>(r: &Response, items: &'a [T], reach: f32, far: impl Fn(&T, Pos
 
 const SIZE: f32 = 240.0;
 
+/// `HISTORY_S` in minutes.
+const MINUTES: u64 = (HISTORY_S / 60.0) as u64;
+
 fn scatter(ui: &mut Ui, tag: &str, samples: &[GpsSample]) {
     let Some(s) = track::spread(samples) else { return };
     let (Some(oldest), Some((newest, older))) = (samples.first(), s.points.split_last()) else {
@@ -178,7 +189,13 @@ fn scatter(ui: &mut Ui, tag: &str, samples: &[GpsSample]) {
         let axis = Stroke::new(1.0, t.row_line);
         p.vline(c.x, rect.shrink(6.0).y_range(), axis);
         p.hline(rect.shrink(6.0).x_range(), c.y, axis);
-        p.text(pos2(c.x + 4.0, rect.top() + 14.0), Align2::LEFT_BOTTOM, "N", TICK, t.text_muted);
+        p.text(
+            pos2(c.x + 4.0, rect.top() + 14.0),
+            Align2::LEFT_BOTTOM,
+            tr!("compass point" => "N"),
+            TICK,
+            t.text_muted,
+        );
         for ring in rings {
             let circle: Vec<Pos2> = (0..=90)
                 .map(|i| f64::from(i) / 90.0 * TAU)
@@ -203,21 +220,31 @@ fn scatter(ui: &mut Ui, tag: &str, samples: &[GpsSample]) {
         if let Some(h) = nearest(&r, &s.points, 12.0, |q: &LocalPoint, m| at(q.e, q.n).distance(m)) {
             let on = at(h.e, h.n);
             p.circle_stroke(on, 7.0, Stroke::new(2.0, t.text));
-            let (ew, ns) = (if h.e >= 0.0 { "E" } else { "W" }, if h.n >= 0.0 { "N" } else { "S" });
+            let ew = if h.e >= 0.0 {
+                tr!("compass point" => "E")
+            } else {
+                tr!("compass point" => "W")
+            };
+            let ns = if h.n >= 0.0 {
+                tr!("compass point" => "N")
+            } else {
+                tr!("compass point" => "S")
+            };
             let offset = format!("{} {ew}, {} {ns}", dist(h.e.abs()), dist(h.n.abs()));
             tip(ui, on, fix_class(h.sample.fix).1, &offset, &show::ago(track::now() - h.sample.t));
         }
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let small = |ui: &mut Ui, text: &str, color| ui.label(RichText::new(text).size(12.0).color(color));
-            for (name, m) in [("Half within", s.cep50), ("95% within", s.r95)] {
+            for (name, m) in [(tr!("Half within"), s.cep50), (tr!("95% within"), s.r95)] {
                 small(ui, name, t.text_muted);
                 small(ui, &dist(m), t.text);
                 ui.add_space(6.0);
             }
         });
-        let count = show::count(samples.len() as u64, "position", "positions");
-        ui.label(RichText::new(count).size(12.0).color(t.text_muted));
+        let n = samples.len() as u64;
+        let count = tr!("{n} position" | "{n} positions" % n);
+        ui.label(RichText::new(show::count(n, &count)).size(12.0).color(t.text_muted));
     });
 }
 
@@ -250,10 +277,9 @@ fn timeline(ui: &mut Ui, samples: &[GpsSample]) {
     let t = theme::of(ui.ctx());
     // The right edge is "now": the newest sample is drawn as old as it is.
     let end = track::now().max(newest.t);
-    let minutes = HISTORY_S / 60.0;
     ui.vertical(|ui| {
         ui.set_width(WIDTH);
-        let label = format!("Fix type, satellites: last {minutes:.0} minutes");
+        let label = tr!("Fix type, satellites: last minute" | "Fix type, satellites: last {n} minutes" % MINUTES);
         ui.label(RichText::new(label).size(12.0).color(t.text_muted));
         ui.add_space(4.0);
         let (rect, r) = ui.allocate_exact_size(vec2(WIDTH, BAND + SATS + 24.0), Sense::hover());
@@ -279,8 +305,20 @@ fn timeline(ui: &mut Ui, samples: &[GpsSample]) {
             let points = run.iter().map(|s| pos2(x(s.t).max(left), y(s.sats.into()))).collect();
             p.add(Shape::line(points, line));
         }
-        p.text(pos2(left, rect.bottom()), Align2::LEFT_BOTTOM, format!("−{minutes:.0} min"), TICK, t.text_muted);
-        p.text(rect.right_bottom(), Align2::RIGHT_BOTTOM, "now", TICK, t.text_muted);
+        p.text(
+            pos2(left, rect.bottom()),
+            Align2::LEFT_BOTTOM,
+            tr!("−{minutes} min", minutes = MINUTES),
+            TICK,
+            t.text_muted,
+        );
+        p.text(
+            rect.right_bottom(),
+            Align2::RIGHT_BOTTOM,
+            tr!("graph's right edge: the present" => "now"),
+            TICK,
+            t.text_muted,
+        );
         let reach = (GAP / HISTORY_S) as f32 * (WIDTH - GUTTER);
         if let Some(h) = nearest(&r, samples, reach, |s, m| (x(s.t) - m.x).abs()) {
             let at = x(h.t);
@@ -288,7 +326,7 @@ fn timeline(ui: &mut Ui, samples: &[GpsSample]) {
             if h.sats != 255 {
                 p.circle_stroke(pos2(at, y(h.sats.into())), 4.0, line);
             }
-            let line = format!("{} satellites, HDOP {}", satellites(h.sats), hdop(h.hdop));
+            let line = tr!("{sats} satellites, HDOP {hdop}", sats = satellites(h.sats), hdop = hdop(h.hdop));
             tip(ui, pos2(at, rect.top()), fix_class(h.fix).1, &line, &show::ago(end - h.t));
         }
     });

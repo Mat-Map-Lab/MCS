@@ -1,5 +1,7 @@
 //! Sending commands to the vehicle: every one goes out on a thread of its own.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::msg;
 use std::sync::Arc;
 
 use mcs_vehicle::hub::Hub;
@@ -8,7 +10,7 @@ use crate::messages::Inbox;
 use crate::transfer::Transfer;
 
 /// Why a button is off in a browser that may only watch.
-pub const WATCHES: &str = "Monitor only: MCS on the PC lets this browser watch, not command.";
+pub const WATCHES: Msg = msg!("Monitor only: MCS on the PC lets this browser watch, not command.");
 
 /// Sends commands and says in Messages what was sent, or why not.
 #[derive(Clone)]

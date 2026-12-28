@@ -1,0 +1,25 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark here"
+msgstr "在此添加书签"
+
+msgid "Bookmark this moment, to play from it later (kept while this log is open or playing)"
+msgstr "为此时刻添加书签，以便稍后从此播放（在此日志打开或播放期间保留）"
+
+msgid "Bookmark {bookmarkN}, {bookmarkTime}"
+msgstr "书签 {bookmarkN}，{bookmarkTime}"
+
+msgid "Play from here"
+msgstr "从此处播放"
+
+msgid "Play the log from this moment: every panel shows the recorded flight. Not while a vehicle is connected."
+msgstr "从此时刻播放日志：所有面板显示记录的飞行。连接载具时不可用。"
+
+msgid "Remove bookmark {bookmarkN}"
+msgstr "删除书签 {bookmarkN}"
+
+msgid "Right-click a track or a message dot: its moment"
+msgstr "右键单击轨迹或消息点：其时刻"

@@ -1,0 +1,243 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(optional)"
+msgstr "(opcional)"
+
+msgid "(or right-click the map)"
+msgstr "(ou clique com o botão direito no mapa)"
+
+msgid "Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces."
+msgstr "Adicionado ao fim da linha de comando do simulador, como o 'Extra command line' do Mission Planner. Use aspas duplas em valores com espaços."
+
+msgctxt "ArduPilot release channel"
+msgid "Beta"
+msgstr "Beta"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Boat"
+msgstr "Barco"
+
+msgid "Browse…"
+msgstr "Procurar…"
+
+msgid "Connected to simulator"
+msgstr "Conectado ao simulador"
+
+msgid "Copy as {format}"
+msgstr "Copiar como {format}"
+
+msgctxt "simulator start position: not one of the listed flying sites"
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Custom SITL program"
+msgstr "Programa SITL personalizado"
+
+msgid "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed"
+msgstr "Avião da demo em {position}, {alt} m, proa {heading}°, velocidade {speed}×"
+
+msgid "Demo plane at {position}, {alt} m, heading {heading}°, {speed}× speed, parameters reset"
+msgstr "Avião da demo em {position}, {alt} m, proa {heading}°, velocidade {speed}×, parâmetros redefinidos"
+
+msgid "Download the simulator again even if it is already cached"
+msgstr "Baixar o simulador de novo mesmo que já esteja no cache"
+
+msgid "Enter as {format}…"
+msgstr "Digitar como {format}…"
+
+msgid "Extra arguments"
+msgstr "Argumentos extras"
+
+msgid "Failed: {error}"
+msgstr "Falhou: {error}"
+
+msgid "Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
+msgstr "Voar com a física do RealFlight (RealFlight 8.00.055 ou mais novo, 9 ou Evolution, com o RealFlight Link ligado): adiciona --model flightaxis:127.0.0.1. Para o RealFlight em outro PC, troque 127.0.0.1 pelo endereço IP dele."
+
+msgid "Flying site (RealFlight)"
+msgstr "Local de voo (RealFlight)"
+
+msgid "Ground altitude ({altUnit} AMSL)"
+msgstr "Altitude do solo ({altUnit} AMSL)"
+
+msgid "Heading (°)"
+msgstr "Proa (°)"
+
+msgctxt "ArduPilot vehicle type: helicopter"
+msgid "Heli"
+msgstr "Heli"
+
+msgctxt "position format: latitude, longitude"
+msgid "Lat, Lon"
+msgstr "Lat, Lon"
+
+msgid "Latest (development)"
+msgstr "Última (desenvolvimento)"
+
+msgid "Loaded when the simulator starts, after the physics model's default parameters, so its values win. With RealFlight: the .parm file that comes with ArduPilot's RealFlight model."
+msgstr "Carregado quando o simulador inicia, depois dos parâmetros padrão do modelo físico, então seus valores prevalecem. Com o RealFlight: o arquivo .parm que vem com o modelo de RealFlight da ArduPilot."
+
+msgid "Parameter files"
+msgstr "Arquivos de parâmetros"
+
+msgid "Physics model"
+msgstr "Modelo físico"
+
+msgid "Pick the model's .parm file as Parameter file above. The flight mode follows your controller's channel 8 switch in RealFlight: at the start and whenever it moves."
+msgstr "Escolha o arquivo .parm do modelo como Arquivo de parâmetros acima. O modo de voo segue a chave do canal 8 do seu rádio no RealFlight: no início e sempre que ela se move."
+
+msgid "Places of RealFlight's airports in the real world: sets the start position, ground altitude and heading below."
+msgstr "Locais reais dos aeródromos do RealFlight: define abaixo a posição inicial, a altitude do terreno e o rumo."
+
+msgid "Re-download simulator"
+msgstr "Baixar o simulador de novo"
+
+msgid "Ready: MCS is connected to the simulator."
+msgstr "Pronto: o MCS está conectado ao simulador."
+
+msgid "RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9: turn on RealFlight Link in Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Set both \"Pause Sim…\" options to No. After Start, reset the aircraft in RealFlight (spacebar)."
+msgstr "RealFlight em {realFlight}. RealFlight 8: versão 8.00.055 ou mais nova (o link está sempre ligado). RealFlight 9: ligue o RealFlight Link em Settings > Physics; Evolution: Esc > Settings > Physics > Quality. Coloque as duas opções \"Pause Sim…\" em No. Após Iniciar, reinicie a aeronave no RealFlight (barra de espaço)."
+
+msgid "RealFlight runs in real time"
+msgstr "O RealFlight roda em tempo real"
+
+msgctxt "ArduPilot release channel"
+msgid "Release"
+msgstr "Versão"
+
+msgid "Release is ignored; runtime files still come from the stable release."
+msgstr "Versão é ignorada; os arquivos de execução ainda vêm da versão estável."
+
+msgid "Reset parameters"
+msgstr "Redefinir parâmetros"
+
+msgid "Reset the simulated vehicle's parameters to defaults"
+msgstr "Redefinir os parâmetros do veículo simulado para o padrão"
+
+msgctxt "restart the simulator"
+msgid "Restart"
+msgstr "Reiniciar"
+
+msgid "Right-click to enter or copy it in another format."
+msgstr "Clique com o botão direito para digitá-la ou copiá-la em outro formato."
+
+msgid "Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters."
+msgstr "Executar sua própria compilação do SITL (um .exe do Windows ou um .elf do ArduPilot) em vez da baixada. Os botões de veículo ainda escolhem o modelo e os parâmetros padrão."
+
+msgid "SITL program"
+msgstr "Programa SITL"
+
+msgid "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."
+msgstr "O modelo físico integrado do SITL para este veículo (o nome do frame no ArduPilot entre parênteses). Cada modelo mantém seus próprios parâmetros."
+
+msgid "Set simulator start here"
+msgstr "Definir início do simulador aqui"
+
+msgid "Simulator ended: {message}"
+msgstr "Simulador encerrado: {message}"
+
+msgid "Simulator started (pid {pid})"
+msgstr "Simulador iniciado (pid {pid})"
+
+msgid "Speed-up"
+msgstr "Aceleração"
+
+msgid "Stable (latest release)"
+msgstr "Estável (última versão)"
+
+msgctxt "start the simulator"
+msgid "Start"
+msgstr "Iniciar"
+
+msgid "Start latitude"
+msgstr "Latitude inicial"
+
+msgid "Start longitude"
+msgstr "Longitude inicial"
+
+msgid "Start position"
+msgstr "Posição inicial"
+
+msgid "Start puts the demo's plane on the ground at the start position, disarmed, with a full battery."
+msgstr "Iniciar coloca o avião da demo no solo na posição inicial, desarmado, com a bateria cheia."
+
+msgid "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)"
+msgstr "Iniciar o veículo simulado aqui (SIMULAÇÃO; um simulador em execução usa isto na próxima vez que iniciar)"
+
+msgid "Starting {vehicle} simulator"
+msgstr "Iniciando o simulador de {vehicle}"
+
+msgctxt "stop the simulator"
+msgid "Stop"
+msgstr "Parar"
+
+msgid "TCP port"
+msgstr "Porta TCP"
+
+msgid "The first start uses the simulator that came with MCS (the stable version of every vehicle except Heli) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."
+msgstr "O primeiro início usa o simulador que veio com o MCS (a versão estável de todos os veículos, exceto Heli) ou o baixa (cerca de 15 MB) de firmware.ardupilot.org. Os inícios seguintes funcionam offline."
+
+msgid "The physics model's defaults only"
+msgstr "Só os padrões do modelo físico"
+
+msgid "The port the simulator listens on for MCS. Change it when another program, such as a second simulator, uses it. The simulator also uses the ports 2 and 3 after it, so leave 10 between two simulators (5760, 5770). Empty: 5760."
+msgstr "A porta em que o simulador espera a conexão do MCS. Mude-a quando outro programa, como um segundo simulador, a usar. O simulador também usa as portas de número 2 e 3 acima dela, então deixe 10 entre dois simuladores (5760, 5770). Vazio: 5760."
+
+msgid "The web demo simulates a plane. MCS for the desktop runs ArduPilot's own simulator, with all its vehicles."
+msgstr "A demo web simula um avião. O MCS para desktop executa o simulador do próprio ArduPilot, com todos os veículos dele."
+
+msgid "To see RealFlight's field on the map, open the same airport in RealFlight as Flying site here: the start position is where RealFlight puts the aircraft, the heading the way it faces there."
+msgstr "Para ver o campo do RealFlight no mapa, abra no RealFlight o mesmo aeródromo escolhido aqui em Local de voo: a posição inicial é onde o RealFlight coloca o avião, e o rumo, para onde ele aponta ali."
+
+msgid "Type the position as degrees, minutes, seconds (e.g. {example})"
+msgstr "Digite a posição em graus, minutos, segundos (p. ex. {example})"
+
+msgid "Type the position as latitude, longitude in degrees (e.g. {example})"
+msgstr "Digite a posição como latitude, longitude em graus (p. ex. {example})"
+
+msgid "Type the position as {format} (e.g. {example})"
+msgstr "Digite a posição como {format} (p. ex. {example})"
+
+msgid "Use the downloaded simulator"
+msgstr "Usar o simulador baixado"
+
+msgid "Use the downloaded simulator again"
+msgstr "Usar de novo o simulador baixado"
+
+msgid "Use the physics model's defaults only"
+msgstr "Usar só os padrões do modelo físico"
+
+msgid "Values already saved on the simulated vehicle stay. Tick Reset parameters to start from this file."
+msgstr "Os valores já salvos no veículo simulado permanecem. Marque Redefinir parâmetros para começar deste arquivo."
+
+msgid "Waiting for the simulator to listen on TCP {port}"
+msgstr "Aguardando o simulador escutar em TCP {port}"
+
+msgid "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+msgstr "Com o RealFlight, a aeronave do RealFlight fornece a física; isto ainda escolhe os parâmetros padrão."
+
+msgid "With RealFlight: the way RealFlight's aircraft faces where it starts. MCS turns RealFlight's world to match, so the heading and track on the map are true."
+msgstr "Com o RealFlight: para onde o avião do RealFlight aponta no início. O MCS gira o mundo do RealFlight para coincidir, assim o rumo e a trajetória no mapa ficam corretos."
+
+msgid "e.g. --serial1 udpclient:127.0.0.1:14560"
+msgstr "p. ex. --serial1 udpclient:127.0.0.1:14560"
+
+msgid "from terrain cache"
+msgstr "do cache de terreno"
+
+msgctxt "position format hint: latitude, longitude"
+msgid "lat, lon"
+msgstr "lat, lon"
+
+msgctxt "ground altitude typed by the user"
+msgid "manual"
+msgstr "manual"
+
+msgid "no terrain data here: 0 {altUnit}"
+msgstr "sem dados de terreno aqui: 0 {altUnit}"
+
+msgid "{height} (terrain)"
+msgstr "{height} (terreno)"

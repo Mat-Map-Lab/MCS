@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Go on with the live values"
+msgstr "继续显示实时值"
+
+msgid "Hold the graph still to look at it (recording goes on)"
+msgstr "冻结图表以便查看（录制继续）"
+
+msgid "How much time the graph shows. The last 10 minutes are kept"
+msgstr "图表显示的时间范围。保留最近 10 分钟"
+
+msgid "How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed."
+msgstr "请求载具发送此处所示数值的频率。载具自身的频率较慢（每秒 2 到 10 次）：通过 USB 或 Wi-Fi 调参时请选择 25 或 50 Hz。若载具拒绝该频率（除非提高 SCHED_LOOP_RATE，否则 ArduPlane 最多允许 25 Hz），则改为请求其一半。较慢的数传电台可能跟不上。图表隐藏或关闭后，恢复载具自身的频率。"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Vehicle's rate"
+msgstr "载具的频率"
+
+msgctxt "graph's right edge while paused"
+msgid "paused"
+msgstr "已暂停"

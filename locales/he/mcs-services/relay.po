@@ -1,0 +1,191 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A browser asks for it once, until this endpoint is opened again."
+msgstr "דפדפן מבקש אותו פעם אחת, עד שנקודת הקצה הזו נפתחת שוב."
+
+msgid "Access"
+msgstr "גישה"
+
+msgid "Address"
+msgstr "כתובת"
+
+msgid "Allow control?"
+msgstr "לאפשר שליטה?"
+
+msgctxt "allowed addresses"
+msgid "Allowed"
+msgstr "מותרות"
+
+msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
+msgstr "תחנת קרקע אחרת (Mission Planner, QGroundControl, MAVProxy…) במחשב אחר מתחברת ל-MCS במקום לכלי ורואה כל מה שהכלי שולח. כל נקודת קצה קובעת אם תחנות הקרקע שעליה רשאיות לפקד על הכלי. MCS שומר על השליטה שלו בכל מקרה."
+
+msgid "Answer their parameter and mission reads from MCS"
+msgstr "מענה לקריאות הפרמטרים והמשימה שלהן מ-MCS"
+
+msgid "Answered by MCS"
+msgstr "נענה על ידי MCS"
+
+msgid "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+msgstr "כל כתובת (או למשל 192.168.1.20, 192.168.1.21)"
+
+msgid "Baud"
+msgstr "קצב באוד"
+
+msgctxt "pairing code"
+msgid "Code"
+msgstr "קוד"
+
+msgid "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate."
+msgstr "חבר את המחשב האחר בכבל טורי או בזוג מכשירי רדיו, ופתח את היציאה שלו באותו קצב baud."
+
+msgid "Could not change it: {error}"
+msgstr "לא ניתן לשנות: {error}"
+
+msgid "Could not open: {error}"
+msgstr "לא ניתן לפתוח: {error}"
+
+msgid "Disconnect"
+msgstr "התנתק"
+
+msgid "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+msgstr "נתק אותה; הכתובת שלה לא תוכל להתחבר שוב עד שנקודת הקצה תכובה ותופעל"
+
+msgid "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+msgstr "כל מה שהן שולחות מגיע לכלי: חימוש, מצבים, משימות, פרמטרים."
+
+msgid "Fill in where it connects first"
+msgstr "מלא קודם לאן היא מתחברת"
+
+msgid "Fingerprint"
+msgstr "טביעת אצבע"
+
+msgid "Full control"
+msgstr "שליטה מלאה"
+
+msgid "Ground station"
+msgstr "תחנת קרקע"
+
+msgid "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
+msgstr "בדפדפן במכשיר האחר, פתח https:// ואחריו הכתובת של המחשב הזה ו-:{port}. בפעם הראשונה הדפדפן מזהיר שאינו מכיר את האישור (certificate) של המחשב הזה: השווה את טביעת האצבע SHA-256 שלו לזו המוצגת כאן, המשך, והקלד את קוד הצימוד."
+
+msgid "In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."
+msgstr "בדפדפן במחשב הזה, פתח http://127.0.0.1:{port} והקלד את קוד הצימוד."
+
+msgid "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+msgstr "היא משתמשת במזהה המערכת של MCS עצמו (הגדרות > כללי > מזהה GCS זה): תשובות הכלי לכל אחת מתחנות הקרקע מגיעות לשתיהן. תן לה מזהה מערכת MAVLink אחר בהגדרות שלה."
+
+msgid "Kept back"
+msgstr "עוכבו"
+
+msgid "Last heard"
+msgstr "נשמע לאחרונה"
+
+msgid "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port})."
+msgstr "MCS שולח לכתובת זו; תחנת הקרקע שם מאזינה ל-UDP ביציאה {port} (Mission Planner: UDP, יציאה {port})."
+
+msgid "Monitor only"
+msgstr "ניטור בלבד"
+
+msgid "No endpoints yet: add one below."
+msgstr "עדיין אין נקודות קצה: הוסף אחת למטה."
+
+msgid "Nothing they send reaches the vehicle: their commands are refused at once."
+msgstr "שום דבר שהם שולחים לא מגיע לכלי: הפקודות שלהם נדחות מיד."
+
+msgctxt "relay endpoint state"
+msgid "Off"
+msgstr "כבויה"
+
+msgid "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+msgstr "כבוי: אף נקודת קצה אינה פתוחה (ההגדרות שלהן נשמרות). יומני טלמטריה שמושמעים אינם משותפים."
+
+msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
+msgstr "במחשב האחר, התחבר ב-TCP לכתובת של מחשב זה, יציאה {port} (Mission Planner: TCP)."
+
+msgid "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "במחשב האחר, התחבר ב-UDP לכתובת של מחשב זה, יציאה {port} (Mission Planner: UDPCl). הוא יופיע למטה לאחר שישלח את פעימת הלב (heartbeat) הראשונה."
+
+msgid "On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."
+msgstr "במחשב זה, התחבר ב-TCP אל 127.0.0.1, יציאה {port} (Mission Planner: TCP)."
+
+msgid "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "במחשב זה, התחבר ב-UDP אל 127.0.0.1, יציאה {port} (Mission Planner: UDPCl). הוא יופיע למטה לאחר שישלח את פעימת הלב (heartbeat) הראשונה."
+
+msgid "Open"
+msgstr "פתיחה"
+
+msgid "Open this endpoint"
+msgstr "פתיחת נקודת הקצה הזו"
+
+msgid "Pick a port…"
+msgstr "בחירת יציאה…"
+
+msgid "Port"
+msgstr "יציאה"
+
+msgid "Remove"
+msgstr "הסרה"
+
+msgid "Serial port"
+msgstr "יציאה טורית"
+
+msgid "Share the vehicle link with other ground stations"
+msgstr "שיתוף קישור הכלי עם תחנות קרקע אחרות"
+
+msgid "System id"
+msgstr "מזהה מערכת"
+
+msgid "TCP server"
+msgstr "שרת TCP"
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+msgstr "הן מקבלות את הפרמטרים, המשימה, הגדר ונקודות ההתכנסות ש-MCS קרא או כתב, בלי לשאול שוב את הכלי דרך הרדיו. למה ש-MCS עדיין לא קרא (קרא קודם את הפרמטרים במסך כלי) אין מענה."
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+msgstr "הן מקבלות את הפרמטרים, המשימה, הגדר ונקודות ההתכנסות ש-MCS קרא או כתב, בלי לשאול שוב את הכלי דרך הרדיו. מה ש-MCS עדיין לא קרא (קרא קודם את הפרמטרים במסך כלי) מתבקש מהכלי."
+
+msgid "This MCS was built without its page for browsers: there is nothing to open. The released packages have it."
+msgstr "ה-MCS הזה נבנה ללא הדף שלו לדפדפנים: אין מה לפתוח. הוא כלול בחבילות המופצות."
+
+msgid "This PC only (127.0.0.1)"
+msgstr "המחשב הזה בלבד (127.0.0.1)"
+
+msgid "To vehicle"
+msgstr "אל הכלי"
+
+msgid "UDP server"
+msgstr "שרת UDP"
+
+msgid "UDP to an address"
+msgstr "UDP לכתובת"
+
+msgid "UDP to {host}:{port}"
+msgstr "UDP אל {host}:{port}"
+
+msgid "Web browser"
+msgstr "דפדפן אינטרנט"
+
+msgctxt "last heard"
+msgid "now"
+msgstr "עכשיו"
+
+msgid "same as MCS"
+msgstr "כמו MCS"
+
+msgid "{bad} is not an IP address"
+msgstr "{bad} אינה כתובת IP"
+
+msgid "{current} (not present)"
+msgstr "{current} (לא קיים)"
+
+msgid "{kind}, port {port}"
+msgstr "{kind}, יציאה {port}"
+
+msgid "{kind}, port {port} (this PC only)"
+msgstr "{kind}, יציאה {port} (מחשב זה בלבד)"
+
+msgid "{port} at {baud} baud"
+msgstr "{port} ב-{baud} baud"

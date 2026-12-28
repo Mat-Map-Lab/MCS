@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Click for the left axis, right-click for the right"
+msgstr "לחץ לציר השמאלי, לחיצה ימנית לימני"
+
+msgid "Click: left axis · right-click: right axis"
+msgstr "לחיצה: ציר שמאלי · לחיצה ימנית: ציר ימני"
+
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "שמות, יחידות ומה כל שדה מייצג; שגיאות כתיב וקיצורים מותרים"
+
+msgid "No field matches."
+msgstr "אין שדה תואם."
+
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "חיפוש (GPS.Alt, גובה, הגה גובה…)"

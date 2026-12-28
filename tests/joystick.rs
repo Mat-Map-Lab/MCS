@@ -136,7 +136,7 @@ fn rig() -> Rig {
         pads: Box::new(pads.clone()),
         setups,
         save: |_| {},
-        speak: |_| {},
+        speak: |_, _| {},
     };
     let js = Joystick::start_with(&commands, &logic, parts, &ctx);
     let vehicle = vehicle(listen(&hub));

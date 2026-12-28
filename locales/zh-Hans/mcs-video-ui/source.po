@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture device"
+msgstr "采集设备"
+
+msgid "RTSP camera"
+msgstr "RTSP 摄像头"
+
+msgid "UDP stream"
+msgstr "UDP 流"
+
+msgid "Web stream"
+msgstr "网络流"

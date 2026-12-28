@@ -1,0 +1,205 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Bytes"
+msgstr "בתים"
+
+msgid "Bytes per second received and sent"
+msgstr "בתים לשנייה שהתקבלו ונשלחו"
+
+msgid "Bytes/s"
+msgstr "בתים/s"
+
+msgctxt "Link Stats layout"
+msgid "Compact"
+msgstr "מצומצם"
+
+msgid "Corrected"
+msgstr "תוקנו"
+
+msgid "Counting starts with the first packet"
+msgstr "הספירה מתחילה עם החבילה הראשונה"
+
+msgid "Download"
+msgstr "הורדה"
+
+msgid "Each system / component on the link, with its own sequence numbers"
+msgstr "כל מערכת / רכיב על הקישור, עם מספרי הרצף שלו"
+
+msgid "Every total, the radio's report, trends and each sender"
+msgstr "כל הסכומים, דיווח הרדיו, מגמות וכל שולח"
+
+msgid "Fade margin"
+msgstr "מרווח דעיכה"
+
+msgid "Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+msgstr "מקום פנוי במאגר השידור של הרדיו: נמוך פירושו שקצב השידור האלחוטי (air rate) איטי מדי עבור מה שנשלח"
+
+msgctxt "Link Stats layout"
+msgid "Full"
+msgstr "מלא"
+
+msgid "Gaps"
+msgstr "פערים"
+
+msgid "Good link"
+msgstr "קישור טוב"
+
+msgctxt "the ground radio"
+msgid "Ground"
+msgstr "קרקע"
+
+msgid "Last packet"
+msgstr "חבילה אחרונה"
+
+msgid "Link closed"
+msgstr "הקישור נסגר"
+
+msgid "Longest gap"
+msgstr "הפער הארוך ביותר"
+
+msgid "Losing many packets"
+msgstr "אובדן חבילות רב"
+
+msgid "Losing some packets"
+msgstr "אובדן חלק מהחבילות"
+
+msgctxt "packets lost"
+msgid "Lost"
+msgstr "אבדו"
+
+msgid "Max gap"
+msgstr "פער מרבי"
+
+msgid "Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+msgstr "חבילות שהוחמצו מאז תחילת הספירה: פערים במספרי הרצף של MAVLink של כל שולח"
+
+msgid "Missed packets: gaps in each sender's MAVLink sequence numbers"
+msgstr "חבילות שהוחמצו: פערים במספרי הרצף של MAVLink של כל שולח"
+
+msgid "No packets for {secs} s"
+msgstr "אין חבילות כבר {secs} s"
+
+msgid "No telemetry radio report (RADIO_STATUS) in this time"
+msgstr "אין דיווח מרדיו הטלמטריה (RADIO_STATUS) בזמן זה"
+
+msgid "Packets"
+msgstr "חבילות"
+
+msgid "Packets received out of those sent, over the last 3 s"
+msgstr "חבילות שהתקבלו מתוך אלה שנשלחו, ב-3 s האחרונות"
+
+msgid "Packets the radio's error correction repaired"
+msgstr "חבילות שתיקון השגיאות של הרדיו תיקן"
+
+msgid "Packets/s"
+msgstr "חבילות/s"
+
+msgid "Percent of packets received each second, and packets lost (red)"
+msgstr "אחוז החבילות שהתקבלו בכל שנייה, וחבילות שאבדו (אדום)"
+
+msgid "Pkt/s"
+msgstr "חב'/s"
+
+msgctxt "link quality"
+msgid "Quality"
+msgstr "איכות"
+
+msgid "RADIO_STATUS from the telemetry radio, {secs} s ago"
+msgstr "RADIO_STATUS מרדיו הטלמטריה, לפני {secs} s"
+
+msgid "RX errors"
+msgstr "שגיאות RX"
+
+msgid "Radio"
+msgstr "רדיו"
+
+msgid "Received"
+msgstr "התקבלו"
+
+msgid "Received, as MAVLink 2 frames (signatures not counted)"
+msgstr "התקבלו, כמסגרות MAVLink 2 (ללא חתימות)"
+
+msgctxt "start counting again"
+msgid "Reset"
+msgstr "איפוס"
+
+msgid "Sender"
+msgstr "שולח"
+
+msgid "Sent"
+msgstr "נשלחו"
+
+msgid "Sent by MCS, as MAVLink 2 frames"
+msgstr "נשלחו על ידי MCS, כמסגרות MAVLink 2"
+
+msgctxt "radio signal"
+msgid "Signal"
+msgstr "אות"
+
+msgid "Signal over noise at the ground / at the vehicle"
+msgstr "אות מעל רעש בקרקע / בכלי"
+
+msgid "Signal, ground"
+msgstr "אות, קרקע"
+
+msgid "Signal, vehicle"
+msgstr "אות, כלי"
+
+msgid "Start counting again (totals, longest gap and the graphs)"
+msgstr "התחלת הספירה מחדש (סכומים, הפער הארוך ביותר והגרפים)"
+
+msgid "TX buffer"
+msgstr "מאגר TX"
+
+msgid "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)"
+msgstr "אות מעל רעש של רדיו הטלמטריה, dB, בקרקע ובכלי (RADIO_STATUS)"
+
+msgid "The ground radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI ורעש של רדיו הקרקע, יחידות גולמיות 0-255"
+
+msgid "The longest wait between two packets since counting started"
+msgstr "ההמתנה הארוכה ביותר בין שתי חבילות מאז תחילת הספירה"
+
+msgid "The longest wait for a packet each second: dropouts show as spikes"
+msgstr "ההמתנה הארוכה ביותר לחבילה בכל שנייה: נפילות מופיעות כקפיצות"
+
+msgid "The main numbers only (as Mission Planner's Link Stats), for a small window"
+msgstr "המספרים העיקריים בלבד (כמו Link Stats של Mission Planner), לחלון קטן"
+
+msgid "The vehicle radio's RSSI and noise, raw 0-255 units"
+msgstr "RSSI ורעש של רדיו הכלי, יחידות גולמיות 0-255"
+
+msgid "Throughput"
+msgstr "תפוקה"
+
+msgid "Type"
+msgstr "סוג"
+
+msgid "Upload"
+msgstr "העלאה"
+
+msgctxt "the vehicle's radio"
+msgid "Vehicle"
+msgstr "כלי"
+
+msgid "Waiting for packets"
+msgstr "ממתין לחבילות"
+
+msgctxt "graph's right edge: the present"
+msgid "now"
+msgstr "עכשיו"
+
+msgid "{ms} ms ago"
+msgstr "לפני {ms} ms"
+
+msgid "{rssi} / noise {noise}"
+msgstr "{rssi} / רעש {noise}"
+
+msgid "{secs} s ago"
+msgstr "לפני {secs} s"
+
+msgid "{total} received over {duration}"
+msgstr "{total} התקבלו במשך {duration}"

@@ -1717,13 +1717,13 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **SET-22** Old map panels' settings are not carried over to the one Map panel (#224)
 
 ### Changed on purpose in the Rust app
-- **SET-23** English only; translations are left for a later release (#309). The React app had (#241, #244, #262):
+- **SET-23** The UI in seven languages besides English, as in the React app (#241, #244, #262), done anew:
   - SETTINGS > General > Language: English (default), Spanish, Hebrew, Simplified Chinese, Brazilian Portuguese, Ukrainian, Japanese, German, each under its own name, or same as Windows (any Portuguese Windows read as Brazilian); not saved in profiles (#241, #262)
-  - Changing it redraws the whole UI at once and docks pop-out windows back into the main window; Hebrew lays out right to left, with maps, HUD and graphs left to right (#241)
-  - Never translated: vehicle and ArduPilot text (parameter names, flight modes, STATUSTEXT), units, names, stored values, log lines; the Messages tab's own lines are; a text without a translation shows in English, never as an id (#241, #244, #262)
+  - Changing it changes the whole UI at once; pop-out windows stay where they are. Hebrew reads right to left; the page itself isn't mirrored (the React app's was)
+  - Never translated: vehicle and ArduPilot text (parameter names, flight modes, STATUSTEXT), units, names, stored values, log lines; unlike the React app also not MCS's own lines in Messages, nor texts from the crates without UI (ground check, command names, readouts, the logic catalog); a text without a translation shows in English, never as an id
 - **SET-24** Profiles keep the same file format; React files come in and what can't is named; a profile applies without a restart; a screen exported now has its layout in the Rust app's own form, which the React app can't read (#309)
 - **SET-25** Importing a profile with a malformed condition or action leaves out those entries and lists them (#370)
-- **SET-26** Not carried over from the React app: layouts older than 0.10.0's, popped-out windows, last page or tab, language, plan file name; nothing on Linux and macOS (#309)
+- **SET-26** Not carried over from the React app: layouts older than 0.10.0's, popped-out windows, last page or tab, plan file name; nothing on Linux and macOS (#309)
 - **SET-27** Report an issue leaves file paths, names, addresses, logins and plugin texts out of what MCS adds (#309)
 - **SET-28** Every button that asks first shrinks its label and question to fit, down to 7 points (#361)
 

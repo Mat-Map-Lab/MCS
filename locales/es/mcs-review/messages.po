@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr "Un .bin registra la gravedad de sus errores (ERR) y eventos (EV), no de sus mensajes de texto: esos cuentan como Info hasta que se vincula el .tlog del mismo vuelo."
+
+msgid "A .tlog recorded during this flight"
+msgstr "Un .tlog grabado durante este vuelo"
+
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "Volver a la gravedad propia de este registro (solo sus errores y eventos)"
+
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "Filtrar"
+
+msgid "Link a .tlog…"
+msgstr "Vincular un .tlog…"
+
+msgid "Link {bestName}"
+msgstr "Vincular {bestName}"
+
+msgid "Linking…"
+msgstr "Vinculando…"
+
+msgid "Looking for this flight's .tlog…"
+msgstr "Buscando el .tlog de este vuelo…"
+
+msgid "Message severities from {path}"
+msgstr "Gravedad de los mensajes según {path}"
+
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "La mayoría de los mensajes de este registro no están en ese .tlog: puede ser otro vuelo"
+
+msgid "No .tlog of this flight found"
+msgstr "No se encontró ningún .tlog de este vuelo"
+
+msgid "Other .tlog…"
+msgstr "Otro .tlog…"
+
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "Elige el registro de telemetría (.tlog) del mismo vuelo: la gravedad de sus mensajes se aplica a los mensajes de este registro"
+
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "Grabando durante {overlap} de este vuelo. La gravedad de sus mensajes (error, advertencia, info) se aplica a los mensajes de este registro."
+
+msgid "Severities from {name} ({matched} of {total} messages)"
+msgstr "Gravedad según {name} ({matched} de {total} mensajes)"
+
+msgid "Unlink"
+msgstr "Desvincular"
+
+msgid "few matched"
+msgstr "pocas coincidencias"

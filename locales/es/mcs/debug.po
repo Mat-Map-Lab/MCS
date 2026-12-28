@@ -1,0 +1,171 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1. Connect to …\n2. Click …"
+msgstr "1. Conectar a …\n2. Hacer clic en …"
+
+msgid "Bandwidth"
+msgstr "Ancho de banda"
+
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr "Limpiar"
+
+msgid "Close every open message"
+msgstr "Cerrar todos los mensajes abiertos"
+
+msgid "Comp {compid}"
+msgstr "Comp. {compid}"
+
+msgid "Copied {n} line"
+msgid_plural "Copied {n} lines"
+msgstr[0] "{n} línea copiada"
+msgstr[1] "{n} líneas copiadas"
+
+msgid "Copy report"
+msgstr "Copiar informe"
+
+msgid "Could not open the folder"
+msgstr "No se pudo abrir la carpeta"
+
+msgctxt "log level"
+msgid "Debug"
+msgstr "Depuración"
+
+msgid "End of the last run's log, if it crashed (none)"
+msgstr "Final del registro de la última ejecución, si se cerró por un fallo (ninguno)"
+
+msgid "End of the last run's log, which crashed"
+msgstr "Final del registro de la última ejecución, que se cerró por un fallo"
+
+msgctxt "log level"
+msgid "Error"
+msgstr "Error"
+
+msgid "Filter by name or id…"
+msgstr "Filtrar por nombre o id…"
+
+msgid "Filter…"
+msgstr "Filtrar…"
+
+msgid "GCS traffic"
+msgstr "Tráfico de GCS"
+
+msgid "GitHub opens in your browser: check the report there and submit it."
+msgstr "GitHub se abre en tu navegador: revisa allí el informe y envíalo."
+
+msgid "GitHub opens in your browser; the full report is on the clipboard: paste it in the description."
+msgstr "GitHub se abre en tu navegador; el informe completo está en el portapapeles: pégalo en la descripción."
+
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr "Ocultar las líneas mostradas ahora (siguen en el archivo de registro)"
+
+msgctxt "message id column"
+msgid "ID"
+msgstr "ID"
+
+msgctxt "log level"
+msgid "Info"
+msgstr "Info"
+
+msgid "Last {REPORT_LINES} system log lines"
+msgstr "Últimas {REPORT_LINES} líneas del registro del sistema"
+
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr "Líneas mostradas / guardadas (las últimas 2000; MCS_LOG=debug para más detalle)"
+
+msgid "Lowest level shown: it and everything more serious"
+msgstr "Nivel más bajo mostrado: este y todo lo más grave"
+
+msgid "MCS (sent)"
+msgstr "MCS (enviados)"
+
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr "Mensajes de estaciones de tierra: lo que envía MCS y cualquier otra GCS en el enlace"
+
+msgid "New issue on {repo}"
+msgstr "Nueva incidencia en {repo}"
+
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr "Aún no hay mensajes MAVLink. Conecta un vehículo: cada tipo de mensaje que envía aparece aquí con su frecuencia; haz clic en uno para ver sus valores."
+
+msgid "No fields"
+msgstr "Sin campos"
+
+msgid "No lines match."
+msgstr "Ninguna línea coincide."
+
+msgid "No messages match."
+msgstr "Ningún mensaje coincide."
+
+msgid "Nothing logged yet."
+msgstr "Aún no hay nada registrado."
+
+msgid "One line: what went wrong"
+msgstr "Una línea: qué falló"
+
+msgid "Open on GitHub"
+msgstr "Abrir en GitHub"
+
+msgid "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub."
+msgstr "Lee el informe antes de enviarlo. MCS excluye las rutas de archivos, los nombres de usuario, las direcciones y los datos de inicio de sesión de lo que añade, pero no de lo que escribes tú. No se envía nada hasta que lo envíes en GitHub."
+
+msgctxt "issue report"
+msgid "Report"
+msgstr "Informe"
+
+msgid "Report an issue"
+msgstr "Informar de un problema"
+
+msgid "Report copied."
+msgstr "Informe copiado."
+
+msgid "Steps to reproduce"
+msgstr "Pasos para reproducirlo"
+
+msgid "Summary"
+msgstr "Resumen"
+
+msgid "System {sysid}"
+msgstr "Sistema {sysid}"
+
+msgctxt "log level"
+msgid "Trace"
+msgstr "Traza"
+
+msgctxt "log level"
+msgid "Warning"
+msgstr "Advertencia"
+
+msgid "What happened"
+msgstr "Qué ocurrió"
+
+msgid "What you expected, and what MCS did instead"
+msgstr "Qué esperabas y qué hizo MCS en su lugar"
+
+msgid "Write a summary first"
+msgstr "Escribe primero un resumen"
+
+msgid "{component} (comp {compid})"
+msgstr "{component} (comp. {compid})"
+
+msgid "{count} received · last {age}"
+msgstr "{count} recibidos · último hace {age}"
+
+msgid "{hours} h ago"
+msgstr "hace {hours} h"
+
+msgid "{mins} min ago"
+msgstr "hace {mins} min"
+
+msgid "{n} ground station component hidden"
+msgid_plural "{n} ground station components hidden"
+msgstr[0] "{n} componente de estación de tierra oculto"
+msgstr[1] "{n} componentes de estación de tierra ocultos"
+
+msgid "{n} type"
+msgid_plural "{n} types"
+msgstr[0] "{n} tipo"
+msgstr[1] "{n} tipos"

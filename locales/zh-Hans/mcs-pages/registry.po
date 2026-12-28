@@ -1,0 +1,137 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "panel name"
+msgid "Actions"
+msgstr "动作"
+
+msgid "Data Graph"
+msgstr "数据图表"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Debug"
+msgstr "调试"
+
+msgid "EKF status"
+msgstr "EKF 状态"
+
+msgid "Elements"
+msgstr "元素"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Flight"
+msgstr "飞行"
+
+msgid "Flight Map"
+msgstr "飞行地图"
+
+msgid "Gyro / Accel"
+msgstr "陀螺仪 / 加速度计"
+
+msgctxt "panel name: head-up display"
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Joystick"
+msgstr "摇杆"
+
+msgid "Link Stats"
+msgstr "链路统计"
+
+msgid "Log Graph"
+msgstr "日志图表"
+
+msgid "Log Map"
+msgstr "日志地图"
+
+msgid "Log Messages"
+msgstr "日志消息"
+
+msgid "Log Parameters"
+msgstr "日志参数"
+
+msgid "Log Playback"
+msgstr "日志播放"
+
+msgid "Logic Controls"
+msgstr "逻辑控制"
+
+msgid "MAVLink Inspector"
+msgstr "MAVLink 检查器"
+
+msgctxt "panel name"
+msgid "Messages"
+msgstr "消息"
+
+msgctxt "panel name: the waypoint table"
+msgid "Mission"
+msgstr "任务"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Mission"
+msgstr "任务"
+
+msgid "Mission Graph"
+msgstr "任务图表"
+
+msgid "Mission Map"
+msgstr "任务地图"
+
+msgid "PID Graph"
+msgstr "PID 图表"
+
+msgid "PID Tuning"
+msgstr "PID 调参"
+
+msgid "Param Groups"
+msgstr "参数组"
+
+msgctxt "panel name"
+msgid "Plugin"
+msgstr "插件"
+
+msgid "Pre-arm checks"
+msgstr "解锁前检查"
+
+msgctxt "panel name: big readouts"
+msgid "Quick"
+msgstr "快速"
+
+msgid "Review"
+msgstr "回放"
+
+msgid "Settings"
+msgstr "设置"
+
+msgctxt "screen name: column of the add-panel menu"
+msgid "Simulate"
+msgstr "模拟"
+
+msgctxt "panel name"
+msgid "Simulator"
+msgstr "模拟器"
+
+msgid "Simulator Log"
+msgstr "模拟器日志"
+
+msgctxt "panel name: every telemetry value"
+msgid "Status"
+msgstr "状态"
+
+msgid "System Log"
+msgstr "系统日志"
+
+msgid "Undo History"
+msgstr "撤销历史"
+
+msgid "Vehicle"
+msgstr "载具"
+
+msgid "Vibration (m/s²)"
+msgstr "振动（m/s²）"
+
+msgctxt "panel name"
+msgid "Video"
+msgstr "视频"

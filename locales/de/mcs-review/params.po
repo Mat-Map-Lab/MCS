@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(was {first})"
+msgstr "(war {first})"
+
+msgctxt "all parameters"
+msgid "All"
+msgstr "Alle"
+
+msgid "Changed during the log"
+msgstr "Während des Logs geändert"
+
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "Standard"
+
+msgctxt "table column"
+msgid "Description"
+msgstr "Beschreibung"
+
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "Filter"
+
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "Name"
+
+msgid "Not default or changed in flight"
+msgstr "Nicht Standard oder im Flug geändert"
+
+msgid "This log recorded no parameters."
+msgstr "Dieses Log enthält keine Parameter."
+
+msgctxt "table column"
+msgid "Units"
+msgstr "Einheit"
+
+msgctxt "table column"
+msgid "Value"
+msgstr "Wert"
+
+msgid "{shownCount} of {totalCount}"
+msgstr "{shownCount} von {totalCount}"

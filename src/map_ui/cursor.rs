@@ -1,6 +1,7 @@
 //! Bottom left of the map (src/panels/map/CursorReadout.tsx, baseMap.tsx): the scale, the ground
 //! and the position under the mouse, and whose pictures these are.
 
+use mcs_ui::tr;
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -60,7 +61,9 @@ pub fn credit_fold(ui: &Ui, rect: Rect, credit: &[Part]) {
     let id = ui.scope_id().with("credit open");
     let mut open = ui.data(|d| d.get_temp(id)).unwrap_or(false);
     let button = Rect::from_min_size(rect.left_bottom() - vec2(0.0, FOLD), egui::Vec2::splat(FOLD));
-    let r = ui.interact(button, id, egui::Sense::click()).on_hover_text("Whose maps and terrain these are");
+    let r = ui
+        .interact(button, id, egui::Sense::click())
+        .on_hover_text(tr!("Whose maps and terrain these are"));
     if r.clicked() {
         open = !open;
         ui.data_mut(|d| d.insert_temp(id, open));
@@ -173,16 +176,19 @@ impl Cursor {
         let elevation = match (self.at, ground) {
             (None, _) => "—".into(),
             (_, None) => "…".into(),
-            (_, Some(Terrain::Height(h))) => format!("{} AMSL", meters(h)),
-            (_, Some(Terrain::Ocean)) => format!("{} AMSL (sea)", meters(0.0)),
-            (_, Some(Terrain::Downloading)) => "downloading terrain…".into(),
-            (_, Some(Terrain::Offline)) => "no terrain data (offline)".into(),
-            (_, Some(Terrain::Missing)) if self.zoom.round() < FETCH_ZOOM => "zoom in for terrain".into(),
-            (_, Some(Terrain::Missing)) => "no terrain data".into(),
+            (_, Some(Terrain::Height(h))) => tr!("{elevation} AMSL", elevation = meters(h)),
+            (_, Some(Terrain::Ocean)) => tr!("{elevation} AMSL (sea)", elevation = meters(0.0)),
+            (_, Some(Terrain::Downloading)) => tr!("downloading terrain…").into(),
+            (_, Some(Terrain::Offline)) => tr!("no terrain data (offline)").into(),
+            (_, Some(Terrain::Missing)) if self.zoom.round() < FETCH_ZOOM => tr!("zoom in for terrain").into(),
+            (_, Some(Terrain::Missing)) => tr!("no terrain data").into(),
         };
         let position = self.at.map_or("—, —".into(), |(lat, lon)| u.position(lat, lon, 6));
         let mono = FontId::monospace(11.0);
-        for (id, line) in [("cursor position", position), ("cursor ground", format!("Ground {elevation}"))] {
+        for (id, line) in [
+            ("cursor position", position),
+            ("cursor ground", tr!("map cursor readout: ground elevation" => "Ground {elevation}", elevation)),
+        ] {
             let g = p.layout_no_wrap(line, mono.clone(), text);
             let r = Rect::from_min_size(pos2(left, bottom - g.size().y - 4.0), g.size() + vec2(10.0, 4.0));
             p.rect_filled(r, 3.0, back);
@@ -196,7 +202,7 @@ impl Cursor {
                     });
                 }
                 Some(_) => {
-                    r.on_hover_text("Ground elevation under the mouse (above mean sea level).");
+                    r.on_hover_text(tr!("Ground elevation under the mouse (above mean sea level)."));
                 }
                 None => {}
             }

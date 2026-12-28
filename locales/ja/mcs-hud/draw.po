@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "2D Fix"
+
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "3D Fix"
+
+msgid "ARMED"
+msgstr "アーム中"
+
+msgid "Connect using the controls at the top right"
+msgstr "右上の操作部から接続してください"
+
+msgid "DISARMED"
+msgstr "ディスアーム中"
+
+msgctxt "compass point"
+msgid "E"
+msgstr "東"
+
+msgid "EKF"
+msgstr "EKF"
+
+msgid "LINK LOST"
+msgstr "リンク喪失"
+
+msgid "Logic function text"
+msgstr "ロジック機能の文字"
+
+msgid "MCS on the PC has none connected"
+msgstr "PC上のMCSに接続中の機体はありません"
+
+msgctxt "compass point"
+msgid "N"
+msgstr "北"
+
+msgctxt "compass point"
+msgid "NE"
+msgstr "北東"
+
+msgid "NO POSITION"
+msgstr "位置情報なし"
+
+msgid "NO VEHICLE"
+msgstr "機体なし"
+
+msgctxt "compass point"
+msgid "NW"
+msgstr "北西"
+
+msgid "New item"
+msgstr "新しい項目"
+
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "Fixなし"
+
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "GPSなし"
+
+msgid "No heartbeat for {seconds} s"
+msgstr "{seconds}秒間ハートビートなし"
+
+msgid "Not Ready to Arm"
+msgstr "アーム不可"
+
+msgid "Position lost: attitude only"
+msgstr "位置喪失: 姿勢のみ"
+
+msgid "PreArm: example status message"
+msgstr "PreArm: ステータスメッセージの例"
+
+msgid "Press Start on SIMULATE"
+msgstr "シミュレーション画面で「開始」を押してください"
+
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fix"
+
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+msgid "Ready to Arm"
+msgstr "アーム可能"
+
+msgctxt "compass point"
+msgid "S"
+msgstr "南"
+
+msgctxt "compass point"
+msgid "SE"
+msgstr "南東"
+
+msgctxt "compass point"
+msgid "SW"
+msgstr "南西"
+
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "Static"
+
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "不明"
+
+msgid "VIBE"
+msgstr "VIBE"
+
+msgctxt "compass point"
+msgid "W"
+msgstr "西"

@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a stream"
+msgstr "הוספת שידור"
+
+msgid "Choose a device"
+msgstr "בחרו התקן"
+
+msgid "Delete this stream: the panels and HUDs that show it show none"
+msgstr "מחיקת השידור: החלוניות וה-HUD שמציגים אותו לא יציגו וידאו"
+
+msgid "Device"
+msgstr "התקן"
+
+msgid "Edit"
+msgstr "עריכה"
+
+msgid "Find out from the address"
+msgstr "זיהוי לפי הכתובת"
+
+msgid "Kind of source"
+msgstr "סוג המקור"
+
+msgid "Kind of stream"
+msgstr "סוג השידור"
+
+msgid "MCS listens on this port. Set the camera or companion computer to send RTP video (H.264 or H.265) to this PC's address."
+msgstr "MCS מאזין ביציאה הזו. יש להגדיר את המצלמה או את מחשב הלוויה לשלוח וידאו RTP (H.264 או H.265) לכתובת של המחשב הזה."
+
+msgctxt "a video stream's name"
+msgid "Name"
+msgstr "שם"
+
+msgid "No capture device found. Plug one in: it is listed as soon as this computer knows it."
+msgstr "לא נמצא התקן לכידה. חברו התקן: הוא יופיע ברשימה ברגע שהמחשב יזהה אותו."
+
+msgid "Save"
+msgstr "שמירה"
+
+msgid "Set a camera up once, then pick it by name: in a Video panel, or behind the HUD (right-click the HUD's tab)."
+msgstr "מגדירים מצלמה פעם אחת, ואז בוחרים אותה לפי שם: בחלונית וידאו או מאחורי ה-HUD (לחיצה ימנית על לשונית ה-HUD)."
+
+msgctxt "where a video stream comes from"
+msgid "Source"
+msgstr "מקור"
+
+msgid "Transport"
+msgstr "תעבורה"
+
+msgid "User name (if needed)"
+msgstr "שם משתמש (אם נדרש)"
+
+msgid "Video file (MP4, WebM)"
+msgstr "קובץ וידאו (MP4, WebM)"
+
+msgid "{label} (not connected)"
+msgstr "{label} (לא מחובר)"

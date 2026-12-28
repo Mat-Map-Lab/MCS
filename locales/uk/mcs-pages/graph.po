@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Go on with the live values"
+msgstr "Продовжити з поточними значеннями"
+
+msgid "Hold the graph still to look at it (recording goes on)"
+msgstr "Зупинити графік, щоб роздивитися його (запис триває)"
+
+msgid "How much time the graph shows. The last 10 minutes are kept"
+msgstr "Який проміжок часу показує графік. Зберігаються останні 10 хвилин"
+
+msgid "How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed."
+msgstr "Як часто апарат просять надсилати показані тут значення. Його власні частоти низькі (від 2 до 10 на секунду): для тюнінгу через USB або Wi-Fi виберіть 25 або 50 Hz. Якщо апарат відмовляє в такій частоті (ArduPlane дозволяє 25 Hz, якщо не підвищено SCHED_LOOP_RATE), у нього запитують половину. Повільний радіомодем телеметрії може не встигати. Власна частота апарата повертається, коли графік сховано або закрито."
+
+msgid "Pause"
+msgstr "Призупинити"
+
+msgid "Resume"
+msgstr "Продовжити"
+
+msgid "Vehicle's rate"
+msgstr "Частота апарата"
+
+msgctxt "graph's right edge while paused"
+msgid "paused"
+msgstr "призупинено"

@@ -2,6 +2,7 @@
 //! points where the air goes. Hidden until the vehicle reports wind.
 
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, Ui, vec2};
+use mcs_ui::tr;
 use mcs_vehicle::readouts::Quantity;
 use mcs_vehicle::vehicle::VehicleState;
 
@@ -77,8 +78,22 @@ impl Dial {
         let from = w.direction.round().rem_euclid(360.0);
         let speed = |ms: f32| u.format(Quantity::Speed, ms.abs(), 1);
         let line = |text: String, font: FontId, color| p.layout_no_wrap(text, font, color);
-        let first = line(if calm { "Calm".into() } else { speed(w.speed) }, theme::bold(13.0), Color32::WHITE);
-        let second = (!calm).then(|| line(format!("from {from:03.0}°"), FontId::proportional(10.0), Color32::from_white_alpha(204)));
+        let first = line(
+            if calm {
+                tr!("wind indicator: no wind" => "Calm").into()
+            } else {
+                speed(w.speed)
+            },
+            theme::bold(13.0),
+            Color32::WHITE,
+        );
+        let second = (!calm).then(|| {
+            line(
+                tr!("wind direction" => "from {direction}°", direction = format!("{:03.0}", from)),
+                FontId::proportional(10.0),
+                Color32::from_white_alpha(204),
+            )
+        });
         let wide = first.size().x.max(second.as_ref().map_or(0.0, |g| g.size().x));
         let high = first.size().y + second.as_ref().map_or(0.0, |g| g.size().y);
         let below = Rect::from_center_size(egui::pos2(c.x, c.y + SIZE / 2.0 - 6.0 + high / 2.0 + 2.0), vec2(wide + 16.0, high + 4.0));
@@ -93,16 +108,27 @@ impl Dial {
         let hint = || {
             let rel = (w.direction - v.heading).to_radians();
             let (head, cross) = (w.speed * rel.cos(), w.speed * rel.sin());
-            let mut s = format!(
-                "Wind from {from:03.0}° at {} (autopilot estimate)\n{} {}, crosswind {} from the {}",
-                speed(w.speed),
-                if head >= 0.0 { "Headwind" } else { "Tailwind" },
-                speed(head),
-                speed(cross),
-                if cross >= 0.0 { "right" } else { "left" }
+            let wind = tr!(
+                "Wind from {direction}° at {windSpeed} (autopilot estimate)",
+                direction = format!("{from:03.0}"),
+                windSpeed = speed(w.speed)
             );
+            let (along, across) = (speed(head), speed(cross));
+            let parts = match (head >= 0.0, cross >= 0.0) {
+                (true, true) => tr!("Headwind {along}, crosswind {across} from the right", along, across),
+                (true, false) => tr!("Headwind {along}, crosswind {across} from the left", along, across),
+                (false, true) => tr!("Tailwind {along}, crosswind {across} from the right", along, across),
+                (false, false) => tr!("Tailwind {along}, crosswind {across} from the left", along, across),
+            };
+            let mut s = format!("{wind}\n{parts}");
             if w.speed_z.abs() >= 0.1 {
-                s += &format!("\nVertical {} {}", if w.speed_z > 0.0 { "up" } else { "down" }, speed(w.speed_z));
+                let vertical = speed(w.speed_z);
+                let vertical = if w.speed_z > 0.0 {
+                    tr!("Vertical up {vertical}", vertical)
+                } else {
+                    tr!("Vertical down {vertical}", vertical)
+                };
+                s = format!("{s}\n{vertical}");
             }
             s
         };

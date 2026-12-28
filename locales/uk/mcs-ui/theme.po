@@ -1,0 +1,133 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Accent"
+msgstr "Акцент"
+
+msgid "Accent background"
+msgstr "Акцентне тло"
+
+msgid "Antenna LOS overlap"
+msgstr "Перекриття видимості антен"
+
+msgid "Backgrounds"
+msgstr "Тло"
+
+msgid "Badges"
+msgstr "Позначки"
+
+msgid "Borders"
+msgstr "Межі"
+
+msgid "Buttons and controls"
+msgstr "Кнопки й елементи керування"
+
+msgid "Connect button"
+msgstr "Кнопка під’єднання"
+
+msgid "DO_JUMP legs on the Mission Graph"
+msgstr "Відрізки DO_JUMP на графіку місії"
+
+msgid "Danger"
+msgstr "Небезпека"
+
+msgid "Danger background"
+msgstr "Тло небезпеки"
+
+msgid "Danger text"
+msgstr "Текст небезпеки"
+
+msgid "Disarm and other danger buttons"
+msgstr "Дизармінг та інші небезпечні кнопки"
+
+msgid "Disconnect button"
+msgstr "Кнопка від’єднання"
+
+msgid "Errors, confirm-to-click buttons"
+msgstr "Помилки, кнопки з підтвердженням"
+
+msgid "High Contrast (Sunlight)"
+msgstr "Висока контрастність (сонце)"
+
+msgid "Highlights"
+msgstr "Виділення"
+
+msgid "Indicator lights that are off"
+msgstr "Індикатори, які не світяться"
+
+msgid "Its color, apart from VEHICLE's (the accent)"
+msgstr "Його колір, окремий від кольору екрана АПАРАТ (акцентного)"
+
+msgid "Lights off"
+msgstr "Індикатори вимкнено"
+
+msgid "Loiter circles on the Mission Graph"
+msgstr "Кола барражування на графіку місії"
+
+msgid "MCS Default"
+msgstr "MCS (типова)"
+
+msgid "Mission jumps"
+msgstr "Переходи в місії"
+
+msgid "Mission loiters"
+msgstr "Барражування в місії"
+
+msgid "Panels"
+msgstr "Панелі"
+
+msgid "Primary and active buttons"
+msgstr "Основні й активні кнопки"
+
+msgid "Red text on a control, e.g. a service set to Off"
+msgstr "Червоний текст на елементі керування, напр. сервіс у стані «Вимк.»"
+
+msgid "Row separators"
+msgstr "Роздільники рядків"
+
+msgid "SETTINGS screen"
+msgstr "Екран НАЛАШТУВАННЯ"
+
+msgid "Secondary text"
+msgstr "Другорядний текст"
+
+msgid "Selected tabs, focused borders, OK / good states"
+msgstr "Вибрані вкладки, межі у фокусі, стани OK / добре"
+
+msgid "Small status badges"
+msgstr "Малі позначки стану"
+
+msgid "Survey areas"
+msgstr "Ділянки зйомки"
+
+msgid "Surveys in the Elements panel, the mission table and on the maps"
+msgstr "Зйомки на панелі «Об’єкти», у таблиці місії й на картах"
+
+msgid "Tab bars, table headers"
+msgstr "Смуги вкладок, заголовки таблиць"
+
+msgid "Text and lines"
+msgstr "Текст і лінії"
+
+msgid "Text boxes"
+msgstr "Текстові поля"
+
+msgid "The CONNECT button (not connected)"
+msgstr "Кнопка ПІД’ЄДНАТИ (немає з’єднання)"
+
+msgid "The DISCONNECT button (connected)"
+msgstr "Кнопка ВІД’ЄДНАТИ (є з’єднання)"
+
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
+msgstr "Ділянка маршруту місії, де апарат видно з двох або більше наземних станцій (видимість антен, карта в 3D)"
+
+msgid "Top menu (bottom)"
+msgstr "Верхнє меню (низ)"
+
+msgid "Top menu (top)"
+msgstr "Верхнє меню (верх)"
+
+msgid "Window background"
+msgstr "Тло вікна"

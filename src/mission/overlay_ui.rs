@@ -3,6 +3,7 @@
 
 use eframe::egui::{self, FontId, Grid, TextFormat, Ui, vec2};
 use mcs_mission::kml::Shape;
+use mcs_ui::tr;
 
 use super::elements_ui::shapes;
 use super::runway_ui::step;
@@ -13,21 +14,29 @@ use crate::theme;
 /// The panel's text (13 is the rest of the app's).
 pub(super) const FONT: f32 = 12.0;
 
+/// In English: for the Messages panel. On screen: `tr!`.
 pub fn plural(n: usize, one: &str, other: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { other })
 }
 
-/// Text with bold parts (`true`).
-pub(super) fn rich(ui: &Ui, parts: &[(&str, bool)]) -> egui::text::LayoutJob {
+const BOLD: char = '\u{1}';
+
+/// A part that [`rich`] makes bold.
+pub(super) fn bold(part: &str) -> String {
+    format!("{BOLD}{part}{BOLD}")
+}
+
+/// Text with [`bold`] parts.
+pub(super) fn rich(ui: &Ui, text: &str) -> egui::text::LayoutJob {
     let t = theme::of(ui.ctx());
     let mut job = egui::text::LayoutJob::default();
-    for (text, bold) in parts {
-        let format = if *bold {
+    for (i, part) in text.split(BOLD).enumerate().filter(|(_, part)| !part.is_empty()) {
+        let format = if i % 2 == 1 {
             TextFormat::simple(theme::semibold(FONT), t.text)
         } else {
             TextFormat::simple(FontId::proportional(FONT), t.text_muted)
         };
-        job.append(text, 0.0, format);
+        job.append(part, 0.0, format);
     }
     job
 }
@@ -71,32 +80,36 @@ pub(super) fn describe(shapes: &[Shape]) -> String {
             Shape::Point { .. } => &mut n[2],
         } += 1;
     }
-    let names = [("polygon", "polygons"), ("line", "lines"), ("point", "points")];
-    let all: Vec<String> = n
-        .into_iter()
-        .zip(names)
-        .filter(|(n, _)| *n > 0)
-        .map(|(n, (one, other))| plural(n, one, other))
-        .collect();
-    if all.is_empty() { "nothing".into() } else { all.join(", ") }
+    let [polygons, lines, points] = n;
+    let all = [
+        (polygons, tr!("{n} polygon" | "{n} polygons" % polygons)),
+        (lines, tr!("{n} line" | "{n} lines" % lines)),
+        (points, tr!("{n} point" | "{n} points" % points)),
+    ];
+    let all: Vec<String> = all.into_iter().filter(|a| a.0 > 0).map(|a| a.1).collect();
+    if all.is_empty() {
+        tr!("a file with no shapes in it" => "nothing").into()
+    } else {
+        all.join(", ")
+    }
 }
 
 pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
     let Some(o) = plan.overlay(id).cloned() else { return };
     let mut new = o.clone();
     Grid::new("overlay").num_columns(2).spacing(vec2(10.0, 5.0)).show(ui, |ui| {
-        ui.weak("Name");
+        ui.weak(tr!("Name"));
         if let Some(name) = name_cell(ui, id, &o.name, 200.0) {
             new.name = name;
         }
         ui.end_row();
-        ui.weak("Color");
-        ui.scope(|ui| color_cell(ui, &mut new.color, "Line color"));
+        ui.weak(tr!("Color"));
+        ui.scope(|ui| color_cell(ui, &mut new.color, tr!("Line color")));
         ui.end_row();
-        ui.weak("Contents");
+        ui.weak(tr!("Contents"));
         ui.label(describe(&o.shapes));
         ui.end_row();
-        ui.weak("File");
+        ui.weak(tr!("File"));
         let name = o.file.rsplit(['/', '\\']).next().unwrap_or_default();
         ui.label(name).on_hover_text(&o.file);
         ui.end_row();
@@ -109,20 +122,20 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
     ui.horizontal(|ui| {
         // No points would show the whole mission.
         let points = shape_points(&o.shapes);
-        let zoom = ui.add_enabled(!points.is_empty(), egui::Button::new("Zoom"));
-        if zoom.on_hover_text("Zoom the maps to this overlay").clicked() {
+        let zoom = ui.add_enabled(!points.is_empty(), egui::Button::new(tr!("button: zoom the maps to it" => "Zoom")));
+        if zoom.on_hover_text(tr!("Zoom the maps to this overlay")).clicked() {
             plan.fit = Some(points);
         }
         let from = overlay_areas(std::slice::from_ref(&o));
         ui.add_enabled_ui(!from.is_empty(), |ui| {
-            ui.menu_button("New survey from it…", |ui| shapes(ui, plan, from))
+            ui.menu_button(tr!("New survey from it…"), |ui| shapes(ui, plan, from))
                 .response
-                .on_hover_text("Start a survey from one of its polygons or lines (it is copied)")
-                .on_disabled_hover_text("It has no polygons or lines to start from");
+                .on_hover_text(tr!("Start a survey from one of its polygons or lines (it is copied)"))
+                .on_disabled_hover_text(tr!("It has no polygons or lines to start from"));
         });
     });
     ui.add_space(4.0);
-    ui.weak("Lines for reference: never sent to the vehicle");
+    ui.weak(tr!("Lines for reference: never sent to the vehicle"));
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@
 //! meanwhile. [`Host::start`], [`Host::finish`], [`Host::forget`] and [`ports`] block: call them on
 //! threads.
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -189,9 +190,9 @@ impl Host {
         let mut n = self.now();
         if !from.contains(&n.phase) {
             return Err(match n.phase {
-                Phase::Idle => "No passthrough is on.",
-                Phase::Leftover => "The last passthrough's settings are still changed: put them back (or keep them) first.",
-                _ => "A passthrough is already on: finish it first.",
+                Phase::Idle => tr!("No passthrough is on."),
+                Phase::Leftover => tr!("The last passthrough's settings are still changed: put them back (or keep them) first."),
+                _ => tr!("A passthrough is already on: finish it first."),
             }
             .into());
         }
@@ -223,7 +224,7 @@ impl Host {
     pub fn start(&self, hub: &Hub, options: &PassthroughOptions) -> Result<(), String> {
         self.step(&[Phase::Idle], Phase::Starting)?;
         self.now().reboot = None;
-        let done = guarded("Starting", || self.hand_over(hub, options));
+        let done = guarded(tr!("Starting failed inside MCS: try again."), || self.hand_over(hub, options));
         self.now().ready_at = done.is_ok().then(Instant::now);
         self.settle(if done.is_ok() { Phase::Ready } else { Phase::Leftover }, None);
         done
@@ -233,7 +234,7 @@ impl Host {
         let link = hub.link_config();
         let main = main_port(link.as_ref())?;
         let com = match options.second_usb {
-            Some(_) => core::second_usb_port(link.as_ref()).ok_or("The board's second USB port isn't there.")?,
+            Some(_) => core::second_usb_port(link.as_ref()).ok_or(tr!("The board's second USB port isn't there."))?,
             None => main,
         };
         let record = Record {
@@ -262,24 +263,24 @@ impl Host {
     /// connect again unless the vehicle is heard already, then put the settings back. An error: it
     /// didn't begin; what goes wrong later is in [`View::error`].
     pub fn finish(&self, hub: &Hub) -> Result<(), String> {
-        let record = self.now().record.clone().ok_or("No passthrough is on.")?;
+        let record = self.now().record.clone().ok_or(tr!("No passthrough is on."))?;
         if hub.playback().is_some() {
-            return Err("A log is playing: close it first.".into());
+            return Err(tr!("A log is playing: close it first.").into());
         }
         // Heard already: passthrough ended and the user connected again (or it is the second USB
         // port).
         let back = heard(hub, record.sysid);
         if !back && record.second_usb {
-            return Err(format!("Connect the vehicle first (system id {}).", record.sysid));
+            return Err(tr!("Connect the vehicle first (system id {sysid}).", sysid = record.sysid));
         }
         if !back && hub.is_connected() {
             let ours = serde_json::to_value(hub.link_config()).ok() == serde_json::to_value(&record.link).ok();
             if !ours {
-                return Err("MCS is connected to something else: disconnect first.".into());
+                return Err(tr!("MCS is connected to something else: disconnect first.").into());
             }
         }
         self.step(&[Phase::Ready, Phase::Leftover], Phase::Waiting)?;
-        let done = guarded("Finishing", || {
+        let done = guarded(tr!("Finishing failed inside MCS: try again."), || {
             if back {
                 self.put_back_if_answered(hub, &record);
             } else {
@@ -311,10 +312,13 @@ impl Host {
             n.until = None;
         }
         if hub.is_connected() {
-            return self.settle(Phase::Leftover, Some("MCS was connected to something else meanwhile.".into()));
+            return self.settle(Phase::Leftover, Some(tr!("MCS was connected to something else meanwhile.").into()));
         }
         if let Err(e) = hub.connect(link) {
-            let why = format!("{e}. Is the port still open in the other program? Close it there, then try again.");
+            let why = tr!(
+                "{error}. Is the port still open in the other program? Close it there, then try again.",
+                error = e
+            );
             return self.settle(Phase::Leftover, Some(why));
         }
         let deadline = Instant::now() + HEARD_WITHIN;
@@ -322,7 +326,7 @@ impl Host {
             if Instant::now() > deadline {
                 // Not kept open: MCS's heartbeats would keep passthrough alive.
                 hub.disconnect();
-                let why = "The autopilot isn't back on MAVLink. Restart it (unplug USB and battery), then try again.";
+                let why = tr!("The autopilot isn't back on MAVLink. Restart it (unplug USB and battery), then try again.");
                 return self.settle(Phase::Leftover, Some(why.into()));
             }
             std::thread::sleep(Duration::from_millis(100));
@@ -351,14 +355,17 @@ impl Host {
             return self.settle(Phase::Idle, None);
         };
         self.now().phase = Phase::Restoring;
+        mcs_ui::i18n::remember_english();
         let r = core::restore(hub, hub.link_id(), record.sysid, &record.changes);
         if r.reboot {
             self.now().reboot = Some(record.sysid);
         }
-        let error = r.error.map(|e| format!("{e} Still changed: {}.", core::describe(&r.left)));
+        let error = r
+            .error
+            .map(|e| format!("{e} {}", tr!("Still changed: {list}.", list = core::describe(&r.left))));
         let kept = self.keep(&record, &r.left);
         match &error {
-            Some(e) => log::warn!("passthrough: not all settings put back: {e}"),
+            Some(e) => log::warn!("passthrough: not all settings put back: {}", mcs_ui::i18n::english(e)),
             None => log::info!("passthrough: settings put back"),
         }
         self.settle(Phase::Leftover, error.or(kept.err()));
@@ -415,9 +422,9 @@ impl Host {
 }
 
 /// A panic is an error like any other: the settings must still be offered back.
-fn guarded(what: &str, f: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+fn guarded(broke: &str, f: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
-    r.unwrap_or_else(|_| Err(format!("{what} failed inside MCS: try again.")))
+    r.unwrap_or_else(|_| Err(broke.into()))
 }
 
 fn left(until: Instant) -> Duration {

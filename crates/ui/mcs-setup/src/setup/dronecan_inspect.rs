@@ -1,6 +1,7 @@
 //! VEHICLE > DroneCAN > Inspector: every message on the bus, decoded, a field graphed over the
 //! last minute, and its latest values as text.
 
+use mcs_ui::tr;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -40,8 +41,8 @@ pub fn due(last: &mut Option<Instant>, every: Duration) -> bool {
 fn kind(k: CanTransferKind) -> &'static str {
     match k {
         CanTransferKind::Message => "",
-        CanTransferKind::Request => "request",
-        CanTransferKind::Response => "response",
+        CanTransferKind::Request => tr!("DroneCAN service message" => "request"),
+        CanTransferKind::Response => tr!("DroneCAN service message" => "response"),
     }
 }
 
@@ -105,7 +106,14 @@ impl Inspector {
     fn list(&mut self, ui: &mut Ui, connected: bool, nodes: &[CanNode]) {
         let t = theme::of(ui.ctx());
         if self.entries.is_empty() {
-            return look::nothing(ui, if connected { "Nothing heard yet." } else { "Connect to see the bus." });
+            return look::nothing(
+                ui,
+                if connected {
+                    tr!("Nothing heard yet.")
+                } else {
+                    tr!("Connect to see the bus.")
+                },
+            );
         }
         let mut pick = None;
         egui::ScrollArea::vertical().id_salt("types").auto_shrink(false).show(ui, |ui| {
@@ -144,8 +152,8 @@ impl Inspector {
                 names.text(pos2(name.right() + 6.0, left.y), egui::Align2::LEFT_CENTER, kind(e.kind), font, t.text_muted);
                 response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &e.type_name));
                 let response = response.on_hover_text(match e.peer {
-                    Some(peer) => format!("id {}, with node {peer}", e.type_id),
-                    None => format!("id {}", e.type_id),
+                    Some(peer) => tr!("id {id}, with node {peer}", id = e.type_id, peer),
+                    None => tr!("id {id}", id = e.type_id),
                 });
                 if response.clicked() {
                     pick = Some(key);
@@ -160,7 +168,7 @@ impl Inspector {
     fn detail(&mut self, ui: &mut Ui, nodes: &[CanNode]) {
         let t = theme::of(ui.ctx());
         let Some(key) = self.pick.clone() else {
-            return look::nothing(ui, "Pick a message on the left to see its fields.");
+            return look::nothing(ui, tr!("Pick a message on the left to see its fields."));
         };
         let count = self
             .entries
@@ -169,10 +177,10 @@ impl Inspector {
             .map_or(0, |e| e.count);
         look::status(ui, Color32::TRANSPARENT, |ui| {
             ui.label(look::strong(&key.1));
-            ui.weak(format!("from {} · {count} heard", node_label(nodes, key.0)));
+            ui.weak(tr!("from {node} · {count} heard", node = node_label(nodes, key.0), count));
             if self.graph.is_some() {
-                look::push_right(ui, look::text_width(ui, "Close graph") + 16.0);
-                if ui.button("Close graph").on_hover_text("Stop graphing").clicked() {
+                look::push_right(ui, look::text_width(ui, tr!("Close graph")) + 16.0);
+                if ui.button(tr!("Close graph")).on_hover_text(tr!("Stop graphing")).clicked() {
                     self.graph = None;
                 }
             }
@@ -198,7 +206,7 @@ impl Inspector {
         }
         part(ui, "recent", recent.shrink2(vec2(8.0, 4.0)), &mut |ui| {
             let lines = self.data.as_ref().map(|d| &d.recent[..]).unwrap_or_default();
-            ui.label(RichText::new(format!("Recent ({})", lines.len())).size(SMALL).weak());
+            ui.label(RichText::new(tr!("Recent ({count})", count = lines.len())).size(SMALL).weak());
             egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
                 let newest: Vec<&str> = lines.iter().rev().map(String::as_str).collect();
                 ui.add(egui::Label::new(RichText::new(newest.join("\n")).monospace().size(11.0)).extend());
@@ -208,7 +216,7 @@ impl Inspector {
 
     fn fields(&mut self, ui: &mut Ui) {
         let Some(d) = &self.data else {
-            egui::Frame::new().inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| ui.weak("Waiting…"));
+            egui::Frame::new().inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| ui.weak(tr!("Waiting…")));
             return;
         };
         let mut graph = None;
@@ -249,8 +257,8 @@ fn row(ui: &mut Ui, f: &InspectField, path: &mut Vec<String>, graphed: Option<&[
                     vec![at(0.0, 1.0), at(0.0, -0.1), at(1.0, -0.1)],
                     Stroke::new(1.0, t.text_muted),
                 ));
-                b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Graph this field"));
-                if b.on_hover_text("Graph this field").clicked() {
+                b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Graph this field")));
+                if b.on_hover_text(tr!("Graph this field")).clicked() {
                     *chosen = Some(path.clone());
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| value(ui, f));
@@ -285,7 +293,11 @@ fn plot(ui: &mut Ui, label: &str, samples: &VecDeque<(Instant, f64)>) {
     let t = theme::of(ui.ctx());
     let last = samples.back().copied();
     let now = last.map(|(_, v)| format!(" = {}", significant(v, 7))).unwrap_or_default();
-    ui.label(RichText::new(format!("{label}{now} · last {GRAPH_SECONDS} s")).size(SMALL).weak());
+    ui.label(
+        RichText::new(format!("{label}{now} · {}", tr!("last {seconds} s", seconds = GRAPH_SECONDS)))
+            .size(SMALL)
+            .weak(),
+    );
     let (r, _) = ui.allocate_exact_size(ui.available_size(), Sense::hover());
     let Some((end, _)) = last else {
         return;

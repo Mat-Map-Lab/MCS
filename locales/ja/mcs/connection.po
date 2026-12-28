@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "CONNECT"
+msgstr "接続"
+
+msgid "CONNECT ({link})"
+msgstr "接続({link})"
+
+msgid "Connect failed: the link thread stopped"
+msgstr "接続に失敗しました: リンクのスレッドが停止しました"
+
+msgid "Connect failed: {error}"
+msgstr "接続に失敗しました: {error}"
+
+msgid "Host"
+msgstr "ホスト"
+
+msgid "Listen port"
+msgstr "待ち受けポート"
+
+msgid "Pull params on connect"
+msgstr "接続時にパラメータを読み込む"
+
+msgid "RECONNECTING"
+msgstr "再接続中"
+
+msgid "Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+msgstr "MCSの接続時に、機体からすべてのパラメータを読み込みます(アーム中の場合はディスアームするまで待ちます)。チェックしないと、機体画面で「パラメータ再読み込み」を押したときだけパラメータを読み込みます。"
+
+msgid "STOP RECONNECTING"
+msgstr "再接続を停止"
+
+msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
+msgstr "{description}が切断されました。ポートが復帰するとMCSが再接続します。クリックで待機を中止します。"
+
+msgid "{port} (not found)"
+msgstr "{port}(見つかりません)"

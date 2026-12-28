@@ -5,6 +5,8 @@
 //! `joystick-control` owns it (setup, on, off, closing), `joystick-buttons` says what happened and
 //! carries out device buttons. The window reads and sets [`Model`], held only for moments.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -25,7 +27,7 @@ use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::params;
 use mcs_vehicle::vehicle::VehicleState;
 
-use super::buttons::{Action, Key, Known, Presses, Run, Step, action_for, disarmed_only};
+use super::buttons::{Action, Key, Known, Presses, Run, Said, Step, action_for, disarmed_only};
 use super::checks::{Level, vehicle_checks};
 use super::setups::{Setups, mode_channel_param, output_for, params_needed, preset_of, range_params, with_ranges};
 use mcs_pages::Commands;
@@ -46,7 +48,8 @@ pub struct Parts {
     pub pads: Box<dyn PadSource>,
     pub setups: Setups,
     pub save: fn(&Setups),
-    pub speak: fn(&str),
+    /// In the user's language, and in English.
+    pub speak: fn(&str, &str),
 }
 
 /// The vehicle selected in the window.
@@ -183,7 +186,7 @@ struct Inner {
     orders: Sender<Order>,
     news: Sender<News>,
     save: fn(&Setups),
-    speak: fn(&str),
+    speak: fn(&str, &str),
     commands: AtomicU64,
 }
 
@@ -191,19 +194,19 @@ struct Inner {
 #[derive(Clone)]
 pub struct Handle(Arc<Inner>);
 
-pub fn stop_text(r: StopReason) -> &'static str {
+pub fn stop_text(r: StopReason) -> Msg {
     match r {
-        StopReason::User => "turned off",
-        StopReason::Button => "turned off by a joystick button",
-        StopReason::PadLost => "the game controller was unplugged",
-        StopReason::SendFailed => "the vehicle link was lost",
-        StopReason::ConfigChanged => "the setup changed",
-        StopReason::Fault => "MCS's joystick loop failed",
+        StopReason::User => msg!("turned off"),
+        StopReason::Button => msg!("turned off by a joystick button"),
+        StopReason::PadLost => msg!("the game controller was unplugged"),
+        StopReason::SendFailed => msg!("the vehicle link was lost"),
+        StopReason::ConfigChanged => msg!("the setup changed"),
+        StopReason::Fault => msg!("MCS's joystick loop failed"),
     }
 }
 
 fn no_joystick_for(fw: Firmware) -> String {
-    format!("MCS can't drive {fw:?} with a joystick yet")
+    tr!("MCS can't drive {firmware} with a joystick yet", firmware = format!("{:?}", fw))
 }
 
 /// Names whose values are kept when they pass by (read, set or listed by anyone).
@@ -294,14 +297,14 @@ impl Handle {
 
     /// Why it last turned off, if not by the user.
     pub fn last_stop(&self) -> Option<&'static str> {
-        self.lock().stopped.as_ref().filter(|s| s.0 != StopReason::User).map(|s| stop_text(s.0))
+        self.lock().stopped.as_ref().filter(|s| s.0 != StopReason::User).map(|s| stop_text(s.0).tr())
     }
 
     /// Why it can't be turned on now, as the panel says it (known while the panel is shown).
     pub fn blocked(&self) -> Option<String> {
         match &self.lock().snapshot {
             Some(s) => s.blocked.clone(),
-            None => Some("the game controllers aren't read yet".into()),
+            None => Some(tr!("the game controllers aren't read yet").into()),
         }
     }
 
@@ -503,7 +506,7 @@ impl Handle {
     // ---- On and off ----
 
     fn not_on(&self, why: &str) {
-        toast::say(&self.0.ctx, Kind::Bad, format!("Joystick not turned on: {why}"));
+        toast::say(&self.0.ctx, Kind::Bad, tr!("Joystick not turned on: {why}", why));
     }
 
     fn begin(&self, sysid: u8) -> Result<(), String> {
@@ -511,9 +514,9 @@ impl Handle {
         if m.starting.is_some() || m.closing {
             return Ok(());
         }
-        let s = m.selected.filter(|s| s.connected).ok_or("no vehicle connected")?;
+        let s = m.selected.filter(|s| s.connected).ok_or(tr!("no vehicle connected"))?;
         if s.sysid != sysid {
-            return Err("another vehicle is selected now: confirm again".into());
+            return Err(tr!("another vehicle is selected now: confirm again").into());
         }
         let preset = preset_of(s.firmware).ok_or_else(|| no_joystick_for(s.firmware))?;
         let setup = m.setup(preset);
@@ -548,14 +551,15 @@ impl Handle {
             let m = self.lock();
             // The reads took a while: the vehicle and the setup must still be the ones checked.
             let s = m.selected.filter(|s| s.connected && s.sysid == sysid && preset_of(s.firmware) == Some(preset));
-            let s = s.ok_or("the vehicle changed while MCS read its parameters")?;
+            let s = s.ok_or(tr!("the vehicle changed while MCS read its parameters"))?;
             if m.setup(preset) != *setup {
-                return Err("the setup changed while MCS read the parameters: try again".into());
+                return Err(tr!("the setup changed while MCS read the parameters: try again").into());
             }
             // A mode channel not read can't be checked against the sticks: refused, not assumed clear.
             if let Some(p) = mode_channel_param(preset).filter(|p| m.param(p).is_none()) {
-                return Err(format!(
-                    "the vehicle didn't send {p} (its flight mode channel), so MCS can't check the sticks stay off it: try again"
+                return Err(tr!(
+                    "the vehicle didn't send {modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again",
+                    modeParam = p
                 ));
             }
             let checks = vehicle_checks(preset, setup, |n| m.param(n), gcs_sysid());
@@ -564,9 +568,9 @@ impl Handle {
             }
             (s, with_ranges(setup, |n| m.param(n)))
         };
-        let hub = self.0.hub.upgrade().ok_or("MCS is closing")?;
+        let hub = self.0.hub.upgrade().ok_or(tr!("MCS is closing"))?;
         if hub.playback().is_some() {
-            return Err("a telemetry log is playing: nothing can be sent".into());
+            return Err(tr!("a telemetry log is playing: nothing can be sent").into());
         }
         let (_, firmware) = hub.vehicle_target(sysid)?;
         if preset_of(firmware) != Some(preset) {
@@ -575,7 +579,7 @@ impl Handle {
         // No link change in between: a start can't land on a link after its closing release.
         hub.with_steady_link(|link| {
             if link != s.link {
-                return Err("the vehicle changed while MCS read its parameters".into());
+                return Err(tr!("the vehicle changed while MCS read its parameters").into());
             }
             runner.start_with(Target { link, sysid }, output_for(preset), config.clone())
         })?;
@@ -743,14 +747,15 @@ impl Handle {
                 presses.clear();
                 let why = stop_text(reason);
                 if reason == StopReason::User {
-                    say(5, format!("Joystick off: {why}"));
+                    say(5, format!("Joystick off: {}", why.english()));
                     return;
                 }
                 let more = if detail.is_empty() { String::new() } else { format!(" ({detail})") };
-                say(4, format!("Joystick off: {why}{more}"));
+                say(4, format!("Joystick off: {}{more}", why.english()));
                 let kind = if reason == StopReason::Button { Kind::Info } else { Kind::Bad };
-                toast::say(&self.0.ctx, kind, format!("Joystick off: {why}"));
-                (self.0.speak)(&format!("Joystick off, {why}"));
+                toast::say(&self.0.ctx, kind, tr!("Joystick off: {why}", why = why.tr()));
+                let said = tr!("spoken alert" => "Joystick off, {why}", why = why.tr());
+                (self.0.speak)(&said, &format!("Joystick off, {}", why.english()));
             }
             JoystickEvent::Devices { .. } => {}
             JoystickEvent::Button {
@@ -772,9 +777,9 @@ impl Handle {
         self.0.hub.upgrade()?.vehicle_snapshot(sysid).filter(|v| v.connected)
     }
 
-    fn refuse(&self, text: String) {
-        self.0.inbox.say(4, text.clone());
-        toast::say(&self.0.ctx, Kind::Bad, text);
+    fn refuse(&self, text: Said) {
+        self.0.inbox.say(4, text.english);
+        toast::say(&self.0.ctx, Kind::Bad, text.shown);
     }
 
     fn button(&self, presses: &mut Presses, offs: u64, key: Key, name: &str, pressed: bool, item: &str) {
@@ -791,7 +796,10 @@ impl Handle {
             let other = m.active.filter(|_| m.selected.is_some_and(|s| s.connected));
             drop(m);
             if let Some(active) = other {
-                self.refuse(format!("{name}: not done, the joystick drives vehicle {active}, not the one selected"));
+                self.refuse(Said::new(
+                    format!("{name}: not done, the joystick drives vehicle {active}, not the one selected"),
+                    tr!("{name}: not done, the joystick drives vehicle {active}, not the one selected", name, active),
+                ));
             }
             return;
         };
@@ -807,7 +815,10 @@ impl Handle {
         };
         let step = match action_for(item, &v, &known) {
             Ok(a) => presses.press(key, name, item, a, v.armed, Instant::now()),
-            Err(why) => Step::Refuse(format!("{name}: not done, {why}")),
+            Err(why) => Step::Refuse(Said::new(
+                format!("{name}: not done, {}", why.english),
+                tr!("{name}: not done, {a}", name, a = why.shown),
+            )),
         };
         // Turned off since the press, even if on again: nothing is done.
         if self.lock().offs != offs {
@@ -830,7 +841,10 @@ impl Handle {
 
     fn act(&self, sysid: u8, a: Action) {
         let Some(v) = self.driven().filter(|v| v.sysid == sysid) else {
-            return self.refuse(format!("{}: not done, the joystick is off or drives another vehicle now", a.label));
+            return self.refuse(Said::new(
+                format!("{}: not done, the joystick is off or drives another vehicle now", a.label.english),
+                tr!("{label}: not done, the joystick is off or drives another vehicle now", label = a.label.shown),
+            ));
         };
         if v.armed && !a.allow_armed {
             return self.refuse(disarmed_only(&a.label));
@@ -841,8 +855,8 @@ impl Handle {
         let what = match &a.run {
             Run::Servos(true) => "Servos active (safety off)".into(),
             Run::Servos(false) => "Servos safed (safety on)".into(),
-            Run::Mode(_) => format!("Set mode {}", a.label),
-            _ => a.label.clone(),
+            Run::Mode(_) => format!("Set mode {}", a.label.english),
+            _ => a.label.english.clone(),
         };
         let inbox = self.0.inbox.clone();
         // Some wait for the vehicle's answer: each on a thread of its own.
@@ -865,7 +879,7 @@ impl Handle {
         };
         let n = self.0.commands.fetch_add(1, Ordering::Relaxed);
         if let Err(e) = mcs_platform::spawn(&format!("joystick-command-{n}"), work) {
-            self.refuse(format!("Not sent: {e}"));
+            self.refuse(Said::new(format!("Not sent: {e}"), tr!("Not sent: {error}", error = e)));
         }
     }
 }

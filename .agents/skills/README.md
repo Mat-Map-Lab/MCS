@@ -14,6 +14,7 @@ and check it out again); otherwise it's a small text file and agents read the sk
 | [`mcs-features`](mcs-features/SKILL.md) | adds or changes anything shown, used or edited on more than one page (read first) |
 | [`mcs-ui`](mcs-ui/SKILL.md) | writes UI code: a panel, a page, state, saved settings, work off the UI thread, startup, a dependency |
 | [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a color, a shown or typed quantity, a toast, or wording |
+| [`mcs-i18n`](mcs-i18n/SKILL.md) | adds or changes text the user reads, or translates it |
 | [`mcs-ui-shell`](mcs-ui-shell/SKILL.md) | changes screens, tiling, panel copies, pop-out windows, the layout lock, resets, saved layouts |
 | [`mcs-gpu`](mcs-gpu/SKILL.md) | changes how maps are drawn: wgpu, shaders, tile atlas, tracks, markers, 3D |
 | [`mcs-hud-layout`](mcs-hud-layout/SKILL.md) | adds or changes a HUD element |

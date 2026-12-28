@@ -2,6 +2,7 @@
 //! and the Layers panel.
 
 use eframe::egui::{self, Color32, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
+use mcs_ui::tr;
 
 use super::MapCx;
 use super::layers::{self, Swatch, section};
@@ -26,8 +27,8 @@ pub fn tool(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     icons::paint(ui.painter(), Rect::from_center_size(r.center() - vec2(0.0, 6.0), vec2(22.0, 22.0)), icon, color);
     let at = pos2(r.center().x, r.bottom() - 4.0);
-    ui.painter()
-        .text(at, egui::Align2::CENTER_BOTTOM, name, egui::FontId::proportional(10.0), color);
+    let font = crate::draw::no_wider(ui, name, egui::FontId::proportional(10.0), r.width() - 4.0);
+    ui.painter().text(at, egui::Align2::CENTER_BOTTOM, name, font, color);
     response.clicked()
 }
 
@@ -73,8 +74,8 @@ fn side_for(count: f32, high: f32) -> f32 {
 /// The same setting as on SETTINGS > ADS-B traffic, for every Flight Map.
 fn traffic_switch(ui: &mut Ui) {
     let mut d = super::adsb::DISPLAY.get();
-    let hint = "Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)";
-    if layers::switch(ui, &mut d.show, "ADS-B traffic", Swatch::Blank, hint).changed() {
+    let hint = tr!("Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)");
+    if layers::switch(ui, &mut d.show, tr!("ADS-B traffic"), Swatch::Blank, hint).changed() {
         super::adsb::DISPLAY.set(&d);
     }
 }
@@ -140,11 +141,11 @@ impl MapView {
                 return ui.min_rect().bottom();
             }
             if flight {
-                let hint = "Edit mission: change the commands, geofence and rally points on this map (Done switches back)";
-                if tool(ui, icons::WAYPOINT, "Edit mission", false, hint) {
+                let hint = tr!("Edit mission: change the commands, geofence and rally points on this map (Done switches back)");
+                if tool(ui, icons::WAYPOINT, tr!("Edit mission"), false, hint) {
                     self.over.edit_plan = true;
                 }
-                if tool(ui, icons::CLEAR, "Clear track", false, super::CLEAR_TRACK) {
+                if tool(ui, icons::CLEAR, tr!("Clear track"), false, super::CLEAR_TRACK.tr()) {
                     w.clear_tracks();
                 }
             }
@@ -181,7 +182,7 @@ impl MapView {
         let seat = if flat { Seat::Orbit } else { self.seat(w) };
         // The other cameras are where the vehicle is.
         let free = seat == Seat::Orbit;
-        for (icon, name, by) in [(icons::PLUS, "Zoom in", 1.0), (icons::MINUS, "Zoom out", -1.0)] {
+        for (icon, name, by) in [(icons::PLUS, tr!("Zoom in"), 1.0), (icons::MINUS, tr!("Zoom out"), -1.0)] {
             if ui.add_enabled_ui(free, |ui| view(ui, icon, name, false, name)).inner {
                 match &self.three_d {
                     Some(t) => self.mover.zoom(&t.orbit, by),
@@ -196,7 +197,7 @@ impl MapView {
         }
         if let Some(t) = &self.three_d {
             ui.add_enabled_ui(free, |ui| {
-                let (r, response, color) = plate(ui, Vec2::splat(side(ui)), false, "North up");
+                let (r, response, color) = plate(ui, Vec2::splat(side(ui)), false, tr!("North up"));
                 icons::compass(ui.painter(), r.shrink(r.width() * 0.1), t.bearing() as f32, color);
                 if response.clicked() {
                     self.mover.nudge(&t.orbit, -t.orbit.bearing, 0.0);
@@ -210,32 +211,38 @@ impl MapView {
         ui.painter().rect_filled(r, 4.0, t.bg_panel.gamma_multiply(0.92));
         let center = egui::Align2::CENTER_CENTER;
         ui.painter().text(r.center(), center, format!("{zoom:.1}"), theme::bold(11.0), t.text);
-        response.on_hover_text("Zoom level");
+        response.on_hover_text(tr!("Zoom level"));
         ui.add_space(4.0);
 
-        if view(ui, icons::THREE_D, "3D", !flat, "3D terrain") {
+        if view(ui, icons::THREE_D, "3D", !flat, tr!("3D terrain")) {
             self.switch_three_d(flat, w, ui.ctx());
         }
         if !flat {
             self.cameras(w, ui, seat, plan);
         } else if flight {
-            let hint = "Follow: keep the selected vehicle centered (dragging the map stops it)";
-            if view(ui, icons::FOLLOW, "Follow", self.follow, hint) {
+            let hint = tr!("Follow: keep the selected vehicle centered (dragging the map stops it)");
+            if view(ui, icons::FOLLOW, tr!("map button: follow the vehicle" => "Follow"), self.follow, hint) {
                 self.set_follow(!self.follow);
             }
-            if view(ui, icons::CENTER, "Center", false, "Center on the selected vehicle") {
+            if view(
+                ui,
+                icons::CENTER,
+                tr!("map button: center on the vehicle" => "Center"),
+                false,
+                tr!("Center on the selected vehicle"),
+            ) {
                 self.center_on_vehicle(w);
             }
         }
         // The Log Map's are the log's, whatever the plan has.
         let (none, hint) = match &self.log {
-            Some(l) => (l.extent.is_empty(), "Zoom to the log's tracks"),
+            Some(l) => (l.extent.is_empty(), tr!("Zoom to the log's tracks")),
             None => {
-                let hint = "Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)";
+                let hint = tr!("Fit: zoom to show the whole mission (path, geofence, rally points, survey areas, runways, ground stations)");
                 (
                     self.to_fit(plan, cx).is_empty(),
                     if flight {
-                        "Fit: zoom to the mission, geofence and rally points"
+                        tr!("Fit: zoom to the mission, geofence and rally points")
                     } else {
                         hint
                     },
@@ -243,7 +250,7 @@ impl MapView {
             }
         };
         ui.add_enabled_ui(!none, |ui| {
-            if view(ui, icons::FIT, "Fit", false, hint) {
+            if view(ui, icons::FIT, tr!("map button: zoom to fit" => "Fit"), false, hint) {
                 match self.log.as_ref().map(|l| l.extent.clone()) {
                     Some(points) => self.show_points(&points, 0.4),
                     None => self.show_all(&self.to_fit(plan, cx)),
@@ -253,9 +260,9 @@ impl MapView {
         if !flat {
             let on = seat == Seat::Cockpit;
             let hint = if on {
-                "Draw the HUD over the cockpit view"
+                tr!("Draw the HUD over the cockpit view")
             } else {
-                "The HUD over the view (Cockpit camera)"
+                tr!("The HUD over the view (Cockpit camera)")
             };
             let key = &self.keys.three_d.hud;
             let shown = key.get();
@@ -264,7 +271,7 @@ impl MapView {
             }
         }
         let open = self.over.layers_open;
-        if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
+        if view(ui, icons::LAYERS, tr!("Layers"), open, tr!("Map type and what the map shows")) {
             self.over.layers_open = !open;
         }
         if self.over.layers_open {
@@ -286,7 +293,7 @@ impl MapView {
             let usual = ui.spacing().interact_size;
             ui.spacing_mut().interact_size = Vec2::splat(VIEW);
             let open = self.over.layers_open;
-            if view(ui, icons::LAYERS, "Layers", open, "Map type and what the map shows") {
+            if view(ui, icons::LAYERS, tr!("Layers"), open, tr!("Map type and what the map shows")) {
                 self.over.layers_open = !open;
             }
             if self.over.layers_open {
@@ -304,7 +311,7 @@ impl MapView {
             let hint = if can {
                 s.hint().to_owned()
             } else {
-                format!("{} (needs a vehicle's position)", s.hint())
+                tr!("{title} (needs a vehicle's position)", title = s.hint())
             };
             if ui.add_enabled_ui(can, |ui| view(ui, s.icon(), s.name(), seat == s, &hint)).inner && vehicle {
                 self.set_seat(s);
@@ -313,10 +320,10 @@ impl MapView {
         }
         let (orbits, with) = (seat == Seat::Orbit, vehicle && self.with_vehicle());
         let (name, hint) = match (vehicle, orbits, with) {
-            (false, ..) => ("Orbit home", "Orbit home again (Home)"),
-            (true, false, _) => ("Orbit the vehicle", "Orbit the vehicle again (Orbit camera)"),
-            (true, true, true) => ("Orbit the vehicle", "Orbiting the vehicle"),
-            (true, true, false) => ("Orbit the vehicle", "Orbit the vehicle again (Home)"),
+            (false, ..) => (tr!("Orbit home"), tr!("Orbit home again (Home)")),
+            (true, false, _) => (tr!("Orbit the vehicle"), tr!("Orbit the vehicle again (Orbit camera)")),
+            (true, true, true) => (tr!("Orbit the vehicle"), tr!("Orbiting the vehicle")),
+            (true, true, false) => (tr!("Orbit the vehicle"), tr!("Orbit the vehicle again (Home)")),
         };
         if ui.add_enabled_ui(orbits && !with, |ui| view(ui, icons::CENTER, name, false, hint)).inner {
             self.orbit_vehicle(w, plan);
@@ -377,7 +384,7 @@ impl MapView {
             self.terrain_section(ui, &mut hidden);
         }
         if !three_d || !self.keys.three_d.elevation() {
-            section(ui, "Base map");
+            section(ui, tr!("Base map"));
             self.type_menu(ui, offer, |ui, name, control| layers::field(ui, name, |ui| control(ui)));
         }
         match &self.log {
@@ -413,30 +420,37 @@ impl MapView {
     fn terrain_section(&self, ui: &mut Ui, hidden: &mut Vec<String>) {
         let Some(t) = &self.three_d else { return };
         let keys = &self.keys.three_d;
-        section(ui, "Terrain");
-        layers::field(ui, "Ground", |ui| {
+        section(ui, tr!("Terrain"));
+        layers::field(ui, tr!("3D map: what covers the terrain" => "Ground"), |ui| {
             let mut map = !keys.elevation();
-            let name = |map: bool| if map { "Map" } else { "Elevation colors" }.to_owned();
-            let hint = "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)";
+            let name = |map: bool| {
+                if map {
+                    tr!("3D map: terrain covered by the base map" => "Map")
+                } else {
+                    tr!("Elevation colors")
+                }
+                .to_owned()
+            };
+            let hint = tr!("What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)");
             if layers::choose(ui, "ground", &mut map, &[false, true], name, hint) {
                 keys.ground.set(&if map { "map" } else { "elevation" }.into());
             }
         });
-        layers::field(ui, "Exaggeration", |ui| {
+        layers::field(ui, tr!("Exaggeration"), |ui| {
             let mut now = keys.exaggeration.get();
-            let hint = "How much taller the terrain is drawn than it is";
+            let hint = tr!("How much taller the terrain is drawn than it is");
             if layers::choose(ui, "exaggeration", &mut now, &layers::EXAGGERATIONS, |x| format!("{x}×"), hint) {
                 keys.exaggeration.set(&now);
             }
         });
         layers::GRID.ui(ui, hidden);
         let step = t.contours().map(|m| units::of(ui.ctx()).format(Quantity::Alt, m, 0));
-        let label = step.map_or("Contours".into(), |s| format!("Contours ({s})"));
+        let label = step.map_or(tr!("Contours").into(), |s| tr!("Contours ({contourStep})", contourStep = s));
         layers::CONTOURS.ui_as(ui, hidden, &label);
     }
 
     fn layers_3d(&mut self, ui: &mut Ui, mode: MissionKind, hidden: &mut Vec<String>) {
-        section(ui, "On this map");
+        section(ui, tr!("On this map"));
         let mut waypoints = self.keys.three_d.waypoints.get();
         if crate::mission::layers::ui_3d(ui, self.role(), mode, hidden, &mut waypoints) {
             self.keys.three_d.waypoints.set(&waypoints);
@@ -479,8 +493,8 @@ impl MapView {
         if crate::platform::edition() == crate::platform::Edition::Remote {
             return; // SIMULATE is on the PC
         }
-        let hint = "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)";
-        layers::switch(ui, &mut self.sim_start.shown, "Simulator start", swatch, hint);
+        let hint = tr!("Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)");
+        layers::switch(ui, &mut self.sim_start.shown, tr!("Simulator start"), swatch, hint);
     }
 }
 

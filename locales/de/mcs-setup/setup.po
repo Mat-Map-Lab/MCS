@@ -1,0 +1,3217 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(empty)"
+msgstr "(leer)"
+
+msgid "(has an external flash image: MCS cannot load those yet)"
+msgstr "(hat ein Image für externen Flash: MCS kann solche noch nicht laden)"
+
+msgid "(roll {roll}°, pitch {pitch}°)"
+msgstr "(Roll {roll}°, Pitch {pitch}°)"
+
+msgid "+ New folder"
+msgstr "+ Neuer Ordner"
+
+msgid "/ (root)"
+msgstr "/ (Stammordner)"
+
+msgid "/APM/LOGS: flight logs"
+msgstr "/APM/LOGS: Fluglogs"
+
+msgid "/APM/scripts: Lua scripts"
+msgstr "/APM/scripts: Lua-Skripte"
+
+msgid "/APM/terrain: terrain data"
+msgstr "/APM/terrain: Geländedaten"
+
+msgid "0 (false)"
+msgstr "0 (falsch)"
+
+msgid "1 (true)"
+msgstr "1 (wahr)"
+
+msgid "1 / 2 · Move everything to both ends"
+msgstr "1 / 2 · Alles bis zu beiden Enden bewegen"
+
+msgid "2 / 2 · Center the sticks"
+msgstr "2 / 2 · Knüppel zentrieren"
+
+msgid "@PARAM: packed parameters"
+msgstr "@PARAM: gepackte Parameter"
+
+msgid "@ROMFS: firmware files"
+msgstr "@ROMFS: Firmware-Dateien"
+
+msgid "@SYS: system reports"
+msgstr "@SYS: Systemberichte"
+
+msgid "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+msgstr "Ein CAN-Adapter oder der eigene USB-Port des Autopiloten, auf einem seiner CAN-Busse auf SLCAN umgeschaltet (MAVLink stoppt auf diesem Port, bis DroneCAN getrennt wird)"
+
+msgid "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."
+msgstr "Ein GPS am CAN-Bus erreichen Sie auf der Seite DroneCAN. MCS bleibt verbunden."
+
+msgid "A firmware update is already running."
+msgstr "Ein Firmware-Update läuft bereits."
+
+msgid "A folder on the vehicle: type it and press Enter"
+msgstr "Ein Ordner auf dem Fahrzeug: Geben Sie ihn ein und drücken Sie Enter"
+
+msgid "A log is playing: close it first."
+msgstr "Ein Log wird abgespielt: Schließen Sie es zuerst."
+
+msgid "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+msgstr "Ein Motortest dreht den Motor wirklich, auch wenn das Fahrzeug auf der Werkbank steht, und ignoriert die Pre-Arm-Prüfungen."
+
+msgid "A node's parameters"
+msgstr "Die Parameter eines Knotens"
+
+msgid "A passthrough is already on: finish it first."
+msgstr "Ein Passthrough ist bereits aktiv: Schließen Sie ihn zuerst ab."
+
+msgid "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+msgstr "Ein Programm auf diesem PC (RFD900-Tools, u-center) kommuniziert über das USB-Kabel des Autopiloten mit einem Gerät an einem seiner seriellen Ports. MCS setzt die Parameter, gibt den COM-Port frei und sagt Ihnen, wann Sie ihn im Programm öffnen können. „Abschließen“ verbindet MCS wieder und stellt die Parameter wieder her."
+
+msgid "A test is running: Stop it or wait for it to end"
+msgstr "Ein Test läuft: Stoppen Sie ihn oder warten Sie, bis er endet"
+
+msgid "Above 600 mG: metal, magnets or current-carrying wires near this compass?"
+msgstr "Über 600 mG: Metall, Magnete oder stromführende Kabel in der Nähe dieses Kompasses?"
+
+msgid "Accelerometer calibration"
+msgstr "Kalibrierung der Beschleunigungssensoren"
+
+msgid "Accelerometer calibration (6 positions)"
+msgstr "Kalibrierung der Beschleunigungssensoren (6 Lagen)"
+
+msgctxt "accept compass calibration result"
+msgid "Accept"
+msgstr "Übernehmen"
+
+msgctxt "button: accept compass calibration result"
+msgid "Accept"
+msgstr "Übernehmen"
+
+msgid "After a successful calibration that wasn't saved by itself"
+msgstr "Nach einer erfolgreichen Kalibrierung, die nicht von selbst gespeichert wurde"
+
+msgctxt "select all"
+msgid "All"
+msgstr "Alle"
+
+msgid "All motors (together)"
+msgstr "Alle Motoren (gemeinsam)"
+
+msgid "Already set"
+msgstr "Bereits gesetzt"
+
+msgid "Also found, not used (ArduPilot uses three): {unusedList}. Move one up by changing the priorities in VEHICLE › Full Parameter Tree (COMPASS_PRIOn_ID)."
+msgstr "Ebenfalls gefunden, nicht verwendet (ArduPilot verwendet drei): {unusedList}. Um einen nach oben zu verschieben, ändern Sie die Prioritäten unter FAHRZEUG › Vollständiger Parameterbaum (COMPASS_PRIOn_ID)."
+
+msgid "An ArduPilot .apj or PX4 .px4 file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+msgstr "Eine für dieses Board gebaute ArduPilot-.apj- oder PX4-.px4-Datei. MCS prüft, ob die Datei für das verbundene Board ist und in seinen Flash passt, bevor irgendetwas gelöscht wird."
+
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "Ein analoges NTSC-Bild zeigt nur die Zeilen über der gestrichelten Linie; PAL zeigt alle 16."
+
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "Eine ungefähre Vorschau: Die Positionen sind die des OSD, aber der Text ist ein Beispiel, und Symbole und Schrift des OSD sehen anders aus. Abgedunkelte Elemente ragen über den Bildschirmrand hinaus."
+
+msgid "An earlier passthrough's settings are still on the vehicle"
+msgstr "Die Einstellungen eines früheren Passthrough sind noch auf dem Fahrzeug"
+
+msgctxt "vehicle type"
+msgid "Antenna Tracker"
+msgstr "Antenna Tracker"
+
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr "ArduPilot hat keine ESC-Kalibrierung für Hubschrauber: Folgen Sie der Anleitung des ESC."
+
+msgid "ArduPilot keeps its parameters through a firmware update, but a new major version may change some."
+msgstr "ArduPilot behält seine Parameter bei einem Firmware-Update, aber eine neue Hauptversion kann einige ändern."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release."
+msgstr "ArduPilot veröffentlicht für {vehicleLabel} keine Firmware im Beta-Release: Wählen Sie ein anderes Release."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release."
+msgstr "ArduPilot veröffentlicht für {vehicleLabel} keine Firmware im Entwicklungs-Release: Wählen Sie ein anderes Release."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release."
+msgstr "ArduPilot veröffentlicht für {vehicleLabel} keine Firmware im stabilen Release: Wählen Sie ein anderes Release."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release."
+msgstr "ArduPilot veröffentlicht für {vehicleLabel} keine Firmware in Version {chosenVersion}: Wählen Sie ein anderes Release."
+
+msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+msgstr "ArduPilot wartet auf jede Lage so lange wie nötig und lässt sich nicht stoppen: Um die Kalibrierung abzubrechen, starten Sie den Autopiloten neu."
+
+msgid "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back."
+msgstr "ArduPilot {version} (vor 4.7.4) liest seinen USB-Port nach dem Passthrough nicht mehr, bis er neu startet. Halten Sie sich bereit, danach USB und Akku zu trennen; „Abschließen“ stellt dann die Einstellungen wieder her."
+
+msgid "ArduPilot's for the board"
+msgstr "Von ArduPilot für das Board"
+
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr "Schalten Sie scharf. Verweigert das Fahrzeug dies, erscheint der Grund (PreArm: …) unten."
+
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr "Scharf in QSTABILIZE folgt jeder VTOL-Motor direkt dem Gasknüppel, ohne Stabilisierung."
+
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr "Scharf in QSTABILIZE läuft jeder VTOL-Motor mit Vollgas."
+
+msgid "Ask the vehicle for its logs again"
+msgstr "Die Logs erneut vom Fahrzeug abfragen"
+
+msgid "Asking the vehicle for its logs… (a full card takes a few seconds)"
+msgstr "Logs werden vom Fahrzeug abgefragt… (bei voller Karte dauert dies einige Sekunden)"
+
+msgid "Autopilot USB, CAN1"
+msgstr "Autopilot-USB, CAN1"
+
+msgid "Autopilot USB, CAN2"
+msgstr "Autopilot-USB, CAN2"
+
+msgid "Battery cells"
+msgstr "Akkuzellen"
+
+msgid "Battery voltage"
+msgstr "Akkuspannung"
+
+msgid "Baud rate"
+msgstr "Baudrate"
+
+msgid "Beeps heard"
+msgstr "Pieptöne gehört"
+
+msgctxt "firmware release"
+msgid "Beta"
+msgstr "Beta"
+
+msgid "Bind DSM2"
+msgstr "DSM2 binden"
+
+msgid "Bind DSM8"
+msgstr "DSM8 binden"
+
+msgid "Bind DSMX"
+msgstr "DSMX binden"
+
+msgid "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+msgstr "Bindemodus für DSMX mit 8 Kanälen (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+
+msgid "Bind mode for a DSM2 transmitter"
+msgstr "Bindemodus für einen DSM2-Sender"
+
+msgid "Bind mode for a DSMX transmitter"
+msgstr "Bindemodus für einen DSMX-Sender"
+
+msgid "Bind now?"
+msgstr "Jetzt binden?"
+
+msgctxt "vehicle type"
+msgid "Blimp"
+msgstr "Blimp"
+
+msgctxt "flight controller board"
+msgid "Board"
+msgstr "Board"
+
+msgid "Board list not available"
+msgstr "Board-Liste nicht verfügbar"
+
+msgid "Bootloader"
+msgstr "Bootloader"
+
+msgid "Bootloader file: {error}"
+msgstr "Bootloader-Datei: {error}"
+
+msgid "Bootloader for"
+msgstr "Bootloader für"
+
+msgid "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that."
+msgstr "Beide OSDs sind vom selben Typ: Die Pre-Arm-Prüfung des Autopiloten lässt das nicht zu."
+
+msgid "Bus counters the nodes report"
+msgstr "Buszähler, die die Knoten melden"
+
+msgid "CAN adapter"
+msgstr "CAN-Adapter"
+
+msgid "CAN device: Here3, Here4…"
+msgstr "CAN-Gerät: Here3, Here4…"
+
+msgid "CRC32 of {name}"
+msgstr "CRC32 von {name}"
+
+msgid "CRC32 of {name}: {value}"
+msgstr "CRC32 von {name}: {value}"
+
+msgctxt "radio table column: write the calibration"
+msgid "Calibrate"
+msgstr "Kalibrieren"
+
+msgid "Calibrate Accel"
+msgstr "Accel kalibrieren"
+
+msgid "Calibrate Baro"
+msgstr "Baro kalibrieren"
+
+msgid "Calibrate Gyros"
+msgstr "Gyros kalibrieren"
+
+msgid "Calibrate Level"
+msgstr "Waagerechte kalibrieren"
+
+msgid "Calibrate Radio"
+msgstr "RC kalibrieren"
+
+msgid "Calibrate accelerometers"
+msgstr "Beschleunigungssensoren kalibrieren"
+
+msgid "Calibrate again"
+msgstr "Erneut kalibrieren"
+
+msgid "Calibrate at next start"
+msgstr "Beim nächsten Start kalibrieren"
+
+msgid "Calibrate barometer"
+msgstr "Barometer kalibrieren"
+
+msgid "Calibrate every compass from this heading"
+msgstr "Alle Kompasse anhand dieses Steuerkurses kalibrieren"
+
+msgid "Calibrate from heading"
+msgstr "Anhand des Steuerkurses kalibrieren"
+
+msgid "Calibrate level"
+msgstr "Waagerechte kalibrieren"
+
+msgid "Calibrated {n} channel ({list})."
+msgid_plural "Calibrated {n} channels ({list})."
+msgstr[0] "{n} Kanal kalibriert ({list})."
+msgstr[1] "{n} Kanäle kalibriert ({list})."
+
+msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+msgstr "Kalibriert alle Beschleunigungssensoren: Der Autopilot fragt nacheinander sechs Lagen ab. Halten Sie das Fahrzeug in jeder still und klicken Sie dann auf „Fertig“ (oder lassen Sie es von selbst weitergehen). Der Autopilot muss dabei im Fahrzeug eingebaut sein."
+
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr "Beim Kalibrieren wird Vollgas an die Motoren gesendet. Ein ESC, der nicht in die Kalibrierung geht, dreht seinen Motor mit voller Drehzahl."
+
+msgid "Calibration"
+msgstr "Kalibrierung"
+
+msgid "Calibration finished."
+msgstr "Kalibrierung abgeschlossen."
+
+msgid "Calibration offsets (COMPASS_OFS*), milligauss"
+msgstr "Kalibrierungs-Offsets (COMPASS_OFS*), Milligauß"
+
+msgid "Cancel calibration"
+msgstr "Kalibrierung abbrechen"
+
+msgid "Cancelled."
+msgstr "Abgebrochen."
+
+msgid "Cancelled. Nothing was written."
+msgstr "Abgebrochen. Es wurde nichts geschrieben."
+
+msgid "Cell voltage"
+msgstr "Zellenspannung"
+
+msgid "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+msgstr "Zentrieren Sie Roll, Pitch und Yaw, bringen Sie das Gas ganz nach unten und die Schalter in ihre normale Position. Dann speichern."
+
+msgctxt "radio table column: channel number"
+msgid "Ch"
+msgstr "Kan."
+
+msgid "Changed for the passthrough"
+msgstr "Für den Passthrough geändert"
+
+msgid "Channels"
+msgstr "Kanäle"
+
+msgid "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+msgstr "Prüfen Sie, ob sich jeder Motor so dreht, wie das Diagramm zeigt. Einer an der falschen Stelle: Tauschen Sie seinen Ausgang oder stellen Sie die Funktionen der Ausgänge unter „Servoausgänge“ ein. Einer dreht falsch herum: Tauschen Sie zwei seiner drei Kabel (oder kehren Sie ihn in den ESC-Einstellungen um)."
+
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
+msgid "Checking for DroneCAN firmware updates: {error}"
+msgstr "Suche nach DroneCAN-Firmware-Updates: {error}"
+
+msgid "Checking the board on {port}…"
+msgstr "Board an {port} wird geprüft…"
+
+msgid "Checking the board…"
+msgstr "Board wird geprüft…"
+
+msgid "Checking the chip…"
+msgstr "Chip wird geprüft…"
+
+msgid "Choose a bootloader file first"
+msgstr "Wählen Sie zuerst eine Bootloader-Datei"
+
+msgid "Choose a firmware file first"
+msgstr "Wählen Sie zuerst eine Firmware-Datei"
+
+msgid "Choose bootloader file…"
+msgstr "Bootloader-Datei wählen…"
+
+msgid "Choose file…"
+msgstr "Datei wählen…"
+
+msgid "Choose the board"
+msgstr "Wählen Sie das Board"
+
+msgid "Choose the board…"
+msgstr "Board wählen…"
+
+msgctxt "clear the list"
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Close graph"
+msgstr "Diagramm schließen"
+
+msgid "Close the view"
+msgstr "Die Ansicht schließen"
+
+msgid "Collecting (step 1)"
+msgstr "Datenaufnahme (Schritt 1)"
+
+msgid "Collecting (step 2)"
+msgstr "Datenaufnahme (Schritt 2)"
+
+msgid "Commit to flash"
+msgstr "Im Flash speichern"
+
+msgid "Compare"
+msgstr "Vergleichen"
+
+msgid "Compare Params: {n} difference"
+msgid_plural "Compare Params: {n} differences"
+msgstr[0] "Parameter vergleichen: {n} Unterschied"
+msgstr[1] "Parameter vergleichen: {n} Unterschiede"
+
+msgid "Compare with a .param file and pick values to take"
+msgstr "Mit einer .param-Datei vergleichen und Werte zum Übernehmen wählen"
+
+msgid "Compass calibration"
+msgstr "Kompasskalibrierung"
+
+msgid "Compass heading now: {heading}°"
+msgstr "Kompass-Steuerkurs jetzt: {heading}°"
+
+msgid "Compass {n}"
+msgstr "Kompass {n}"
+
+msgctxt "COMPASS_ENABLE field: compasses on or off"
+msgid "Compasses"
+msgstr "Kompasse"
+
+msgid "Compasses (in priority order)"
+msgstr "Kompasse (nach Priorität)"
+
+msgid "Confidence {confidence}"
+msgstr "Konfidenz {confidence}"
+
+msgid "Confirm Arm?"
+msgstr "Scharfschalten bestätigen?"
+
+msgid "Confirm Disarm?"
+msgstr "Entschärfen bestätigen?"
+
+msgid "Connect DroneCAN"
+msgstr "DroneCAN verbinden"
+
+msgid "Connect a vehicle first"
+msgstr "Verbinden Sie zuerst ein Fahrzeug"
+
+msgid "Connect a vehicle to see its files."
+msgstr "Verbinden Sie ein Fahrzeug, um seine Dateien zu sehen."
+
+msgid "Connect the autopilot first (top bar)"
+msgstr "Verbinden Sie zuerst den Autopiloten (obere Leiste)"
+
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr "Schließen Sie den Akku an (nicht USB). Falls ein Sicherheitsschalter vorhanden ist, drücken Sie ihn, bis sein Licht dauerhaft leuchtet."
+
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr "Schließen Sie den Akku an und warten Sie auf die Pieptöne, die melden, dass Vollgas gelernt ist."
+
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "Schließen Sie den Akku an. Der ESC piept zwei- oder dreimal, und der Motor dreht sich nicht."
+
+msgid "Connect the vehicle first"
+msgstr "Zuerst das Fahrzeug verbinden"
+
+msgid "Connect the vehicle first (system id {sysid})."
+msgstr "Verbinden Sie zuerst das Fahrzeug (System-ID {sysid})."
+
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr "Verbinden Sie das Fahrzeug über USB: Jeder Schritt wird dann anhand der Meldungen des Fahrzeugs automatisch abgehakt."
+
+msgid "Connect to see the bus counters."
+msgstr "Verbinden Sie, um die Buszähler zu sehen."
+
+msgid "Connect to see the bus."
+msgstr "Verbinden Sie, um den Bus zu sehen."
+
+msgid "Connect to see the nodes on the bus."
+msgstr "Verbinden Sie, um die Knoten auf dem Bus zu sehen."
+
+msgid "Connect to the CAN bus"
+msgstr "Mit dem CAN-Bus verbinden"
+
+msgid "Connect to the vehicle first"
+msgstr "Verbinden Sie zuerst das Fahrzeug"
+
+msgid "Connect vehicle {sysid}, then put them back."
+msgstr "Verbinden Sie Fahrzeug {sysid} und stellen Sie sie dann wieder her."
+
+msgid "Connecting to the vehicle again…"
+msgstr "Fahrzeug wird wieder verbunden…"
+
+msgid "Continue by itself when in position and still"
+msgstr "Von selbst weitergehen, wenn in der Lage und still"
+
+msgid "Continues by itself once in position and still for 2 s."
+msgstr "Geht von selbst weiter, sobald das Fahrzeug 2 s lang in der Lage und still ist."
+
+msgid "Copied {n} path"
+msgid_plural "Copied {n} paths"
+msgstr[0] "{n} Pfad kopiert"
+msgstr[1] "{n} Pfade kopiert"
+
+msgid "Copied {text}"
+msgstr "Kopiert: {text}"
+
+msgctxt "vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Copter motors: all ESCs at once"
+msgstr "Copter-Motoren: alle ESCs auf einmal"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+msgstr "Dateien von diesem PC in diesen Ordner kopieren (jede wird mit dem CRC32 des Fahrzeugs geprüft)"
+
+msgid "Copy folder path"
+msgstr "Ordnerpfad kopieren"
+
+msgid "Copy layout to"
+msgstr "Layout kopieren nach"
+
+msgid "Copy path"
+msgstr "Pfad kopieren"
+
+msgid "Copy paths"
+msgstr "Pfade kopieren"
+
+msgid "Copy the messages as text"
+msgstr "Die Meldungen als Text kopieren"
+
+msgid "Copy the selection to this PC (folders with everything in them)"
+msgstr "Die Auswahl auf diesen PC kopieren (Ordner mit ihrem gesamten Inhalt)"
+
+msgid "Copy the text"
+msgstr "Den Text kopieren"
+
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "Kopieren auf Bildschirm {to} abgebrochen: {done} von {total} Einstellungen geschrieben"
+
+msgid "Could not list the logs: {error}"
+msgstr "Die Logs konnten nicht aufgelistet werden: {error}"
+
+msgid "Could not show {path}"
+msgstr "{path} konnte nicht angezeigt werden"
+
+msgid "Create a folder here"
+msgstr "Hier einen Ordner erstellen"
+
+msgctxt "DroneCAN node health"
+msgid "Critical"
+msgstr "Kritisch"
+
+msgctxt "current value"
+msgid "Current"
+msgstr "Aktuell"
+
+msgid "DNA server"
+msgstr "DNA-Server"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Debug log"
+msgstr "Debug-Log"
+
+msgid "Deca X (clockwise)"
+msgstr "Deca X (im Uhrzeigersinn)"
+
+msgctxt "default value"
+msgid "Default"
+msgstr "Standard"
+
+msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
+msgstr "Standardwerte sind nur bekannt, wenn über MAVFTP gelesen wurde (ArduPilot)"
+
+msgctxt "verb"
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete from the vehicle (folders only when empty)"
+msgstr "Vom Fahrzeug löschen (Ordner nur, wenn leer)"
+
+msgid "Delete it? Click again"
+msgstr "Löschen? Erneut klicken"
+
+msgid "Delete the selection from the vehicle (folders only when empty)"
+msgstr "Die Auswahl vom Fahrzeug löschen (Ordner nur, wenn leer)"
+
+msgid "Delete {n} item"
+msgid_plural "Delete {n} items"
+msgstr[0] "{n} Element löschen"
+msgstr[1] "{n} Elemente löschen"
+
+msgid "Delete {n} item? Click again"
+msgid_plural "Delete {n} items? Click again"
+msgstr[0] "{n} Element löschen? Erneut klicken"
+msgstr[1] "{n} Elemente löschen? Erneut klicken"
+
+msgid "Delete {selCount}?"
+msgstr "{selCount} löschen?"
+
+msgctxt "firmware release"
+msgid "Development (latest)"
+msgstr "Entwicklung (neueste)"
+
+msgid "Disarm first"
+msgstr "Zuerst entschärfen"
+
+msgid "Disarm first: the vehicle sends its logs only while disarmed"
+msgstr "Zuerst entschärfen: Das Fahrzeug sendet seine Logs nur im entschärften Zustand"
+
+msgid "Disarm first: this writes many parameters"
+msgstr "Zuerst entschärfen: Dies schreibt viele Parameter"
+
+msgid "Disarm the vehicle first"
+msgstr "Entschärfen Sie zuerst das Fahrzeug"
+
+msgctxt "discard parameter changes"
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Disconnect DroneCAN"
+msgstr "DroneCAN trennen"
+
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr "Trennen Sie den Akku, schalten Sie dann normal ein und lesen Sie die Parameter neu: ESC_CALIBRATION steht wieder auf 0."
+
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "Anzeige"
+
+msgid "Don't connect MCS to {com} meanwhile: its messages would go to the device."
+msgstr "Verbinden Sie MCS währenddessen nicht mit {com}: Seine Nachrichten würden an das Gerät gehen."
+
+msgid "Done: propeller off, battery out"
+msgstr "Fertig: Propeller ab, Akku getrennt"
+
+msgid "Done: vehicle is {lower}"
+msgstr "Fertig: Lage „{lower}“"
+
+msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+msgstr "Fertig: {name} wurde geschrieben, zurückgelesen und stimmt überein. Ziehen Sie das Board ab und stecken Sie es wieder ein, ohne BOOT zu halten; dann oben „Firmware laden“."
+
+msgid "Done: {name} was written, verified and started ({port}). Connect to the vehicle again."
+msgstr "Fertig: {name} wurde geschrieben, geprüft und gestartet ({port}). Verbinden Sie das Fahrzeug erneut."
+
+msgid "Done: {name} was written, verified and started. Connect to the vehicle again."
+msgstr "Fertig: {name} wurde geschrieben, geprüft und gestartet. Verbinden Sie das Fahrzeug erneut."
+
+msgid "Done? Close the port in the program, then press Finish."
+msgstr "Fertig? Schließen Sie den Port im Programm und klicken Sie dann auf „Abschließen“."
+
+msgid "Download failed: {error}. Nothing was written."
+msgstr "Herunterladen fehlgeschlagen: {error}. Es wurde nichts geschrieben."
+
+msgid "Download logs from the vehicle"
+msgstr "Logs vom Fahrzeug herunterladen"
+
+msgid "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)"
+msgstr "Die Bordlogs des Fahrzeugs über die MAVLink-Verbindung herunterladen (um ein Mehrfaches schneller als MAVFTP)"
+
+msgid "Download via MAVLink…"
+msgstr "Über MAVLink herunterladen…"
+
+msgid "Download with folder contents…"
+msgstr "Mit Ordnerinhalt herunterladen…"
+
+msgid "Download {first}"
+msgstr "{first} herunterladen"
+
+msgid "Download {n} file…"
+msgid_plural "Download {n} files…"
+msgstr[0] "{n} Datei herunterladen…"
+msgstr[1] "{n} Dateien herunterladen…"
+
+msgid "Downloaded {name}"
+msgstr "{name} heruntergeladen"
+
+msgid "Downloaded {name} ({size})"
+msgstr "{name} heruntergeladen ({size})"
+
+msgid "Downloaded {n} file ({size})"
+msgid_plural "Downloaded {n} files ({size})"
+msgstr[0] "{n} Datei heruntergeladen ({size})"
+msgstr[1] "{n} Dateien heruntergeladen ({size})"
+
+msgid "Downloaded {n} log"
+msgid_plural "Downloaded {n} logs"
+msgstr[0] "{n} Log heruntergeladen"
+msgstr[1] "{n} Logs heruntergeladen"
+
+msgid "Downloading log {id}: {pct}%"
+msgstr "Log {id} wird heruntergeladen: {pct} %"
+
+msgid "Downloading {file}…"
+msgstr "{file} wird heruntergeladen…"
+
+msgid "Download…"
+msgstr "Herunterladen…"
+
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "Ein Element ziehen oder anklicken und die Pfeiltasten benutzen (Umschalt: 5 auf einmal)."
+
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr "Steuern Sie die Motoren selbst an, so lange Sie möchten: alle gemeinsam, um zu sehen, ob sie gleichzeitig anlaufen, oder einzeln. Für einen ESC mit eigener Kalibrierung: Vollgas, während er Strom bekommt, dann null. Die Motoren stoppen {MANUAL_TIMEOUT_S} s, nachdem MCS nichts mehr sendet."
+
+msgid "Drive {motorLabel}? Props off?"
+msgstr "{motorLabel} ansteuern? Propeller ab?"
+
+msgid "DroneCAN connected: {description}"
+msgstr "DroneCAN verbunden: {description}"
+
+msgid "DroneCAN is already connected: disconnect first"
+msgstr "DroneCAN ist bereits verbunden: zuerst trennen"
+
+msgid "DroneCAN is not connected"
+msgstr "DroneCAN ist nicht verbunden"
+
+msgid "DroneCAN node {node}"
+msgstr "DroneCAN-Knoten {node}"
+
+msgid "DroneCAN node {node}, {chip}"
+msgstr "DroneCAN-Knoten {node}, {chip}"
+
+msgid "DroneCAN was connected again since"
+msgstr "DroneCAN wurde seitdem neu verbunden"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Duration is above 0 and at most 30 s on a QuadPlane"
+msgstr "Dauer muss über 0 und höchstens 30 s sein (QuadPlane)"
+
+msgid "Duration is above 0 and at most 600 s"
+msgstr "Dauer muss über 0 und höchstens 600 s sein"
+
+msgid "ESC calibration"
+msgstr "ESC-Kalibrierung"
+
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr "Die ESC-Kalibrierung ist eingeschaltet (Q_ESC_CAL = {set}): nicht fliegen."
+
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr "Die ESC-Kalibrierung ist gesetzt (ESC_CALIBRATION = {pending}): Sie läuft beim nächsten Start des Autopiloten."
+
+msgid "ESC settings"
+msgstr "ESC-Einstellungen"
+
+msgid "ESC shown"
+msgstr "Angezeigter ESC"
+
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr "ESC_CALIBRATION ist 9 (aus, auch bei einem Start mit Gasknüppel oben). Die Kalibrierung hinterlässt den Wert 0: Setzen Sie ihn danach wieder auf 9, wenn sie aus bleiben soll."
+
+msgid "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)"
+msgstr "Jeder Motor der Reihe nach ab A, je {duration} s (der Autopilot dreht immer nur einen Motor)"
+
+msgid "Empty folder"
+msgstr "Leerer Ordner"
+
+msgid "Ends after"
+msgstr "Endet nach"
+
+msgid "Enter the heading, 0 to 359°"
+msgstr "Geben Sie den Steuerkurs ein, 0 bis 359°"
+
+msgid "Erase the board's firmware and write this file's: the board is out of action until it ends"
+msgstr "Die Firmware des Boards löschen und die aus dieser Datei schreiben: Das Board ist außer Betrieb, bis der Vorgang endet"
+
+msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
+msgstr "Die gespeicherten Parameter des Knotens löschen: Nach einem Neustart beginnt er mit seinen Standardwerten"
+
+msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
+msgstr "Den Anfang des Chip-Flash löschen und diesen Bootloader schreiben, zurücklesen und vergleichen"
+
+msgid "Erase them?"
+msgstr "Löschen?"
+
+msgid "Erasing the old firmware (up to 30 s)…"
+msgstr "Alte Firmware wird gelöscht (bis zu 30 s)…"
+
+msgid "Erasing the start of the chip's flash…"
+msgstr "Anfang des Chip-Flash wird gelöscht…"
+
+msgctxt "DroneCAN node health"
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Every message on the bus, decoded; graph a field"
+msgstr "Jede Nachricht auf dem Bus, decodiert; ein Feld als Diagramm anzeigen"
+
+msgid "Every node on the bus"
+msgstr "Alle Knoten auf dem Bus"
+
+msgctxt "compass table column: external compass"
+msgid "External"
+msgstr "Extern"
+
+msgctxt "compass calibration status"
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Failed: field strength far from expected here"
+msgstr "Fehlgeschlagen: Feldstärke weit vom hier erwarteten Wert entfernt"
+
+msgid "Failed: fit too poor (interference, or not turned enough)"
+msgstr "Fehlgeschlagen: Anpassung zu schlecht (Störungen oder nicht genug gedreht)"
+
+msgid "Failed: offsets too large (interference)"
+msgstr "Fehlgeschlagen: Offsets zu groß (Störungen)"
+
+msgid "Failed: orientation (COMPASS_ORIENT looks wrong)"
+msgstr "Fehlgeschlagen: Ausrichtung (COMPASS_ORIENT scheint falsch zu sein)"
+
+msgid "Failed: scaling out of range"
+msgstr "Fehlgeschlagen: Skalierung außerhalb des Bereichs"
+
+msgid "Field now"
+msgstr "Feld jetzt"
+
+msgid "Field strength now (Earth's field: about 250-650 mG)"
+msgstr "Feldstärke jetzt (Erdmagnetfeld: etwa 250-650 mG)"
+
+msgid "File"
+msgstr "Datei"
+
+msgctxt "message filter tab"
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Filter names…"
+msgstr "Namen filtern…"
+
+msgid "Filter on: {n} type"
+msgid_plural "Filter on: {n} types"
+msgstr[0] "Filter ein: {n} Typ"
+msgstr[1] "Filter ein: {n} Typen"
+
+msgid "Filter: {error}"
+msgstr "Filter: {error}"
+
+msgid "Find an item…"
+msgstr "Element suchen…"
+
+msgid "Find beta firmware"
+msgstr "Beta-Firmware suchen"
+
+msgid "Find firmware"
+msgstr "Firmware suchen"
+
+msgid "Finish"
+msgstr "Abschließen"
+
+msgid "Finish passthrough"
+msgstr "Passthrough abschließen"
+
+msgid "Finishing failed inside MCS: try again."
+msgstr "Das Abschließen ist in MCS fehlgeschlagen: Versuchen Sie es erneut."
+
+msgid "Firmware"
+msgstr "Firmware"
+
+msgid "Firmware file"
+msgstr "Firmware-Datei"
+
+msgid "Firmware file: {error}"
+msgstr "Firmware-Datei: {error}"
+
+msgid "Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in."
+msgstr "Firmware wird über das USB-Kabel des Boards geladen: Verbinden Sie das Fahrzeug über USB, oder trennen Sie die Verbindung und stecken Sie das Board ein."
+
+msgid "Firmware list not available"
+msgstr "Firmware-Liste nicht verfügbar"
+
+msgid "Firmware update"
+msgstr "Firmware-Update"
+
+msgctxt "compass calibration fitness limit field"
+msgid "Fitness"
+msgstr "Fitness"
+
+msgid "Fitness {fitness}"
+msgstr "Fitness {fitness}"
+
+msgid "Fix orientation"
+msgstr "Ausrichtung korrigieren"
+
+msgid "Flight modes"
+msgstr "Flugmodi"
+
+msgid "Folder name"
+msgstr "Ordnername"
+
+msgid "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+msgstr "Ordner, die ein ArduPilot-Fahrzeug hat (die der SD-Karte fehlen bei einem Fahrzeug ohne eine solche)"
+
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "Schriftart"
+
+msgid "Font (DisplayPort)"
+msgstr "Schriftart (DisplayPort)"
+
+msgid "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+msgstr "Für einen Spektrum-Satellitenempfänger am SPKT- / DSM-Port des Autopiloten: versetzt ihn in den Bindemodus; binden Sie dann den Sender wie üblich mit demselben Protokoll."
+
+msgid "For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip starts its own DFU mode (\"STM32 BOOTLOADER\", built into the chip, so this can always be done again). MCS writes the bootloader at the start of flash, reads it back and compares it before the board starts."
+msgstr "Für ein Board ohne Bootloader oder mit einem beschädigten. Halten Sie die BOOT-Taste des Boards gedrückt (oder überbrücken Sie seine BOOT0-Pads), während Sie sein USB-Kabel einstecken: Der Chip startet seinen eigenen DFU-Modus („STM32 BOOTLOADER“, fest im Chip eingebaut, daher ist dies immer wieder möglich). MCS schreibt den Bootloader an den Anfang des Flash, liest ihn zurück und vergleicht ihn, bevor das Board startet."
+
+msgid "For vehicles too large to turn over: the vehicle level, one position only (less accurate)."
+msgstr "Für Fahrzeuge, die zu groß zum Umdrehen sind: Fahrzeug waagerecht, nur eine Lage (weniger genau)."
+
+msgid "For vehicles too large to turn: point the vehicle at a known true heading (not magnetic), enter it and click. Uses the field expected at the GPS position, so it needs a 3D fix. Less thorough than turning the vehicle."
+msgstr "Für Fahrzeuge, die zu groß zum Drehen sind: Richten Sie das Fahrzeug auf einen bekannten rechtweisenden Steuerkurs aus (nicht magnetisch), geben Sie ihn ein und klicken Sie. Verwendet das an der GPS-Position erwartete Feld und benötigt daher einen 3D-Fix. Weniger gründlich als das Drehen des Fahrzeugs."
+
+msgid "Forget all unwritten changes"
+msgstr "Alle ungeschriebenen Änderungen verwerfen"
+
+msgid "Forget the old values?"
+msgstr "Alte Werte vergessen?"
+
+msgid "Forward every frame"
+msgstr "Jeden Frame weiterleiten"
+
+msgid "Forward everything"
+msgstr "Alles weiterleiten"
+
+msgid "Forward only the ticked message types (and service calls), to save link bandwidth"
+msgstr "Nur die angehakten Nachrichtentypen (und Serviceaufrufe) weiterleiten, um Bandbreite der Verbindung zu sparen"
+
+msgid "Forward ticked only"
+msgstr "Nur Angehakte weiterleiten"
+
+msgid "Frame: unknown"
+msgstr "Rahmen: unbekannt"
+
+msgid "Frame: {className}, type {type}"
+msgstr "Rahmen: {className}, Typ {type}"
+
+msgid "Frame: {frameName}"
+msgstr "Rahmen: {frameName}"
+
+msgid "From a .bin file"
+msgstr "Aus einer .bin-Datei"
+
+msgid "From a file"
+msgstr "Aus einer Datei"
+
+msgid "From the vehicle's attitude estimate: a guide, the autopilot checks for itself"
+msgstr "Aus der geschätzten Fluglage des Fahrzeugs: eine Hilfe, der Autopilot prüft selbst"
+
+msgctxt "motor diagram: the vehicle's front"
+msgid "Front"
+msgstr "Vorn"
+
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr "Vollgas"
+
+msgctxt "servo output table column: SERVOn_FUNCTION"
+msgid "Function"
+msgstr "Funktion"
+
+msgid "GPS passthrough"
+msgstr "GPS-Passthrough"
+
+msgid "GPS tunnel to node {ptNode} on 127.0.0.1:{ptPort}"
+msgstr "GPS-Tunnel zu Knoten {ptNode} auf 127.0.0.1:{ptPort}"
+
+msgid "GPS: inject RTCM (TCP 5791)"
+msgstr "GPS: RTCM einspeisen (TCP 5791)"
+
+msgid "GPS: u-center tunnel (TCP 5792)"
+msgstr "GPS: u-center-Tunnel (TCP 5792)"
+
+msgid "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+msgstr "Geräten, die danach fragen, Knoten-IDs zuweisen (dynamische Knoten-ID-Vergabe). Ausgeschaltet lassen, wenn der Autopilot das bereits tut (auf seinen eigenen CAN-Bussen tut er es)"
+
+msgid "Give screen {to} the same items at the same positions"
+msgstr "Bildschirm {to} dieselben Elemente an denselben Positionen geben"
+
+msgid "Go to…"
+msgstr "Gehe zu…"
+
+msgid "Graph this field"
+msgstr "Dieses Feld als Diagramm anzeigen"
+
+msgctxt "hardware version"
+msgid "HW"
+msgstr "HW"
+
+msgid "Hand the port over?"
+msgstr "Port übergeben?"
+
+msgctxt "DroneCAN node health"
+msgid "Health"
+msgstr "Zustand"
+
+msgid "Height above terrain"
+msgstr "Höhe über Gelände"
+
+msgctxt "vehicle type"
+msgid "Helicopter"
+msgstr "Hubschrauber"
+
+msgid "Hexa X (clockwise)"
+msgstr "Hexa X (im Uhrzeigersinn)"
+
+msgid "Hide the messages shown so far"
+msgstr "Die bisher angezeigten Meldungen ausblenden"
+
+msgid "Higher priority (reboot to apply)"
+msgstr "Höhere Priorität (gilt nach Neustart)"
+
+msgid "Hold still: the autopilot is measuring…"
+msgstr "Stillhalten: Der Autopilot misst…"
+
+msgid "Horizontal offset"
+msgstr "Horizontaler Versatz"
+
+msgid "How MCS reaches the CAN bus"
+msgstr "Wie MCS den CAN-Bus erreicht"
+
+msgctxt "node id"
+msgid "ID"
+msgstr "ID"
+
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr "Falls der ESC nicht kalibriert werden kann: den Ausgang an ihn anpassen"
+
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr "Dreht sich der Motor stattdessen, ist der ESC nicht in die Kalibrierung gegangen: Knüppel nach unten, entschärfen und Akku trennen."
+
+msgid "In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791."
+msgstr "Fügen Sie in u-center eine Netzwerkverbindung (TCP-Client) zu 127.0.0.1:5792 hinzu. RTCM-Korrekturdaten gehen an 127.0.0.1:5791."
+
+msgctxt "DroneCAN node mode"
+msgid "Initializing"
+msgstr "Initialisierung"
+
+msgid "Input now"
+msgstr "Eingang jetzt"
+
+msgid "Inspector"
+msgstr "Inspektor"
+
+msgid "Install a bootloader through DFU mode"
+msgstr "Einen Bootloader über den DFU-Modus installieren"
+
+msgid "Install bootloader"
+msgstr "Bootloader installieren"
+
+msgid "Install it?"
+msgstr "Installieren?"
+
+msgid "Interface"
+msgstr "Schnittstelle"
+
+msgid "Interface IP (default)"
+msgstr "Schnittstellen-IP (Standard)"
+
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "Element"
+
+msgid "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."
+msgstr "Halten Sie das Fahrzeug völlig still. ArduPilot tut dies auch bei jedem Start (INS_GYR_CAL)."
+
+msgid "Large vehicle calibration"
+msgstr "Kalibrierung für große Fahrzeuge"
+
+msgid "Large vehicle calibration (from a known heading)"
+msgstr "Kalibrierung für große Fahrzeuge (anhand eines bekannten Steuerkurses)"
+
+msgid "Larger than {viewMaxKb} KB: download it"
+msgstr "Größer als {viewMaxKb} KB: Laden Sie die Datei herunter"
+
+msgid "Leave the CAN bus"
+msgstr "Den CAN-Bus verlassen"
+
+msgid "Leave them as they are"
+msgstr "So belassen, wie sie sind"
+
+msgctxt "accelerometer calibration position"
+msgid "Level"
+msgstr "Waagerecht"
+
+msgctxt "log level"
+msgid "Level"
+msgstr "Stufe"
+
+msgid "Level (board orientation)"
+msgstr "Waagerechte (Board-Ausrichtung)"
+
+msgid "Link SNR (RC_SNR)"
+msgstr "Verbindungs-SNR (RC_SNR)"
+
+msgid "Link quality (RC_LQ)"
+msgstr "Verbindungsqualität (RC_LQ)"
+
+msgid "Listing {path}…"
+msgstr "{path} wird aufgelistet…"
+
+msgctxt "load firmware section"
+msgid "Load"
+msgstr "Laden"
+
+msgid "Load a .param file: its values become changes to write"
+msgstr "Eine .param-Datei laden: Ihre Werte werden zu Änderungen, die geschrieben werden können"
+
+msgid "Load firmware"
+msgstr "Firmware laden"
+
+msgid "Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again."
+msgstr "Firmware laden: Die Verbindung oder die Parameterliste hat sich geändert, während die Datei gewählt wurde. Nichts wurde gespeichert oder geladen: Beginnen Sie von vorn."
+
+msgid "Load firmware: {error}"
+msgstr "Firmware laden: {error}"
+
+msgid "Load it?"
+msgstr "Laden?"
+
+msgctxt "onboard log"
+msgid "Log"
+msgstr "Log"
+
+msgctxt "record to a log file"
+msgid "Log"
+msgstr "Log"
+
+msgid "Log {id}: {error}"
+msgstr "Log {id}: {error}"
+
+msgid "Log {log} ({index} of {count}): {pct}% of {size}"
+msgstr "Log {log} ({index} von {count}): {pct} % von {size}"
+
+msgid "Log {log}: {pct}% of {size}"
+msgstr "Log {log}: {pct} % von {size}"
+
+msgid "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)"
+msgstr "Für jeden Knoten nach neuerer veröffentlichter Firmware suchen (ArduPilots Firmware-Liste, einmal täglich heruntergeladen)"
+
+msgid "Looking for the autopilot's USB port…"
+msgstr "USB-Port des Autopiloten wird gesucht…"
+
+msgid "Looking for the board: plug in its USB cable…"
+msgstr "Board wird gesucht: Stecken Sie sein USB-Kabel ein…"
+
+msgid "Lower priority (reboot to apply)"
+msgstr "Niedrigere Priorität (gilt nach Neustart)"
+
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr "Bewegen Sie den Gasknüppel schnell auf null. Der ESC piept: Der Bereich ist gelernt."
+
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr "Bewegen Sie den Gasknüppel auf null und entschärfen Sie. Die ESCs piepen erneut: fertig."
+
+msgid "MAVLink CAN: which messages the autopilot forwards"
+msgstr "MAVLink CAN: welche Nachrichten der Autopilot weiterleitet"
+
+msgid "MCS could not start the update ({error}). Nothing was written."
+msgstr "MCS konnte das Update nicht starten ({error}). Es wurde nichts geschrieben."
+
+msgid "MCS disconnects and leaves {com} to the other program"
+msgstr "MCS trennt die Verbindung und überlässt {com} dem anderen Programm"
+
+msgid "MCS forgets the old values listed below and changes nothing on the vehicle"
+msgstr "MCS vergisst die unten aufgeführten alten Werte und ändert nichts am Fahrzeug"
+
+msgid "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again."
+msgstr "In MCS ist ein interner Fehler aufgetreten (siehe Systemlog). Der DFU-Modus des Chips ist fest eingebaut: Versetzen Sie das Board erneut in den DFU-Modus und wiederholen Sie die Installation."
+
+msgid "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again."
+msgstr "In MCS ist während des Updates ein interner Fehler aufgetreten (siehe Systemlog). Wenn das Board nicht startet, flashen Sie es erneut."
+
+msgid "MCS is connected to something else: disconnect first."
+msgstr "MCS ist mit etwas anderem verbunden: zuerst trennen."
+
+msgid "MCS is connected to the autopilot on {current}, not {port}"
+msgstr "MCS ist mit dem Autopiloten über {current} verbunden, nicht über {port}"
+
+msgid "MCS is node {localNode}"
+msgstr "MCS ist Knoten {localNode}"
+
+msgid "MCS looks for a board in DFU mode after you press Install bootloader."
+msgstr "MCS sucht nach einem Board im DFU-Modus, nachdem Sie auf „Bootloader installieren“ geklickt haben."
+
+msgid "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+msgstr "MCS sucht das Board, wenn Sie auf „Firmware laden“ klicken: Es muss kein Port gewählt werden. Stecken Sie das USB-Kabel davor oder danach ein. Ein Board mit laufendem ArduPilot oder PX4 wird in seinen Bootloader neu gestartet (nur im entschärften Zustand); ein Board, das bereits in seinem Bootloader ist, wird so verwendet."
+
+msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
+msgstr "MCS startet den verbundenen Autopiloten in seinen Bootloader neu, trennt die Verbindung und lädt die Firmware über dasselbe USB-Kabel."
+
+msgid "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first."
+msgstr "MCS wartet, bis der Passthrough sicher beendet ist, verbindet sich über {com} mit Fahrzeug {sysid} und stellt sie wieder her. Oder verbinden Sie es vorher selbst."
+
+msgid "MCS was connected to something else meanwhile."
+msgstr "MCS wurde inzwischen mit etwas anderem verbunden."
+
+msgid "MCS {error}. Nothing was written."
+msgstr "MCS: {error}. Es wurde nichts geschrieben."
+
+msgid "MCS's node id must be 1-127"
+msgstr "Die Knoten-ID von MCS muss 1-127 sein"
+
+msgid "MCS's own node id on the bus (1-127): pick one no device uses"
+msgstr "Die eigene Knoten-ID von MCS auf dem Bus (1-127): Wählen Sie eine, die kein Gerät verwendet"
+
+msgid "MSP OSD: airspeed is shown at GSPEED's position, in its place"
+msgstr "MSP-OSD: Die Airspeed wird an der Position von GSPEED angezeigt, an dessen Stelle"
+
+msgid "MSP OSD: wind is shown within MESSAGE"
+msgstr "MSP-OSD: Der Wind wird innerhalb von MESSAGE angezeigt"
+
+msgctxt "DroneCAN node mode"
+msgid "Maintenance"
+msgstr "Wartung"
+
+msgid "Manual throttle"
+msgstr "Manuelles Gas"
+
+msgid "Manual throttle stopped"
+msgstr "Manuelles Gas gestoppt"
+
+msgid "Manual throttle stopped: its page was no longer shown."
+msgstr "Manuelles Gas gestoppt: Seine Seite wurde nicht mehr angezeigt."
+
+msgid "Manual throttle stopped: see the log."
+msgstr "Manuelles Gas gestoppt: siehe Log."
+
+msgid "Manual throttle stopped: the connection changed."
+msgstr "Manuelles Gas gestoppt: Die Verbindung hat sich geändert."
+
+msgid "Manual throttle: {error}"
+msgstr "Manuelles Gas: {error}"
+
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr "Max"
+
+msgctxt "maximum value"
+msgid "Max"
+msgstr "Max"
+
+msgctxt "radio table column: RCn_MAX"
+msgid "Max"
+msgstr "Max"
+
+msgctxt "servo output table column: SERVOn_MAX"
+msgid "Max"
+msgstr "Max"
+
+msgid "Maximum: {rangeMax} µs"
+msgstr "Maximum: {rangeMax} µs"
+
+msgid "Measure the gyro offsets: keep the vehicle still"
+msgstr "Gyro-Offsets messen: Fahrzeug stillhalten"
+
+msgid "Message time"
+msgstr "Meldungsdauer"
+
+msgid "Messages the nodes log (debug.LogMessage)"
+msgstr "Meldungen, die die Knoten protokollieren (debug.LogMessage)"
+
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr "Min"
+
+msgctxt "minimum value"
+msgid "Min"
+msgstr "Min"
+
+msgctxt "radio table column: RCn_MIN"
+msgid "Min"
+msgstr "Min"
+
+msgctxt "servo output table column: SERVOn_MIN"
+msgid "Min"
+msgstr "Min"
+
+msgid "Minimum: {rangeMin} µs"
+msgstr "Minimum: {rangeMin} µs"
+
+msgctxt "DroneCAN node mode"
+msgid "Mode"
+msgstr "Modus"
+
+msgid "Mode now: {mode}"
+msgstr "Aktueller Modus: {mode}"
+
+msgid "Mode switch"
+msgstr "Modusschalter"
+
+msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
+msgid "Mode {m}"
+msgstr "Modus {m}"
+
+msgid "Mode: {mode}"
+msgstr "Modus: {mode}"
+
+msgid "Modified"
+msgstr "Geändert"
+
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr "Motor"
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
+msgstr "„Motortest“ ist für ArduPilot-Multicopter und -QuadPlanes."
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+msgstr "„Motortest“ ist für ArduPilot-Multicopter und -QuadPlanes. Verwenden Sie bei PX4 die Seite „Actuators“ von QGroundControl."
+
+msgid "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+msgstr "„Motortest“ ist für Multicopter und QuadPlanes: Dieses Flugzeug hat keine VTOL-Motoren (Q_ENABLE ist 0). „Servoausgänge“ zeigt seine Ausgänge."
+
+msgid "Motor Test ›"
+msgstr "Motortest ›"
+
+msgid "Motor test (all in sequence)"
+msgstr "Motortest (alle nacheinander)"
+
+msgid "Motor test stopped"
+msgstr "Motortest gestoppt"
+
+msgid "Motor test {letter}"
+msgstr "Motortest {letter}"
+
+msgid "Motors are still tested by letter: A is the first motor clockwise from the front."
+msgstr "Motoren werden trotzdem nach Buchstaben getestet: A ist der erste Motor im Uhrzeigersinn von vorn."
+
+msgid "Mounted outside the autopilot (e.g. in the GPS module)"
+msgstr "Außerhalb des Autopiloten montiert (z. B. im GPS-Modul)"
+
+msgid "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+msgstr "Bewegen Sie beide Knüppel ganz an ihren Rändern entlang sowie jeden Schalter und Drehregler bis zu beiden Enden, mehrmals. Die Bereiche füllen sich unten."
+
+msgid "Move the throttle stick to maximum."
+msgstr "Bewegen Sie den Gasknüppel auf Maximum."
+
+msgid "Multicast CAN1 (SITL)"
+msgstr "Multicast CAN1 (SITL)"
+
+msgid "Multicast CAN2 (SITL)"
+msgstr "Multicast CAN2 (SITL)"
+
+msgid "Needs a 3D GPS fix"
+msgstr "Benötigt einen 3D-GPS-Fix"
+
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr "Starten Sie den Autopiloten jetzt keinesfalls mit angeschlossenem Akku neu: Die Motoren könnten mit Vollgas laufen. Ist die Kalibrierung bereits erledigt, zeigt „Parameter neu lesen“ den Parameter wieder auf 0."
+
+msgid "New folder"
+msgstr "Neuer Ordner"
+
+msgid "New folder {name}"
+msgstr "Neuer Ordner {name}"
+
+msgid "New offsets (milligauss)"
+msgstr "Neue Offsets (Milligauß)"
+
+msgid "Next motor…"
+msgstr "Nächster Motor…"
+
+msgid "Next: center the sticks"
+msgstr "Weiter: Knüppel zentrieren"
+
+msgid "No / or \\ in a name"
+msgstr "Kein / oder \\ in einem Namen"
+
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr "In diesen Parametern gibt es keinen ESC zu kalibrieren: Kein Ausgang hat eine Gas- oder Motorfunktion."
+
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "Keine OSD-Parameter (OSD_TYPE) in der Liste dieses Fahrzeugs: Seine Firmware wurde ohne OSD-Unterstützung gebaut."
+
+msgid "No RC channel parameters (RC1_MIN …)."
+msgstr "Keine RC-Kanal-Parameter (RC1_MIN …)."
+
+msgid "No RC input: is the transmitter on and the receiver bound?"
+msgstr "Kein RC-Eingang: Ist der Sender eingeschaltet und der Empfänger gebunden?"
+
+msgid "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written."
+msgstr "Es ist kein Board im DFU-Modus erschienen. Halten Sie die BOOT-Taste des Boards gedrückt, während Sie sein USB-Kabel einstecken, und versuchen Sie es dann erneut. Es wurde nichts geschrieben."
+
+msgid "No compass in the parameter list."
+msgstr "Kein Kompass in der Parameterliste."
+
+msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
+msgstr "Kein Diagramm für diesen Rahmen ({clsParam} {clsValue}, {typeParam} {typeValue})."
+
+msgid "No file chosen"
+msgstr "Keine Datei gewählt"
+
+msgid "No file chosen (the board's _bl.bin)"
+msgstr "Keine Datei gewählt (die _bl.bin des Boards)"
+
+msgid "No filter: everything is forwarded"
+msgstr "Kein Filter: Alles wird weitergeleitet"
+
+msgid "No logs on the vehicle."
+msgstr "Keine Logs auf dem Fahrzeug."
+
+msgid "No names match the filter."
+msgstr "Keine Namen entsprechen dem Filter."
+
+msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+msgstr "Noch kein Knoten hat dronecan.protocol.CanStats oder Stats gesendet (ArduPilot-Peripheriegeräte senden sie alle paar Sekunden)."
+
+msgid "No nodes heard yet."
+msgstr "Noch keine Knoten empfangen."
+
+msgid "No passthrough is on."
+msgstr "Es ist kein Passthrough aktiv."
+
+msgid "No published beta firmware for node {node}"
+msgstr "Keine veröffentlichte Beta-Firmware für Knoten {node}"
+
+msgid "No published firmware for node {node}"
+msgstr "Keine veröffentlichte Firmware für Knoten {node}"
+
+msgid "No signal"
+msgstr "Kein Signal"
+
+msgid "Node"
+msgstr "Knoten"
+
+msgid "Node id"
+msgstr "Knoten-ID"
+
+msgid "Node {id}"
+msgstr "Knoten {id}"
+
+msgid "Node {node} (gone)"
+msgstr "Knoten {node} (nicht mehr da)"
+
+msgid "Node {node} restarting"
+msgstr "Knoten {node} startet neu"
+
+msgid "Node {node}: already runs {file}"
+msgstr "Knoten {node}: {file} läuft bereits"
+
+msgid "Node {node}: asking it to update from {file}…"
+msgstr "Knoten {node}: Update aus {file} wird angefordert…"
+
+msgid "Node {node}: downloading {file}…"
+msgstr "Knoten {node}: {file} wird heruntergeladen…"
+
+msgid "Node {node}: image sent, waiting for it to restart…"
+msgstr "Knoten {node}: Image gesendet, Warten auf den Neustart…"
+
+msgid "Node {node}: update cancelled"
+msgstr "Knoten {node}: Update abgebrochen"
+
+msgid "Node {node}: update failed"
+msgstr "Knoten {node}: Update fehlgeschlagen"
+
+msgid "Node {node}: update failed: {message}"
+msgstr "Knoten {node}: Update fehlgeschlagen: {message}"
+
+msgid "Node {node}: updated from {file}"
+msgstr "Knoten {node}: aus {file} aktualisiert"
+
+msgid "Node {node}: updating from {file}, {pct}% ({sent} of {total})"
+msgstr "Knoten {node}: Update aus {file}, {pct} % ({sent} von {total})"
+
+msgid "Nodes"
+msgstr "Knoten"
+
+msgid "Node…"
+msgstr "Knoten…"
+
+msgid "Non-default"
+msgstr "Abweichend"
+
+msgctxt "select none"
+msgid "None"
+msgstr "Keine"
+
+msgid "Nose down"
+msgstr "Nase unten"
+
+msgid "Nose up"
+msgstr "Nase oben"
+
+msgid "Not a name"
+msgstr "Kein gültiger Name"
+
+msgid "Not calibrated"
+msgstr "Nicht kalibriert"
+
+msgid "Not connected: pick how MCS reaches the CAN bus and Connect."
+msgstr "Nicht verbunden: Wählen Sie, wie MCS den CAN-Bus erreicht, und klicken Sie auf „Verbinden“."
+
+msgid "Not deleted:"
+msgstr "Nicht gelöscht:"
+
+msgid "Not downloaded:"
+msgstr "Nicht heruntergeladen:"
+
+msgid "Not drawn: only an MSP OSD shows it (not DisplayPort)"
+msgstr "Nicht gezeichnet: Nur ein MSP-OSD zeigt es (nicht DisplayPort)"
+
+msgid "Not heard for more than 3 s"
+msgstr "Seit mehr als 3 s nicht gehört"
+
+msgid "Not in this position yet"
+msgstr "Noch nicht in dieser Lage"
+
+msgid "Not saved yet: Accept"
+msgstr "Noch nicht gespeichert: „Übernehmen“ klicken"
+
+msgid "Not shown by an OSD on a port set to MSP (32)"
+msgstr "Wird von einem OSD an einem auf MSP (32) gesetzten Port nicht angezeigt"
+
+msgid "Not started"
+msgstr "Nicht gestartet"
+
+msgid "Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest)."
+msgstr "Noch nicht verwendet? Der Autopilot beendet den Passthrough {timeoutS} s nach den letzten Daten vom Programm (frühestens in {left} s)."
+
+msgid "Nothing heard yet."
+msgstr "Noch nichts empfangen."
+
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr "Bei dieser Methode wird hier nichts eingestellt: Das erledigt der Gasknüppel, und der ESC muss getrennt vom Autopiloten mit Strom versorgt werden. Jeder Schritt unten wird automatisch abgehakt, sobald das Fahrzeug ihn als erledigt zeigt."
+
+msgid "Nothing was written."
+msgstr "Es wurde nichts geschrieben."
+
+msgid "Now"
+msgstr "Jetzt"
+
+msgid "Now: roll {roll}°, pitch {pitch}°"
+msgstr "Jetzt: Roll {roll}°, Pitch {pitch}°"
+
+msgctxt "DroneCAN node health"
+msgid "OK"
+msgstr "OK"
+
+msgid "OSD screens"
+msgstr "OSD-Bildschirme"
+
+msgid "OSD settings"
+msgstr "OSD-Einstellungen"
+
+msgid "OSD setup"
+msgstr "Die OSD-Einrichtung"
+
+msgid "OSD type"
+msgstr "OSD-Typ"
+
+msgid "Octa X (clockwise)"
+msgstr "Octa X (im Uhrzeigersinn)"
+
+msgid "OctaQuad X (Betaflight, reversed)"
+msgstr "OctaQuad X (Betaflight, umgekehrt)"
+
+msgid "OctaQuad X (clockwise)"
+msgstr "OctaQuad X (im Uhrzeigersinn)"
+
+msgctxt "DroneCAN node mode"
+msgid "Offline"
+msgstr "Offline"
+
+msgid "Offsets"
+msgstr "Offsets"
+
+msgid "Offsets {offsets}"
+msgstr "Offsets {offsets}"
+
+msgid "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."
+msgstr "Wählen Sie auf der Seite DroneCAN MAVLink CAN1 (oder CAN2) und klicken Sie auf „Verbinden“."
+
+msgid "Onboard calibration"
+msgstr "Onboard-Kalibrierung"
+
+msgid "One position only: for vehicles too large to turn over"
+msgstr "Nur eine Lage: für Fahrzeuge, die zu groß zum Umdrehen sind"
+
+msgid "Only ArduPilot updates its own bootloader"
+msgstr "Nur ArduPilot aktualisiert seinen eigenen Bootloader"
+
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr "Kalibriert werden nur per PWM angesteuerte ESCs (normal, OneShot, OneShot125); DShot- und CAN-ESCs brauchen es nicht. Kalibrieren Sie zuerst die Fernsteuerung. Die Pieptöne unterscheiden sich je nach ESC: Folgen Sie der Anleitung Ihres ESC, wo sie etwas anderes sagt."
+
+msgid "Only parameters that differ from the node's default"
+msgstr "Nur Parameter, die vom Standardwert des Knotens abweichen"
+
+msgid "Only parameters with unwritten changes"
+msgstr "Nur Parameter mit ungeschriebenen Änderungen"
+
+msgid "Open DroneCAN"
+msgstr "DroneCAN öffnen"
+
+msgid "Open on REVIEW: {saved}"
+msgstr "In ANALYSE öffnen: {saved}"
+
+msgctxt "DroneCAN node mode"
+msgid "Operational"
+msgstr "In Betrieb"
+
+msgctxt "radio table column: the channel's function"
+msgid "Option"
+msgstr "Option"
+
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "Optionen"
+
+msgid "Or press the safety switch on the vehicle"
+msgstr "Oder drücken Sie den Sicherheitsschalter am Fahrzeug"
+
+msgid "Or tick the board's second USB port: MCS stays connected on this one."
+msgstr "Oder haken Sie den zweiten USB-Port des Boards an: MCS bleibt über diesen verbunden."
+
+msgctxt "compass table column: priority order"
+msgid "Order"
+msgstr "Reihenfolge"
+
+msgid "Orientation"
+msgstr "Ausrichtung"
+
+msgid "Orientation {oldOrientation} → {newOrientation}"
+msgstr "Ausrichtung {oldOrientation} → {newOrientation}"
+
+msgid "Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry radio's) is never restarted: the vehicle at its other end may be far away."
+msgstr "Andere Geräte (ein Telemetriefunkmodul, ein Joystick, ein GPS) werden nur abgehört, es wird ihnen nie etwas gesendet, und ein Port an einem USB-Seriell-Adapter (der eines Telemetriefunkmoduls) wird nie neu gestartet: Das Fahrzeug am anderen Ende kann weit entfernt sein."
+
+msgid "Other sensors"
+msgstr "Andere Sensoren"
+
+msgid "Output type"
+msgstr "Ausgangstyp"
+
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr "Ausgang {n} wird über DroneCAN gesendet: Sein ESC braucht keine Kalibrierung."
+
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr "Ausgang {n} verwendet DShot: Sein ESC braucht keine Kalibrierung."
+
+msgid "Output {n}: {pwm}"
+msgstr "Ausgang {n}: {pwm}"
+
+msgid "Outside the screen: not drawn"
+msgstr "Außerhalb des Bildschirms: nicht gezeichnet"
+
+msgid "Overlaps {others}"
+msgstr "Überlappt mit {others}"
+
+msgid "PWM maximum"
+msgstr "PWM-Maximum"
+
+msgid "PWM minimum"
+msgstr "PWM-Minimum"
+
+msgid "Passthrough"
+msgstr "Passthrough"
+
+msgid "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back."
+msgstr "Der Passthrough hat sich selbst beendet ({timeoutS} s ohne Daten). „Abschließen“ stellt die Einstellungen wieder her."
+
+msgid "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish."
+msgstr "Der Passthrough dauert, bis der Autopilot neu startet: Trennen Sie USB und Akku, bevor Sie auf „Abschließen“ klicken."
+
+msgid "Passthrough on 127.0.0.1:{tcpPort}: point u-center (TCP client) there"
+msgstr "Passthrough auf 127.0.0.1:{tcpPort}: Verbinden Sie u-center (TCP-Client) damit"
+
+msgid "Passthrough on {com}"
+msgstr "Passthrough auf {com}"
+
+msgid "Passthrough to SERIAL{port}"
+msgstr "Passthrough zu SERIAL{port}"
+
+msgid "Pick a message on the left to see its fields."
+msgstr "Wählen Sie links eine Nachricht, um ihre Felder zu sehen."
+
+msgid "Pick a node (or double-click one on the Nodes tab)."
+msgstr "Wählen Sie einen Knoten (oder doppelklicken Sie auf einen im Tab „Knoten“)."
+
+msgid "Pick a port"
+msgstr "Port wählen"
+
+msgid "Pick the device's baud rate"
+msgstr "Baudrate des Geräts wählen"
+
+msgid "Pick the port the device is on"
+msgstr "Port wählen, an dem das Gerät angeschlossen ist"
+
+msgid "Pick the serial port"
+msgstr "Den seriellen Port wählen"
+
+msgctxt "stick axis"
+msgid "Pitch"
+msgstr "Pitch"
+
+msgid "Pitch stick forward (away from you) → PWM goes DOWN"
+msgstr "Pitch-Knüppel nach vorn (von Ihnen weg) → PWM SINKT"
+
+msgid "Pitch ↕ · Roll ↔"
+msgstr "Pitch ↕ · Roll ↔"
+
+msgid "Pitch ↕ · Yaw ↔"
+msgstr "Pitch ↕ · Yaw ↔"
+
+msgctxt "vehicle type"
+msgid "Plane (and QuadPlane)"
+msgstr "Plane (und QuadPlane)"
+
+msgid "Port…"
+msgstr "Port…"
+
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr "Klicken Sie auf „Beim nächsten Start kalibrieren“. Das setzt nur ESC_CALIBRATION auf 3: Noch bewegt sich nichts."
+
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr "Propeller ab. Versorgen Sie den Autopiloten nur über USB: Der Akku (die Stromversorgung des ESC) bleibt getrennt."
+
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr "Propeller ab, Akku getrennt: Der Autopilot läuft nur über USB."
+
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr "Propeller ab. Versorgen Sie nur den Autopiloten (USB), nicht die ESCs: Akku getrennt."
+
+msgid "Props off?"
+msgstr "Propeller ab?"
+
+msgid "Props off? Set it?"
+msgstr "Propeller ab? Setzen?"
+
+msgid "Published by ArduPilot"
+msgstr "Von ArduPilot veröffentlicht"
+
+msgid "Put the settings back"
+msgstr "Einstellungen wiederherstellen"
+
+msgid "Put the vehicle level on a flat surface, the right way up."
+msgstr "Stellen Sie das Fahrzeug waagerecht auf eine ebene Fläche, mit der Oberseite nach oben."
+
+msgid "Put the vehicle on its LEFT side (left wing / arms down)."
+msgstr "Legen Sie das Fahrzeug auf die LINKE Seite (linke Tragfläche / linke Arme unten)."
+
+msgid "Put the vehicle on its RIGHT side (right wing / arms down)."
+msgstr "Legen Sie das Fahrzeug auf die RECHTE Seite (rechte Tragfläche / rechte Arme unten)."
+
+msgid "Putting the settings back…"
+msgstr "Einstellungen werden wiederhergestellt…"
+
+msgid "Quad + (no yaw torque)"
+msgstr "Quad + (ohne Yaw-Drehmoment)"
+
+msgid "Quad + (reversed)"
+msgstr "Quad + (umgekehrt)"
+
+msgid "Quad X (Betaflight, reversed)"
+msgstr "Quad X (Betaflight, umgekehrt)"
+
+msgid "Quad X (clockwise)"
+msgstr "Quad X (im Uhrzeigersinn)"
+
+msgid "Quad X (no yaw torque)"
+msgstr "Quad X (ohne Yaw-Drehmoment)"
+
+msgid "QuadPlane VTOL motors"
+msgstr "QuadPlane-VTOL-Motoren"
+
+msgid "QuadPlane: at most 30 s per motor and 8 motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
+msgstr "QuadPlane: höchstens 30 s pro Motor und 8 Motoren in einer Sequenz. ArduPlane 4.5 und älter verweigert „Stoppen“, während ein Test läuft: Halten Sie die Dauer kurz."
+
+msgid "RCn_TRIM: center / rest position"
+msgstr "RCn_TRIM: Mittel- / Ruheposition"
+
+msgid "RMS of the fit, lower is better; the autopilot's limit is {limit} (COMPASS_CAL_FIT)"
+msgstr "RMS der Anpassung, niedriger ist besser; der Grenzwert des Autopiloten ist {limit} (COMPASS_CAL_FIT)"
+
+msgid "RSSI"
+msgstr "RSSI"
+
+msgid "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)"
+msgstr "An TCP 127.0.0.1:5791 gesendete RTCM-Korrekturdaten gehen an das GPS auf dem Bus (Here3)"
+
+msgid "RTCM injection on 127.0.0.1:{ptPort}"
+msgstr "RTCM-Einspeisung auf 127.0.0.1:{ptPort}"
+
+msgid "Radio Calibration ›"
+msgstr "RC-Kalibrierung ›"
+
+msgid "Radio calibration"
+msgstr "RC-Kalibrierung"
+
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr "Erhöhen Sie das Min des Ausgangs bis knapp unter den Punkt, an dem der Motor anläuft (etwa 20 µs darunter). Setzen Sie dann bei Gasknüppel auf Vollgas das Max dort, wo der Motor seine höchste Drehzahl erreicht. Reversierbare und Bürsten-ESCs haben oft einen festen Bereich: Setzen Sie Min und Max darauf und Trim dorthin, wo der Motor stoppt. Dies sind dieselben Einstellungen wie unter „Servoausgänge“."
+
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr "Geben Sie langsam Gas und prüfen Sie, ob der Motor folgt, dann entschärfen."
+
+msgid "Read and edit the selected node's parameters"
+msgstr "Die Parameter des ausgewählten Knotens lesen und bearbeiten"
+
+msgid "Read every parameter of the node"
+msgstr "Alle Parameter des Knotens lesen"
+
+msgid "Read every parameter of {label}"
+msgstr "Alle Parameter von {label} lesen"
+
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr "Lesen Sie die Parameter, um zu sehen, wie die ESCs dieses Fahrzeugs kalibriert werden."
+
+msgid "Read the parameters to see the OSD settings."
+msgstr "Lies die Parameter, um die OSD-Einstellungen zu sehen."
+
+msgid "Read the parameters to see the channels."
+msgstr "Lesen Sie die Parameter, um die Kanäle zu sehen."
+
+msgid "Read the parameters to see the compasses."
+msgstr "Lesen Sie die Parameter, um die Kompasse zu sehen."
+
+msgid "Read the parameters to see the frame."
+msgstr "Lesen Sie die Parameter, um den Rahmen zu sehen."
+
+msgid "Read this folder again (F5)"
+msgstr "Diesen Ordner neu lesen (F5)"
+
+msgid "Read this vehicle's parameters first"
+msgstr "Lesen Sie zuerst die Parameter dieses Fahrzeugs"
+
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr "Zuerst die Parameter dieses Fahrzeugs lesen („Parameter neu lesen“)"
+
+msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+msgstr "Lesen Sie zuerst die Parameter dieses Fahrzeugs („Parameter neu lesen“): Der Rahmen ergibt sich daraus"
+
+msgid "Read {name}"
+msgstr "{name} lesen"
+
+msgid "Reading ArduPilot's firmware list…"
+msgstr "Firmware-Liste von ArduPilot wird gelesen…"
+
+msgid "Reading it back: comparing the chip's flash with the file… {pct}%"
+msgstr "Zurücklesen: Flash des Chips wird mit der Datei verglichen… {pct} %"
+
+msgid "Reading {label}'s parameters: {error}"
+msgstr "Lesen der Parameter von {label}: {error}"
+
+msgid "Reading {label}…"
+msgstr "{label} wird gelesen…"
+
+msgid "Reading {label}… {n} parameter"
+msgid_plural "Reading {label}… {n} parameters"
+msgstr[0] "{label} wird gelesen… {n} Parameter"
+msgstr[1] "{label} wird gelesen… {n} Parameter"
+
+msgid "Reading {name} ({index} of {count})… {done}"
+msgstr "{name} wird gelesen ({index} von {count})… {done}"
+
+msgid "Reading {name} ({index} of {count})… {done} of {total}"
+msgstr "{name} wird gelesen ({index} von {count})… {done} von {total}"
+
+msgid "Reading {name}… {done}"
+msgstr "{name} wird gelesen… {done}"
+
+msgid "Reading {name}… {done} of {total}"
+msgstr "{name} wird gelesen… {done} von {total}"
+
+msgid "Ready: open {com} in your program"
+msgstr "Bereit: Öffnen Sie {com} in Ihrem Programm"
+
+msgid "Recent ({count})"
+msgstr "Zuletzt ({count})"
+
+msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
+msgstr "Jeden CAN-Frame in einer .can-Datei im Log-Ordner aufzeichnen (SLCAN-Textzeilen)"
+
+msgid "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+msgstr "Zeichnet das niedrigste und höchste PWM jedes Knüppels und Schalters auf, dann die Mitte von jedem. Propeller ab: Die Motoren können auf die Knüppel reagieren."
+
+msgid "Refresh Params first: the ports are listed from the vehicle's parameters"
+msgstr "Zuerst „Parameter neu lesen“: Die Ports werden anhand der Parameter des Fahrzeugs aufgelistet"
+
+msgid "Refresh to read its parameters."
+msgstr "„Neu lesen“ liest seine Parameter."
+
+msgid "Release"
+msgstr "Abwurf"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Rename the selected file or folder (F2)"
+msgstr "Die ausgewählte Datei oder den ausgewählten Ordner umbenennen (F2)"
+
+msgid "Rename {from}"
+msgstr "{from} umbenennen"
+
+msgid "Replace {names} in {folder} on the vehicle?"
+msgstr "{names} in {folder} auf dem Fahrzeug ersetzen?"
+
+msgid "Reset to defaults"
+msgstr "Auf Standard zurücksetzen"
+
+msgid "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."
+msgstr "Setzt den Bodendruck des Barometers zurück (Höhe 0 hier). Schützen Sie das Board vor Wind und Sonne."
+
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "Zurücksetzen von Bildschirm {screen} abgebrochen: {done} von {total} Einstellungen geschrieben"
+
+msgid "Restart"
+msgstr "Neu starten"
+
+msgid "Restart it? Click again"
+msgstr "Neu starten? Erneut klicken"
+
+msgid "Restart node {node}"
+msgstr "Knoten {node} neu starten"
+
+msgid "Restart the selected node"
+msgstr "Den ausgewählten Knoten neu starten"
+
+msgid "Restart this node"
+msgstr "Diesen Knoten neu starten"
+
+msgid "Restarting the autopilot into its bootloader…"
+msgstr "Autopilot wird in seinen Bootloader neu gestartet…"
+
+msgid "Resting cell voltage"
+msgstr "Zellen-Ruhespannung"
+
+msgid "Resting voltage"
+msgstr "Ruhespannung"
+
+msgctxt "radio table column: reversed"
+msgid "Rev"
+msgstr "Rev"
+
+msgid "Reverse channel {ch}"
+msgstr "Kanal {ch} umkehren"
+
+msgid "Reverse output {n}"
+msgstr "Ausgang {n} umkehren"
+
+msgid "Reverse this input (RCn_REVERSED)"
+msgstr "Diesen Eingang umkehren (RCn_REVERSED)"
+
+msgid "Right-click a node for more"
+msgstr "Rechtsklick auf einen Knoten für mehr"
+
+msgid "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."
+msgstr "Rechtsklick auf das GPS in der Knotenliste. Here3+ / Here4: „GPS: u-center-Tunnel“. RTCM-Korrekturdaten für ein Here3: „GPS: RTCM einspeisen“."
+
+msgctxt "stick axis"
+msgid "Roll"
+msgstr "Roll"
+
+msgid "Roll stick right → PWM goes up"
+msgstr "Roll-Knüppel nach rechts → PWM steigt"
+
+msgctxt "vehicle type"
+msgid "Rover / Boat"
+msgstr "Rover / Boot"
+
+msgid "Rover motors: by hand"
+msgstr "Rover-Motoren: von Hand"
+
+msgid "SITL (simulated)"
+msgstr "SITL (simuliert)"
+
+msgid "SLCAN (serial)"
+msgstr "SLCAN (seriell)"
+
+msgid "SLCAN through the autopilot needs MCS connected to it on a serial (USB) port"
+msgstr "Für SLCAN über den Autopiloten muss MCS über einen seriellen (USB-)Port mit ihm verbunden sein"
+
+msgctxt "software version"
+msgid "SW"
+msgstr "SW"
+
+msgctxt "software CRC"
+msgid "SW CRC"
+msgstr "SW-CRC"
+
+msgid "Safety switch: not reported"
+msgstr "Sicherheitsschalter: nicht gemeldet"
+
+msgid "Safety switch: off (outputs live)"
+msgstr "Sicherheitsschalter: aus (Ausgänge aktiv)"
+
+msgid "Safety switch: on (press it)"
+msgstr "Sicherheitsschalter: an (drücken)"
+
+msgid "Save a successful result without Accept"
+msgstr "Ein erfolgreiches Ergebnis ohne „Übernehmen“ speichern"
+
+msgid "Save automatically when done"
+msgstr "Nach Abschluss automatisch speichern"
+
+msgid "Save calibration"
+msgstr "Kalibrierung speichern"
+
+msgid "Save the node's parameters to its flash (Write does this too)"
+msgstr "Die Parameter des Knotens in seinem Flash speichern („Schreiben“ tut dies auch)"
+
+msgid "Save the parameters before loading firmware"
+msgstr "Parameter vor dem Laden der Firmware speichern"
+
+msgid "Save the parameters to a file first"
+msgstr "Speichern Sie zuerst die Parameter in einer Datei"
+
+msgid "Save the result"
+msgstr "Ergebnis speichern"
+
+msgid "Save the shown values to a .param file (text parameters are left out)"
+msgstr "Die angezeigten Werte in einer .param-Datei speichern (Textparameter werden ausgelassen)"
+
+msgid "Save to file"
+msgstr "In Datei speichern"
+
+msgid "Saved"
+msgstr "Gespeichert"
+
+msgid "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+msgstr "Wird im Log-Ordner gespeichert, im eigenen Ordner dieses Fahrzeugs. Sie können dieses Fenster während des Herunterladens schließen."
+
+msgid "Saved {label}'s parameters"
+msgstr "Parameter von {label} gespeichert"
+
+msgid "Scale {scale}"
+msgstr "Skalierung {scale}"
+
+msgid "Screen on arming"
+msgstr "Bildschirm beim Schärfen"
+
+msgid "Screen on disarming"
+msgstr "Bildschirm beim Entschärfen"
+
+msgid "Screen on failsafe"
+msgstr "Bildschirm bei Failsafe"
+
+msgid "Screen {from} copied to screen {to}"
+msgstr "Bildschirm {from} auf Bildschirm {to} kopiert"
+
+msgid "Screen {n}"
+msgstr "Bildschirm {n}"
+
+msgid "Screen {screen} reset to its default layout"
+msgstr "Bildschirm {screen} auf sein Standardlayout zurückgesetzt"
+
+msgid "Search message types…"
+msgstr "Nachrichtentypen suchen…"
+
+msgid "Search names…"
+msgstr "Namen suchen…"
+
+msgid "Second OSD"
+msgstr "Zweites OSD"
+
+msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn:"
+msgstr "Von oben gesehen, Nase nach oben. Jeder Motor zeigt seinen Testbuchstaben und seinen Ausgang (Motor n = der Ausgang, dessen SERVOx_FUNCTION „Motor n“ ist) und die Richtung, in die sein Propeller drehen muss:"
+
+msgid "Select all"
+msgstr "Alles auswählen"
+
+msgid "Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s"
+msgstr "„Fertig“ von selbst senden, sobald das Fahrzeug 2 s lang in der verlangten Lage und still war"
+
+msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr "Die Firmware an den Knoten senden: Er ist außer Betrieb, bis er neu startet"
+
+msgctxt "sensor bus type"
+msgid "Serial"
+msgstr "Seriell"
+
+msgid "Serial device: telemetry radio, GPS…"
+msgstr "Serielles Gerät: Telemetriefunkmodul, GPS…"
+
+msgid "Serial passthrough"
+msgstr "Serieller Passthrough"
+
+msgid "Servo Output ›"
+msgstr "Servoausgänge ›"
+
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr "Setzt ESC_CALIBRATION wieder auf 0: Der nächste Start ist ein normaler"
+
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr "Setzt ESC_CALIBRATION auf 3; die Kalibrierung läuft, wenn Sie den Autopiloten aus- und wieder einschalten"
+
+msgid "Set Q_ESC_CAL to 0"
+msgstr "Q_ESC_CAL auf 0 setzen"
+
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr "Setzt Q_ESC_CAL auf 1: Die Motoren folgen dem Gasknüppel, solange in QSTABILIZE scharfgeschaltet ist"
+
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr "Setzt Q_ESC_CAL auf 2: Die Motoren laufen mit Vollgas, solange in QSTABILIZE scharfgeschaltet ist"
+
+msgid "Set up by ArduPilot as SERIAL{secondPort}"
+msgstr "Von ArduPilot als SERIAL{secondPort} eingerichtet"
+
+msgid "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+msgstr "Legt die Fluglage fest, die der Autopilot als waagerecht betrachtet (AHRS_TRIM). Stellen Sie das Fahrzeug so hin, wie es waagerecht fliegt (ein Flugzeug mit seinem Anstellwinkel im Reiseflug, einen Multicopter eben), halten Sie es still und klicken Sie dann."
+
+msgid "Show file"
+msgstr "Datei anzeigen"
+
+msgid "Show in its folder: {saved}"
+msgstr "Im Ordner anzeigen: {saved}"
+
+msgid "Show only names containing this"
+msgstr "Nur Namen anzeigen, die dies enthalten"
+
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "Die Standardelemente von Bildschirm {screen} an ihren Standardpositionen zeigen; seine übrigen Einstellungen bleiben"
+
+msgid "Show the selected file as text (up to {viewMaxKb} KB)"
+msgstr "Die ausgewählte Datei als Text anzeigen (bis {viewMaxKb} KB)"
+
+msgid "Shown from (switch PWM)"
+msgstr "Angezeigt ab (Schalter-PWM)"
+
+msgid "Shown up to (switch PWM)"
+msgstr "Angezeigt bis (Schalter-PWM)"
+
+msgid "Sidebar height"
+msgstr "Höhe der Seitenleisten"
+
+msgid "Sidebar spacing"
+msgstr "Abstand der Seitenleisten"
+
+msgid "Simple Accel Cal"
+msgstr "Einfache Accel-Kal."
+
+msgid "Simple accel calibration"
+msgstr "Einfache Accel-Kalibrierung"
+
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr "Einige Ausgänge werden über DroneCAN gesendet (CAN_Dn_UC_ESC_BM): Diese ESCs brauchen keine Kalibrierung."
+
+msgid "Sort by name"
+msgstr "Nach Name sortieren"
+
+msgid "Sort by size"
+msgstr "Nach Größe sortieren"
+
+msgctxt "log source"
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Spektrum bind"
+msgstr "Spektrum binden"
+
+msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
+msgstr "Kugelabschnitte mit Messwerten: {filled} / 80 (jedes Quadrat ist eine Richtung um das Fahrzeug)"
+
+msgid "Spin all in sequence"
+msgstr "Alle nacheinander drehen"
+
+msgid "Spin all? Props off?"
+msgstr "Alle drehen? Propeller ab?"
+
+msgid "Spin maximum"
+msgstr "Drehen Maximum"
+
+msgid "Spin minimum"
+msgstr "Drehen Minimum"
+
+msgid "Spin motor {letter} at {throttle} % for {duration} s"
+msgstr "Motor {letter} mit {throttle} % für {duration} s drehen"
+
+msgid "Spin when armed"
+msgstr "Drehen, wenn scharf"
+
+msgid "Spin {letter}? Props off?"
+msgstr "{letter} drehen? Propeller ab?"
+
+msgid "Spin {motor}"
+msgstr "{motor} drehen"
+
+msgid "Spinning {spinningLabel}…"
+msgstr "{spinningLabel} dreht…"
+
+msgctxt "firmware release"
+msgid "Stable"
+msgstr "Stabil"
+
+msgid "Stable versions"
+msgstr "Stabile Versionen"
+
+msgid "Stable versions (reading…)"
+msgstr "Stabile Versionen (werden gelesen…)"
+
+msgid "Stand the vehicle on its nose (nose pointing straight down)."
+msgstr "Stellen Sie das Fahrzeug auf die Nase (Nase zeigt senkrecht nach unten)."
+
+msgid "Stand the vehicle on its tail (nose pointing straight up)."
+msgstr "Stellen Sie das Fahrzeug auf das Heck (Nase zeigt senkrecht nach oben)."
+
+msgctxt "button: start compass calibration"
+msgid "Start"
+msgstr "Starten"
+
+msgid "Start again"
+msgstr "Neu beginnen"
+
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr "Beginnt bei {rangeMin} µs; danach bestimmt der Schieberegler den Ausgang des Motors"
+
+msgid "Start calibrating every compass"
+msgstr "Kalibrierung aller Kompasse starten"
+
+msgid "Start compass calibration"
+msgstr "Kompasskalibrierung starten"
+
+msgid "Start manual throttle"
+msgstr "Manuelles Gas starten"
+
+msgid "Start passthrough"
+msgstr "Passthrough starten"
+
+msgid "Start recording"
+msgstr "Aufzeichnung starten"
+
+msgid "Start the six-position calibration"
+msgstr "Die Kalibrierung in sechs Lagen starten"
+
+msgid "Start, then turn the vehicle slowly through every orientation (each side down, nose up and down, round and round) until each bar is full. Away from metal, cars and power lines. The autopilot judges the result."
+msgstr "Starten Sie und drehen Sie das Fahrzeug dann langsam durch alle Lagen (jede Seite nach unten, Nase nach unten und oben, rundherum), bis jeder Balken voll ist. Abseits von Metall, Autos und Stromleitungen. Der Autopilot bewertet das Ergebnis."
+
+msgid "Starting failed inside MCS: try again."
+msgstr "Das Starten ist in MCS fehlgeschlagen: Versuchen Sie es erneut."
+
+msgid "Starting the bootloader…"
+msgstr "Bootloader wird gestartet…"
+
+msgid "Starting the new firmware…"
+msgstr "Neue Firmware wird gestartet…"
+
+msgid "Starting…"
+msgstr "Wird gestartet…"
+
+msgid "Starting… waiting for the autopilot to ask for the first position."
+msgstr "Wird gestartet… Warten, bis der Autopilot die erste Lage verlangt."
+
+msgid "Stats"
+msgstr "Statistik"
+
+msgctxt "transmitter sticks"
+msgid "Sticks"
+msgstr "Knüppel"
+
+msgid "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"
+msgstr "Knüppel 1-4: welche Achse der Kanal ist (RCMAP_*; das Wählen einer Achse tauscht die beiden Kanäle). Andere: was der Kanal tut (RCn_OPTION)"
+
+msgid "Still changed: {list}."
+msgstr "Noch geändert: {list}."
+
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr "Prüfen Sie, weiterhin ohne Propeller, im Motortest, ob alle Motoren bei gleichem Gas anlaufen."
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+msgstr "Stopp (ArduPlane 4.5 und älter kann einen laufenden Test nicht stoppen: Er endet nach der Dauer von selbst)"
+
+msgid "Stop graphing"
+msgstr "Diagramm beenden"
+
+msgid "Stop not confirmed: the vehicle still reports armed. Press Stop again."
+msgstr "Stopp nicht bestätigt: Das Fahrzeug meldet noch immer scharf. Drücken Sie erneut „Stopp“."
+
+msgid "Stop the motor now"
+msgstr "Motor jetzt stoppen"
+
+msgid "Stop the motor test now"
+msgstr "Den Motortest jetzt stoppen"
+
+msgid "Stop the passthrough"
+msgstr "Passthrough stoppen"
+
+msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+msgstr "Update stoppen (der Knoten behält seine alte Firmware oder wartet in seinem Bootloader)"
+
+msgid "Stop this transfer (and the rest of the batch)"
+msgstr "Diese Übertragung stoppen (und den Rest des Stapels)"
+
+msgid "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+msgstr "Stoppen. Vor dem Löschen behält das Board seine Firmware; danach wartet das Board in seinem Bootloader, bis es geflasht wird."
+
+msgid "Stop. The chip's DFU mode is built in: the install can be done again."
+msgstr "Stoppen. Der DFU-Modus des Chips ist fest eingebaut: Die Installation kann wiederholt werden."
+
+msgid "Stopping…"
+msgstr "Wird gestoppt…"
+
+msgctxt "vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch channel"
+msgstr "Umschaltkanal"
+
+msgid "Switch method"
+msgstr "Umschaltmethode"
+
+msgid "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"
+msgstr "Den USB-Port des Autopiloten auf SLCAN umschalten und verbinden (MAVLink darauf stoppt bis zum Trennen)"
+
+msgid "Switch to MANUAL"
+msgstr "Zu MANUAL wechseln"
+
+msgid "Switch to MANUAL."
+msgstr "Wechseln Sie zu MANUAL."
+
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr "Wechseln Sie zu QSTABILIZE, schalten Sie den Sicherheitsschalter aus und schalten Sie scharf."
+
+msgid "Switch to SLCAN?"
+msgstr "Auf SLCAN umschalten?"
+
+msgid "Switching screens"
+msgstr "Bildschirme umschalten"
+
+msgid "Take the air pressure now as the ground's"
+msgstr "Den jetzigen Luftdruck als Bodendruck übernehmen"
+
+msgid "Take the attitude now as level"
+msgstr "Die jetzige Fluglage als waagerecht übernehmen"
+
+msgid "Take {n} value from file"
+msgid_plural "Take {n} values from file"
+msgstr[0] "{n} Wert aus Datei übernehmen"
+msgstr[1] "{n} Werte aus Datei übernehmen"
+
+msgid "Test"
+msgstr "Test"
+
+msgid "Test C moves the tail servo, not a motor."
+msgstr "Test C bewegt das Heckservo, keinen Motor."
+
+msgid "Text resolution (DisplayPort)"
+msgstr "Textauflösung (DisplayPort)"
+
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr "Die ESCs spielen einen Ton und zwei Pieptöne (Vollgas gelernt). Einige Sekunden später folgen Pieptöne für die Akkuzellen und ein langer Piepton: fertig."
+
+msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+msgstr "Die IPv4-Adresse der Netzwerkschnittstelle, auf der der Multicast-Gruppe beigetreten wird (leer: die Standardschnittstelle)"
+
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42)."
+msgstr "Das OSD ist aus, und der Autopilot blendet seine übrigen Einstellungen aus. Zum Einrichten: den Typ wählen, den Autopiloten neu starten, dann „Parameter neu lesen“. Ein OSD an einem seriellen Port braucht außerdem das SERIALn_PROTOCOL dieses Ports: MSP (32), DJI FPV (33) oder DisplayPort (42)."
+
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "Die OSD-Einstellungen sind noch nicht in der Parameterliste: Autopilot neu starten, dann Parameter neu lesen."
+
+msgid "The adapter's serial speed (USB adapters ignore it)"
+msgstr "Die serielle Geschwindigkeit des Adapters (USB-Adapter ignorieren sie)"
+
+msgid "The autopilot did not restart into its bootloader ({error}). Nothing was written."
+msgstr "Der Autopilot ist nicht in seinen Bootloader neu gestartet ({error}). Es wurde nichts geschrieben."
+
+msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
+msgstr "Der Autopilot hat seinen Bootloader nicht aktualisiert: {error}. Seine Meldungen nennen den Grund."
+
+msgid "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)"
+msgstr "Der Autopilot beendet den Passthrough von selbst, wenn das Programm so lange nichts gesendet hat (SERIAL_PASSTIMO)"
+
+msgid "The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."
+msgstr "Der Autopilot beendet den Passthrough {timeoutS} s nach den letzten Daten vom Programm. Bekommt das Programm keine Antwort, ist er beendet: Klicken Sie auf „Abschließen“ und starten Sie erneut."
+
+msgid "The autopilot isn't back on MAVLink. Restart it (unplug USB and battery), then try again."
+msgstr "Der Autopilot ist noch nicht wieder über MAVLink erreichbar. Starten Sie ihn neu (USB und Akku trennen) und versuchen Sie es dann erneut."
+
+msgid "The autopilot now forwards everything"
+msgstr "Der Autopilot leitet jetzt alles weiter"
+
+msgid "The autopilot now forwards {n} message type"
+msgid_plural "The autopilot now forwards {n} message types"
+msgstr[0] "Der Autopilot leitet jetzt {n} Nachrichtentyp weiter"
+msgstr[1] "Der Autopilot leitet jetzt {n} Nachrichtentypen weiter"
+
+msgid "The autopilot on {port} is armed: disarm it to load firmware."
+msgstr "Der Autopilot an {port} ist scharf: Entschärfen Sie ihn, um Firmware zu laden."
+
+msgid "The autopilot on {port} refused to restart into its bootloader ({answer})."
+msgstr "Der Autopilot an {port} hat den Neustart in seinen Bootloader verweigert ({answer})."
+
+msgid "The autopilot's bootloader is up to date (written now, or it already was)."
+msgstr "Der Bootloader des Autopiloten ist aktuell (jetzt geschrieben oder war es bereits)."
+
+msgid "The board's second USB port isn't there."
+msgstr "Der zweite USB-Port des Boards ist nicht vorhanden."
+
+msgid "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
+msgstr "Der Bootloader lädt Firmware über USB. Die Firmware von ArduPilot enthält eine eigene Kopie davon; ihn zu aktualisieren ist selten nötig (neue Board-Funktionen oder eine Fehlerbehebung, für die ArduPilots Versionshinweise es verlangen)."
+
+msgid "The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode, below."
+msgstr "Der verbundene ArduPilot schreibt seinen Bootloader aus seiner Firmware neu (einige Sekunden). Fällt dabei der Strom aus, braucht das Board anschließend den DFU-Modus, siehe unten."
+
+msgid "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"
+msgstr "Der verbundene ArduPilot schreibt den in seiner Firmware enthaltenen Bootloader; Stromversorgung nicht unterbrechen, bis er antwortet"
+
+msgid "The connection changed after the vehicle was chosen: nothing was loaded. Start again."
+msgstr "Die Verbindung hat sich geändert, nachdem das Fahrzeug gewählt wurde: Es wurde nichts geladen. Beginnen Sie von vorn."
+
+msgid "The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written."
+msgstr "Die Verbindung hat sich geändert, während die Firmware heruntergeladen wurde: Verbinden Sie das Fahrzeug erneut und beginnen Sie von vorn. Es wurde nichts geschrieben."
+
+msgid "The connection changed: waiting for the vehicle"
+msgstr "Die Verbindung hat sich geändert: Warten auf das Fahrzeug"
+
+msgid "The device is on"
+msgstr "Das Gerät ist an"
+
+msgid "The device's own rate. Set the same one in the program: the autopilot passes it on to the device."
+msgstr "Die eigene Rate des Geräts. Stellen Sie im Programm dieselbe ein: Der Autopilot gibt sie an das Gerät weiter."
+
+msgid "The file dialog didn't open: {error}"
+msgstr "Der Dateidialog wurde nicht geöffnet: {error}"
+
+msgid "The file matches the shown values."
+msgstr "Die Datei stimmt mit den angezeigten Werten überein."
+
+msgid "The filter is for MAVLink CAN connections."
+msgstr "Der Filter ist für MAVLink-CAN-Verbindungen."
+
+msgid "The flight mode switch (set in Flight modes above)"
+msgstr "Der Flugmodusschalter (oben unter „Flugmodi“ eingestellt)"
+
+msgid "The folder above"
+msgstr "Der übergeordnete Ordner"
+
+msgid "The folder above (Backspace)"
+msgstr "Der übergeordnete Ordner (Rücktaste)"
+
+msgid "The folder or vehicle shown changed: nothing was done"
+msgstr "Der angezeigte Ordner oder das angezeigte Fahrzeug hat sich geändert: Es wurde nichts ausgeführt"
+
+msgid "The folder shown changed: nothing was deleted"
+msgstr "Der angezeigte Ordner hat sich geändert: Nichts wurde gelöscht"
+
+msgid "The install failed."
+msgstr "Die Installation ist fehlgeschlagen."
+
+msgid "The last 100 messages, newest first"
+msgstr "Die letzten 100 Meldungen, neueste zuerst"
+
+msgid "The last passthrough's settings are still changed: put them back (or keep them) first."
+msgstr "Die Einstellungen des letzten Passthrough sind noch geändert: Stellen Sie sie zuerst wieder her (oder behalten Sie sie bei)."
+
+msgid "The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is written unless the board reports the same board id."
+msgstr "Die Liste stammt von ArduPilot (firmware.ardupilot.org, höchstens einmal täglich gelesen). Die Datei wird heruntergeladen, bevor das Board angetastet wird, und es wird nichts geschrieben, wenn das Board nicht dieselbe Board-ID meldet."
+
+msgid "The node whose parameters are shown"
+msgstr "Der Knoten, dessen Parameter angezeigt werden"
+
+msgid "The parameters are changed on Start and put back on Finish."
+msgstr "Die Parameter werden beim Starten geändert und beim Abschließen wiederhergestellt."
+
+msgid "The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware."
+msgstr "Die Parameter wurden nicht gelesen. Um eine Kopie zu behalten, lesen Sie sie (Vollständiger Parameterbaum) und speichern Sie sie, bevor Sie Firmware laden."
+
+msgid "The port's own baud rate"
+msgstr "Die eigene Baudrate des Ports"
+
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr "Die Fernsteuerung ist nicht kalibriert: ArduCopter überspringt dann die ESC-Kalibrierung."
+
+msgid "The serial port of the CAN adapter, or of the autopilot"
+msgstr "Der serielle Port des CAN-Adapters oder des Autopiloten"
+
+msgid "The stick is at maximum but output {n} isn't near its Max ({max} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr "Der Knüppel steht auf Maximum, aber Ausgang {n} ist nicht nahe an seinem Max ({max} µs): Der ESC lernt so nicht Vollgas. Prüfen Sie THR_MAX und das Max des Ausgangs."
+
+msgid "The update failed."
+msgstr "Das Update ist fehlgeschlagen."
+
+msgid "The vehicle can't compute a CRC32"
+msgstr "Das Fahrzeug kann keinen CRC32 berechnen"
+
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr "Das Fahrzeug wurde entschärft, bevor der Gasknüppel null erreichte: Der ESC hat seinen Bereich möglicherweise nicht gelernt. Trennen Sie den Akku und beginnen Sie neu."
+
+msgid "The vehicle doesn't say (a virtual file)"
+msgstr "Das Fahrzeug gibt es nicht an (eine virtuelle Datei)"
+
+msgid "The vehicle ended the manual throttle test."
+msgstr "Das Fahrzeug hat den Test mit manuellem Gas beendet."
+
+msgid "The vehicle had no GPS time when it wrote this log"
+msgstr "Das Fahrzeug hatte keine GPS-Zeit, als es dieses Log schrieb"
+
+msgid "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs."
+msgstr "Das Fahrzeug ist SCHARF. Trotzdem ausführen: {what}? Der Vorgang nutzt währenddessen die Telemetrieverbindung mit."
+
+msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+msgstr "Das Fahrzeug ist scharf (auch ein Motortest schaltet es scharf): „Stopp“ oder zuerst entschärfen"
+
+msgid "The vehicle is armed and MAVLink CAN shares its link. {what} anyway?"
+msgstr "Das Fahrzeug ist scharf, und MAVLink CAN nutzt seine Verbindung mit. Trotzdem ausführen: {what}?"
+
+msgid "The vehicle is armed: disarm it before loading firmware."
+msgstr "Das Fahrzeug ist scharf: Entschärfen Sie es, bevor Sie Firmware laden."
+
+msgid "The vehicle is armed: disarm it first."
+msgstr "Das Fahrzeug ist scharf: Entschärfen Sie es zuerst."
+
+msgid "The vehicle is no longer connected."
+msgstr "Das Fahrzeug ist nicht mehr verbunden."
+
+msgid "The vehicle is no longer heard: connect to it again."
+msgstr "Das Fahrzeug ist nicht mehr zu hören: Verbinden Sie es erneut."
+
+msgid "The vehicle isn't connected (no heartbeat)"
+msgstr "Das Fahrzeug ist nicht verbunden (kein Heartbeat)"
+
+msgid "The vehicle's CRC32 of the selected file (to compare with a copy)"
+msgstr "Der CRC32 des Fahrzeugs für die ausgewählte Datei (zum Vergleich mit einer Kopie)"
+
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr "Diese Motoren sind als Bürstenmotoren eingestellt: Es gibt keinen ESC-Bereich zu kalibrieren."
+
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr "Diese Motoren verwenden DShot, ein digitales Protokoll: Dessen ESCs brauchen keine Kalibrierung."
+
+msgid "This file has an external flash image: not supported yet"
+msgstr "Diese Datei hat ein Image für externen Flash: noch nicht unterstützt"
+
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr "Dieser Ausgangstyp ist für ESCs, die nicht kalibriert werden können: Setzen Sie stattdessen Min und Max jedes Ausgangs unter „Servoausgänge“."
+
+msgid "This page stopped working. Restart MCS to use it again."
+msgstr "Diese Seite funktioniert nicht mehr. Starten Sie MCS neu, um sie wieder zu verwenden."
+
+msgid "This screen already has its default layout"
+msgstr "Dieser Bildschirm hat bereits sein Standardlayout"
+
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "Dieser Bildschirm ist aus, und der Autopilot blendet seine Elemente aus. Aktivieren Sie ihn, dann Parameter neu lesen."
+
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "Die Elemente dieses Bildschirms sind noch nicht in der Parameterliste: Parameter neu lesen."
+
+msgid "This vehicle doesn't report a safety switch."
+msgstr "Dieses Fahrzeug meldet keinen Sicherheitsschalter."
+
+msgctxt "motor test throttle"
+msgid "Throttle"
+msgstr "Gas"
+
+msgctxt "stick axis"
+msgid "Throttle"
+msgstr "Gas"
+
+msgid "Throttle (forward motor): by hand"
+msgstr "Gas (Vortriebsmotor): von Hand"
+
+msgid "Throttle and roll on the right stick"
+msgstr "Gas und Roll auf dem rechten Knüppel"
+
+msgid "Throttle and yaw on the left stick"
+msgstr "Gas und Yaw auf dem linken Knüppel"
+
+msgid "Throttle is 0 to 100 %"
+msgstr "Gas muss 0 bis 100 % sein"
+
+msgid "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+msgstr "Gas ist ein Prozentsatz des Motorausgangsbereichs: Beginnen Sie niedrig (5 %) und erhöhen Sie nur, wenn sich ein Motor nicht dreht. Der Autopilot stoppt jeden Test nach der Dauer von selbst."
+
+msgid "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle"
+msgstr "Gas unten {lo} µs liegt nicht über dem Gas-Failsafe {fsThrottle} µs + 10: Der Failsafe würde im Leerlauf auslösen"
+
+msgid "Throttle stick"
+msgstr "Gasknüppel"
+
+msgid "Throttle stick (RC{ch}): {pwm}"
+msgstr "Gasknüppel (RC{ch}): {pwm}"
+
+msgid "Throttle trim {trim} isn't at the bottom (was the throttle down?)"
+msgstr "Gas-Trim {trim} ist nicht am unteren Anschlag (war das Gas unten?)"
+
+msgid "Throttle up → PWM goes up"
+msgstr "Gas nach oben → PWM steigt"
+
+msgid "Throttle ↕ · Roll ↔"
+msgstr "Gas ↕ · Roll ↔"
+
+msgid "Throttle ↕ · Yaw ↔"
+msgstr "Gas ↕ · Yaw ↔"
+
+msgctxt "radio table column: RCn_TRIM"
+msgid "Trim"
+msgstr "Trim"
+
+msgctxt "servo output table column: SERVOn_TRIM"
+msgid "Trim"
+msgstr "Trim"
+
+msgid "Trim pitch"
+msgstr "Trimm Pitch"
+
+msgid "Trim roll"
+msgstr "Trimm Roll"
+
+msgid "True heading"
+msgstr "Rechtweisender Steuerkurs"
+
+msgid "Turn calibration off"
+msgstr "Kalibrierung ausschalten"
+
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr "Schalten Sie die Kalibrierung aus (Q_ESC_CAL wieder auf 0). Der Autopilot tut das auch bei jedem Start."
+
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr "Schalten Sie die Kalibrierung mit einem der Buttons unten ein: „Gasknüppel“ (Sie bewegen den Knüppel) oder „Vollgas“ (Scharfschalten sendet Vollgas, Entschärfen null)."
+
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr "Schalten Sie den Sicherheitsschalter aus: Drücken Sie ihn, bis sein Licht dauerhaft leuchtet."
+
+msgid "Turn the vehicle upside down (on its back)."
+msgstr "Drehen Sie das Fahrzeug um (auf den Rücken)."
+
+msgid "Two motors at one place are a coaxial pair (one above the other)."
+msgstr "Zwei Motoren an einer Stelle sind ein Koaxialpaar (einer über dem anderen)."
+
+msgid "Type a name"
+msgstr "Geben Sie einen Namen ein"
+
+msgid "Unique id"
+msgstr "Eindeutige ID"
+
+msgid "Units"
+msgstr "Einheiten"
+
+msgctxt "DroneCAN node mode"
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgctxt "sensor bus type"
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr "Trennen Sie auch USB, damit der Autopilot ausgeht."
+
+msgid "Unusual for Earth's field: interference, or a compass problem"
+msgstr "Ungewöhnlich für das Erdmagnetfeld: Störungen oder ein Problem mit dem Kompass"
+
+msgid "Update"
+msgstr "Aktualisieren"
+
+msgid "Update (latest published)"
+msgstr "Aktualisieren (neueste veröffentlichte)"
+
+msgid "Update beta"
+msgstr "Auf Beta aktualisieren"
+
+msgid "Update bootloader"
+msgstr "Bootloader aktualisieren"
+
+msgid "Update from file…"
+msgstr "Aus Datei aktualisieren…"
+
+msgid "Update it?"
+msgstr "Aktualisieren?"
+
+msgid "Update node {pickNode} ({pickName}) with"
+msgstr "Knoten {pickNode} ({pickName}) aktualisieren mit"
+
+msgid "Update the autopilot's bootloader"
+msgstr "Den Bootloader des Autopiloten aktualisieren"
+
+msgid "Update the selected node from a .bin or .apj file"
+msgstr "Den ausgewählten Knoten aus einer .bin- oder .apj-Datei aktualisieren"
+
+msgid "Update the selected node with its latest published beta"
+msgstr "Den ausgewählten Knoten auf seine neueste veröffentlichte Beta aktualisieren"
+
+msgid "Update the selected node with its latest published firmware"
+msgstr "Den ausgewählten Knoten auf seine neueste veröffentlichte Firmware aktualisieren"
+
+msgctxt "DroneCAN node mode"
+msgid "Updating"
+msgstr "Update läuft"
+
+msgid "Upload files here…"
+msgstr "Dateien hierher hochladen…"
+
+msgid "Upload into {folder}"
+msgstr "In {folder} hochladen"
+
+msgid "Upload {name}"
+msgstr "{name} hochladen"
+
+msgid "Upload {n} file"
+msgid_plural "Upload {n} files"
+msgstr[0] "{n} Datei hochladen"
+msgstr[1] "{n} Dateien hochladen"
+
+msgid "Uploaded {name} (checked)"
+msgstr "{name} hochgeladen (geprüft)"
+
+msgid "Uploaded {n} file ({size})"
+msgid_plural "Uploaded {n} files ({size})"
+msgstr[0] "{n} Datei hochgeladen ({size})"
+msgstr[1] "{n} Dateien hochgeladen ({size})"
+
+msgid "Uploading {name} ({index} of {count})… {done}"
+msgstr "{name} wird hochgeladen ({index} von {count})… {done}"
+
+msgid "Uploading {name} ({index} of {count})… {done} of {total}"
+msgstr "{name} wird hochgeladen ({index} von {count})… {done} von {total}"
+
+msgid "Uploading {name}… {done}"
+msgstr "{name} wird hochgeladen… {done}"
+
+msgid "Uploading {name}… {done} of {total}"
+msgstr "{name} wird hochgeladen… {done} von {total}"
+
+msgid "Upside down"
+msgstr "Kopfüber"
+
+msgid "Uptime"
+msgstr "Laufzeit"
+
+msgctxt "compass table column: use for navigation"
+msgid "Use"
+msgstr "Verwenden"
+
+msgid "Use the board's second USB port ({secondCom}): MCS stays connected"
+msgstr "Zweiten USB-Port des Boards verwenden ({secondCom}): MCS bleibt verbunden"
+
+msgid "Use the device's own baud rate in the program: the autopilot passes it on."
+msgstr "Verwenden Sie im Programm die eigene Baudrate des Geräts: Der Autopilot gibt sie weiter."
+
+msgid "Use this compass for navigation"
+msgstr "Diesen Kompass für die Navigation verwenden"
+
+msgid "Use this screen"
+msgstr "Diesen Bildschirm verwenden"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid "Vehicle {sysid} is connected: put them back now."
+msgstr "Fahrzeug {sysid} ist verbunden: Stellen Sie sie jetzt wieder her."
+
+msgid "Vendor"
+msgstr "Hersteller"
+
+msgid "Verifying: comparing the board's flash with the file…"
+msgstr "Prüfung: Flash des Boards wird mit der Datei verglichen…"
+
+msgid "Vertical offset"
+msgstr "Vertikaler Versatz"
+
+msgctxt "view a file"
+msgid "View"
+msgstr "Ansehen"
+
+msgid "View as text"
+msgstr "Als Text ansehen"
+
+msgid "View {name}"
+msgstr "{name} ansehen"
+
+msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+msgstr "Warten auf ein Board im DFU-Modus: Halten Sie seine BOOT-Taste gedrückt, während Sie sein USB-Kabel einstecken…"
+
+msgid "Waiting for the autopilot to end passthrough: {n} s"
+msgid_plural "Waiting for the autopilot to end passthrough: {n} s"
+msgstr[0] "Warten, bis der Autopilot den Passthrough beendet: {n} s"
+msgstr[1] "Warten, bis der Autopilot den Passthrough beendet: {n} s"
+
+msgid "Waiting for the autopilot to return to MAVLink…"
+msgstr "Warten, bis der Autopilot zu MAVLink zurückkehrt…"
+
+msgid "Waiting to start"
+msgstr "Wartet auf Start"
+
+msgid "Waiting…"
+msgstr "Warten…"
+
+msgid "Warning"
+msgstr "Warnung"
+
+msgid "Warning levels (the item blinks)"
+msgstr "Warnschwellen (das Element blinkt)"
+
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr "Mit „Gasknüppel“: Bewegen Sie den Gasknüppel auf Maximum."
+
+msgid "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+msgstr "RCn_MIN, RCn_TRIM und RCn_MAX der angehakten Kanäle schreiben"
+
+msgid "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+msgstr "Die hervorgehobenen Änderungen schreiben (ENABLE-Parameter zuletzt) und dann im Flash des Knotens speichern"
+
+msgid "Write this channel's new range and trim"
+msgstr "Den neuen Bereich und Trim dieses Kanals schreiben"
+
+msgid "Write {n} parameter to {label}"
+msgid_plural "Write {n} parameters to {label}"
+msgstr[0] "{n} Parameter in {label} schreiben"
+msgstr[1] "{n} Parameter in {label} schreiben"
+
+msgid "Writing 888 / 888"
+msgstr "Schreiben 888 / 888"
+
+msgid "Writing {writtenSoFar} / {writeTotal}"
+msgstr "Schreiben {writtenSoFar} / {writeTotal}"
+
+msgid "Writing… keep the board powered."
+msgstr "Schreiben… Stromversorgung des Boards nicht unterbrechen."
+
+msgid "Writing… {pct}%"
+msgstr "Schreiben… {pct} %"
+
+msgctxt "stick axis"
+msgid "Yaw"
+msgstr "Yaw"
+
+msgid "Yaw stick right → PWM goes up"
+msgstr "Yaw-Knüppel nach rechts → PWM steigt"
+
+msgid "a firmware update is running"
+msgstr "ein Firmware-Update läuft"
+
+msgid "a reserved name on Windows"
+msgstr "ein unter Windows reservierter Name"
+
+msgid "a telemetry log is playing: MAVLink CAN needs a live vehicle"
+msgstr "ein Telemetrie-Log wird abgespielt: MAVLink-CAN benötigt ein Live-Fahrzeug"
+
+msgid "accelerometers"
+msgstr "Beschleunigungssensoren"
+
+msgid "all motors"
+msgstr "alle Motoren"
+
+msgid "allocating node ids"
+msgstr "vergibt Knoten-IDs"
+
+msgid "asking…"
+msgstr "wird abgefragt…"
+
+msgid "attempt {attempt}"
+msgstr "Versuch {attempt}"
+
+msgid "board id {boardId}"
+msgstr "Board-ID {boardId}"
+
+msgid "calibrated"
+msgstr "kalibriert"
+
+msgid "class {cls}"
+msgstr "Klasse {cls}"
+
+msgid "client connected"
+msgstr "Client verbunden"
+
+msgid "column {column}, row {row}"
+msgstr "Spalte {column}, Zeile {row}"
+
+msgid "compasses"
+msgstr "Kompasse"
+
+msgid "connect a vehicle first (MAVLink CAN goes through the autopilot)"
+msgstr "verbinden Sie zuerst ein Fahrzeug (MAVLink-CAN läuft über den Autopiloten)"
+
+msgctxt "log level"
+msgid "debug"
+msgstr "Debug"
+
+msgctxt "log with no data"
+msgid "empty"
+msgstr "leer"
+
+msgctxt "log level"
+msgid "error"
+msgstr "Fehler"
+
+msgid "frame"
+msgstr "Rahmen"
+
+msgid "from {node} · {count} heard"
+msgstr "von {node} · {count} empfangen"
+
+msgid "id {id}"
+msgstr "ID {id}"
+
+msgid "id {id}, with node {peer}"
+msgstr "ID {id}, mit Knoten {peer}"
+
+msgctxt "log level"
+msgid "info"
+msgstr "Info"
+
+msgid "last {seconds} s"
+msgstr "letzte {seconds} s"
+
+msgid "logging to {logName}"
+msgstr "Aufzeichnung in {logName}"
+
+msgid "no 3D fix"
+msgstr "kein 3D-Fix"
+
+msgid "no signal"
+msgstr "kein Signal"
+
+msgid "node {node} has not told its name yet"
+msgstr "Knoten {node} hat seinen Namen noch nicht mitgeteilt"
+
+msgid "node {node} is not on the bus"
+msgstr "Knoten {node} ist nicht auf dem Bus"
+
+msgid "not a name a file on this PC can have"
+msgstr "kein Name, den eine Datei auf diesem PC haben kann"
+
+msgid "not calibrated"
+msgstr "nicht kalibriert"
+
+msgid "not found at the last boot"
+msgstr "beim letzten Start nicht gefunden"
+
+msgid "not moved: unchanged"
+msgstr "nicht bewegt: unverändert"
+
+msgid "not on node"
+msgstr "nicht im Knoten"
+
+msgid "not on this node: {unknown}"
+msgstr "nicht in diesem Knoten: {unknown}"
+
+msgctxt "no files or folders"
+msgid "nothing"
+msgstr "nichts"
+
+msgctxt "OSD screen"
+msgid "off"
+msgstr "aus"
+
+msgid "on channel"
+msgstr "auf Kanal"
+
+msgid "other parameters were read meanwhile"
+msgstr "inzwischen wurden andere Parameter gelesen"
+
+msgid "pick the SLCAN serial port"
+msgstr "den seriellen SLCAN-Port wählen"
+
+msgid "radio channels"
+msgstr "RC-Kanäle"
+
+msgid "reading…"
+msgstr "wird gelesen…"
+
+msgctxt "DroneCAN service message"
+msgid "request"
+msgstr "Anfrage"
+
+msgctxt "DroneCAN service message"
+msgid "response"
+msgstr "Antwort"
+
+msgid "saving to flash ({error})"
+msgstr "Speichern im Flash ({error})"
+
+msgid "sensor {sensor}"
+msgstr "Sensor {sensor}"
+
+msgid "serial ports"
+msgstr "serielle Ports"
+
+msgid "the autopilot restarts"
+msgstr "dem Neustart des Autopiloten"
+
+msgid "the bootloader"
+msgstr "der Bootloader"
+
+msgid "the filter is for MAVLink CAN only"
+msgstr "der Filter ist nur für MAVLink-CAN"
+
+msgid "the firmware"
+msgstr "die Firmware"
+
+msgid "type {id}"
+msgstr "Typ {id}"
+
+msgid "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+msgstr "u-center spricht über TCP 127.0.0.1:5792 mit dem GPS dieses Knotens (Here3+ / Here4, tunnel.Targetted)"
+
+msgctxt "firmware version"
+msgid "unknown"
+msgstr "unbekannt"
+
+msgctxt "log date"
+msgid "unknown"
+msgstr "unbekannt"
+
+msgid "waiting for a client"
+msgstr "wartet auf einen Client"
+
+msgctxt "log level"
+msgid "warning"
+msgstr "Warnung"
+
+msgid "{busy}: waiting for the vehicle…"
+msgstr "{busy}: Warten auf das Fahrzeug…"
+
+msgid "{chip} on {bus} bus {busNumber}"
+msgstr "{chip} an Bus {bus} {busNumber}"
+
+msgid "{chosenCount} selected, {chosenSize}"
+msgstr "{chosenCount} ausgewählt, {chosenSize}"
+
+msgid "{error}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written."
+msgstr "{error}. Schließen Sie das USB-Kabel des Boards an (falls es eingesteckt ist, ziehen Sie es ab und stecken Sie es wieder ein), während MCS danach sucht. Es wurde nichts geschrieben."
+
+msgid "{error}. Is the port still open in the other program? Close it there, then try again."
+msgstr "{error}. Ist der Port im anderen Programm noch offen? Schließen Sie ihn dort und versuchen Sie es dann erneut."
+
+msgid "{error}. Nothing was written."
+msgstr "{error}. Es wurde nichts geschrieben."
+
+msgid "{failed} of {total} parameters weren't written: see the error above."
+msgstr "{failed} von {total} Parametern wurden nicht geschrieben: siehe den Fehler oben."
+
+msgid "{folder}: no free name for {name}"
+msgstr "{folder}: kein freier Name für {name}"
+
+msgid "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+msgstr "{hint}. Wenn Sie eine andere Achse wählen, wird sie mit dem Kanal getauscht, der sie jetzt hat (RCMAP_*, zum Anwenden neu starten)."
+
+msgid "{label} has no parameters"
+msgstr "{label} hat keine Parameter"
+
+msgid "{label}: parameters erased; restart it to get the defaults"
+msgstr "{label}: Parameter gelöscht; starten Sie neu, um die Standardwerte zu erhalten"
+
+msgid "{label}: parameters saved to flash"
+msgstr "{label}: Parameter im Flash gespeichert"
+
+msgid "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+msgstr "{label}: Der Autopilot hat den Bindemodus gestartet, ihn aber nicht bestätigt ({answer}). Prüfen Sie den Empfänger, bevor Sie den Sender binden."
+
+msgid "{label}: the receiver is in bind mode. Bind the transmitter now."
+msgstr "{label}: Der Empfänger ist im Bindemodus. Binden Sie jetzt den Sender."
+
+msgid "{label}: wrote {n} parameter and saved it"
+msgid_plural "{label}: wrote {n} parameters and saved them"
+msgstr[0] "{label}: {n} Parameter geschrieben und gespeichert"
+msgstr[1] "{label}: {n} Parameter geschrieben und gespeichert"
+
+msgid "{label}: wrote {wrote} of {total}. Not written: {notWritten}"
+msgstr "{label}: {wrote} von {total} geschrieben. Nicht geschrieben: {notWritten}"
+
+msgid "{letter} (Motor {n})"
+msgstr "{letter} (Motor {n})"
+
+msgid "{list} and {last}"
+msgstr "{list} und {last}"
+
+msgid "{name} (channel {ch}) didn't move"
+msgstr "{name} (Kanal {ch}) hat sich nicht bewegt"
+
+msgid "{name} (the node kept {keptValue})"
+msgstr "{name} (der Knoten behielt {keptValue})"
+
+msgid "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port."
+msgstr "{name} ist ein USB-Seriell-Adapter (höchstwahrscheinlich ein Telemetriefunkmodul), nicht der eigene USB-Port des Boards."
+
+msgid "{name} is no longer there."
+msgstr "{name} ist nicht mehr vorhanden."
+
+msgid "{name} is not a USB port."
+msgstr "{name} ist kein USB-Port."
+
+msgid "{name}: no signal on channel {ch}"
+msgstr "{name}: kein Signal auf Kanal {ch}"
+
+msgid "{name}: not empty"
+msgstr "{name}: nicht leer"
+
+msgid "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"
+msgstr "{name}: nur {travel} µs Weg (Endpunkte oder Rates des Senders unter 100 %?)"
+
+msgid "{name}: trim {trim} is far from the center (was the stick centered?)"
+msgstr "{name}: Trim {trim} ist weit von der Mitte entfernt (war der Knüppel zentriert?)"
+
+msgid "{n} already there, kept"
+msgid_plural "{n} already there, kept"
+msgstr[0] "{n} bereits vorhanden, behalten"
+msgstr[1] "{n} bereits vorhanden, behalten"
+
+msgid "{n} failed:"
+msgid_plural "{n} failed:"
+msgstr[0] "{n} fehlgeschlagen:"
+msgstr[1] "{n} fehlgeschlagen:"
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} Datei"
+msgstr[1] "{n} Dateien"
+
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "{n} Ordner"
+msgstr[1] "{n} Ordner"
+
+msgid "{n} node"
+msgid_plural "{n} nodes"
+msgstr[0] "{n} Knoten"
+msgstr[1] "{n} Knoten"
+
+msgid "{n} parameter of {label}"
+msgid_plural "{n} parameters of {label}"
+msgstr[0] "{n} Parameter von {label}"
+msgstr[1] "{n} Parameter von {label}"
+
+msgid "{n} value differs and is ready to write (highlighted)"
+msgid_plural "{n} values differ and are ready to write (highlighted)"
+msgstr[0] "{n} Wert weicht ab und kann geschrieben werden (hervorgehoben)"
+msgstr[1] "{n} Werte weichen ab und können geschrieben werden (hervorgehoben)"
+
+msgid "{path} is outside the folder picked"
+msgstr "{path} liegt außerhalb des gewählten Ordners"
+
+msgid "{path} is too big to view (over {size} KiB): download it instead"
+msgstr "{path} ist zu groß zum Anzeigen (über {size} KiB): stattdessen herunterladen"
+
+msgid "{path}: a link or a file, not a folder: nothing is saved through it"
+msgstr "{path}: ein Link oder eine Datei, kein Ordner: Darüber wird nichts gespeichert"
+
+msgid "{platform}, version {version}, board id {boardId}:"
+msgstr "{platform}, Version {version}, Board-ID {boardId}:"
+
+msgid "{position} done"
+msgstr "{position} fertig"
+
+msgid "{release} (beta)"
+msgstr "{release} (Beta)"
+
+msgid "{rxErrors} bad"
+msgstr "{rxErrors} fehlerhaft"
+
+msgid "{selRows} selected"
+msgstr "{selRows} ausgewählt"
+
+msgid "{sensor}, address {address}"
+msgstr "{sensor}, Adresse {address}"
+
+msgid "{shownCount} shown"
+msgstr "{shownCount} angezeigt"
+
+msgid "{speed} · {left} left"
+msgstr "{speed} · noch {left}"
+
+msgid "{summary} (board id {boardId})"
+msgstr "{summary} (Board-ID {boardId})"
+
+msgid "{s} s without data from the program"
+msgstr "{s} s ohne Daten vom Programm"
+
+msgid "{text} is not an IPv4 address"
+msgstr "{text} ist keine IPv4-Adresse"
+
+msgid "{toBus} B in, {fromBus} B out"
+msgstr "{toBus} B ein, {fromBus} B aus"
+
+msgid "{what} into…"
+msgstr "{what}, Zielordner…"
+
+msgid "{what}: cancelled"
+msgstr "{what}: abgebrochen"
+
+msgid "{what}: {error}. The test may have started: watch the motors and use Stop"
+msgstr "{what}: {error}. Der Test hat möglicherweise begonnen: Beobachten Sie die Motoren und verwenden Sie „Stopp“"
+
+msgctxt "parent folder"
+msgid "↑ Up"
+msgstr "↑ Hoch"
+
+msgid "↺ counter-clockwise"
+msgstr "↺ gegen den Uhrzeigersinn"
+
+msgid "↻ clockwise"
+msgstr "↻ im Uhrzeigersinn"
+
+msgid "⇧ Upload…"
+msgstr "⇧ Hochladen…"
+
+msgid "⇩ Download…"
+msgstr "⇩ Herunterladen…"
+
+msgid "⇪ Write"
+msgstr "⇪ Schreiben"
+
+msgid "⇪ Write ({pendingCount})"
+msgstr "⇪ Schreiben ({pendingCount})"
+
+msgid "■ Stop"
+msgstr "■ Stoppen"
+
+msgid "⚠ Remove all propellers before calibrating ESCs."
+msgstr "⚠ Entfernen Sie alle Propeller, bevor Sie ESCs kalibrieren."
+
+msgid "⚠ Remove all propellers before testing motors."
+msgstr "⚠ Entfernen Sie alle Propeller, bevor Sie Motoren testen."
+
+msgid "✓ Accelerometer calibration successful."
+msgstr "✓ Kalibrierung der Beschleunigungssensoren erfolgreich."
+
+msgid "✓ In position and still"
+msgstr "✓ In der Lage und still"
+
+msgid "✓ In position: hold it still"
+msgstr "✓ In der Lage: stillhalten"
+
+msgid "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."
+msgstr "✗ Kalibrierung fehlgeschlagen: Sehen Sie sich die Meldungen unten an und versuchen Sie es dann erneut (halten Sie das Fahrzeug in jeder Lage still)."
+
+msgid "⟳ Refresh"
+msgstr "⟳ Neu lesen"

@@ -1,0 +1,133 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Accent"
+msgstr "アクセント"
+
+msgid "Accent background"
+msgstr "アクセントの背景"
+
+msgid "Antenna LOS overlap"
+msgstr "アンテナLOSの重複"
+
+msgid "Backgrounds"
+msgstr "背景"
+
+msgid "Badges"
+msgstr "バッジ"
+
+msgid "Borders"
+msgstr "枠線"
+
+msgid "Buttons and controls"
+msgstr "ボタンとコントロール"
+
+msgid "Connect button"
+msgstr "接続ボタン"
+
+msgid "DO_JUMP legs on the Mission Graph"
+msgstr "ミッショングラフのDO_JUMP区間"
+
+msgid "Danger"
+msgstr "危険"
+
+msgid "Danger background"
+msgstr "危険の背景"
+
+msgid "Danger text"
+msgstr "危険の文字"
+
+msgid "Disarm and other danger buttons"
+msgstr "ディスアームなどの危険なボタン"
+
+msgid "Disconnect button"
+msgstr "切断ボタン"
+
+msgid "Errors, confirm-to-click buttons"
+msgstr "エラー、クリックで確認するボタン"
+
+msgid "High Contrast (Sunlight)"
+msgstr "ハイコントラスト(日光下)"
+
+msgid "Highlights"
+msgstr "強調"
+
+msgid "Indicator lights that are off"
+msgstr "消灯中の表示灯"
+
+msgid "Its color, apart from VEHICLE's (the accent)"
+msgstr "機体画面の色(アクセント)とは別の色"
+
+msgid "Lights off"
+msgstr "消灯"
+
+msgid "Loiter circles on the Mission Graph"
+msgstr "ミッショングラフの旋回円"
+
+msgid "MCS Default"
+msgstr "MCSデフォルト"
+
+msgid "Mission jumps"
+msgstr "ミッションのジャンプ"
+
+msgid "Mission loiters"
+msgstr "ミッションの旋回"
+
+msgid "Panels"
+msgstr "パネル"
+
+msgid "Primary and active buttons"
+msgstr "主要なボタンとアクティブなボタン"
+
+msgid "Red text on a control, e.g. a service set to Off"
+msgstr "コントロール上の赤い文字(例: サービスがオフのとき)"
+
+msgid "Row separators"
+msgstr "行の区切り線"
+
+msgid "SETTINGS screen"
+msgstr "設定画面"
+
+msgid "Secondary text"
+msgstr "補助の文字"
+
+msgid "Selected tabs, focused borders, OK / good states"
+msgstr "選択中のタブ、フォーカス枠、OK / 良好の状態"
+
+msgid "Small status badges"
+msgstr "小さな状態バッジ"
+
+msgid "Survey areas"
+msgstr "サーベイ範囲"
+
+msgid "Surveys in the Elements panel, the mission table and on the maps"
+msgstr "要素パネル、ミッション表、マップ上のサーベイ"
+
+msgid "Tab bars, table headers"
+msgstr "タブバー、表の見出し"
+
+msgid "Text and lines"
+msgstr "文字と線"
+
+msgid "Text boxes"
+msgstr "テキストボックス"
+
+msgid "The CONNECT button (not connected)"
+msgstr "接続ボタン(未接続)"
+
+msgid "The DISCONNECT button (connected)"
+msgstr "切断ボタン(接続中)"
+
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
+msgstr "2つ以上の地上局から機体が見えるミッション経路(アンテナLOS、3Dマップ)"
+
+msgid "Top menu (bottom)"
+msgstr "トップメニュー(下)"
+
+msgid "Top menu (top)"
+msgstr "トップメニュー(上)"
+
+msgid "Window background"
+msgstr "ウィンドウの背景"

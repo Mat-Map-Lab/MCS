@@ -1,0 +1,261 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"{label}\" isn't in this version of MCS (it was made by MCS {madeBy}), so it was left out."
+msgstr "„{label}“ gibt es in dieser MCS-Version nicht (erstellt mit MCS {madeBy}) und wurde daher ausgelassen."
+
+msgid "\"{label}\" isn't in this version of MCS, so it was left out."
+msgstr "„{label}“ gibt es in dieser MCS-Version nicht und wurde daher ausgelassen."
+
+msgid "A folder on this PC: the other PC may not have it"
+msgstr "Ein Ordner auf diesem PC: Der andere PC hat ihn evtl. nicht"
+
+msgid "Base map and source per kind, Online, your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles), the 3D views' terrain radius"
+msgstr "Basiskarte und Quelle je Art, Online, Ihre Kachelserver, die Länge der Flugspur, die Geländequelle (SRTM oder Terrain Tiles), der Geländeradius der 3D-Ansichten"
+
+msgid "Base station positions saved after a survey-in (SETTINGS > RTK / GPS Inject): they belong to the spots where the base stood"
+msgstr "Nach einem Survey-in gespeicherte Positionen der Basisstation (EINSTELLUNGEN > RTK / GPS Inject): Sie gehören zu den Stellen, an denen die Basis stand"
+
+msgid "Colors in use and your saved themes"
+msgstr "Verwendete Farben und Ihre gespeicherten Designs"
+
+msgid "Connection fields"
+msgstr "Verbindungsfelder"
+
+msgid "Every logic function and its buttons / switches (replaces the ones here)"
+msgstr "Alle Logikfunktionen und ihre Buttons / Schalter (ersetzt die hier vorhandenen)"
+
+msgid "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets"
+msgstr "HUD-Elemente, AOA-Zonen, Airspeed und Farben der Geschwindigkeitsskala, Zielmarker, Horizontstil, HUD-Presets"
+
+msgid "HUD layout"
+msgstr "HUD-Layout"
+
+msgid "How each risky button asks (SETTINGS > Confirmations)"
+msgstr "Wie jeder riskante Button nachfragt (EINSTELLUNGEN > Bestätigungen)"
+
+msgctxt "profile part group"
+msgid "Layout and look"
+msgstr "Layout und Aussehen"
+
+msgid "Logic function {name} uses {what}, not in this version: it comes in switched off, without it."
+msgstr "Logikfunktion {name} verwendet {what}, nicht in dieser Version vorhanden: Sie wird ausgeschaltet und ohne diesen Teil übernommen."
+
+msgid "Logic function {name} uses {what}, not in this version: it comes in switched off, without them."
+msgstr "Logikfunktion {name} verwendet {what}, nicht in dieser Version vorhanden: Sie wird ausgeschaltet und ohne diese Teile übernommen."
+
+msgid "Logic functions"
+msgstr "Logikfunktionen"
+
+msgid "Logic functions: not loaded, the ones here couldn't be read yet."
+msgstr "Logikfunktionen: nicht geladen, die hiesigen konnten noch nicht gelesen werden."
+
+msgid "MCS defaults"
+msgstr "MCS-Standard"
+
+msgid "Map and terrain data folder"
+msgstr "Ordner für Karten- und Geländedaten"
+
+msgid "Map settings"
+msgstr "Karteneinstellungen"
+
+msgid "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)"
+msgstr "Metrisch / imperial je Größe; Positionsformat (Grad, UTM, MGRS)"
+
+msgid "Mission planning"
+msgstr "Missionsplanung"
+
+msgid "Order, names and icons of the screens; hidden built-in screens"
+msgstr "Reihenfolge, Namen und Symbole der Bildschirme; ausgeblendete eingebaute Bildschirme"
+
+msgid "Other system settings"
+msgstr "Andere Systemeinstellungen"
+
+msgid "Parameter dictionary (for offline use)"
+msgstr "Parameterkatalog (zur Offline-Nutzung)"
+
+msgid "Parameter groups and favorites"
+msgstr "Parametergruppen und Favoriten"
+
+msgid "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)"
+msgstr "Parametergruppen, Favoriten, Baumbreite; Optionen der FAHRZEUG-Seiten (Pfeilschritte der Servos, Knüppelmodus, automatisches Speichern beim Kompass, automatisches Fortfahren beim Beschleunigungssensor, Akku-Zellenzahlen, DroneCAN-Verbindungstyp und Update-Prüfungen; Tuning: weitere PID-Terme, Roll und Pitch zusammen, eingeklappte Abschnitte, Regelkreis, Zeitfenster und Rate des Live-Diagramms)"
+
+msgid "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)"
+msgstr "Zuletzt verwendeter Port, Baudrate, Host und UDP- / TCP-Ports, der DroneCAN-SLCAN-Port und die Multicast-Schnittstelle (COM-Ports sind je PC verschieden); die MAVLink-System-ID dieser GCS (jede Bodenstation hat ihre eigene)"
+
+msgid "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback; motion smoothing"
+msgstr "Parameter beim Verbinden holen; selbsttätige Neuverbindung nach Abbruch einer seriellen Verbindung; Layout-Sperre; Windows wach halten, solange verbunden; Sprachansagen und die Stimme; Aufzeichnung von Telemetrie-Logs; Logikfunktionen bei der Wiedergabe pausiert; flüssige Wiedergabe; Bewegungsglättung"
+
+msgid "RTK base positions"
+msgstr "RTK-Basispositionen"
+
+msgid "SIMULATE: vehicle, start position, speed-up, custom build, extra arguments"
+msgstr "SIMULATION: Fahrzeug, Startposition, Zeitraffer, eigener Build, zusätzliche Argumente"
+
+msgid "Screen list"
+msgstr "Bildschirmliste"
+
+msgid "Screen list: {names} aren't here (not chosen, or not in this version), so they were skipped."
+msgstr "Bildschirmliste: {names} sind hier nicht vorhanden (nicht gewählt oder nicht in dieser Version) und wurden daher übersprungen."
+
+msgid "Screen list: {names} isn't here (not chosen, or not in this version), so it was skipped."
+msgstr "Bildschirmliste: {names} ist hier nicht vorhanden (nicht gewählt oder nicht in dieser Version) und wurde daher übersprungen."
+
+msgctxt "profile part group"
+msgid "Screens"
+msgstr "Bildschirme"
+
+msgctxt "profile part group"
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Simulator options"
+msgstr "Simulatoroptionen"
+
+msgid "Telemetry log folder"
+msgstr "Ordner für Telemetrie-Logs"
+
+msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
+msgstr "Die Button-Raster: „Haupt“ und die Presets für andere Fahrzeugtypen, ihre Kacheln und Sperre; „Verwendete ausblenden“ des Button-Vorrats; der Höhenbezug"
+
+msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
+msgstr "Die Joystick- / Gamepad-Einrichtungen (Achsen an beliebigen Geräten, Umkehrung, Expo, Totzone, Tasten) für jede Fahrzeugart"
+
+msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
+msgstr "Die Parameterkataloge auf diesem PC (EINSTELLUNGEN > Online-Dienste), für jedes Release; je etwa 300 KB"
+
+msgid "The terrain caution distance the mission table and Mission Graph mark legs by; runway dimensions"
+msgstr "Der Warnabstand zum Gelände, nach dem die Missionstabelle und das Missionsdiagramm Abschnitte markieren; Landebahnmaße"
+
+msgid "Theme"
+msgstr "Design"
+
+msgctxt "profile part group"
+msgid "This computer"
+msgstr "Dieser Computer"
+
+msgid "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types"
+msgstr "Ob die Flugkarte ADS-B-Luftfahrzeuge zeigt; deren Symbole, Alarme, Reichweite, Höhe und Typen"
+
+msgid "Your own screen: panels, layout, Quick fields, table columns…"
+msgstr "Ihr eigener Bildschirm: Panels, Layout, Felder der Schnellansicht, Tabellenspalten …"
+
+msgid "added as a new screen"
+msgstr "als neuer Bildschirm hinzugefügt"
+
+msgid "panels, layout, Quick fields, table columns…"
+msgstr "Panels, Layout, Felder der Schnellansicht, Tabellenspalten …"
+
+msgid "replaces your {screen} screen"
+msgstr "ersetzt Ihren Bildschirm {screen}"
+
+msgid "there are already {max} presets: save over one, or delete one first"
+msgstr "es gibt bereits {max} Presets: Überschreiben Sie eines oder löschen Sie zuerst eines"
+
+msgid "this isn't an MCS UI profile"
+msgstr "dies ist kein MCS-UI-Profil"
+
+msgid "this isn't an MCS UI profile (not JSON)"
+msgstr "dies ist kein MCS-UI-Profil (kein JSON)"
+
+msgid "{a}: {n} new or newer dictionary"
+msgid_plural "{a}: {n} new or newer dictionaries"
+msgstr[0] "{a}: {n} neuer oder neuerer Katalog"
+msgstr[1] "{a}: {n} neue oder neuere Kataloge"
+
+msgid "{label}: \"{key}\" was saved in a newer format this version can't read; yours is kept."
+msgstr "{label}: „{key}“ wurde in einem neueren Format gespeichert, das diese Version nicht lesen kann; Ihre Einstellung bleibt."
+
+msgid "{label}: \"{key}\" was saved in an older format this version can't read; yours is kept."
+msgstr "{label}: „{key}“ wurde in einem älteren Format gespeichert, das diese Version nicht lesen kann; Ihre Einstellung bleibt."
+
+msgid "{label}: setting \"{k}\" isn't in this version; left out."
+msgstr "{label}: Einstellung „{k}“ gibt es in dieser Version nicht; ausgelassen."
+
+msgid "{label}: unit {units} isn't in this version; yours stay."
+msgstr "{label}: Einheit {units} gibt es in dieser Version nicht; Ihre bleibt."
+
+msgid "{label}: units {units} aren't in this version; yours stay."
+msgstr "{label}: Einheiten {units} gibt es in dieser Version nicht; Ihre bleiben."
+
+msgid "{label}: {n} Actions tile not in this version ({items}) left out."
+msgid_plural "{label}: {n} Actions tiles not in this version ({items}) left out."
+msgstr[0] "{label}: {n} Aktionen-Kachel, die es in dieser Version nicht gibt ({items}), ausgelassen."
+msgstr[1] "{label}: {n} Aktionen-Kacheln, die es in dieser Version nicht gibt ({items}), ausgelassen."
+
+msgid "{label}: {n} HUD element not in this version ({items}) left out."
+msgid_plural "{label}: {n} HUD elements not in this version ({items}) left out."
+msgstr[0] "{label}: {n} HUD-Element, das es in dieser Version nicht gibt ({items}), ausgelassen."
+msgstr[1] "{label}: {n} HUD-Elemente, die es in dieser Version nicht gibt ({items}), ausgelassen."
+
+msgid "{label}: {n} button not in this version ({items}) left out."
+msgid_plural "{label}: {n} buttons not in this version ({items}) left out."
+msgstr[0] "{label}: {n} Button, den es in dieser Version nicht gibt ({items}), ausgelassen."
+msgstr[1] "{label}: {n} Buttons, die es in dieser Version nicht gibt ({items}), ausgelassen."
+
+msgid "{name} has {what}, not in this version: it comes in without it."
+msgstr "{name} enthält {what}, nicht in dieser Version vorhanden: wird ohne diesen Teil übernommen."
+
+msgid "{name} has {what}, not in this version: it comes in without them."
+msgstr "{name} enthält {what}, nicht in dieser Version vorhanden: wird ohne diese Teile übernommen."
+
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its current layout."
+msgstr "{name}: Das Layout wurde in einem neueren Format gespeichert, das diese Version nicht lesen kann; der Bildschirm behält sein aktuelles Layout."
+
+msgid "{name}: its layout was saved in a newer format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: Das Layout wurde in einem neueren Format gespeichert, das diese Version nicht lesen kann; der Bildschirm behält sein Anfangslayout."
+
+msgid "{name}: its layout was saved in a way this version can't read; the screen keeps its current layout."
+msgstr "{name}: Das Layout wurde auf eine Weise gespeichert, die diese Version nicht lesen kann; der Bildschirm behält sein aktuelles Layout."
+
+msgid "{name}: its layout was saved in a way this version can't read; the screen keeps its starting layout."
+msgstr "{name}: Das Layout wurde auf eine Weise gespeichert, die diese Version nicht lesen kann; der Bildschirm behält sein Anfangslayout."
+
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its current layout."
+msgstr "{name}: Das Layout wurde in einem älteren Format gespeichert, das diese Version nicht lesen kann; der Bildschirm behält sein aktuelles Layout."
+
+msgid "{name}: its layout was saved in an older format this version can't read; the screen keeps its starting layout."
+msgstr "{name}: Das Layout wurde in einem älteren Format gespeichert, das diese Version nicht lesen kann; der Bildschirm behält sein Anfangslayout."
+
+msgid "{name}: {n} panel not in this version ({panels}) is left out of it."
+msgid_plural "{name}: {n} panels not in this version ({panels}) are left out of it."
+msgstr[0] "{name}: {n} Panel, das es in dieser Version nicht gibt ({panels}), wird ausgelassen."
+msgstr[1] "{name}: {n} Panels, die es in dieser Version nicht gibt ({panels}), werden ausgelassen."
+
+msgid "{name}: {n} setting this version doesn't have ({keys}) left out."
+msgid_plural "{name}: {n} settings this version doesn't have ({keys}) left out."
+msgstr[0] "{name}: {n} Einstellung, die diese Version nicht hat ({keys}), ausgelassen."
+msgstr[1] "{name}: {n} Einstellungen, die diese Version nicht hat ({keys}), ausgelassen."
+
+msgid "{n} dictionary; adds the ones this PC lacks"
+msgid_plural "{n} dictionaries; adds the ones this PC lacks"
+msgstr[0] "{n} Katalog; ergänzt, was auf diesem PC fehlt"
+msgstr[1] "{n} Kataloge; ergänzt, was auf diesem PC fehlt"
+
+msgid "{n} function; replaces yours"
+msgid_plural "{n} functions; replaces yours"
+msgstr[0] "{n} Funktion; ersetzt Ihre"
+msgstr[1] "{n} Funktionen; ersetzt Ihre"
+
+msgid "{q} in \"{id}\""
+msgstr "{q} in „{id}“"
+
+msgid "{screen} screen"
+msgstr "Bildschirm {screen}"
+
+msgid "{tab}: {n} button / switch ({names}) comes with \"{logic}\": tick it too, or it shows as \"Deleted button\"."
+msgid_plural "{tab}: {n} buttons / switches ({names}) come with \"{logic}\": tick it too, or they show as \"Deleted button\"."
+msgstr[0] "{tab}: {n} Button / Schalter ({names}) gehört zu „{logic}“: Haken Sie dies auch an, sonst erscheint er als „Gelöschter Button“."
+msgstr[1] "{tab}: {n} Buttons / Schalter ({names}) gehören zu „{logic}“: Haken Sie dies auch an, sonst erscheinen sie als „Gelöschter Button“."
+
+msgid "{tab}: {n} button / switch on it isn't in this profile (made without \"{logic}\"): it shows as \"Deleted button\"."
+msgid_plural "{tab}: {n} buttons / switches on it aren't in this profile (made without \"{logic}\"): they show as \"Deleted button\"."
+msgstr[0] "{tab}: {n} Button / Schalter darauf ist nicht in diesem Profil (ohne „{logic}“ erstellt): Er erscheint als „Gelöschter Button“."
+msgstr[1] "{tab}: {n} Buttons / Schalter darauf sind nicht in diesem Profil (ohne „{logic}“ erstellt): Sie erscheinen als „Gelöschter Button“."
+
+msgid "{tab}: {n} button / switch on it isn't in this profile: it shows as \"Deleted button\"."
+msgid_plural "{tab}: {n} buttons / switches on it aren't in this profile: they show as \"Deleted button\"."
+msgstr[0] "{tab}: {n} Button / Schalter darauf ist nicht in diesem Profil: Er erscheint als „Gelöschter Button“."
+msgstr[1] "{tab}: {n} Buttons / Schalter darauf sind nicht in diesem Profil: Sie erscheinen als „Gelöschter Button“."

@@ -2,6 +2,7 @@
 //! labels, marks and tags. Only what is on the screen; the sizes and colors are the app's
 //! (styles.css).
 
+use mcs_ui::tr;
 use std::collections::HashSet;
 
 use eframe::egui::{self, Color32, CornerRadius, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2, pos2, vec2};
@@ -223,7 +224,7 @@ impl PlanLayer {
             let Some(at) = place(project, at).filter(|p| clip.contains(*p)) else {
                 continue;
             };
-            let text = format!("WP {n} [{}]", units.format(Quantity::Dist, *m, 0));
+            let text = tr!("WP {n} [{distance}]", n, distance = units.format(Quantity::Dist, *m, 0));
             let text = painter.layout_no_wrap(text, theme::semibold(11.0), Color32::WHITE);
             let r = Rect::from_center_size(at, text.size() + vec2(14.0, 4.0));
             let edge = Stroke::new(1.0, Color32::from_white_alpha(153));

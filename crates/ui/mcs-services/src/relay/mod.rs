@@ -6,6 +6,7 @@
 pub mod config;
 pub mod runner;
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -129,9 +130,7 @@ impl GcsRelay {
             ui.set_max_width(narrow);
             widgets::muted(
                 ui,
-                "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees \
-                 everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control \
-                 either way.",
+                tr!("Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."),
             );
         });
         // Read from disk on a thread: nothing to change until then.
@@ -142,10 +141,10 @@ impl GcsRelay {
             ui.set_max_width(narrow);
             ui.separator();
             let on = check(ui, &mut c.enabled, |ui| {
-                ui.strong("Share the vehicle link with other ground stations");
+                ui.strong(tr!("Share the vehicle link with other ground stations"));
                 small_wrapped(
                     ui,
-                    "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.",
+                    tr!("Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."),
                 );
             });
             if on {
@@ -154,7 +153,7 @@ impl GcsRelay {
         });
         if let Some(e) = self.runner.error() {
             ui.add_space(6.0);
-            ui.add(Label::new(RichText::new(format!("Could not change it: {e}")).color(t.danger_text)).wrap());
+            ui.add(Label::new(RichText::new(tr!("Could not change it: {error}", error = e)).color(t.danger_text)).wrap());
         }
         ui.add_space(12.0);
 
@@ -175,7 +174,7 @@ impl GcsRelay {
             ui.add_space(6.0);
         }
         if c.endpoints.is_empty() {
-            widgets::muted(ui, "No endpoints yet: add one below.");
+            widgets::muted(ui, tr!("No endpoints yet: add one below."));
         }
         match clicked {
             Some((i, Click::Change(e))) => {
@@ -248,9 +247,9 @@ struct Card<'a> {
 impl Card<'_> {
     fn state(&self, t: Theme) -> (String, Color32) {
         match self.status {
-            _ if !self.on || !self.e.enabled => ("Off".into(), t.text_muted),
-            Some(s) if s.running => ("Open".into(), t.accent),
-            Some(RelayEndpointStatus { error: Some(e), .. }) => (format!("Could not open: {e}"), t.danger_text),
+            _ if !self.on || !self.e.enabled => (tr!("relay endpoint state" => "Off").into(), t.text_muted),
+            Some(s) if s.running => (tr!("Open").into(), t.accent),
+            Some(RelayEndpointStatus { error: Some(e), .. }) => (tr!("Could not open: {error}", error = e), t.danger_text),
             _ => ("…".into(), t.text_muted),
         }
     }
@@ -278,19 +277,13 @@ impl Card<'_> {
                 self.pairing(ui, t);
                 self.access(ui, t, &mut next);
                 check(ui, &mut next.answer_reads, |ui| {
-                    ui.add(Label::new("Answer their parameter and mission reads from MCS").selectable(false));
-                    let rest = if self.e.access == RelayAccess::Control {
-                        "is asked of the vehicle."
+                    ui.add(Label::new(tr!("Answer their parameter and mission reads from MCS")).selectable(false));
+                    let text = if self.e.access == RelayAccess::Control {
+                        tr!("They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle.")
                     } else {
-                        "can't be answered."
+                        tr!("They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered.")
                     };
-                    small_wrapped(
-                        ui,
-                        &format!(
-                            "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over \
-                             the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) {rest}"
-                        ),
-                    );
+                    small_wrapped(ui, text);
                 });
                 if config::is_server(&self.e.transport) {
                     self.allowed(ui, t, &mut next);
@@ -314,8 +307,8 @@ impl Card<'_> {
         ui.allocate_ui_with_layout(row, egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let remove = Confirm {
                 id: ui.scope_id().with("remove"),
-                label: "Remove",
-                question: "Remove it?",
+                label: tr!("Remove"),
+                question: tr!("Remove it?"),
                 how: How::As("delete"),
                 fill: t.bg_raised,
                 border: t.border,
@@ -325,7 +318,11 @@ impl Card<'_> {
             ui.label(RichText::new(state).color(color).size(12.0));
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 let title = RichText::new(config::describe(&self.e.transport)).font(theme::semibold(t.font_size));
-                let hint = if missing { "Fill in where it connects first" } else { "Open this endpoint" };
+                let hint = if missing {
+                    tr!("Fill in where it connects first")
+                } else {
+                    tr!("Open this endpoint")
+                };
                 let b = egui::Checkbox::new(&mut next.enabled, title);
                 ui.add_enabled(!missing || self.e.enabled, b).on_hover_text(hint).on_disabled_hover_text(hint);
             });
@@ -337,24 +334,24 @@ impl Card<'_> {
     fn transport(&self, ui: &mut Ui, next: &mut RelayEndpoint) {
         ui.horizontal(|ui| match &mut next.transport {
             RelayTransport::UdpServer { port, local_only } | RelayTransport::TcpServer { port, local_only } | RelayTransport::Web { port, local_only } => {
-                label(ui, "Port");
+                label(ui, tr!("Port"));
                 port_field(ui, port);
-                ui.checkbox(local_only, "This PC only (127.0.0.1)");
+                ui.checkbox(local_only, tr!("This PC only (127.0.0.1)"));
             }
             RelayTransport::UdpClient { host, port } => {
-                label(ui, "Address");
+                label(ui, tr!("Address"));
                 if let Some(h) = widgets::draft(ui, "host", host, 170.0, "192.168.1.20").1 {
                     *host = h.trim().into();
                 }
-                label(ui, "Port");
+                label(ui, tr!("Port"));
                 port_field(ui, port);
             }
             RelayTransport::Serial { port, baud } => {
-                label(ui, "Port");
+                label(ui, tr!("Port"));
                 let present = self.ports.iter().any(|p| p.name == *port);
-                let mut names = vec![(String::new(), "Pick a port…".to_string())];
+                let mut names = vec![(String::new(), tr!("Pick a port…").to_string())];
                 if !port.is_empty() && !present {
-                    names.push((port.clone(), format!("{port} (not present)")));
+                    names.push((port.clone(), tr!("{current} (not present)", current = port)));
                 }
                 names.extend(self.ports.iter().map(|p| {
                     let about = if p.description.is_empty() {
@@ -368,7 +365,7 @@ impl Card<'_> {
                 if let Some(p) = widgets::choose(ui, "serial", 260.0, port, &names) {
                     *port = p;
                 }
-                label(ui, "Baud");
+                label(ui, tr!("Baud"));
                 let rates = config::BAUD_RATES.map(|b| (b, b.to_string()));
                 let rates: Vec<_> = rates.iter().map(|(b, l)| (*b, l.as_str())).collect();
                 if let Some(b) = widgets::choose(ui, "baud", 90.0, baud, &rates) {
@@ -384,18 +381,18 @@ impl Card<'_> {
             return;
         };
         ui.horizontal(|ui| {
-            label(ui, "Code");
+            label(ui, tr!("pairing code" => "Code"));
             if self.has_page {
                 ui.label(RichText::new(code).font(theme::bold(18.0)));
-                small_wrapped(ui, "A browser asks for it once, until this endpoint is opened again.");
+                small_wrapped(ui, tr!("A browser asks for it once, until this endpoint is opened again."));
             } else {
-                let text = "This MCS was built without its page for browsers: there is nothing to open. The released packages have it.";
+                let text = tr!("This MCS was built without its page for browsers: there is nothing to open. The released packages have it.");
                 ui.add(Label::new(RichText::new(text).color(t.warn)).wrap());
             }
         });
         if let Some(of) = self.status.and_then(|s| s.fingerprint.as_ref()).filter(|_| self.has_page) {
             ui.horizontal(|ui| {
-                label(ui, "Fingerprint");
+                label(ui, tr!("Fingerprint"));
                 ui.add(Label::new(RichText::new(of).monospace()).wrap());
             });
         }
@@ -404,23 +401,23 @@ impl Card<'_> {
     fn access(&self, ui: &mut Ui, t: Theme, next: &mut RelayEndpoint) {
         let control = self.e.access == RelayAccess::Control;
         ui.horizontal(|ui| {
-            label(ui, "Access");
+            label(ui, tr!("Access"));
             let monitor = if control {
-                Button::new("Monitor only")
+                Button::new(tr!("Monitor only"))
             } else {
-                Button::new("Monitor only").fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent))
+                Button::new(tr!("Monitor only")).fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent))
             };
             if ui.add_sized([110.0, 24.0], monitor).clicked() {
                 next.access = RelayAccess::Monitor;
             }
             if control {
-                let b = Button::new("Full control").fill(t.danger_dim).stroke(Stroke::new(1.0, t.danger));
+                let b = Button::new(tr!("Full control")).fill(t.danger_dim).stroke(Stroke::new(1.0, t.danger));
                 ui.add_sized([110.0, 24.0], b);
             } else {
                 let give = Confirm {
                     id: ui.scope_id().with("control"),
-                    label: "Full control",
-                    question: "Allow control?",
+                    label: tr!("Full control"),
+                    question: tr!("Allow control?"),
                     how: How::As("relayControl"),
                     fill: t.bg_raised,
                     border: t.border,
@@ -433,9 +430,9 @@ impl Card<'_> {
             small_wrapped(
                 ui,
                 if control {
-                    "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+                    tr!("Everything they send goes to the vehicle: arming, modes, missions, parameters.")
                 } else {
-                    "Nothing they send reaches the vehicle: their commands are refused at once."
+                    tr!("Nothing they send reaches the vehicle: their commands are refused at once.")
                 },
             );
         });
@@ -443,10 +440,10 @@ impl Card<'_> {
 
     fn allowed(&mut self, ui: &mut Ui, t: Theme, next: &mut RelayEndpoint) {
         ui.horizontal(|ui| {
-            label(ui, "Allowed");
+            label(ui, tr!("allowed addresses" => "Allowed"));
             let now = self.e.allowed_ips.join(", ");
             let width = ui.available_width() - 8.0;
-            let typed = widgets::draft(ui, "ips", &now, width, "Any address (or e.g. 192.168.1.20, 192.168.1.21)").1;
+            let typed = widgets::draft(ui, "ips", &now, width, tr!("Any address (or e.g. 192.168.1.20, 192.168.1.21)")).1;
             match typed.as_deref().map(config::parse_allowed_ips) {
                 Some(Ok(ips)) => {
                     next.allowed_ips = ips;
@@ -459,7 +456,7 @@ impl Card<'_> {
         if let Some((_, bad)) = self.bad_ip.as_ref().filter(|b| b.0 == self.e.id) {
             ui.horizontal(|ui| {
                 ui.add_space(LABEL + 8.0);
-                ui.label(RichText::new(format!("{bad} is not an IP address")).color(t.danger_text).small());
+                ui.label(RichText::new(tr!("{bad} is not an IP address", bad)).color(t.danger_text).small());
             });
         }
     }
@@ -474,14 +471,21 @@ impl Card<'_> {
         let mut kicked = None;
         ui.separator();
         egui::Grid::new("clients").num_columns(7).spacing([18.0, 4.0]).show(ui, |ui| {
-            for h in ["Ground station", "System id", "Last heard", "To vehicle", "Kept back", "Answered by MCS"] {
+            for h in [
+                tr!("Ground station"),
+                tr!("System id"),
+                tr!("Last heard"),
+                tr!("To vehicle"),
+                tr!("Kept back"),
+                tr!("Answered by MCS"),
+            ] {
                 ui.label(RichText::new(h).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();
             for c in clients {
                 client(ui, t, c);
-                let hint = "Disconnect it; its address can't connect again until the endpoint is turned off and on";
-                if can_kick && ui.button("Disconnect").on_hover_text(hint).clicked() {
+                let hint = tr!("Disconnect it; its address can't connect again until the endpoint is turned off and on");
+                if can_kick && ui.button(tr!("Disconnect")).on_hover_text(hint).clicked() {
                     kicked = Some(c.id);
                 }
                 ui.end_row();
@@ -497,9 +501,8 @@ fn client(ui: &mut Ui, t: Theme, c: &RelayClientStatus) {
     ui.horizontal(|ui| {
         cell(ui, c.sysid.map_or("–".into(), |id| id.to_string()));
         if c.same_sysid_as_mcs {
-            ui.label(RichText::new("⚠ same as MCS").size(12.0).color(t.warn)).on_hover_text(
-                "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it \
-                 another MAVLink system id in its settings.",
+            ui.label(RichText::new(format!("⚠ {}", tr!("same as MCS"))).size(12.0).color(t.warn)).on_hover_text(
+                tr!("It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."),
             );
         }
     });
@@ -512,8 +515,8 @@ fn client(ui: &mut Ui, t: Theme, c: &RelayClientStatus) {
 fn heard(ms: Option<u64>) -> String {
     match ms {
         None => "–".into(),
-        Some(0..2000) => "now".into(),
-        Some(ms) => format!("{} s ago", (ms + 500) / 1000),
+        Some(0..2000) => tr!("last heard" => "now").into(),
+        Some(ms) => tr!("{secs} s ago", secs = (ms + 500) / 1000),
     }
 }
 

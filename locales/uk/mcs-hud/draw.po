@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "2D-фіксація"
+
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "3D-фіксація"
+
+msgid "ARMED"
+msgstr "ЗААРМЛЕНО"
+
+msgid "Connect using the controls at the top right"
+msgstr "Під’єднайтеся за допомогою елементів угорі праворуч"
+
+msgid "DISARMED"
+msgstr "ДИЗАРМЛЕНО"
+
+msgctxt "compass point"
+msgid "E"
+msgstr "Сх"
+
+msgid "EKF"
+msgstr "EKF"
+
+msgid "LINK LOST"
+msgstr "ЗВ’ЯЗОК ВТРАЧЕНО"
+
+msgid "Logic function text"
+msgstr "Текст логічних функцій"
+
+msgid "MCS on the PC has none connected"
+msgstr "До MCS на ПК апарат не під’єднано"
+
+msgctxt "compass point"
+msgid "N"
+msgstr "Пн"
+
+msgctxt "compass point"
+msgid "NE"
+msgstr "ПнСх"
+
+msgid "NO POSITION"
+msgstr "НЕМАЄ ПОЗИЦІЇ"
+
+msgid "NO VEHICLE"
+msgstr "НЕМАЄ АПАРАТА"
+
+msgctxt "compass point"
+msgid "NW"
+msgstr "ПнЗх"
+
+msgid "New item"
+msgstr "Новий елемент"
+
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "Немає фіксації"
+
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "Немає GPS"
+
+msgid "No heartbeat for {seconds} s"
+msgstr "Немає heartbeat {seconds} s"
+
+msgid "Not Ready to Arm"
+msgstr "Не готово до армінгу"
+
+msgid "Position lost: attitude only"
+msgstr "Позицію втрачено: лише просторове положення"
+
+msgid "PreArm: example status message"
+msgstr "PreArm: приклад повідомлення про стан"
+
+msgid "Press Start on SIMULATE"
+msgstr "Натисніть «Запустити» на екрані СИМУЛЯЦІЯ"
+
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fixed"
+
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+msgid "Ready to Arm"
+msgstr "Готово до армінгу"
+
+msgctxt "compass point"
+msgid "S"
+msgstr "Пд"
+
+msgctxt "compass point"
+msgid "SE"
+msgstr "ПдСх"
+
+msgctxt "compass point"
+msgid "SW"
+msgstr "ПдЗх"
+
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "Статична"
+
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "Невідомо"
+
+msgid "VIBE"
+msgstr "VIBE"
+
+msgctxt "compass point"
+msgid "W"
+msgstr "Зх"

@@ -2,6 +2,8 @@
 //! edition, a loop's age with its player, and what comes only from the cache now. On the map, not
 //! in its Layers panel: an expired chart or old radar is a caution the pilot must see.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -101,13 +103,16 @@ fn player(ui: &mut Ui, o: &Overlay, feed: &mut Feed) {
     let n = feed.frames.len();
     let i = feed.shown();
     let hint = match feed.frames.get(i).zip(feed.frames.last()) {
-        None => "No frames yet".to_string(),
+        None => tr!("No frames yet").to_string(),
         Some((t, last)) => {
-            let as_of = format!("{} as of {}", o.label, zulu(*t));
+            let (name, time) = (&o.label, zulu(*t));
             match (last - t + 30) / 60 {
-                0 => format!("{as_of} (the latest frame)"),
-                1 => format!("{as_of}, 1 minute before the latest frame"),
-                m => format!("{as_of}, {m} minutes before the latest frame"),
+                0 => tr!("{name} as of {time} (the latest frame)", name, time),
+                m => tr!(
+                    "{name} as of {time}, {n} minute before the latest frame" | "{name} as of {time}, {n} minutes before the latest frame" % m,
+                    name,
+                    time
+                ),
             }
         }
     };
@@ -115,9 +120,12 @@ fn player(ui: &mut Ui, o: &Overlay, feed: &mut Feed) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let (icon, about) = if feed.playing {
-                ("⏸", "Pause the loop".to_string())
+                ("⏸", tr!("Pause the loop").to_string())
             } else {
-                ("▶", format!("Play the last {n} frames of {}", o.label))
+                (
+                    "▶",
+                    tr!("Play the last {n} frame of {name}" | "Play the last {n} frames of {name}" % n, name = o.label),
+                )
             };
             let button = Button::new(icon).min_size(vec2(28.0, 20.0));
             if ui.add_enabled(n > 1, button).on_hover_text(about).clicked() {
@@ -139,9 +147,22 @@ fn player(ui: &mut Ui, o: &Overlay, feed: &mut Feed) {
 }
 
 fn day(days: i64, year: bool) -> String {
-    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const MONTHS: [Msg; 12] = [
+        msg!("month, short" => "Jan"),
+        msg!("month, short" => "Feb"),
+        msg!("month, short" => "Mar"),
+        msg!("month, short" => "Apr"),
+        msg!("month, short" => "May"),
+        msg!("month, short" => "Jun"),
+        msg!("month, short" => "Jul"),
+        msg!("month, short" => "Aug"),
+        msg!("month, short" => "Sep"),
+        msg!("month, short" => "Oct"),
+        msg!("month, short" => "Nov"),
+        msg!("month, short" => "Dec"),
+    ];
     let (y, m, d) = civil_from_days(days);
-    let month = MONTHS.get((m - 1).clamp(0, 11) as usize).copied().unwrap_or_default();
+    let month = MONTHS.get((m - 1).clamp(0, 11) as usize).map_or("", |m| m.tr());
     if year { format!("{d} {month} {y}") } else { format!("{d} {month}") }
 }
 
@@ -152,33 +173,36 @@ fn chart_advice(s: &ChartStatus) -> Advice {
     let shown = s.oldest_tile_day.map(edition_of).into_iter().chain(s.service_edition_day).min();
     let Some(shown) = shown else {
         return Advice {
-            text: "VFR chart: zoom in to see it".into(),
-            detail: "No chart tiles shown yet: zoom in to level 8 or closer over the US".into(),
+            text: tr!("VFR chart: zoom in to see it").into(),
+            detail: tr!("No chart tiles shown yet: zoom in to level 8 or closer over the US").into(),
             caution: false,
         };
     };
     let expires = shown + s.cycle_days;
-    let detail = format!(
-        "Edition {}, valid to {}. Current edition: {}.",
-        day(shown, true),
-        day(expires - 1, true),
-        day(s.current_edition_day, true)
+    let detail = tr!(
+        "Edition {edition}, valid to {validTo}. Current edition: {current}.",
+        edition = day(shown, true),
+        validTo = day(expires - 1, true),
+        current = day(s.current_edition_day, true)
     );
     let text = match s.today - expires {
         ..0 => {
             return Advice {
-                text: format!("VFR chart {}, valid to {}", day(shown, true), day(expires - 1, false)),
+                text: tr!(
+                    "VFR chart {edition}, valid to {validToShort}",
+                    edition = day(shown, true),
+                    validToShort = day(expires - 1, false)
+                ),
                 detail,
                 caution: false,
             };
         }
-        0 => "⚠ Caution: VFR chart expired today".into(),
-        1 => "⚠ Caution: VFR chart is 1 day out of date".into(),
-        n => format!("⚠ Caution: VFR chart is {n} days out of date"),
+        0 => tr!("⚠ Caution: VFR chart expired today").into(),
+        n => tr!("⚠ Caution: VFR chart is {n} day out of date" | "⚠ Caution: VFR chart is {n} days out of date" % n),
     };
     Advice {
         text,
-        detail: format!("{detail} Go online to load the current edition."),
+        detail: format!("{detail} {}", tr!("Go online to load the current edition.")),
         caution: true,
     }
 }
@@ -193,7 +217,7 @@ pub fn cached_only(ui: &Ui, facts: &mut Facts, map: Option<&MapType>, over: Opti
     }
     let names: Vec<&str> = rows.iter().map(|r| &*r.0).collect();
     let t = theme::of(ui.ctx());
-    let text = format!("{}: cached only", names.join(", "));
+    let text = tr!("{names}: cached only", names = names.join(", "));
     let g = ui.painter().layout(text, egui::FontId::proportional(11.0), t.text_muted, 260.0);
     let mut r = Rect::from_min_max(right_bottom - g.size() - vec2(14.0, 4.0), right_bottom);
     if let Some(credit) = credit
@@ -206,7 +230,7 @@ pub fn cached_only(ui: &Ui, facts: &mut Facts, map: Option<&MapType>, over: Opti
     ui.painter().rect(r, 3.0, t.bg_panel.gamma_multiply(0.92), edge, egui::StrokeKind::Inside);
     ui.painter().galley(r.min + vec2(7.0, 2.0), g, t.text_muted);
     let why: Vec<String> = rows.iter().map(|(name, why)| format!("{name}: {why}")).collect();
-    let hint = format!("Only what is already in the cache is shown for:\n{}", why.join("\n"));
+    let hint = format!("{}\n{}", tr!("Only what is already in the cache is shown for:"), why.join("\n"));
     ui.interact(r, ui.scope_id().with("cached only"), egui::Sense::hover()).on_hover_text(hint);
 }
 
@@ -252,9 +276,9 @@ fn groups(map: Option<&MapType>, over: Option<&Overlay>) -> Vec<(ServiceGroup, S
 fn not_downloaded(of: &[(ServiceGroup, String)], s: &NetStatus, o: Option<&NetOverview>, policy: TilePolicy) -> Vec<(String, &'static str)> {
     let off = |locked| {
         if locked {
-            "downloads are off by your organization's policy"
+            tr!("downloads are off by your organization's policy")
         } else {
-            "downloads are off (SETTINGS > Online services)"
+            tr!("downloads are off (SETTINGS > Online services)")
         }
     };
     let mut out: Vec<(String, &str)> = Vec::new();
@@ -262,13 +286,13 @@ fn not_downloaded(of: &[(ServiceGroup, String)], s: &NetStatus, o: Option<&NetOv
         let row = o.and_then(|o| o.groups.iter().find(|r| r.group == *g));
         let mine = *g == ServiceGroup::UserServers;
         let why = match row {
-            _ if s.state == NetworkState::Off => "MCS is offline (the network button at the top)",
+            _ if s.state == NetworkState::Off => tr!("MCS is offline (the network button at the top)"),
             Some(r) if r.setting.value == GroupSetting::Off => off(r.setting.locked),
             // The user's servers are the user's own: still asked.
             Some(r) if s.state == NetworkState::MirrorsOnly && !mine && r.services.iter().all(|s| s.mirror.is_none()) => {
-                "Mirrors only, and it has no mirror (SETTINGS > Online services)"
+                tr!("Mirrors only, and it has no mirror (SETTINGS > Online services)")
             }
-            _ if s.no_connection => "no connection: the network seems down",
+            _ if s.no_connection => tr!("no connection: the network seems down"),
             None if matches!(g, ServiceGroup::Google | ServiceGroup::Bing) && !policy.commercial_downloads => off(policy.locked_off),
             _ => continue,
         };

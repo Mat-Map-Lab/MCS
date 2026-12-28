@@ -4,6 +4,8 @@
 //! connects; here the user fetches others ahead of time, removes some, and carries them to another
 //! PC in a file.
 
+use mcs_ui::bidi::unmarked;
+use mcs_ui::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -28,17 +30,21 @@ const EXT: &str = "mcsdict";
 
 fn name(f: Firmware) -> String {
     match f {
-        Firmware::ArduPlane => "Plane".into(),
-        Firmware::ArduCopter => "Copter and Heli".into(),
-        Firmware::ArduRover => "Rover and Boat".into(),
-        Firmware::ArduSub => "Sub".into(),
+        Firmware::ArduPlane => tr!("ArduPilot vehicle type" => "Plane").into(),
+        Firmware::ArduCopter => tr!("ArduPilot vehicle types" => "Copter and Heli").into(),
+        Firmware::ArduRover => tr!("ArduPilot vehicle types" => "Rover and Boat").into(),
+        Firmware::ArduSub => tr!("ArduPilot vehicle type" => "Sub").into(),
         other => format!("{other:?}"),
     }
 }
 
 /// "Plane 4.5.7", "Plane latest".
 fn full_name(f: Firmware, version: Option<&str>) -> String {
-    format!("{} {}", name(f), version.unwrap_or("latest"))
+    let vehicle = name(f);
+    version.map_or_else(
+        || tr!("a firmware's parameter dictionary" => "{vehicle} latest", vehicle),
+        |v| format!("{vehicle} {v}"),
+    )
 }
 
 /// As the app writes it: every dictionary in one JSON document.
@@ -49,16 +55,16 @@ fn to_text(files: &[&DocsFile], now: Duration) -> String {
 
 /// The dictionaries in such a file, or in a UI profile's "Parameter dictionary" part.
 fn parse(text: &str) -> Result<Vec<DocsFile>, String> {
-    let d: Value = serde_json::from_str(text).map_err(|_| "this isn't a parameter dictionary file (not JSON)")?;
+    let d: Value = serde_json::from_str(text).map_err(|_| tr!("this isn't a parameter dictionary file (not JSON)"))?;
     let list = match d.get("format").and_then(Value::as_str) {
         Some(FORMAT) => d.get("files"),
         Some("mcs-ui-profile") => {
             let part = d.get("parts").and_then(Value::as_array);
             let part = part.and_then(|p| p.iter().find(|p| p.get("id").and_then(Value::as_str) == Some("paramDocs")));
-            let part = part.ok_or("this UI profile has no parameter dictionary (it was exported without one)")?;
+            let part = part.ok_or(tr!("this UI profile has no parameter dictionary (it was exported without one)"))?;
             part.get("paramDocs")
         }
-        _ => return Err("this isn't a parameter dictionary file or a UI profile".into()),
+        _ => return Err(tr!("this isn't a parameter dictionary file or a UI profile").into()),
     };
     // One that isn't well formed is left out.
     let files = list.and_then(Value::as_array).into_iter().flatten();
@@ -82,18 +88,18 @@ struct Choice {
 /// newest first. `here`: this PC's, for an import.
 fn choices(files: &[DocsFile], here: Option<&[DocsCatalog]>) -> Vec<(Firmware, Vec<Choice>)> {
     let row = |(index, f): (usize, &DocsFile)| {
-        let (mut note, mut usable) = (format!("downloaded {}", f.date), true);
+        let (mut note, mut usable) = (tr!("downloaded {date}", date = f.date), true);
         if let Some(here) = here {
             let pc = here.iter().find(|c| c.firmware == f.firmware);
             (note, usable) = match (&f.version, pc.and_then(|c| c.latest_date.as_ref())) {
-                (None, None) => (format!("from {}; not on this PC", f.date), true),
-                (None, Some(mine)) if f.date > *mine => (format!("from {}; newer than this PC's ({mine})", f.date), true),
-                (None, Some(mine)) => (format!("from {}; this PC's is as new ({mine})", f.date), false),
-                (Some(v), _) if pc.is_some_and(|c| c.releases.iter().any(|r| r.version == *v && r.cached)) => ("already on this PC".into(), false),
-                (Some(_), _) => ("not on this PC".into(), true),
+                (None, None) => (tr!("from {date}; not on this PC", date = f.date), true),
+                (None, Some(mine)) if f.date > *mine => (tr!("from {date}; newer than this PC's ({mine})", date = f.date, mine), true),
+                (None, Some(mine)) => (tr!("from {date}; this PC's is as new ({mine})", date = f.date, mine), false),
+                (Some(v), _) if pc.is_some_and(|c| c.releases.iter().any(|r| r.version == *v && r.cached)) => (tr!("already on this PC").into(), false),
+                (Some(_), _) => (tr!("not on this PC").into(), true),
             };
         }
-        let label = f.version.clone().unwrap_or("Latest (development)".into());
+        let label = f.version.clone().unwrap_or(tr!("Latest (development)").into());
         Choice {
             index,
             key: key(f),
@@ -119,15 +125,15 @@ fn blocked(o: &NetOverview) -> Option<String> {
     let g = o.groups.iter().find(|g| g.group == ServiceGroup::ArduPilotDownloads)?;
     let off = g.setting.value == GroupSetting::Off;
     if o.status.state == NetworkState::Off {
-        Some("MCS is offline (the network button at the top).".into())
+        Some(tr!("MCS is offline (the network button at the top).").into())
     } else if off && g.setting.locked {
-        Some(format!("{} is off by your organization's policy.", g.label))
+        Some(tr!("{service} is off by your organization's policy.", service = g.label))
     } else if off {
-        Some(format!("{} is off (above).", g.label))
+        Some(tr!("{service} is off (above).", service = g.label))
     } else if o.status.state == NetworkState::MirrorsOnly && g.services.iter().all(|s| s.mirror.is_none()) {
-        Some(format!("Mirrors only, and {} has no mirror (above).", g.label))
+        Some(tr!("Mirrors only, and {service} has no mirror (above).", service = g.label))
     } else {
-        o.status.no_connection.then(|| "No connection: the network seems down.".into())
+        o.status.no_connection.then(|| tr!("No connection: the network seems down.").into())
     }
 }
 
@@ -162,12 +168,8 @@ fn look(s: &Mutex<Shared>) -> MutexGuard<'_, Shared> {
     s.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn plural(n: usize) -> String {
-    format!("{n} {}", if n == 1 { "dictionary" } else { "dictionaries" })
-}
-
 fn file_dialog() -> crate::platform::FileDialog {
-    crate::platform::FileDialog::new().add_filter("MCS parameter dictionary", &[EXT])
+    crate::platform::FileDialog::new().add_filter(unmarked(tr!("MCS parameter dictionary")), &[EXT])
 }
 
 impl ParamDocs {
@@ -205,12 +207,12 @@ impl ParamDocs {
         let what = full_name(fw, version.as_deref());
         let shared = self.shared.clone();
         cx.params.ask(
-            "Parameter dictionaries",
-            format!("Remove the {what} parameter dictionary from this PC?"),
+            tr!("Parameter dictionaries"),
+            tr!("Remove the {what} parameter dictionary from this PC?", what),
             move |p| {
                 p.away("param-dictionaries", move |p| {
                     if let Err(e) = param_meta::remove(fw, version.as_deref(), &docs_folder()) {
-                        p.problem(format!("Could not remove {what}: {e}"));
+                        p.problem(tr!("Could not remove {what}: {error}", what, error = e));
                     }
                     look(&shared).changed = true;
                 });
@@ -222,7 +224,7 @@ impl ParamDocs {
         self.work(ctx, "file".into(), |ctx, shared| {
             let files = param_meta::export(&docs_folder());
             if files.is_empty() {
-                toast::say(ctx, Severity::Info, "There are no dictionaries on this PC to export.");
+                toast::say(ctx, Severity::Info, tr!("There are no dictionaries on this PC to export."));
                 return Ok(());
             }
             let chosen = files.iter().map(key).collect();
@@ -233,12 +235,12 @@ impl ParamDocs {
 
     fn start_import(&self, ctx: &Context) {
         self.work(ctx, "file".into(), |ctx, shared| {
-            let ask = file_dialog().add_filter("MCS UI profile (with a parameter dictionary)", &["mcsprofile"]);
+            let ask = file_dialog().add_filter(unmarked(tr!("MCS UI profile (with a parameter dictionary)")), &["mcsprofile"]);
             let Some(path) = ask.pick_file() else { return Ok(()) };
-            let text = std::fs::read_to_string(&path).map_err(|e| format!("Import failed: {}: {e}", path.display()))?;
-            let files = parse(&text).map_err(|e| format!("Import failed: {e}"))?;
+            let text = std::fs::read_to_string(&path).map_err(|e| tr!("Import failed: {why}", why = format!("{}: {e}", path.display())))?;
+            let files = parse(&text).map_err(|e| tr!("Import failed: {why}", why = e))?;
             if files.is_empty() {
-                toast::say(ctx, Severity::Warn, "That file has no dictionaries.");
+                toast::say(ctx, Severity::Warn, tr!("That file has no dictionaries."));
                 return Ok(());
             }
             let here = param_meta::catalog(&docs_folder(), false);
@@ -257,8 +259,8 @@ impl ParamDocs {
             let n = chosen.len();
             if d.from.is_some() {
                 let files: Vec<DocsFile> = chosen.into_iter().cloned().collect();
-                let added = param_meta::import(&docs_folder(), &files).map_err(|e| format!("Import failed: {e}"))?;
-                toast::say(ctx, Severity::Info, format!("Imported {}.", plural(added)));
+                let added = param_meta::import(&docs_folder(), &files).map_err(|e| tr!("Import failed: {why}", why = e))?;
+                toast::say(ctx, Severity::Info, tr!("Imported {n} dictionary." | "Imported {n} dictionaries." % added));
                 return Ok(());
             }
             let Some(path) = file_dialog().set_file_name(format!("parameter-dictionary.{EXT}")).save_file() else {
@@ -266,24 +268,30 @@ impl ParamDocs {
                 look(shared).dialog = Some(d);
                 return Ok(());
             };
-            save(&path, &chosen).map_err(|e| format!("Export failed: {}: {e}", path.display()))?;
-            toast::say(ctx, Severity::Info, format!("Exported {} to {}", plural(n), path.display()));
+            save(&path, &chosen).map_err(|e| tr!("Export failed: {why}", why = format!("{}: {e}", path.display())))?;
+            toast::say(
+                ctx,
+                Severity::Info,
+                tr!(
+                    "Exported {n} dictionary to {path}" | "Exported {n} dictionaries to {path}" % n,
+                    path = path.display()
+                ),
+            );
             Ok(())
         });
     }
 
     pub fn ui(&mut self, ui: &mut Ui, cx: &Cx<'_>, net: Option<&NetOverview>) {
-        section(ui, "Parameter dictionaries", |ui| self.contents(ui, cx, net));
+        section(ui, tr!("Parameter dictionaries"), |ui| self.contents(ui, cx, net));
         self.dialog(ui.ctx());
     }
 
     fn contents(&mut self, ui: &mut Ui, cx: &Cx<'_>, net: Option<&NetOverview>) {
         note(
             ui,
-            "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS \
-             uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your \
-             vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked \
-             carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online.",
+            tr!(
+                "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+            ),
         );
         ui.add_space(8.0);
         if std::mem::take(&mut look(&self.shared).changed) || std::mem::replace(&mut self.as_of, net_ui::changes()) != net_ui::changes() {
@@ -295,27 +303,27 @@ impl ParamDocs {
         let busy = look(&self.shared).busy.clone();
         match &catalog {
             None => {
-                ui.weak("Checking which releases are available…");
+                ui.weak(tr!("Checking which releases are available…"));
             }
             Some(all) => self.table(ui, cx, all, busy.as_deref(), blocked.as_deref()),
         }
         ui.add_space(10.0);
         ui.add_enabled_ui(busy.is_none(), |ui| {
             ui.horizontal(|ui| {
-                let hint = "Save dictionaries from this PC to one file, for another PC: choose which";
-                if ui.button("Export…").on_hover_text(hint).clicked() {
+                let hint = tr!("Save dictionaries from this PC to one file, for another PC: choose which");
+                if ui.button(tr!("Export…")).on_hover_text(hint).clicked() {
                     self.start_export(ui.ctx());
                 }
-                let hint = "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which";
-                if ui.button("Import…").on_hover_text(hint).clicked() {
+                let hint = tr!("Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which");
+                if ui.button(tr!("Import…")).on_hover_text(hint).clicked() {
                     self.start_import(ui.ctx());
                 }
             });
         });
         if let Some(why) = blocked {
-            note(ui, &format!("Downloads off: {why} Export… and Import… still work."));
+            note(ui, &tr!("Downloads off: {blocked} Export… and Import… still work.", blocked = why));
         } else if catalog.is_some_and(|all| all.iter().any(|c| !c.listed)) {
-            let text = "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed.";
+            let text = tr!("ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed.");
             status(ui, Level::Warn, text);
         }
     }
@@ -327,7 +335,7 @@ impl ParamDocs {
         // The releases take what the other columns leave.
         let room = (ui.available_width() - 520.0).clamp(120.0, 300.0);
         egui::Grid::new("dictionaries").num_columns(4).spacing(vec2(16.0, 8.0)).show(ui, |ui| {
-            for head in ["Vehicle", "Latest (development)", "Releases on this PC", "Add a release"] {
+            for head in [tr!("Vehicle"), tr!("Latest (development)"), tr!("Releases on this PC"), tr!("Add a release")] {
                 ui.label(RichText::new(head).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();
@@ -337,15 +345,15 @@ impl ParamDocs {
                 ui.horizontal(|ui| {
                     match &c.latest_date {
                         Some(date) => {
-                            if chip(ui, date, "Downloaded on this date", &full_name(c.firmware, None), free) {
+                            if chip(ui, date, tr!("Downloaded on this date"), &full_name(c.firmware, None), free) {
                                 self.remove(cx, c.firmware, None);
                             }
                         }
-                        None => drop(ui.label(small("not on this PC"))),
+                        None => drop(ui.label(small(tr!("not on this PC")))),
                     }
-                    let text = if c.latest_date.is_some() { "Update" } else { "Download" };
+                    let text = if c.latest_date.is_some() { tr!("Update") } else { tr!("Download") };
                     let b = ui.add_enabled(free && c.listed && blocked.is_none(), Button::new(text).min_size(vec2(72.0, 24.0)));
-                    let hint = "Download ArduPilot's current (master) parameter dictionary";
+                    let hint = tr!("Download ArduPilot's current (master) parameter dictionary");
                     if b.on_hover_text(hint).on_disabled_hover_text(blocked.unwrap_or(hint)).clicked() {
                         self.download(ui.ctx(), c.firmware, None);
                     }
@@ -362,7 +370,7 @@ impl ParamDocs {
                             }
                         }
                         if !any {
-                            ui.label(small("none"));
+                            ui.label(small(tr!("no releases" => "none")));
                         }
                     });
                 });
@@ -370,7 +378,7 @@ impl ParamDocs {
                 let saved = self.picked.get(&id).map(String::as_str);
                 let choice = saved.filter(|s| missing.contains(s)).or(missing.first().copied()).map(str::to_owned);
                 ui.horizontal(|ui| {
-                    let empty = if c.listed { "all on this PC" } else { "offline" };
+                    let empty = if c.listed { tr!("all on this PC") } else { tr!("offline") };
                     ui.add_enabled_ui(free && choice.is_some(), |ui| {
                         let list = ComboBox::from_id_salt(&id).width(90.0).selected_text(choice.as_deref().unwrap_or(empty));
                         list.show_ui(ui, |ui| {
@@ -381,12 +389,12 @@ impl ParamDocs {
                             }
                         });
                     });
-                    let b = ui.add_enabled(free && choice.is_some() && blocked.is_none(), Button::new("Download"));
+                    let b = ui.add_enabled(free && choice.is_some() && blocked.is_none(), Button::new(tr!("Download")));
                     if b.on_disabled_hover_text(blocked.unwrap_or_default()).clicked() {
                         self.download(ui.ctx(), c.firmware, choice);
                     }
                     let doing = busy.is_some_and(|b| b.starts_with(&format!("{id}|")));
-                    ui.add_sized([84.0, 20.0], egui::Label::new(small(if doing { "downloading…" } else { "" })));
+                    ui.add_sized([84.0, 20.0], egui::Label::new(small(if doing { tr!("downloading…") } else { "" })));
                 });
                 ui.end_row();
             }
@@ -406,21 +414,21 @@ impl ParamDocs {
         let r = egui::Modal::new(egui::Id::unique("param dictionaries")).show(ctx, |ui| {
             ui.set_width(460.0);
             let title = match &d.from {
-                Some(f) => format!("Import parameter dictionaries from {f}"),
-                None => "Export parameter dictionaries".into(),
+                Some(f) => tr!("Import parameter dictionaries from {source}", source = f),
+                None => tr!("Export parameter dictionaries").into(),
             };
             ui.label(RichText::new(title).font(theme::bold(t.font_size + 1.0)));
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.weak(if d.from.is_some() {
-                    "Add these to this PC:"
+                    tr!("Add these to this PC:")
                 } else {
-                    "Put these in the file:"
+                    tr!("Put these in the file:")
                 });
-                if ui.button("All").clicked() {
+                if ui.button(tr!("select all" => "All")).clicked() {
                     d.chosen.extend(usable().map(|c| c.key.clone()));
                 }
-                if ui.button("None").clicked() {
+                if ui.button(tr!("select none" => "None")).clicked() {
                     d.chosen.clear();
                 }
             });
@@ -464,7 +472,7 @@ impl ParamDocs {
             if d.from.is_some() {
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Nothing on this PC is removed or replaced by an older copy.")
+                    RichText::new(tr!("Nothing on this PC is removed or replaced by an older copy."))
                         .size(11.0)
                         .color(t.text_muted),
                 );
@@ -472,12 +480,12 @@ impl ParamDocs {
             ui.add_space(10.0);
             let count = usable().filter(|c| d.chosen.contains(&c.key)).count();
             ui.horizontal(|ui| {
-                ui.weak(format!("{count} selected"));
+                ui.weak(tr!("{selRows} selected", selRows = count));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let text = if d.from.is_some() { "Import" } else { "Export…" };
+                    let text = if d.from.is_some() { tr!("Import") } else { tr!("Export…") };
                     let go = theme::colored(text, t.accent_dim, t.accent).min_size(vec2(80.0, 26.0));
                     let go = ui.add_enabled(count > 0, go).clicked();
-                    (go, ui.button("Cancel").clicked())
+                    (go, ui.button(tr!("Cancel")).clicked())
                 })
                 .inner
             })
@@ -519,7 +527,7 @@ fn chip(ui: &mut Ui, text: &str, hint: &str, what: &str, enabled: bool) -> bool 
             }
             let x = Button::new(RichText::new("✕").size(11.0).color(t.text_muted)).frame(false);
             let x = ui.add_enabled(enabled, x);
-            x.on_hover_text(format!("Remove the {what} parameter dictionary from this PC")).clicked()
+            x.on_hover_text(tr!("Remove the {what} parameter dictionary from this PC", what)).clicked()
         })
         .inner
     });

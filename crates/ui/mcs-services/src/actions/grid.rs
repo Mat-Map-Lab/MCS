@@ -1,6 +1,8 @@
 //! The Actions tab's grids (src/panels/actions/actionsGrid.ts): columns × rows and the tiles in
 //! them, a preset for each vehicle type that wants one.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -16,6 +18,8 @@ pub const MAX_ROWS: usize = 24;
 /// Besides Main.
 pub const MAX_PRESETS: usize = 8;
 pub const MAIN: &str = "main";
+/// Its name until the user gives it another; kept in English.
+const MAIN_NAME: &str = "Main";
 const MAX_NAME: usize = 40;
 pub const MAX_TEXT: usize = 60;
 
@@ -278,14 +282,14 @@ fn first(s: &str, chars: usize) -> String {
 }
 
 /// The vehicle types a preset can be for; any other uses Main.
-pub const PRESET_VEHICLES: [(VehicleClass, &str); 7] = [
-    (VehicleClass::Plane, "Fixed wing"),
-    (VehicleClass::Vtol, "VTOL / QuadPlane"),
-    (VehicleClass::Copter, "Multicopter"),
-    (VehicleClass::Heli, "Helicopter"),
-    (VehicleClass::Rover, "Rover"),
-    (VehicleClass::Boat, "Boat"),
-    (VehicleClass::Sub, "Sub"),
+pub const PRESET_VEHICLES: [(VehicleClass, Msg); 7] = [
+    (VehicleClass::Plane, msg!("Fixed wing")),
+    (VehicleClass::Vtol, msg!("VTOL / QuadPlane")),
+    (VehicleClass::Copter, msg!("Multicopter")),
+    (VehicleClass::Heli, msg!("Helicopter")),
+    (VehicleClass::Rover, msg!("kind of vehicle" => "Rover")),
+    (VehicleClass::Boat, msg!("kind of vehicle" => "Boat")),
+    (VehicleClass::Sub, msg!("kind of vehicle: submarine" => "Sub")),
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -317,7 +321,7 @@ impl Presets {
             None => usual.into(),
         };
         let mut out = Self {
-            main_name: name(&v["mainName"], "Main"),
+            main_name: name(&v["mainName"], MAIN_NAME),
             presets: Vec::new(),
         };
         for raw in v["presets"].as_array().into_iter().flatten() {
@@ -385,9 +389,9 @@ fn chosen(copy: &str, presets: &[Preset]) -> Option<String> {
 pub fn menu(ui: &mut egui::Ui, copy: &str) {
     let s = Settings::load();
     let now = chosen(copy, s.presets());
-    ui.menu_button("Buttons shown", |ui| {
-        let hint = "The preset made for the type of the vehicle selected";
-        let r = ui.radio(now.is_none(), "By vehicle type").on_hover_text(hint);
+    ui.menu_button(tr!("Buttons shown"), |ui| {
+        let hint = tr!("The preset made for the type of the vehicle selected");
+        let r = ui.radio(now.is_none(), tr!("By vehicle type")).on_hover_text(hint);
         let mut picked = r.clicked().then_some("");
         for id in std::iter::once(MAIN).chain(s.presets().iter().map(|p| p.id.as_str())) {
             if ui.radio(now.as_deref() == Some(id), s.name(id)).clicked() {
@@ -493,7 +497,11 @@ impl Settings {
     }
 
     pub fn name(&self, id: &str) -> &str {
-        self.preset(id).map_or(&self.presets.main_name, |p| &p.name)
+        match self.preset(id) {
+            Some(p) => &p.name,
+            None if self.presets.main_name == MAIN_NAME => tr!("the main Actions tab preset" => "Main"),
+            None => &self.presets.main_name,
+        }
     }
 
     /// The types it is used for; Main: every one no other preset has.

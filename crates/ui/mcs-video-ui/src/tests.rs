@@ -3,6 +3,7 @@
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, UdpSocket};
 use std::sync::Arc;
+use std::sync::mpsc::{self, TryRecvError};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Media::MediaFoundation::*;
@@ -394,8 +395,8 @@ fn rtp(frame: &[u8], time: u32, seq: &mut u16) -> Vec<Vec<u8>> {
     packets.collect()
 }
 
-/// Send the made-up video for this long, over and over.
-fn send(port: u16, w: usize, h: usize, time: Duration) {
+/// Send the made-up video over and over, as long as it is wanted (asked with the time so far).
+fn send(port: u16, w: usize, h: usize, wanted: impl Fn(Duration) -> bool) {
     let _media = Media::start().unwrap();
     let frames = annex_b(mp4(w, h, 60));
     let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
@@ -403,7 +404,7 @@ fn send(port: u16, w: usize, h: usize, time: Duration) {
     let mut seq = 0;
     for n in 0.. {
         let at = Duration::from_secs(1) * n / FPS;
-        if at > time {
+        if !wanted(at) {
             break;
         }
         std::thread::sleep(at.saturating_sub(began.elapsed()));
@@ -430,7 +431,9 @@ fn watch(players: &mut Players, s: &Stream, mut done: impl FnMut(&Shown) -> bool
 
 #[test]
 fn a_udp_stream_plays_and_its_port_is_free_again_at_once() {
-    let sender = std::thread::spawn(|| send(14957, 320, 180, Duration::from_secs(8)));
+    // Until the test ends, also by failing: a busy computer may take long to start playing.
+    let (done, ended) = mpsc::channel::<()>();
+    let sender = std::thread::spawn(move || send(14957, 320, 180, |_| ended.try_recv() == Err(TryRecvError::Empty)));
     let s = Stream {
         id: "a".into(),
         kind: Kind::Udp,
@@ -442,6 +445,7 @@ fn a_udp_stream_plays_and_its_port_is_free_again_at_once() {
     players.stop("a");
     watch(&mut players, &s, |s| s.state == State::Playing);
     drop(players);
+    drop(done);
     sender.join().unwrap();
 }
 
@@ -650,5 +654,5 @@ fn the_picture_keeps_its_shape() {
 #[test]
 #[ignore = "only a sender for trying the panel by hand"]
 fn send_for_a_picture() {
-    send(14956, 1280, 720, Duration::from_secs(40));
+    send(14956, 1280, 720, |at| at < Duration::from_secs(40));
 }

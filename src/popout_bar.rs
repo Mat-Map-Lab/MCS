@@ -4,6 +4,7 @@
 use eframe::egui::{
     self, Button, Color32, CursorIcon, PointerButton, Pos2, Rect, ResizeDirection, Response, Sense, Stroke, Ui, ViewportCommand, WidgetInfo, pos2, vec2,
 };
+use mcs_ui::tr;
 
 use crate::platform::DESKTOP;
 use crate::theme;
@@ -38,7 +39,7 @@ impl Bar<'_> {
         ui.painter().rect_filled(rect, 0.0, t.bg);
         let bar = moves(ui, rect);
         let mut right = rect.right();
-        if controls(ui, rect, &mut right, "Close (returns the panels to MCS)") {
+        if controls(ui, rect, &mut right, tr!("Close (returns the panels to MCS)")) {
             acts.push(Act::Return);
         }
         let mut place = |wide: f32| {
@@ -54,10 +55,10 @@ impl Bar<'_> {
         let (pin, hint) = if self.on_top {
             (
                 flat("📌").fill(t.accent_dim).frame_when_inactive(true),
-                "Kept on top of MCS: click to let it go behind",
+                tr!("Kept on top of MCS: click to let it go behind"),
             )
         } else {
-            (flat("📌"), "Keep this window on top of MCS (the newest window kept on top is the top one)")
+            (flat("📌"), tr!("Keep this window on top of MCS (the newest window kept on top is the top one)"))
         };
         if ui.put(place(28.0).shrink2(vec2(2.0, 5.0)), pin).on_hover_text(hint).clicked() {
             acts.push(Act::Pin);
@@ -76,7 +77,7 @@ pub fn main(ui: &mut Ui, rect: Rect, text: &str, menus: impl FnOnce(&mut Ui, Rec
     let (mut right, mut close) = (rect.right(), false);
     if DESKTOP {
         moves(ui, rect);
-        close = controls(ui, rect, &mut right, "Close");
+        close = controls(ui, rect, &mut right, tr!("Close"));
     }
     let from = icon(ui, rect);
     let end = menus(ui, Rect::from_min_max(pos2(from, rect.top()), pos2(right, rect.bottom())));
@@ -104,10 +105,10 @@ fn controls(ui: &mut Ui, rect: Rect, right: &mut f32, close: &str) -> bool {
     let maximized = is_maximized(ui);
     let size = if maximized { Control::Restore } else { Control::Maximize };
     let closed = control(ui, place(), Control::Close, close);
-    if control(ui, place(), size, if maximized { "Restore" } else { "Maximize" }) {
+    if control(ui, place(), size, if maximized { tr!("Restore") } else { tr!("Maximize") }) {
         command(ui, ViewportCommand::Maximized(!maximized));
     }
-    if control(ui, place(), Control::Minimize, "Minimize") {
+    if control(ui, place(), Control::Minimize, tr!("Minimize")) {
         command(ui, ViewportCommand::Minimized(true));
     }
     closed
@@ -145,10 +146,10 @@ fn command(ui: &Ui, c: ViewportCommand) {
 fn control(ui: &mut Ui, rect: Rect, what: Control, hint: &str) -> bool {
     let t = theme::of(ui.ctx());
     let name = match what {
-        Control::Minimize => "Minimize",
-        Control::Maximize => "Maximize",
-        Control::Restore => "Restore",
-        Control::Close => "Close",
+        Control::Minimize => tr!("Minimize"),
+        Control::Maximize => tr!("Maximize"),
+        Control::Restore => tr!("Restore"),
+        Control::Close => tr!("Close"),
     };
     let r = ui.interact(rect, ui.scope_id().with(name), Sense::click());
     r.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, name));

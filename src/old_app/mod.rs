@@ -35,7 +35,8 @@ type Settings = BTreeMap<String, Value>;
 const DONE: Key<bool> = Key::new("oldApp.broughtOver", || true);
 const RTK: &str = "rtk.settings.v1";
 /// Never in a profile, but the same on the same PC.
-const MORE: [&str; 12] = [
+const MORE: [&str; 13] = [
+    "ui.language.v1",
     "video.streams.v1",
     "relay.config.v1",
     "profiles.presets.v1",
@@ -78,7 +79,7 @@ fn as_profile(old: &Settings) -> Result<Profile, String> {
     for c in &CATEGORIES {
         let settings = pick(Box::new(|k| c.keys.contains(&k)));
         if !settings.is_empty() {
-            all.push(json!({ "id": c.id, "label": c.name, "settings": settings }));
+            all.push(json!({ "id": c.id, "label": c.name.english(), "settings": settings }));
         }
     }
     let listed = old.get(SCREENS).and_then(Value::as_array).cloned();
@@ -126,6 +127,8 @@ impl App {
                     log::info!("not brought over: {w}");
                 }
                 self.apply_profile(ctx, "Settings of the earlier MCS".into(), plan);
+                mcs_ui::i18n::apply_saved();
+                mcs_ui::theme::set_fonts(ctx);
                 self.services.take_over(rtk);
             }
             Err(e) => log::warn!("the earlier app's settings: {e}"),

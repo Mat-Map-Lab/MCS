@@ -3,6 +3,7 @@
 
 use egui::containers::menu::{MenuButton, MenuConfig};
 use egui::{PopupCloseBehavior, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use mcs_ui::tr;
 
 use super::{button, link::Link, model::named};
 use crate::{Env, Page, open_page, widgets};
@@ -21,7 +22,7 @@ pub fn light(ui: &mut Ui, on: bool) {
         ui.painter().circle_filled(r.center(), 6.5, green.gamma_multiply(0.35));
     }
     ui.painter().circle_filled(r.center(), 4.0, if on { green } else { t.led_off });
-    dot.on_hover_text(if on { "Active now" } else { "Not active" });
+    dot.on_hover_text(if on { tr!("Active now") } else { tr!("Not active") });
 }
 
 /// The buttons, switches and lights this copy leaves out, by id.
@@ -35,7 +36,7 @@ pub fn ui(ui: &mut Ui, link: &Link, env: Env<'_>, copy: &str) {
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         let (controls, rules, state) = (link.controls(), link.rules(), link.state());
         if controls.is_empty() {
-            widgets::small(ui, "No buttons or switches yet.");
+            widgets::small(ui, tr!("No buttons or switches yet."));
         }
         let here: Vec<_> = controls.iter().filter(|c| shown(&c.id)).collect();
         let lights = || rules.iter().filter(|r| r.enabled && shown(&r.id));
@@ -68,7 +69,7 @@ pub fn ui(ui: &mut Ui, link: &Link, env: Env<'_>, copy: &str) {
                 let all = controls.iter().map(|c| (&c.id, named(&c.name)));
                 let all = all.chain(rules.iter().filter(|r| r.enabled).map(|r| (&r.id, named(&r.name))));
                 let stay = PopupCloseBehavior::CloseOnClickOutside;
-                let button = MenuButton::new("Shown here ▾").config(MenuConfig::new().close_behavior(stay));
+                let button = MenuButton::new(tr!("Shown here ▾")).config(MenuConfig::new().close_behavior(stay));
                 let (r, _) = button.ui(ui, |ui| {
                     ScrollArea::vertical().show(ui, |ui| {
                         for (id, name) in all {
@@ -84,9 +85,9 @@ pub fn ui(ui: &mut Ui, link: &Link, env: Env<'_>, copy: &str) {
                         }
                     });
                 });
-                r.on_hover_text("Which buttons, switches and lights this panel shows");
+                r.on_hover_text(tr!("Which buttons, switches and lights this panel shows"));
             }
-            for (text, page) in [("Edit buttons and switches…", Page::Controls), ("Edit logic functions…", Page::Logic)] {
+            for (text, page) in [(tr!("Edit buttons and switches…"), Page::Controls), (tr!("Edit logic functions…"), Page::Logic)] {
                 if ui.button(text).clicked() {
                     open_page(ui.ctx(), page);
                 }

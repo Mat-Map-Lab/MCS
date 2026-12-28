@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture devices aren't available on this computer."
+msgstr "此计算机上无法使用采集设备。"
+
+msgid "no video decoder on this system"
+msgstr "此系统上没有视频解码器"

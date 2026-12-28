@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "Fix 2D"
+
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "Fix 3D"
+
+msgid "ARMED"
+msgstr "ARMADO"
+
+msgid "Connect using the controls at the top right"
+msgstr "Conecte usando os controles no canto superior direito"
+
+msgid "DISARMED"
+msgstr "DESARMADO"
+
+msgctxt "compass point"
+msgid "E"
+msgstr "L"
+
+msgid "EKF"
+msgstr "EKF"
+
+msgid "LINK LOST"
+msgstr "LINK PERDIDO"
+
+msgid "Logic function text"
+msgstr "Texto das funções lógicas"
+
+msgid "MCS on the PC has none connected"
+msgstr "O MCS no PC não tem nenhum conectado"
+
+msgctxt "compass point"
+msgid "N"
+msgstr "N"
+
+msgctxt "compass point"
+msgid "NE"
+msgstr "NE"
+
+msgid "NO POSITION"
+msgstr "SEM POSIÇÃO"
+
+msgid "NO VEHICLE"
+msgstr "SEM VEÍCULO"
+
+msgctxt "compass point"
+msgid "NW"
+msgstr "NO"
+
+msgid "New item"
+msgstr "Novo item"
+
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "Sem fix"
+
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "Sem GPS"
+
+msgid "No heartbeat for {seconds} s"
+msgstr "Sem heartbeat há {seconds} s"
+
+msgid "Not Ready to Arm"
+msgstr "Não pronto para armar"
+
+msgid "Position lost: attitude only"
+msgstr "Posição perdida: somente atitude"
+
+msgid "PreArm: example status message"
+msgstr "PreArm: mensagem de status de exemplo"
+
+msgid "Press Start on SIMULATE"
+msgstr "Pressione Iniciar em SIMULAÇÃO"
+
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fixed"
+
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+msgid "Ready to Arm"
+msgstr "Pronto para armar"
+
+msgctxt "compass point"
+msgid "S"
+msgstr "S"
+
+msgctxt "compass point"
+msgid "SE"
+msgstr "SE"
+
+msgctxt "compass point"
+msgid "SW"
+msgstr "SO"
+
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "Static"
+
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "Desconhecido"
+
+msgid "VIBE"
+msgstr "VIBE"
+
+msgctxt "compass point"
+msgid "W"
+msgstr "O"

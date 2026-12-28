@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "CONNECT"
+msgstr "ПІД’ЄДНАТИ"
+
+msgid "CONNECT ({link})"
+msgstr "ПІД’ЄДНАТИ ({link})"
+
+msgid "Connect failed: the link thread stopped"
+msgstr "Не вдалося під’єднатися: потік з’єднання зупинився"
+
+msgid "Connect failed: {error}"
+msgstr "Не вдалося під’єднатися: {error}"
+
+msgid "Host"
+msgstr "Хост"
+
+msgid "Listen port"
+msgstr "Порт прослуховування"
+
+msgid "Pull params on connect"
+msgstr "Читати параметри при під’єднанні"
+
+msgid "RECONNECTING"
+msgstr "ВІДНОВЛЕННЯ ЗВ’ЯЗКУ"
+
+msgid "Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+msgstr "Прочитати всі параметри апарата, коли MCS під’єднується (якщо апарат заармлено, чекає на дизармінг). Без позначки параметри читаються, лише коли ви натиснете «Оновити параметри» на екрані АПАРАТ."
+
+msgid "STOP RECONNECTING"
+msgstr "НЕ ВІДНОВЛЮВАТИ"
+
+msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
+msgstr "З’єднання втрачено ({description}): MCS під’єднається знову, коли порт повернеться. Клацніть, щоб припинити очікування."
+
+msgid "{port} (not found)"
+msgstr "{port} (не знайдено)"

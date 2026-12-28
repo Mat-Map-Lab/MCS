@@ -17,6 +17,7 @@ mod model;
 mod panel;
 mod parts;
 
+use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock, Weak};
 
@@ -152,7 +153,7 @@ impl LogicFunctions {
 
     fn edit(&mut self, ui: &mut egui::Ui, env: Env<'_>, page: impl FnOnce(&mut Self, &mut egui::Ui, &parts::Around<'_>)) {
         if !self.link.is_loaded() {
-            widgets::small(ui, "Reading the logic functions…");
+            widgets::small(ui, tr!("Reading the logic functions…"));
             return;
         }
         let fw = env.v.map(|v| v.firmware);

@@ -1,0 +1,283 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(no manifest)"
+msgstr "(マニフェストなし)"
+
+msgid "A plugin is a program outside MCS, in any language, described by an mcs-plugin.json in its folder. MCS runs it in its own process (no console window, low priority, stopped if it takes too long or when MCS closes). It is seen in a Plugin panel, a window of its own or your browser, as its author chose. A plugin you add is turned on: only add programs you trust. Plugins in {folder} are listed too, turned off until you turn them on."
+msgstr "プラグインはMCSの外部で動くプログラムです。どの言語でも作成でき、フォルダー内のmcs-plugin.jsonで定義します。MCSはプラグインを独立したプロセスで実行します(コンソールウィンドウなし、低優先度、時間がかかりすぎるかMCSを閉じると停止)。表示場所は作者が選んだもので、プラグインパネル、独立したウィンドウ、またはブラウザーです。追加したプラグインはオンになります。信頼できるプログラムだけを追加してください。{folder}にあるプラグインも一覧に表示されますが、オンにするまでオフのままです。"
+
+msgid "A plugin that is off can't run"
+msgstr "オフのプラグインは実行できません"
+
+msgid "A plugin you add is turned on: only add programs you trust"
+msgstr "追加したプラグインはオンになります。信頼できるプログラムだけを追加してください"
+
+msgid "Add plugin folder…"
+msgstr "プラグインフォルダーを追加…"
+
+msgid "Choose a plugin."
+msgstr "プラグインを選択してください。"
+
+msgid "Defaults"
+msgstr "デフォルト"
+
+msgid "Done in {seconds} s"
+msgstr "{seconds}秒で完了"
+
+msgid "Downloading terrain {name}"
+msgstr "地形をダウンロード中: {name}"
+
+msgid "Draw on the maps"
+msgstr "マップに描画"
+
+msgid "Every setting back to the plugin's default"
+msgstr "すべての設定をプラグインのデフォルトに戻します"
+
+msgid "Folder"
+msgstr "フォルダー"
+
+msgid "Gets"
+msgstr "受け取る情報"
+
+msgid "In your browser, from this PC only. Starts its service if it has one."
+msgstr "このPCからのみ、ブラウザーで開きます。サービスがあれば開始します。"
+
+msgid "It hasn't sent anything to show yet."
+msgstr "表示するものがまだ送られてきていません。"
+
+msgid "Its own window, outside MCS. Starts its service if it isn't running."
+msgstr "MCSの外の独立したウィンドウです。サービスが実行中でなければ開始します。"
+
+msgid "Its service isn't running: press Start."
+msgstr "サービスが実行されていません: 「開始」を押してください。"
+
+msgid "Last run"
+msgstr "前回の実行"
+
+msgid "Mission (MISSION screen)"
+msgstr "ミッション(ミッション画面)"
+
+msgid "No data"
+msgstr "データなし"
+
+msgid "No plugin that shows something is turned on. Add one, or turn one on, in SETTINGS › Plugins."
+msgstr "何かを表示するプラグインがオンになっていません。「設定 › プラグイン」で追加するか、オンにしてください。"
+
+msgid "No plugins yet."
+msgstr "プラグインはまだありません。"
+
+msgctxt "service state"
+msgid "Not started"
+msgstr "未開始"
+
+msgctxt "plugin state"
+msgid "Off"
+msgstr "オフ"
+
+msgctxt "plugin state"
+msgid "On"
+msgstr "オン"
+
+msgid "Only for a plugin you trust in flight: its commands reach the armed vehicle without a question"
+msgstr "飛行中も信頼できるプラグインにだけ使ってください。コマンドは確認なしでアーム中の機体に届きます"
+
+msgid "Only for a plugin you trust: its commands reach the vehicle without a question"
+msgstr "信頼できるプラグインにだけ使ってください。コマンドは確認なしで機体に届きます"
+
+msgid "Open SETTINGS › Plugins"
+msgstr "「設定 › プラグイン」を開く"
+
+msgid "Open page"
+msgstr "ページを開く"
+
+msgid "Open result"
+msgstr "結果を開く"
+
+msgid "Open window"
+msgstr "ウィンドウを開く"
+
+msgid "PLUGINS"
+msgstr "プラグイン"
+
+msgid "Permissions"
+msgstr "権限"
+
+msgctxt "plugin run status"
+msgid "Preparing"
+msgstr "準備中"
+
+msgctxt "plugin state"
+msgid "Problem"
+msgstr "問題あり"
+
+msgid "Program"
+msgstr "プログラム"
+
+msgid "Read every plugin's mcs-plugin.json again"
+msgstr "すべてのプラグインのmcs-plugin.jsonを再読み込みします"
+
+msgid "Refresh"
+msgstr "再読み込み"
+
+msgid "Remove from list"
+msgstr "一覧から外す"
+
+msgctxt "heading: running the plugin"
+msgid "Run"
+msgstr "実行"
+
+msgid "Run now"
+msgstr "今すぐ実行"
+
+msgctxt "service state"
+msgid "Running"
+msgstr "実行中"
+
+msgid "SRTM terrain around the mission (downloaded first while the maps are online)"
+msgstr "ミッション周辺のSRTM地形(マップがオンラインの間は先にダウンロードします)"
+
+msgid "Save settings"
+msgstr "設定を保存"
+
+msgid "Send vehicle commands"
+msgstr "機体コマンドを送信"
+
+msgid "Send without asking"
+msgstr "確認なしで送信"
+
+msgctxt "a plugin's background service"
+msgid "Service"
+msgstr "サービス"
+
+msgctxt "where a plugin is seen"
+msgid "Shown in"
+msgstr "表示場所"
+
+msgctxt "start the service"
+msgid "Start"
+msgstr "開始"
+
+msgid "Start with MCS"
+msgstr "MCSと同時に開始"
+
+msgid "Started a few seconds after MCS opens, while the plugin is turned on"
+msgstr "プラグインがオンの間、MCSを開いて数秒後に開始します"
+
+msgctxt "plugin run status"
+msgid "Starting"
+msgstr "開始中"
+
+msgid "Starting {name}"
+msgstr "{name}を開始中"
+
+msgctxt "stop the service"
+msgid "Stop"
+msgstr "停止"
+
+msgctxt "service state"
+msgid "Stopped"
+msgstr "停止中"
+
+msgid "Stopped with exit code {code}"
+msgstr "停止しました(終了コード{code})"
+
+msgid "Stopped: {error}"
+msgstr "停止しました: {error}"
+
+msgid "Take it off the list (its folder stays as it is)"
+msgstr "一覧から外します(フォルダーはそのまま残ります)"
+
+msgid "The last run's output shows here."
+msgstr "前回の実行の出力がここに表示されます。"
+
+msgid "The plugin's folder (with its mcs-plugin.json)"
+msgstr "プラグインのフォルダー(mcs-plugin.jsonを含むもの)"
+
+msgid "Time limit"
+msgstr "制限時間"
+
+msgid "Turned on"
+msgstr "オンにする"
+
+msgid "Undo changes"
+msgstr "変更を元に戻す"
+
+msgid "Vehicle telemetry"
+msgstr "機体のテレメトリ"
+
+msgid "What it asks for. Its service is refused what isn't ticked; a change stops its service."
+msgstr "プラグインが求める権限です。チェックのないものは、サービスに対して拒否されます。変更するとサービスは停止します。"
+
+msgid "What the last run wrote, in your browser"
+msgstr "前回の実行で書き出された内容を、ブラウザーで開きます"
+
+msgid "a Plugin panel: add one to any screen, under Mission in a tab bar's menu (▾)"
+msgstr "プラグインパネル: どの画面にも、タブバーのメニュー(▾)の「ミッション」から追加できます"
+
+msgid "a window of its own, outside MCS"
+msgstr "MCSの外の独立したウィンドウ"
+
+msgid "every vehicle's position, attitude, speeds and state, up to 10 times a second"
+msgstr "すべての機体の位置、姿勢、速度、状態(毎秒最大10回)"
+
+msgid "here, and what it draws on the maps"
+msgstr "ここ、およびマップに描く内容"
+
+msgid "in flight too; unticked, each command asks you while the vehicle is armed"
+msgstr "飛行中も同様です。チェックしないと、機体がアーム中の間はコマンドごとに確認します"
+
+msgctxt "plugin state"
+msgid "installed"
+msgstr "インストール済み"
+
+msgid "its commands go straight to the vehicle while it is disarmed (arm and disarm still ask)"
+msgstr "ディスアーム中は、コマンドが直接機体に送られます(アームとディスアームは確認します)"
+
+msgid "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, the mission; asks you first unless ticked below"
+msgstr "モード、RTL、ウェイポイント、サーボ / リレー、パラメータ、アーム / ディスアーム、ミッション。下でチェックしない限り、先に確認します"
+
+msgid "nothing from MCS"
+msgstr "MCSからは何も受け取りません"
+
+msgctxt "plugin state"
+msgid "running"
+msgstr "実行中"
+
+msgid "runs beside MCS from when it opens until it closes"
+msgstr "MCSを開いてから閉じるまで並行して動作します"
+
+msgid "shapes and markers on the MISSION and FLIGHT maps, markers you can drag"
+msgstr "ミッションとフライトのマップ上の図形とマーカー、ドラッグできるマーカー"
+
+msgid "the mission (MISSION screen, unsaved edits included)"
+msgstr "ミッション(ミッション画面、未保存の編集を含む)"
+
+msgid "the mission on the MISSION screen as you edit it (unsaved edits included)"
+msgstr "ミッション画面で編集中のミッション(未保存の編集を含む)"
+
+msgid "your browser, from this PC only"
+msgstr "ブラウザー、このPCからのみ"
+
+msgid "{dir} (installed)"
+msgstr "{dir}(インストール済み)"
+
+msgid "{name} can't show its pages: {error}"
+msgstr "{name}のページを表示できません: {error}"
+
+msgid "{name} isn't there, is turned off or has a problem: see SETTINGS › Plugins."
+msgstr "{name}は存在しないか、オフか、問題があります。「設定 › プラグイン」を確認してください。"
+
+msgid "{setting}: type a number"
+msgstr "{setting}: 数値を入力してください"
+
+msgid "{setting}: {min} to {max}"
+msgstr "{setting}: {min}〜{max}"
+
+msgid "{timeout} s a run (its service has none)"
+msgstr "1回の実行につき{timeout}秒(サービスには制限なし)"
+
+msgid "…also while armed"
+msgstr "…アーム中も"

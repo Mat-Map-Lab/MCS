@@ -1,6 +1,7 @@
 //! Numbers and positions typed in a text field, taken on Enter or when it is left (the app's
 //! NumCell and PositionCells).
 
+use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, Id, Key, Stroke, Ui};
@@ -172,7 +173,7 @@ impl Position<'_> {
 
 pub fn example(f: Format) -> &'static str {
     match f {
-        Format::Dd => "lat, lon",
+        Format::Dd => tr!("position format hint: latitude, longitude" => "lat, lon"),
         Format::Dms => "41°51'33.8\"N 87°36'30.6\"W",
         Format::Utm => "16T 449494 4634344",
         Format::Mgrs => "16T DM 49494 34344",

@@ -3,6 +3,7 @@
 
 use eframe::egui::Ui;
 use mcs_mission::MissionKind;
+use mcs_ui::tr;
 
 use crate::plan::Plan;
 
@@ -20,21 +21,21 @@ impl Action {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Reverse => "Reverse selected",
-            Self::Swap => "Swap selected",
-            Self::Shortest => "Shortest route",
-            Self::Unlock => "Unlock selected",
-            Self::Delete => "Delete selected",
+            Self::Reverse => tr!("Reverse selected"),
+            Self::Swap => tr!("Swap selected"),
+            Self::Shortest => tr!("Shortest route"),
+            Self::Unlock => tr!("Unlock selected"),
+            Self::Delete => tr!("Delete selected"),
         }
     }
 
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Reverse => "Reverse the order of the selected rows",
-            Self::Swap => "Swap the two selected rows",
-            Self::Shortest => "Shortest path through the selected rows (a survey is one stop, flown from its best corner)",
-            Self::Unlock => "Remove the locks of the selected rows, and let them go from their runway",
-            Self::Delete => "Delete every selected item, of every list",
+            Self::Reverse => tr!("Reverse the order of the selected rows"),
+            Self::Swap => tr!("Swap the two selected rows"),
+            Self::Shortest => tr!("Shortest path through the selected rows (a survey is one stop, flown from its best corner)"),
+            Self::Unlock => tr!("Remove the locks of the selected rows, and let them go from their runway"),
+            Self::Delete => tr!("Delete every selected item, of every list"),
         }
     }
 
@@ -72,7 +73,7 @@ pub fn items(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
     if n == 0 {
         return;
     }
-    ui.weak(format!("{n} selected"));
+    ui.weak(tr!("{selRows} selected", selRows = n));
     for a in Action::ALL {
         if a.applies(plan, k) && ui.button(a.name()).on_hover_text(a.hint()).clicked() {
             a.run(plan, k);

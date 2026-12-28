@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture devices aren't available on this computer."
+msgstr "Los dispositivos de captura no están disponibles en este equipo."
+
+msgid "no video decoder on this system"
+msgstr "no hay ningún decodificador de video en este sistema"

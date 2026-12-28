@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to Flight mode"
+msgstr "חזרה למצב טיסה"
+
+msgid "Editing the mission"
+msgstr "עריכת המשימה"
+
+msgid "⚠ Vehicle armed: you are editing the mission. Write sends it to the vehicle."
+msgstr "⚠ הכלי חמוש: אתה עורך את המשימה. כתיבה שולחת אותה לכלי."

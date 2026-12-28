@@ -1,0 +1,16 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Capture device"
+msgstr "Dispositivo de captura"
+
+msgid "RTSP camera"
+msgstr "Câmera RTSP"
+
+msgid "UDP stream"
+msgstr "Transmissão UDP"
+
+msgid "Web stream"
+msgstr "Transmissão web"

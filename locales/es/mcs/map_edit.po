@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Antenna {height} above the ground"
+msgstr "Antena a {height} sobre el suelo"
+
+msgid "Frame {frameId}"
+msgstr "Marco {frameId}"
+
+msgid "Radius {radius}"
+msgstr "Radio {radius}"

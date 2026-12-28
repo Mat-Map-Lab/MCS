@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED: write?"
+msgstr "已解锁：写入？"
+
+msgid "Actions tab"
+msgstr "动作标签页"
+
+msgid "After changes that need a restart; the autopilot refuses while armed"
+msgstr "用于需要重启的更改之后；飞控在解锁状态下会拒绝"
+
+msgctxt "button"
+msgid "Apply"
+msgstr "应用"
+
+msgid "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode"
+msgstr "ArduPilot 会重写其引导程序；写入时断电会导致飞控板需要进入 DFU 模式"
+
+msgid "Bind a Spektrum satellite (VEHICLE > Radio Calibration)"
+msgstr "对频 Spektrum 卫星接收机（载具 > 遥控器校准）"
+
+msgid "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)"
+msgstr "更改本 GCS ID（设置 > 常规，载具 > 失控保护）"
+
+msgctxt "button: clear the plan"
+msgid "Clear"
+msgstr "清空"
+
+msgid "Clear the mission"
+msgstr "清空任务"
+
+msgid "Click again to delete"
+msgstr "再次点击以删除"
+
+msgid "Click again: deletes your screens"
+msgstr "再次点击：将删除你的屏幕"
+
+msgid "Click again: resets the layouts"
+msgstr "再次点击：重置布局"
+
+msgid "Closes MAVLink on that port until DroneCAN disconnects"
+msgstr "在 DroneCAN 断开前关闭该端口上的 MAVLink"
+
+msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
+msgstr "关闭与载具的链路。“连接”以及结束日志播放从不询问"
+
+msgctxt "button: connect DroneCAN"
+msgid "Connect"
+msgstr "连接"
+
+msgid "Connection"
+msgstr "连接"
+
+msgctxt "button: copy an OSD screen's layout"
+msgid "Copy"
+msgstr "复制"
+
+msgid "Copy an OSD screen's layout (VEHICLE > OSD)"
+msgstr "复制 OSD 屏幕布局（载具 > OSD）"
+
+msgid "DISCONNECT"
+msgstr "断开"
+
+msgid "DISCONNECT (top bar)"
+msgstr "断开（顶栏）"
+
+msgid "DISCONNECT?"
+msgstr "断开？"
+
+msgctxt "button"
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete (logic functions, buttons, groups, presets, overlays, surveys)"
+msgstr "删除（逻辑功能、按钮、组、预设、叠加层、测绘）"
+
+msgid "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)"
+msgstr "删除载具上的文件或文件夹（载具 > MAVFTP）"
+
+msgid "Delete a screen"
+msgstr "删除屏幕"
+
+msgid "Delete screen"
+msgstr "删除屏幕"
+
+msgid "Editing"
+msgstr "编辑"
+
+msgid "Erases its saved parameters: defaults after it restarts"
+msgstr "清除其已保存的参数：重启后恢复默认值"
+
+msgid "Erases the board's firmware and writes the file's; the board is out of action until it ends"
+msgstr "擦除飞控板上的固件并写入文件中的固件；完成前飞控板无法工作"
+
+msgid "Erases the start of the chip's flash and writes the bootloader file"
+msgstr "擦除芯片闪存的起始部分并写入引导程序文件"
+
+msgid "Flight map"
+msgstr "飞行地图"
+
+msgctxt "button: fly to the point"
+msgid "Fly"
+msgstr "飞往"
+
+msgid "Fly To Here"
+msgstr "飞到这里"
+
+msgid "Fly To Here (map right-click)"
+msgstr "飞到这里（地图右键）"
+
+msgid "Fly To Here Alt: Fly button in the altitude popup"
+msgstr "飞到这里（指定高度）：高度弹窗中的“飞行”按钮"
+
+msgid "Fly here? Click again"
+msgstr "飞到这里？再次点击"
+
+msgid "Give a relayed ground station control (SETTINGS > GCS Relay)"
+msgstr "授予中继的地面站控制权（设置 > GCS 中继）"
+
+msgid "Install a bootloader through DFU mode (VEHICLE > Install Firmware)"
+msgstr "通过 DFU 模式安装引导程序（载具 > 安装固件）"
+
+msgid "Leave a passthrough's settings on the vehicle (VEHICLE > Passthrough)"
+msgstr "将透传设置保留在载具上（载具 > 透传）"
+
+msgid "Lets the ground stations on that endpoint arm, change modes, write missions and parameters"
+msgstr "允许该端点上的地面站解锁、切换模式、写入任务和参数"
+
+msgid "Load firmware onto the flight controller (VEHICLE > Install Firmware)"
+msgstr "将固件加载到飞控（载具 > 安装固件）"
+
+msgid "MCS disconnects and leaves the autopilot's USB port to another program"
+msgstr "MCS 断开连接，并将飞控的 USB 端口让给其他程序"
+
+msgid "MCS forgets the values the parameters had before"
+msgstr "MCS 将忘记参数之前的值"
+
+msgid "Make servos live (Servos Safed)"
+msgstr "激活舵机（舵机已保护）"
+
+msgid "Makes mission item 1 the current one"
+msgstr "将任务项 1 设为当前项"
+
+msgid "Overwrite a HUD preset"
+msgstr "覆盖 HUD 预设"
+
+msgid "Overwrites the other screen's items and positions on the vehicle"
+msgstr "覆盖载具上另一屏幕的项目和位置"
+
+msgid "Overwrites the screen's items and positions on the vehicle"
+msgstr "覆盖载具上该屏幕的项目和位置"
+
+msgid "Planning"
+msgstr "规划"
+
+msgid "Preset 1"
+msgstr "预设 1"
+
+msgid "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed"
+msgstr "让 DSM 端口上的卫星接收机进入对频模式；仅在上锁时发送"
+
+msgid "RESET SCREENS"
+msgstr "重置屏幕"
+
+msgid "RTL"
+msgstr "RTL"
+
+msgid "RTL mode button"
+msgstr "RTL 模式按钮"
+
+msgid "Reboot autopilot (VEHICLE pages)"
+msgstr "重启飞控（载具页面）"
+
+msgid "Reload with default layouts"
+msgstr "以默认布局重新加载"
+
+msgid "Reload with default layouts (recovery page)"
+msgstr "以默认布局重新加载（恢复页面）"
+
+msgid "Removes it from the vehicle's storage: there is no undo"
+msgstr "将其从载具存储中删除：无法撤销"
+
+msgid "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)"
+msgstr "将 CAN 节点的参数重置为默认值（载具 > DroneCAN）"
+
+msgid "Reset all UI (⚙ menu)"
+msgstr "重置所有界面（⚙ 菜单）"
+
+msgid "Reset all UI…"
+msgstr "重置所有界面…"
+
+msgid "Reset an OSD screen's layout to defaults (VEHICLE > OSD)"
+msgstr "将 OSD 屏幕布局重置为默认值（载具 > OSD）"
+
+msgctxt "button: restart a CAN node"
+msgid "Restart"
+msgstr "重启"
+
+msgid "Restart a CAN node (VEHICLE > DroneCAN)"
+msgstr "重启 CAN 节点（载具 > DroneCAN）"
+
+msgid "Restart the RTK base's survey-in or set it to a saved position (SETTINGS > RTK / GPS Inject)"
+msgstr "重新开始 RTK 基准站的 survey-in，或将其设为已保存的位置（设置 > RTK / GPS 注入）"
+
+msgid "Restarts the autopilot, which refuses while armed"
+msgstr "重启飞控，飞控在解锁状态下会拒绝"
+
+msgid "Safe the servos (Servos Active)"
+msgstr "保护舵机（舵机已激活）"
+
+msgid "Screens and settings"
+msgstr "屏幕和设置"
+
+msgid "Sends the action picked in the list; some stop the motors"
+msgstr "发送列表中所选的动作；部分动作会停止电机"
+
+msgid "Set an ESC calibration (VEHICLE > ESC Calibration)"
+msgstr "设置电调校准（载具 > 电调校准）"
+
+msgid "Spin A (Motor 1)"
+msgstr "转动 A（电机 1）"
+
+msgid "Spin A? Props off?"
+msgstr "转动 A？已拆桨？"
+
+msgid "Spin all motors in sequence (VEHICLE > Motor Test)"
+msgstr "依次转动所有电机（载具 > 电机测试）"
+
+msgid "Spin one motor (VEHICLE > Motor Test)"
+msgstr "转动单个电机（载具 > 电机测试）"
+
+msgid "Spins every motor in turn: propellers off first"
+msgstr "依次转动每个电机：请先拆下螺旋桨"
+
+msgid "Spins the motor for real: propellers off first"
+msgstr "电机会真实转动：请先拆下螺旋桨"
+
+msgid "Start serial passthrough (VEHICLE > Passthrough)"
+msgstr "启动串口透传（载具 > 透传）"
+
+msgid "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)"
+msgstr "将飞控的 USB 切换为 SLCAN（载具 > DroneCAN）"
+
+msgid "Switches to Guided and flies to the clicked point at the current altitude"
+msgstr "切换到 Guided 模式并以当前高度飞往点击的位置"
+
+msgid "The corrections stop or change while the base starts over: a vehicle using them loses RTK Fixed"
+msgstr "基准站重新开始时改正数会中断或改变：正在使用它们的载具会失去 RTK 固定解"
+
+msgid "The device (GPS, compass, ESC…) stops working while it restarts"
+msgstr "设备（GPS、罗盘、ESC…）重启期间停止工作"
+
+msgid "The device is out of action until the update ends"
+msgstr "更新结束前设备无法工作"
+
+msgid "The joystick or gamepad starts driving the vehicle. Turning it off never asks."
+msgstr "摇杆或手柄开始控制载具。关闭时从不询问。"
+
+msgid "The motors get full throttle when it runs: propellers off first"
+msgstr "运行时电机会收到全油门：请先拆下螺旋桨"
+
+msgid "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides"
+msgstr "当前链路立即切换：SYSID_MYGCS 为旧 ID 的载具将不再计入 MCS 的心跳（触发其 GCS 失控保护）和 RC 覆盖"
+
+msgid "The small delete / remove buttons in editors"
+msgstr "编辑器中的小型删除 / 移除按钮"
+
+msgid "Turn the joystick on (Actions tab, Joystick panel)"
+msgstr "开启摇杆（动作标签页、摇杆面板）"
+
+msgid "Turns the safety switch off"
+msgstr "关闭安全开关"
+
+msgid "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default."
+msgstr "打开安全开关：舵机和电机停止。飞行中很危险，因此默认需要按住。"
+
+msgid "Typing an altitude is already a deliberate step, so it runs on the first click by default"
+msgstr "输入高度本身已是有意的操作，因此默认首次点击即执行"
+
+msgctxt "button: update firmware"
+msgid "Update"
+msgstr "更新"
+
+msgid "Update a CAN node's firmware (VEHICLE > DroneCAN)"
+msgstr "更新 CAN 节点的固件（载具 > DroneCAN）"
+
+msgid "Update the autopilot's bootloader (VEHICLE > Install Firmware)"
+msgstr "更新飞控的引导程序（载具 > 安装固件）"
+
+msgid "Vehicle files"
+msgstr "载具文件"
+
+msgid "Vehicle setup"
+msgstr "载具设置"
+
+msgid "Write mission / fence / rally while armed"
+msgstr "解锁状态下写入任务 / 围栏 / 集结点"
+
+msgid "⇧ Write"
+msgstr "⇧ 写入"
+
+msgid "⟲ CONFIRM"
+msgstr "⟲ 确认"
+
+msgid "⟲ RESET SCREENS"
+msgstr "⟲ 重置屏幕"

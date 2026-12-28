@@ -2,6 +2,8 @@
 //! service MCS knows with its group's setting, its mirror and what was sent, the proxy and the
 //! administrator's policy.
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -30,9 +32,9 @@ pub struct Online {
 
 fn setting_name(s: GroupSetting) -> &'static str {
     match s {
-        GroupSetting::On => "On",
-        GroupSetting::Ask => "Ask first",
-        GroupSetting::Off => "Off",
+        GroupSetting::On => tr!("a service's downloads" => "On"),
+        GroupSetting::Ask => tr!("Ask first"),
+        GroupSetting::Off => tr!("a service's downloads" => "Off"),
     }
 }
 
@@ -42,21 +44,22 @@ fn is_commercial(g: ServiceGroup) -> bool {
 
 fn proxy_from(s: ProxySource) -> &'static str {
     match s {
-        ProxySource::None => "none (direct)",
-        ProxySource::Policy => "your organization's policy",
-        ProxySource::Environment => "the HTTPS_PROXY / HTTP_PROXY variables",
-        ProxySource::System => "Windows (Settings > Network & internet > Proxy)",
+        ProxySource::None => tr!("none (direct)"),
+        ProxySource::Policy => tr!("your organization's policy"),
+        ProxySource::Environment => tr!("the HTTPS_PROXY / HTTP_PROXY variables"),
+        ProxySource::System => tr!("Windows (Settings > Network & internet > Proxy)"),
     }
 }
 
-const LOCKED: &str = "Set by your organization's policy";
+const LOCKED: Msg = msg!("Set by your organization's policy");
 
 impl Body<Lent> for Online {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
         note(
             ui,
-            "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps \
-             and terrain come from what is already on this PC.",
+            tr!(
+                "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+            ),
         );
         ui.add_space(8.0);
         net_ui::state_choice(ui);
@@ -67,32 +70,36 @@ impl Body<Lent> for Online {
         ui.add_space(8.0);
         if let Some(s) = net_ui::status() {
             if s.no_connection {
-                status(ui, Level::Warn, "No connection: requests are failing (the network seems down).");
+                status(ui, Level::Warn, tr!("No connection: requests are failing (the network seems down)."));
             }
             if s.metered {
-                note(ui, "Metered connection: large downloads (simulators, firmware, radar loops) ask first.");
+                note(ui, tr!("Metered connection: large downloads (simulators, firmware, radar loops) ask first."));
             }
             if !s.policy.is_empty() {
-                note(ui, &format!("Policy: {}", s.policy.join(", ")));
+                note(ui, &tr!("Policy: {policy}", policy = s.policy.join(", ")));
             }
         }
         if let Some(o) = &overview {
-            let proxy = o.proxy.as_ref().map(|p| format!("Proxy: {p} from {}", proxy_from(o.proxy_source)));
-            note(ui, proxy.as_deref().unwrap_or("Proxy: none"));
+            let proxy = o
+                .proxy
+                .as_ref()
+                .map(|p| tr!("Proxy: {proxy} from {from}", proxy = p, from = proxy_from(o.proxy_source)));
+            note(ui, proxy.as_deref().unwrap_or(tr!("Proxy: none")));
             if !o.mirror_hosts.is_empty() {
-                note(ui, &format!("Mirror hosts allowed: {}", o.mirror_hosts.join(", ")));
+                note(ui, &tr!("Mirror hosts allowed: {mirrorHosts}", mirrorHosts = o.mirror_hosts.join(", ")));
             }
         }
         ui.add_space(20.0);
-        section(ui, "Services", |ui| {
+        section(ui, tr!("Services"), |ui| {
             note(
                 ui,
-                "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its \
-                 requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started.",
+                tr!(
+                    "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+                ),
             );
             ui.add_space(6.0);
             let Some(o) = &overview else {
-                ui.weak("Loading…");
+                ui.weak(tr!("Loading…"));
                 return;
             };
             for g in &o.groups {
@@ -122,8 +129,7 @@ impl Online {
                 if is_commercial(g.group) {
                     note(
                         ui,
-                        "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map \
-                         menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms.",
+                        tr!("Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."),
                     );
                 }
                 if let Some((_, to)) = self.notice.filter(|n| n.0 == g.group) {
@@ -144,7 +150,7 @@ impl Online {
         let t = theme::of(ui.ctx());
         let (now, locked) = (g.setting.value, g.setting.locked);
         if locked {
-            ui.label("🔒").on_hover_text(LOCKED);
+            ui.label("🔒").on_hover_text(LOCKED.tr());
         }
         ui.add_enabled_ui(!locked, |ui| {
             let mut text = RichText::new(setting_name(now));
@@ -155,8 +161,11 @@ impl Online {
                 let all = [GroupSetting::On, GroupSetting::Ask, GroupSetting::Off];
                 all.into_iter().find(|s| ui.selectable_label(*s == now, setting_name(*s)).clicked())
             });
-            list.response
-                .on_hover_text(if locked { LOCKED.into() } else { format!("Downloads from {}", g.label) });
+            list.response.on_hover_text(if locked {
+                LOCKED.tr().into()
+            } else {
+                tr!("Downloads from {service}", service = g.label)
+            });
             if let Some(s) = list.inner.flatten().filter(|s| *s != now) {
                 if is_commercial(g.group) && now == GroupSetting::Off {
                     self.notice = Some((g.group, s));
@@ -172,19 +181,18 @@ impl Online {
         let t = theme::of(ui.ctx());
         let card = Frame::new().stroke(Stroke::new(1.0, t.warn)).corner_radius(4.0).inner_margin(8.0);
         card.show(ui, |ui| {
-            ui.label(
-                "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the \
-                 tile servers their own maps use, as Mission Planner does; their terms of service do not allow that.",
-            );
-            ui.label(RichText::new("You are responsible for complying with Google's and Microsoft's terms.").strong());
-            ui.label("These downloads may also stop working at any time.");
+            ui.label(tr!(
+                "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that."
+            ));
+            ui.label(RichText::new(tr!("You are responsible for complying with Google's and Microsoft's terms.")).strong());
+            ui.label(tr!("These downloads may also stop working at any time."));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button("I understand, turn on").clicked() {
+                if ui.button(tr!("I understand, turn on")).clicked() {
                     self.notice = None;
                     set(ui, group, to);
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(tr!("Cancel")).clicked() {
                     self.notice = None;
                 }
             });
@@ -200,26 +208,30 @@ impl Online {
         ui.horizontal(|ui| {
             ui.label(s.label);
             if s.reveals_location {
-                tag(ui, "location", "Its requests show the provider where the map or vehicle is");
+                tag(
+                    ui,
+                    tr!("tag: the service learns the location" => "location"),
+                    tr!("Its requests show the provider where the map or vehicle is"),
+                );
             }
             if s.large_download {
-                tag(ui, "large", "Asks first on a metered connection");
+                tag(ui, tr!("tag: large downloads" => "large"), tr!("Asks first on a metered connection"));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if can_mirror && !open {
-                    let hint = "Send this service's requests to your own copy of it";
-                    if ui.add(Button::new("Mirror…").small()).on_hover_text(hint).clicked() {
+                    let hint = tr!("Send this service's requests to your own copy of it");
+                    if ui.add(Button::new(tr!("Mirror…")).small()).on_hover_text(hint).clicked() {
                         self.mirrors.insert(s.service, String::new());
                     }
                 }
-                let mut counts = format!("{} sent", s.stats.requests);
+                let mut counts = tr!("requests to a service" => "{n} sent", n = s.stats.requests);
                 if s.stats.failed > 0 {
-                    counts += &format!(" · {} failed", s.stats.failed);
+                    counts += &format!(" · {}", tr!("requests to a service" => "{n} failed", n = s.stats.failed));
                 }
                 if s.stats.refused > 0 {
-                    counts += &format!(" · {} held back", s.stats.refused);
+                    counts += &format!(" · {}", tr!("requests to a service" => "{n} held back", n = s.stats.refused));
                 }
-                ui.label(small(&counts)).on_hover_text("Sent · failed · held back by MCS");
+                ui.label(small(&counts)).on_hover_text(tr!("Sent · failed · held back by MCS"));
             });
         });
         if can_mirror {
@@ -234,14 +246,18 @@ impl Online {
     fn mirror(&mut self, ui: &mut Ui, s: &ServiceRow) {
         let saved = s.mirror.as_ref().map_or("", |m| &m.value);
         if s.mirror.as_ref().is_some_and(|m| m.locked) {
-            ui.label(format!("🔒 {saved}")).on_hover_text(LOCKED);
+            ui.label(format!("🔒 {saved}")).on_hover_text(LOCKED.tr());
             return;
         }
         ui.horizontal(|ui| {
             let mut text = self.mirrors.get(&s.service).cloned().unwrap_or_else(|| saved.to_string());
-            let edit = ui.add(TextEdit::singleline(&mut text).hint_text("Mirror (optional): https://…").desired_width(360.0));
+            let edit = ui.add(
+                TextEdit::singleline(&mut text)
+                    .hint_text(tr!("Mirror (optional): https://…"))
+                    .desired_width(360.0),
+            );
             let entered = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let save = ui.add_enabled(text.trim() != saved, Button::new("Save")).clicked();
+            let save = ui.add_enabled(text.trim() != saved, Button::new(tr!("Save"))).clicked();
             if (save || entered) && text.trim() != saved {
                 let (service, base) = (s.service, Some(text.trim().to_string()).filter(|b| !b.is_empty()));
                 net_ui::change(ui.ctx(), move || mcs_net::config::set_mirror(service, base));

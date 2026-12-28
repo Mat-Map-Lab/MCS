@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "Standardmäßig 255, wie bei Mission Planner. Geben Sie jeder Bodenstation am selben Fahrzeug eine eigene ID. ArduPilot nimmt Joystick / RC-Overrides nur von der ID in seinem Parameter SYSID_MYGCS (MAV_GCS_SYSID in neuerer Firmware) an und zählt nur deren Heartbeats für den GCS-Failsafe: Ändern Sie ihn passend dazu. Eine Änderung gilt für eine offene Verbindung sofort."
+
+msgid "A whole number from 1 to 255"
+msgstr "Eine ganze Zahl von 1 bis 255"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Back to 255"
+msgstr "Zurück auf 255"
+
+msgid "Change id?"
+msgstr "ID ändern?"
+
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "Standard"
+
+msgid "MAVLink system id MCS sends with"
+msgstr "MAVLink-System-ID, mit der MCS sendet"
+
+msgid "Send with this id from now on"
+msgstr "Ab jetzt mit dieser ID senden"
+
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "Ab jetzt mit dieser ID senden: Die offene Verbindung wechselt sofort"
+
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "Fahrzeug {vehicle}: {param} ist {value}, nicht {id}. Es ignoriert die RC-Overrides dieser GCS, und sein GCS-Failsafe zählt die Heartbeats dieser GCS nicht."
+
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "Fahrzeug {vehicle}: {param} ist {value}, stimmt überein."
+
+msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "Mit eingeschaltetem SYSID_ENFORCE ignoriert das Fahrzeug alles, was diese GCS sendet, auch das Schreiben von Parametern: Setzen Sie diese ID auf {value} zurück, um sie zu ändern."

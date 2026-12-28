@@ -1,0 +1,1800 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "% of F1"
+msgstr "F1の%"
+
+msgid "(jump, item {item})"
+msgstr "(ジャンプ、項目{item})"
+
+msgid "(loiter circle)"
+msgstr "(旋回円)"
+
+msgid "+ Add ▾"
+msgstr "+ 追加 ▾"
+
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "1/3 の位置"
+
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "1/4 の位置"
+
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz、第1フレネルゾーンの60%"
+
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz、第1フレネルゾーンの30%"
+
+msgid "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "線の両端で半周の旋回を行い、線の両側を旋回半径だけ離れて線に沿う区間でつなぎます(曲がり角ごとにウェイポイント)。各旋回には円上で進入し、接線で離脱し、DO_JUMPで周回します"
+
+msgid "A line needs at least 2 points"
+msgstr "線には2個以上の点が必要です"
+
+msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "線の両端で互いに逆向きに旋回し、その間で交差する区間でつなぎます(線の一端から他端へ飛び、曲がりには沿いません)。各旋回には円上で進入し、接線で離脱し、DO_JUMPで周回します"
+
+msgctxt "altitude frame: above mean sea level, abbreviated"
+msgid "Abs"
+msgstr "絶対"
+
+msgctxt "altitude frame: above mean sea level"
+msgid "Absolute (AMSL)"
+msgstr "絶対(AMSL)"
+
+msgid "Add corner here"
+msgstr "ここに角を追加"
+
+msgid "Add corners"
+msgstr "角を追加"
+
+msgid "Add corners to this area"
+msgstr "この範囲に角を追加"
+
+msgid "Add corners to this polygon"
+msgstr "このポリゴンに角を追加"
+
+msgid "Add point here"
+msgstr "ここに点を追加"
+
+msgid "Add points"
+msgstr "点を追加"
+
+msgid "Add points to this line"
+msgstr "この線に点を追加"
+
+msgid "Add rally point here"
+msgstr "ここにラリーポイントを追加"
+
+msgid "Add waypoint here"
+msgstr "ここにウェイポイントを追加"
+
+msgid "Add waypoints to the mission to draw it."
+msgstr "ミッションを描くには、ウェイポイントを追加してください。"
+
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "目標点"
+
+msgid "All runways"
+msgstr "すべての滑走路"
+
+msgid "Along longest edge"
+msgstr "最長辺に合わせる"
+
+msgctxt "mission table column: altitude"
+msgid "Alt ({altUnit})"
+msgstr "高度({altUnit})"
+
+msgid "Altitude ({altUnit})"
+msgstr "高度({altUnit})"
+
+msgid "Altitude frame of every survey waypoint"
+msgstr "全サーベイウェイポイントの高度基準"
+
+msgid "Altitude frame of the survey's waypoints"
+msgstr "サーベイのウェイポイントの高度基準"
+
+msgid "Altitude of every survey waypoint"
+msgstr "全サーベイウェイポイントの高度"
+
+msgid "Altitude of every survey waypoint, in the frame next to it"
+msgstr "全サーベイウェイポイントの高度(隣の基準による)"
+
+msgid "Altitude {alt} AMSL"
+msgstr "高度{alt} AMSL"
+
+msgid "An area needs at least 3 corners"
+msgstr "範囲には角が3個以上必要です"
+
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "機体のパラメータから推定した、ミッションの飛行経路です: 対気速度、旋回(L1ナビゲーション、バンク制限)、上昇と降下(TECS)。仮定の性能であり、当てにできる予測ではありません: 無風で、機体がパラメータどおりの性能を出す場合です。急旋回中の上昇は表示より少し長くかかることがあります。地形や障害物とのクリアランス判断には使わないでください。"
+
+msgctxt "direction of the survey lines"
+msgid "Angle (°)"
+msgstr "角度(°)"
+
+msgctxt "mission table column: leg climb angle"
+msgid "Angle (°)"
+msgstr "角度(°)"
+
+msgid "Antenna LOS"
+msgstr "アンテナLOS"
+
+msgid "Antenna LOS · all ground stations"
+msgstr "アンテナLOS · すべての地上局"
+
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "進入角 (°)"
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction (counter-clockwise: it is negative). Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlaneはLOITER_TIMEの半径を無視し、常にWP_LOITER_RAD({loiterRad})で飛行します。使われるのは符号だけです: 負 = 反時計回り、0または正 = WP_LOITER_RADの向き(負の値なので反時計回り)。0かWP_LOITER_RADの値を入力し、反時計回りにするには負にしてください。"
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlaneはLOITER_TIMEの半径を無視し、常にWP_LOITER_RAD({loiterRad})で飛行します。使われるのは符号だけです: 負 = 反時計回り、0または正 = WP_LOITER_RADの向き。0かWP_LOITER_RADの値を入力し、反時計回りにするには負にしてください。"
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlaneはLOITER_TIMEの半径を無視し、常にWP_LOITER_RADで飛行します。使われるのは符号だけです: 負 = 反時計回り、0または正 = WP_LOITER_RADの向き。0かWP_LOITER_RADの値を入力し、反時計回りにするには負にしてください。"
+
+msgctxt "survey area"
+msgid "Area"
+msgstr "範囲"
+
+msgctxt "mission table column: leg bearing"
+msgid "Bearing (°)"
+msgstr "方位(°)"
+
+msgid "Bearing from the previous waypoint (° true)"
+msgstr "前のウェイポイントからの方位(真方位°)"
+
+msgctxt "line of sight"
+msgid "Blocked"
+msgstr "遮断"
+
+msgctxt "map tool: box select"
+msgid "Box"
+msgstr "矩形"
+
+msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
+msgstr "矩形選択: 四角形をドラッグし、表示中の全一覧から中の点を選択します(Ctrlを押すと選択に追加)。Shift+ドラッグなら、ツールを選ばずに同じことができます。"
+
+msgid "Camera every ({shortUnit})"
+msgstr "カメラ間隔({shortUnit})"
+
+msgid "Can't compare these altitude frames"
+msgstr "これらの高度基準は比較できません"
+
+msgctxt "survey area"
+msgid "Center"
+msgstr "中心"
+
+msgid "Change the altitude frame of every mission item"
+msgstr "全ミッション項目の高度基準を変更します"
+
+msgid "Change the altitude frame of every rally point"
+msgstr "全ラリーポイントの高度基準を変更します"
+
+msgid "Checked for line of sight. Off: it stays in the mission, not checked"
+msgstr "見通しの確認に使用します。オフ: ミッションには残りますが、確認しません"
+
+msgctxt "survey area shape"
+msgid "Circle"
+msgstr "円"
+
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
+msgstr "機体がとどまるべき円: 中心をクリックします(半径は「円の半径」のデフォルト。ハンドルのドラッグで変更)"
+
+msgid "Circle the vehicle must stay out of: click the center"
+msgstr "機体が入ってはならない円: 中心をクリックします"
+
+msgid "Circles across the strip, one after the other along the line, to look at each stretch from all sides"
+msgstr "帯を横切る円を線に沿って順に飛び、各区間をあらゆる方向から見ます"
+
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "良好"
+
+msgid "Click a map to place it (Esc cancels)"
+msgstr "マップをクリックして配置します(Escでキャンセル)"
+
+msgid "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to all of them. Drag a row's number to move it (with the other selected rows)."
+msgstr "クリックで行を選択、Ctrl+クリックで追加または解除、Shift+クリックで範囲選択、Ctrl+Aで全選択します。コマンド、パラメータ、高度、基準の列でShift / Ctrl+クリックすると、選択した行のその列のセルにも印が付き、1つに入力または選択した値がすべてに入ります。行番号のドラッグで行を移動します(選択中のほかの行も一緒に動きます)。"
+
+msgid "Click again, press Esc or click off the map to put it down."
+msgstr "もう一度クリックするか、Escを押すか、マップの外をクリックするとツールを終了します。"
+
+msgid "Click its center on the map, then drag its edge or type the radius"
+msgstr "マップ上で中心をクリックし、縁をドラッグするか半径を入力します"
+
+msgid "Click its landing threshold on the map, then its far end"
+msgstr "マップ上で着陸側の滑走路末端、次に反対側の末端をクリックします"
+
+msgid "Click the map along a road, river or shore, then Finish (or Esc)"
+msgstr "道路、川、海岸に沿ってマップをクリックし、「終了」(またはEsc)"
+
+msgid "Click the map for each corner, then Finish (or Esc)"
+msgstr "マップをクリックして角を置き、「終了」(またはEsc)"
+
+msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
+msgstr "マップをクリックして、この範囲の最後に角を追加します(角のドラッグで移動、辺の⊕で挿入、角の右クリックで削除)"
+
+msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
+msgstr "マップをクリックしてこの線の終わりに点を追加します(点をドラッグで移動、線上の⊕で挿入、点を右クリックで削除)"
+
+msgid "Click the map where another crew's antenna is, for Antenna LOS"
+msgstr "別のチームのアンテナがある場所をマップ上でクリックします(アンテナLOS用)"
+
+msgid "Click the runway's far end"
+msgstr "滑走路の反対側の末端をクリック"
+
+msgid "Climb angle from the previous waypoint (negative = descending)"
+msgstr "前のウェイポイントからの上昇角(負 = 降下)"
+
+msgid "Clockwise"
+msgstr "時計回り"
+
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "コマンド"
+
+msgid "Command not in MCS's list; parameters shown raw"
+msgstr "MCSの一覧にないコマンドです。パラメータは生の値で表示します"
+
+msgctxt "survey pattern"
+msgid "Concentric"
+msgstr "同心環"
+
+msgid "Concentric rings"
+msgstr "同心環"
+
+msgid "Contents"
+msgstr "内容"
+
+msgctxt "copy a position"
+msgid "Copy {format}: {text}"
+msgstr "{format}でコピー: {text}"
+
+msgid "Counterclockwise"
+msgstr "反時計回り"
+
+msgid "Criterion"
+msgstr "判定基準"
+
+msgctxt "survey pattern"
+msgid "Crosshatch"
+msgstr "格子"
+
+msgctxt "cruise speed, with its unit"
+msgid "Cruise ({speedUnit})"
+msgstr "巡航({speedUnit})"
+
+msgctxt "Earth curvature"
+msgid "Curvature"
+msgstr "曲率"
+
+msgid "Custom Fresnel zone"
+msgstr "カスタムのフレネルゾーン"
+
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP(項目{jumpItem}): ホームから項目{target}に戻ります。ループはその後にもう一度描かれます。"
+
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP(項目{jumpItem}): 項目{fromItem}から項目{target}に戻ります。ループはその後にもう一度描かれます。"
+
+msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
+msgstr "DO_SET_CAM_TRIGG_DIST: 最初から最後のウェイポイントまで、この距離ごとにカメラを作動させます(その後0に戻します)。0 = カメラコマンドなし"
+
+msgctxt "button: turn a survey into plain rows"
+msgid "Decompose"
+msgstr "分解"
+
+msgctxt "button: delete this row"
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete circle"
+msgstr "円を削除"
+
+msgid "Delete every selected item, of every list"
+msgstr "全一覧の選択中の項目をすべて削除します"
+
+msgid "Delete it (Undo brings it back)"
+msgstr "削除します(「元に戻す」で復元)"
+
+msgid "Delete item {itemNumber}"
+msgstr "項目{itemNumber}を削除"
+
+msgid "Delete polygon"
+msgstr "ポリゴンを削除"
+
+msgid "Delete rally point R{itemNumber}"
+msgstr "ラリーポイントR{itemNumber}を削除"
+
+msgid "Delete return point"
+msgstr "帰還地点を削除"
+
+msgid "Delete selected"
+msgstr "選択項目を削除"
+
+msgid "Delete the survey and its waypoints (Undo brings them back)"
+msgstr "サーベイとそのウェイポイントを削除します(「元に戻す」で復元)"
+
+msgid "Delete this corner"
+msgstr "この角を削除"
+
+msgid "Delete this point"
+msgstr "この点を削除"
+
+msgid "Delete this runway: the waypoints held on it stay where they are, unlocked (Undo brings it back)"
+msgstr "この滑走路を削除: 固定されていたウェイポイントは、固定が外れてその場に残ります(「元に戻す」で復元)"
+
+msgid "Delete {name}"
+msgstr "{name}を削除"
+
+msgid "Diagonal legs from side to side, with one waypoint per turn"
+msgstr "端から端への斜めの区間。折り返しごとにウェイポイント1個"
+
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "方向"
+
+msgid "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"
+msgstr "マップ上で見た、両方の旋回の向き。各直線区間が線のどちら側になるかが決まります"
+
+msgid "Direction around each ring, as seen on the map"
+msgstr "マップ上で見た、各環を回る向き"
+
+msgid "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+msgstr "マップ上で見た、中心を回る向き(時計回り = 右旋回、標準)"
+
+msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
+msgstr "マップ上で見た、最初の旋回の向き。2つ目は逆向きに回ります"
+
+msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
+msgstr "漂流していく方向、真方位の度(90 = 東へ)。フォーカス中はマウスホイールで増減"
+
+msgid "Direction of the first leg out from the center, degrees true. Mouse wheel while focused: steps it"
+msgstr "中心から出る最初の区間の向き、真方位の度。フォーカス中はマウスホイールで増減"
+
+msgid "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+msgstr "中心から出る最初の区間の向き、真方位の度。同じ範囲で2回目の捜索をするときは30°回します。フォーカス中はマウスホイールで増減"
+
+msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
+msgstr "直線の向き、真方位の度(0 = 南北に飛行、90 = 東西に飛行)。フォーカス中はマウスホイールで増減"
+
+msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+msgstr "区間が範囲を横切る向き、真方位の度(0 = 南北、90 = 東西)。各区間は次の折り返し点に届くよう、この向きから傾きます。フォーカス中はマウスホイールで増減"
+
+msgctxt "mission table column: leg distance"
+msgid "Dist ({distUnit})"
+msgstr "距離({distUnit})"
+
+msgid "Distance along the line from one loop to the next (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "線に沿った、ループから次のループまでの距離({MIN_SPACING} m以上)。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "直線の間隔({MIN_SPACING} m以上)。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgid "Distance between rings (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "環の間隔({MIN_SPACING} m以上)。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgid "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "同じ側の折り返し点の間隔({MIN_SPACING} m以上)。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgid "Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "中心から縁までの距離(円の東端のハンドルをドラッグしても変更できます)。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgid "Distance from the previous waypoint"
+msgstr "前のウェイポイントからの距離"
+
+msgid "Drag to change the radius"
+msgstr "ドラッグで半径を変更"
+
+msgid "Drag to give the list more or less room; double-click: as it was"
+msgstr "ドラッグで一覧の広さを変更します。ダブルクリック: 元に戻す"
+
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "進入経路上に固定された各ウェイポイントから滑走路の近い方の末端までの距離を地図に描画します"
+
+msgid "Drift ({speedUnit})"
+msgstr "漂流({speedUnit})"
+
+msgid "Drifts {driftText}"
+msgstr "漂流 {driftText}"
+
+msgid "Drop this runway (Esc)"
+msgstr "この滑走路を取り消す（Esc）"
+
+msgid "Each leg ends this far inside the boundary (0 = on it)"
+msgstr "各区間を境界からこの距離だけ内側で終えます(0 = 境界上)"
+
+msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
+msgstr "各直線を範囲の端からこの距離だけ延ばし、範囲の外で旋回します"
+
+msgid "Edge margin ({shortUnit})"
+msgstr "端の余白({shortUnit})"
+
+msgid "Effective Earth radius factor k"
+msgstr "有効地球半径係数k"
+
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "標高 ({altUnit})"
+
+msgctxt "mission table column"
+msgid "Entry tangent"
+msgstr "進入接線"
+
+msgid "Every leg stays at least this far inside the boundary (0 = up to it)"
+msgstr "どの区間も境界から少なくともこの距離だけ内側を飛びます(0 = 境界まで)"
+
+msgctxt "fence tool: exclusion circle, abbreviated"
+msgid "Excl. circle"
+msgstr "除外円"
+
+msgctxt "fence tool: exclusion polygon"
+msgid "Exclusion"
+msgstr "除外"
+
+msgid "Exclusion circle (drag to move)"
+msgstr "除外円(ドラッグで移動)"
+
+msgid "Exclusion circle here"
+msgstr "ここに除外円"
+
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "除外ポリゴン{polygon}、角{corner}"
+
+msgctxt "survey pattern"
+msgid "Expanding square"
+msgstr "拡大方形"
+
+msgid "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"
+msgstr "拡大方形捜索: 範囲の中心から外へ、間隔の1、1、2、2、3、3…倍の長さの区間を90°ずつ旋回しながら、区間が範囲を出る手前まで飛びます"
+
+msgid "Expected path"
+msgstr "予想経路"
+
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "反対側の末端"
+
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "フェンス"
+
+msgid "Fence return point"
+msgstr "フェンス帰還地点"
+
+msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+msgstr "フェンス帰還地点: クリックで配置または移動。ArduPlaneが逸脱後ここへ飛行するのは、FENCE_ACTIONが6または7(Guided)で、FENCE_RET_RALLYが0のときだけです"
+
+msgctxt "survey pattern"
+msgid "Figure 8"
+msgstr "8の字"
+
+msgid "File > Import"
+msgstr "ファイル > インポート"
+
+msgid "File > Open mission"
+msgstr "ファイル > ミッションを開く"
+
+msgid "Find"
+msgstr "検索"
+
+msgid "Finish area"
+msgstr "範囲を終了"
+
+msgid "Finish corners"
+msgstr "角の追加を終了"
+
+msgid "Finish line"
+msgstr "線を終了"
+
+msgid "Finish points"
+msgstr "点の追加を終了"
+
+msgid "Finish polygon"
+msgstr "ポリゴンを終了"
+
+msgid "Finish this polygon (Esc); the next click starts a new one"
+msgstr "このポリゴンを終了します(Esc)。次のクリックで新しいポリゴンを始めます"
+
+msgid "Finish this survey area (Esc); drag its corners to change it"
+msgstr "このサーベイ範囲を終了します(Esc)。角をドラッグすると変更できます"
+
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "このサーベイ線を終了します(Esc)。点をドラッグすると変更できます"
+
+msgid "First point"
+msgstr "最初の点"
+
+msgid "First point, left side"
+msgstr "最初の点、左側"
+
+msgid "First point, right side"
+msgstr "最初の点、右側"
+
+msgid "Fit all columns"
+msgstr "全列の幅を自動調整"
+
+msgid "Fit this column"
+msgstr "この列の幅を自動調整"
+
+msgid "Flown straight from the previous waypoint's height above the ground"
+msgstr "前のウェイポイントの対地高さから直線で飛行"
+
+msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr "最初の旋回の円に沿って進入します: 最初のウェイポイントは、前のウェイポイントからの区間が旋回の向きで円に接する位置に置かれ、その旋回は離脱点までだけ回ります"
+
+msgid "Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
+msgstr "最初の旋回にその円に沿って進入します: 最初のウェイポイントは、前のウェイポイントからの区間が旋回の向きで円に接する位置に置かれます"
+
+msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+msgstr "旋回にその円に沿って進入します: MCSは旋回の前に、前の点からの区間が旋回の向きで円に接する位置にウェイポイントを追加し、旋回とその半径、向きに合わせて動かします"
+
+msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+msgstr "円をLOITER_TURNSとして飛びます。オフ: ウェイポイントの環"
+
+msgid "Fly the rings from the boundary in, or from the middle out"
+msgstr "環を境界から内側へ、または中央から外側へ飛行します"
+
+msgid "Follows the ground (with terrain data on board)"
+msgstr "地面に沿って飛行(機体に地形データがある場合)"
+
+msgctxt "mission table column: altitude frame"
+msgid "Frame"
+msgstr "基準"
+
+msgid "Frequency (MHz)"
+msgstr "周波数(MHz)"
+
+msgid "Fresnel"
+msgstr "フレネル"
+
+msgid "Fresnel zone clearance (% of its radius)"
+msgstr "フレネルゾーンのクリアランス(半径の%)"
+
+msgid "Fresnel zone obstructed"
+msgstr "フレネルゾーンに障害物あり"
+
+msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
+msgstr "フェンスのポリゴン、またはオーバーレイのポリゴンや線から開始します(コピーされるため、一方を変えても他方は変わりません)"
+
+msgctxt "map tool: ground station"
+msgid "GCS"
+msgstr "GCS"
+
+msgid "Geometric line of sight"
+msgstr "幾何学的な見通し"
+
+msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
+msgstr "地上局ツール: マップをクリックすると別のチームの地上局(アンテナLOS)を追加します。ドラッグで移動"
+
+msgid "Ground stations"
+msgstr "地上局"
+
+msgctxt "tag on home's row in the mission table"
+msgid "HOME"
+msgstr "ホーム"
+
+msgid "Height ({altUnit})"
+msgstr "高さ({altUnit})"
+
+msgid "Hide it on the maps: what it does in the mission stays"
+msgstr "マップで非表示にします: ミッションでの動作は変わりません"
+
+msgid "Hide {name}"
+msgstr "{name}を非表示"
+
+msgid "Hold on {runwayName}'s approach"
+msgstr "{runwayName} の進入経路上に固定"
+
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "ウェイポイントをこの滑走路の進入経路上に固定: 中心線の延長上にとどまり、滑走路と一緒に動きます"
+
+msgctxt "ground station at the home position"
+msgid "Home"
+msgstr "ホーム"
+
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
+msgstr "ホームの海抜高度: ホームを移動すると(マップで設定、ドラッグ、位置の入力)、その場所の地面の高さになります"
+
+msgid "Home matches"
+msgstr "ホームは一致しています"
+
+msgid "Home tool: a click on the map puts the mission's home there, on the ground"
+msgstr "ホームツール: マップをクリックすると、ミッションのホームをその地面に設定します"
+
+msgid "Home: the vehicle's, else the mission's"
+msgstr "ホーム: 機体のもの、なければミッションのもの"
+
+msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
+msgstr "捜索対象が漂流する速さ(0 = 漂流しない): 捜索開始から、各ウェイポイントを、その時点でのパターン内の位置へ動かします。捜索速度が必要です"
+
+msgid "How fast what is searched for drifts along the line, from its first point (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, and the search is repeated to the end of the line. Needs the search speed"
+msgstr "捜索対象が線の最初の点から線に沿って漂流する速さ(0 = 漂流しない): 各ウェイポイントを、その時点でのパターン内の位置へ動かします。捜索は線の終わりまで繰り返します。捜索速度が必要です"
+
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "目標点での進入角の高さ (隣の基準による)。地形基準で 0 なら、そこで地面に達します。15 なら、その 15 上を通過します"
+
+msgid "In MCS"
+msgstr "MCS内"
+
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "MCS が読める任意の形式（10 進度、度分秒、UTM、MGRS）。Enter で設定"
+
+msgid "In line of sight: {names}"
+msgstr "見通し内: {names}"
+
+msgid "In the mission: one row, items {items}"
+msgstr "ミッション内: 1行、項目{items}"
+
+msgctxt "fence tool: inclusion circle, abbreviated"
+msgid "Incl. circle"
+msgstr "包含円"
+
+msgctxt "fence tool: inclusion polygon"
+msgid "Inclusion"
+msgstr "包含"
+
+msgid "Inclusion circle (drag to move)"
+msgstr "包含円(ドラッグで移動)"
+
+msgid "Inclusion circle here"
+msgstr "ここに包含円"
+
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "包含ポリゴン{polygon}、角{corner}"
+
+msgid "Insert waypoint after selected"
+msgstr "選択中の後にウェイポイントを挿入"
+
+msgid "Inside to outside"
+msgstr "内側から外側へ"
+
+msgid "It has no polygons or lines to start from"
+msgstr "開始に使えるポリゴンや線がありません"
+
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "項目{item}: 半径{radius}の円は、この機体が旋回できる半径より小さすぎます({speed}、バンク制限{bank}°、無風で約{least})。予想経路がその先をどう示していても、円の横を回り続けてミッションが先に進まないおそれがあります。"
+
+msgid "Item {item}: {text}"
+msgstr "項目{item}: {text}"
+
+msgid "Items {entryItem}–{loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter"
+msgstr "項目{entryItem}–{loiterItem}: MCSが接線進入のために管理するウェイポイントと、その次の旋回"
+
+msgid "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey."
+msgstr "項目{firstItem}–{lastItem}(機体に送信される番号)。ドラッグでサーベイを移動します。"
+
+msgid "Its area and corners on the maps; its track is always shown"
+msgstr "マップ上の範囲と角。飛行経路は常に表示されます"
+
+msgid "Its lines on the maps"
+msgstr "マップ上の線"
+
+msgid "Its marker on the maps, and its name where the path is hovered"
+msgstr "マップ上のマーカーと、経路にマウスを重ねたときに出る名前"
+
+msgid "Its marker on the maps; Antenna LOS still uses it"
+msgstr "マップ上のマーカー。非表示でもアンテナLOSでは使われます"
+
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "ジャンプ(項目{jumpItem})、{target}へ"
+
+msgid "Jump {target}"
+msgstr "ジャンプ{target}"
+
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "逆方向に着陸: 一方の進入経路上に固定されたウェイポイントはもう一方に移ります。進入角は末端ごとに保たれます"
+
+msgid "Lap length {lengthText}"
+msgstr "1周の長さ {lengthText}"
+
+msgctxt "racetrack: times round"
+msgid "Laps"
+msgstr "周回"
+
+msgid "Laps {forever}"
+msgstr "周回 {forever}"
+
+msgctxt "map tool: lasso select"
+msgid "Lasso"
+msgstr "投げ縄"
+
+msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection)."
+msgstr "投げ縄選択: 選択する点を囲む線を描き、表示中の全一覧から選びます(Ctrlを押すと選択に追加)。"
+
+msgid "Last point"
+msgstr "最後の点"
+
+msgid "Last point, left side"
+msgstr "最後の点、左側"
+
+msgid "Last point, right side"
+msgstr "最後の点、右側"
+
+msgctxt "mission table column: latitude"
+msgid "Lat"
+msgstr "緯度"
+
+msgctxt "mission table column: a leg between two waypoints"
+msgid "Leg"
+msgstr "区間"
+
+msgid "Leg {legName}"
+msgstr "区間{legName}"
+
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "長さ ({lengthUnit})"
+
+msgid "Length of the first leg and distance between legs side by side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "最初の区間の長さと、隣り合う区間の間隔({MIN_SPACING} m以上)。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgid "Length {lengthText}"
+msgstr "長さ {lengthText}"
+
+msgid "Line color"
+msgstr "線の色"
+
+msgid "Line of sight from the mission's ground stations (MISSION, the Elements panel), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there."
+msgstr "ミッションの地上局(ミッション画面の要素パネル)からの見通しです。最も良い見通しで色分けします: 2つ以上から良好に見える経路は紫(リンクを引き継げる区間)、1つからなら緑、フレネルゾーンに障害物があれば黄、地形に遮られれば赤、地形が不明なら灰色。経路が重なる場所では赤が一番上になります。経路にマウスを重ねると、その位置への各地上局からの線が見えます。"
+
+msgid "Line of sight not known here"
+msgstr "ここの見通しは不明です"
+
+msgctxt "survey pattern"
+msgid "Lines"
+msgstr "直線"
+
+msgid "Lines along the area's longest edge: usually the fewest turns"
+msgstr "範囲の最も長い辺に沿った直線: 通常、旋回が最も少なくなります"
+
+msgid "Lines for reference: never sent to the vehicle"
+msgstr "参照用の線: 機体には送信しません"
+
+msgid "Lines from KML files, for reference"
+msgstr "KMLファイルの線(参照用)"
+
+msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
+msgstr "Google Earthの.kml / .kmzファイルの線(参照用: 空域、境界、道路)"
+
+msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
+msgstr "次の通過までにスキップする直線の数。旋回を広くするためで、スキップした直線は後で飛行します(0 = 順番どおり、最大{MAX_SKIP})。直線が少ない範囲では可能な数だけスキップします"
+
+msgctxt "lock a column's cells"
+msgid "Lock all"
+msgstr "すべてロック"
+
+msgid "Lock altitude"
+msgstr "高度をロック"
+
+msgid "Lock bearing"
+msgstr "方位をロック"
+
+msgid "Lock climb angle"
+msgstr "上昇角をロック"
+
+msgid "Lock distance"
+msgstr "距離をロック"
+
+msgid "Lock position"
+msgstr "位置をロック"
+
+msgid "Lock the altitude"
+msgstr "高度をロック"
+
+msgid "Lock the altitude on every row"
+msgstr "すべての行の高度をロック"
+
+msgid "Lock the bearing from the previous waypoint"
+msgstr "前のウェイポイントからの方位をロック"
+
+msgid "Lock the bearing from the previous waypoint on every row"
+msgstr "すべての行で前のウェイポイントからの方位をロック"
+
+msgid "Lock the climb angle from the previous waypoint"
+msgstr "前のウェイポイントからの上昇角をロック"
+
+msgid "Lock the climb angle from the previous waypoint on every row"
+msgstr "すべての行で前のウェイポイントからの上昇角をロック"
+
+msgid "Lock the distance from the previous waypoint"
+msgstr "前のウェイポイントからの距離をロック"
+
+msgid "Lock the distance from the previous waypoint on every row"
+msgstr "すべての行で前のウェイポイントからの距離をロック"
+
+msgid "Lock the position"
+msgstr "位置をロック"
+
+msgid "Lock the position on every row"
+msgstr "すべての行の位置をロック"
+
+msgid "Locked: the altitude"
+msgstr "ロック中: 高度"
+
+msgid "Locked: the bearing from the previous waypoint"
+msgstr "ロック中: 前のウェイポイントからの方位"
+
+msgid "Locked: the climb angle from the previous waypoint"
+msgstr "ロック中: 前のウェイポイントからの上昇角"
+
+msgid "Locked: the distance from the previous waypoint"
+msgstr "ロック中: 前のウェイポイントからの距離"
+
+msgid "Locked: the position"
+msgstr "ロック中: 位置"
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "旋回(項目{item}): 進入区間が旋回円に達する位置から1周し、続けて出口の接線で離れる位置まで飛行します。"
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "旋回(項目{item}): 進入区間が旋回円に達する位置から1周します。"
+
+msgctxt "survey: a plane's turns flown as loiters"
+msgid "Loiter turns"
+msgstr "旋回でターン"
+
+msgid "Loiter {item}"
+msgstr "旋回{item}"
+
+msgid "Loiter {item}, once round"
+msgstr "旋回{item}、1周"
+
+msgctxt "mission table column: longitude"
+msgid "Lon"
+msgstr "経度"
+
+msgid "Looking up terrain…"
+msgstr "地形を調べています…"
+
+msgctxt "survey pattern"
+msgid "Loops"
+msgstr "ループ"
+
+msgid "MCS mission"
+msgstr "MCSのミッション"
+
+msgid "Make it an exclusion circle"
+msgstr "除外円に変更"
+
+msgid "Make it an exclusion polygon"
+msgstr "除外ポリゴンに変更"
+
+msgid "Make it an inclusion circle"
+msgstr "包含円に変更"
+
+msgid "Make it an inclusion polygon"
+msgstr "包含ポリゴンに変更"
+
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "滑走路の中央"
+
+msgid "Min turn radius ({shortUnit})"
+msgstr "最小旋回半径({shortUnit})"
+
+msgid "Mission"
+msgstr "ミッション"
+
+msgid "Mission differs from vehicle"
+msgstr "ミッションと機体の内容が異なります"
+
+msgid "Mission matches vehicle"
+msgstr "ミッションと機体の内容が一致しています"
+
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "進入経路上に固定されたミッションのウェイポイント（コマンド一覧の「滑走路」列）"
+
+msgctxt "altitude frames that differ"
+msgid "Mixed"
+msgstr "混在"
+
+msgid "Move down"
+msgstr "下へ移動"
+
+msgid "Move up"
+msgstr "上へ移動"
+
+msgid "Nearest the waypoint before it (or home)"
+msgstr "直前のウェイポイント(またはホーム)に最も近い位置"
+
+msgid "New survey from it…"
+msgstr "これから新規サーベイを作成…"
+
+msgid "No fence polygons, overlay polygons or lines to start from"
+msgstr "開始に使えるフェンスのポリゴン、オーバーレイのポリゴンや線がありません"
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {open} / {import}."
+msgstr "フェンスはありません。ミッションマップのツールバーで図形を選んでマップをクリックするか(ポリゴンはクリックごとに角が1つ)、{open} / {import}を使ってください。"
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {read} / {open} / {import}."
+msgstr "フェンスはありません。ミッションマップのツールバーで図形を選んでマップをクリックするか(ポリゴンはクリックごとに角が1つ)、{read} / {open} / {import}を使ってください。"
+
+msgid "No ground station in clear line of sight"
+msgstr "良好な見通しの地上局がありません"
+
+msgid "No ground station sees the vehicle clearly:"
+msgstr "機体が良好に見える地上局はありません:"
+
+msgid "No home yet"
+msgstr "ホームがまだありません"
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {open}."
+msgstr "ラリーポイントはありません。マップのツールで「ラリーポイント」を選んでマップをクリックするか、{open}を使ってください。"
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {read} / {open}."
+msgstr "ラリーポイントはありません。マップのツールで「ラリーポイント」を選んでマップをクリックするか、{read} / {open}を使ってください。"
+
+msgid "No terrain data for part of the route (offline?)"
+msgstr "経路の一部に地形データがありません(オフライン?)"
+
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "旋回なし: 前後にウェイポイントがあるウェイポイントが必要です。"
+
+msgid "No vehicle home yet"
+msgstr "機体のホームは未設定です"
+
+msgid "No vehicle home yet: heights from the mission's home"
+msgstr "機体のホームは未設定です: 高さはミッションのホーム基準"
+
+msgid "None found, altitude or terrain not known for part of the path"
+msgstr "該当なし。経路の一部は高度または地形が不明"
+
+msgid "None found, terrain not known for {percent}% of the path"
+msgstr "該当なし。経路の{percent}%は地形不明"
+
+msgid "Not checked yet"
+msgstr "まだ確認していません"
+
+msgid "Not checked: turn Antenna LOS on in the Layers of a map"
+msgstr "未確認: マップの「レイヤー」でアンテナLOSをオンにしてください"
+
+msgid "Not known"
+msgstr "不明"
+
+msgid "Nowhere along the path"
+msgstr "経路上に該当なし"
+
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "ウェイポイントに番号付きマーカーを表示し、それぞれ地面まで線を下ろします"
+
+msgid "Obstructed"
+msgstr "障害あり"
+
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "進入経路上"
+
+msgid "On vehicle"
+msgstr "機体側"
+
+msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
+msgstr "境界から内側へ(または境界まで外側へ)巻く1本の連続した経路。環ごとに閉じません"
+
+msgid "Outside to inside"
+msgstr "外側から内側へ"
+
+msgid "Overlap"
+msgstr "重複"
+
+msgid "Overlay from a file…"
+msgstr "ファイルからオーバーレイ…"
+
+msgctxt "map layer: KML overlays"
+msgid "Overlays"
+msgstr "オーバーレイ"
+
+msgid "Overshoot ({shortUnit})"
+msgstr "オーバーシュート({shortUnit})"
+
+msgid "Parallel lines across the area, flown back and forth (lawnmower)"
+msgstr "範囲を横切る平行線を往復して飛行します(芝刈り方式)"
+
+msgctxt "survey sector search"
+msgid "Passes"
+msgstr "通過回数"
+
+msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
+msgstr "中心を通過する回数(3 = 標準のセクター捜索: 円形の範囲で120°旋回の9区間)"
+
+msgctxt "the mission's flight path"
+msgid "Path"
+msgstr "経路"
+
+msgctxt "survey pattern"
+msgid "Pattern"
+msgstr "パターン"
+
+msgctxt "button: pick a position on the map"
+msgid "Pick"
+msgstr "指定"
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {open}."
+msgstr "マップのツールで「ウェイポイント」を選んでマップをクリックするか、{open}を使ってください。"
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {read} / {open}."
+msgstr "マップのツールで「ウェイポイント」を選んでマップをクリックするか、{read} / {open}を使ってください。"
+
+msgid "Place it with a click on a map"
+msgstr "マップをクリックして配置します"
+
+msgid "Place the center with a click on a map"
+msgstr "マップをクリックして中心を配置します"
+
+msgid "Plugin drawings"
+msgstr "プラグインの描画"
+
+msgctxt "mission table column: fence polygon number"
+msgid "Polygon"
+msgstr "ポリゴン"
+
+msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
+msgstr "機体がとどまるべきポリゴン: マップをクリックして角を置き、「終了」(またはEsc)"
+
+msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
+msgstr "機体が入ってはならないポリゴン: マップをクリックして角を置き、「終了」(またはEsc)"
+
+msgctxt "a waypoint's position"
+msgid "Position"
+msgstr "位置"
+
+msgid "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format."
+msgstr "位置の形式: {posLabel}(設定 > 一般 > 位置)。セルを右クリックすると、別の形式で入力またはコピーできます。"
+
+msgid "P{s} = {v} (not used by this command on this vehicle; kept as-is)"
+msgstr "P{s} = {v}(この機体のこのコマンドでは未使用。そのまま保持)"
+
+msgid "QGroundControl plan"
+msgstr "QGroundControlのプラン"
+
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
+msgctxt "survey pattern"
+msgid "Racetrack"
+msgstr "レーストラック"
+
+msgid "Radius ({shortUnit})"
+msgstr "半径({shortUnit})"
+
+msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "線の両端の旋回半径(帯の幅の半分)。ArduPlaneは255 mを超える値を10 mの倍数に切り捨て、最大2550 mとします。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgctxt "plan list: the rally points"
+msgid "Rally"
+msgstr "ラリー"
+
+msgctxt "map tool"
+msgid "Rally point"
+msgstr "ラリーポイント"
+
+msgid "Rally point tool: a click on the map adds a rally point"
+msgstr "ラリーポイントツール: マップをクリックするとラリーポイントを追加します"
+
+msgid "Rally point {n}"
+msgstr "ラリーポイント{n}"
+
+msgid "Rally points and surveys"
+msgstr "ラリーポイントとサーベイ"
+
+msgid "Raw MAVLink parameter"
+msgstr "生のMAVLinkパラメータ"
+
+msgctxt "button: read from the vehicle"
+msgid "Read"
+msgstr "読み込み"
+
+msgctxt "altitude frame: above home, abbreviated"
+msgid "Rel"
+msgstr "相対"
+
+msgctxt "altitude frame: above home"
+msgid "Relative"
+msgstr "相対"
+
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "相対高度は機体のホームから測ります。機体はアーム時にホームを設定し直します。「機体のホームを使用」(ミッション画面のミッションパネル) でプランのホームをそこに移せます。"
+
+msgid "Remove the locks of the selected rows, and let them go from their runway"
+msgstr "選択した行のロックを解除し、滑走路への固定も外します"
+
+msgctxt "fence tool: the fence return point"
+msgid "Return"
+msgstr "帰還地点"
+
+msgid "Reverse landing direction"
+msgstr "着陸方向を反転"
+
+msgid "Reverse selected"
+msgstr "選択項目を逆順にする"
+
+msgid "Reverse the order of the selected rows"
+msgstr "選択した行の順序を逆にします"
+
+msgid "Right-click a column for its menu"
+msgstr "列を右クリックするとメニューが出ます"
+
+msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
+msgstr "右クリックすると、位置をDMS、UTM、MGRSで入力またはコピーできます"
+
+msgctxt "survey rings"
+msgid "Rings"
+msgstr "環"
+
+msgid "Rings inside the boundary, each `spacing` inside the last"
+msgstr "境界の内側の環。それぞれ前の環から「間隔」の分だけ内側になります"
+
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "滑走路"
+
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "滑走路の終わり"
+
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "滑走路の始まり"
+
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "滑走路ツール: 着陸側の末端、次に反対側の末端をクリック。その後、ウェイポイントを進入経路上に固定できます"
+
+msgid "Runways"
+msgstr "滑走路"
+
+msgctxt "tag on a survey's row in the mission table"
+msgid "SURVEY"
+msgstr "サーベイ"
+
+msgid "Search speed ({speedUnit})"
+msgstr "捜索速度({speedUnit})"
+
+msgctxt "survey pattern"
+msgid "Sector"
+msgstr "セクター"
+
+msgid "Sector search: passes through the area's center at even angles, starting and ending there"
+msgstr "セクター捜索: 範囲の中心を等しい角度間隔で通過し、中心で始まり中心で終わります"
+
+msgid "Select an element here or on the map to change it."
+msgstr "変更する要素を、ここまたはマップ上で選択してください。"
+
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach."
+msgstr "{runwayName} によって決まります。両方のウェイポイントが進入角上に固定されています。要素パネルで角度を変えるか、一方を進入経路から外してください。"
+
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "{runwayName} によって決まります。両方のウェイポイントが進入経路上に固定されています。変更するには、滑走路の向きを変えるか、一方を進入経路から外してください。"
+
+msgid "Set home to draw the mission along its route."
+msgstr "ミッションを経路に沿って描くには、ホームを設定してください。"
+
+msgid "Set home to work out its slope."
+msgstr "勾配を計算するにはホームを設定してください。"
+
+msgid "Set return point here"
+msgstr "ここを帰還地点に設定"
+
+msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
+msgstr "選択した行を通る最短経路(サーベイは1つの経由地として扱い、最適な角から飛行します)"
+
+msgid "Shortest route"
+msgstr "最短ルート"
+
+msgid "Show distances"
+msgstr "距離を表示"
+
+msgid "Show it on the maps"
+msgstr "マップに表示します"
+
+msgid "Show the selected fence items in the Mission panel"
+msgstr "選択したフェンス項目をミッションパネルに表示します"
+
+msgid "Show the selected rally points in the Mission panel"
+msgstr "選択したラリーポイントをミッションパネルに表示します"
+
+msgid "Show the selected waypoints in the Mission panel"
+msgstr "選択したウェイポイントをミッションパネルに表示します"
+
+msgid "Show {name}"
+msgstr "{name}を表示"
+
+msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
+msgstr "ミッションパネルに表示中です。隠すには、パネルで別の一覧(コマンド、フェンス、ラリー)を表示してください"
+
+msgctxt "survey lines skipped between passes"
+msgid "Skip lines"
+msgstr "スキップする直線"
+
+msgid "Spacing ({shortUnit})"
+msgstr "間隔({shortUnit})"
+
+msgid "Speed the search is flown at, set on the vehicle (DO_CHANGE_SPEED) at its first waypoint and kept after the search (0 = left as it is). A plane's is its airspeed: in wind, the drift is matched less closely"
+msgstr "捜索を飛ぶ速度。最初のウェイポイントで機体に設定され(DO_CHANGE_SPEED)、捜索後もそのままです(0 = 変更しない)。固定翼機では対気速度なので、風があると漂流との一致は粗くなります"
+
+msgctxt "survey pattern"
+msgid "Spiral"
+msgstr "らせん"
+
+msgctxt "where a survey starts"
+msgid "Start"
+msgstr "開始"
+
+msgid "Start a runway here"
+msgstr "ここから滑走路を描く"
+
+msgid "Start a survey area here"
+msgstr "ここからサーベイ範囲を開始"
+
+msgid "Start a survey from one of its polygons or lines (it is copied)"
+msgstr "このポリゴンや線からサーベイを開始します(コピーされます)"
+
+msgid "Start a survey line here"
+msgstr "ここからサーベイ線を開始"
+
+msgid "Start exclusion polygon here"
+msgstr "ここから除外ポリゴンを開始"
+
+msgid "Start inclusion polygon here"
+msgstr "ここから包含ポリゴンを開始"
+
+msgid "Stop adding corners (Esc)"
+msgstr "角の追加を終了(Esc)"
+
+msgid "Stop adding points (Esc)"
+msgstr "点の追加をやめる(Esc)"
+
+msgid "Survey"
+msgstr "サーベイ"
+
+msgid "Survey center: drag to move"
+msgstr "サーベイの中心: ドラッグで移動"
+
+msgid "Survey circle"
+msgstr "サーベイ円"
+
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "サーベイ円"
+
+msgid "Survey circle here"
+msgstr "ここにサーベイ円"
+
+msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
+msgstr "サーベイ円: 中心をクリックし、縁をドラッグするか半径を入力します。範囲をクリックすると選択します"
+
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "サーベイの角{corner}: ドラッグで移動、右クリックでメニュー"
+
+msgid "Survey from a shape…"
+msgstr "図形からサーベイ…"
+
+msgid "Survey line"
+msgstr "サーベイ線"
+
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "サーベイ線"
+
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "サーベイ線の点 {corner}: ドラッグで移動、右クリックでメニュー"
+
+msgid "Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it"
+msgstr "サーベイ線: 道路、川、海岸に沿ってマップをクリックし、「終了」。範囲をクリックすると選択します"
+
+msgid "Survey polygon"
+msgstr "サーベイ多角形"
+
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "サーベイ多角形"
+
+msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
+msgstr "サーベイ多角形: マップをクリックして角を置き、「終了」。範囲をクリックすると選択します"
+
+msgid "Surveys"
+msgstr "サーベイ"
+
+msgid "Swap selected"
+msgstr "選択項目を入れ替え"
+
+msgid "Swap the two selected rows"
+msgstr "選択した2行を入れ替えます"
+
+msgid "Take these out of the selection"
+msgstr "これらを選択から外します"
+
+msgctxt "altitude frame: above the ground, abbreviated"
+msgid "Ter"
+msgstr "地形"
+
+msgid "Terrain blocked"
+msgstr "地形で遮断"
+
+msgid "Terrain blocks the line of sight for {part} (no cruise speed known for a time)"
+msgstr "{part}で地形が見通しを遮っています(巡航速度が不明のため時間は出せません)"
+
+msgid "Terrain blocks the line of sight for {part}: about {time} at {speed}"
+msgstr "{part}で地形が見通しを遮っています({speed}で約{time})"
+
+msgid "Terrain not known"
+msgstr "地形不明"
+
+msgid "The Earth's bulge between the antenna and the vehicle, with the effective Earth radius factor k (4/3 in a standard atmosphere)"
+msgstr "アンテナと機体の間の地球の膨らみ。有効地球半径係数kを使います(標準大気では4/3)"
+
+msgid "The Fresnel zone is obstructed for {part} (no cruise speed known for a time)"
+msgstr "{part}でフレネルゾーンに障害物があります(巡航速度が不明のため時間は出せません)"
+
+msgid "The Fresnel zone is obstructed for {part}: about {time} at {speed}"
+msgstr "{part}でフレネルゾーンに障害物があります({speed}で約{time})"
+
+msgid "The antenna's height above the ground"
+msgstr "アンテナの地面からの高さ"
+
+msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "アンテナの位置。MCSが読み取れる形式(十進度、度分秒、UTM、MGRS)で入力し、Enterで設定します"
+
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "水平からの進入角。進入経路上に固定されたウェイポイントの高度はこの角度で決まり、目標点でその標高に達します。空欄の場合、高度は自由です"
+
+msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "中心の位置。MCSが読み取れる形式(十進度、度分秒、UTM、MGRS)で入力し、Enterで設定します"
+
+msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
+msgstr "コプターはここで停止します: 高度基準が地形とそれ以外の間で変わり、ArduCopterはその変化をまたいでスプライン飛行できません。通過させるには、両側とも地形にするか、両側とも絶対 / 相対にしてください。"
+
+msgid "The end landed over"
+msgstr "着陸時に通過する側の末端"
+
+msgid "The first line is this far inside the boundary (0 = on it)"
+msgstr "最初の直線を境界からこの距離だけ内側に置きます(0 = 境界上)"
+
+msgid "The first ring is this far inside the boundary (0 = on it)"
+msgstr "最初の環を境界からこの距離だけ内側に置きます(0 = 境界上)"
+
+msgid "The geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "ジオフェンスを地面に表示: 包含範囲は緑、除外範囲は赤"
+
+msgid "The ground stations for Antenna LOS; home's is home"
+msgstr "アンテナLOS用の地上局。ホームの地上局はホームです"
+
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "着陸方向（真方位）: 入力すると滑走路が着陸側の末端を中心に回転します"
+
+msgid "The leg's two waypoints"
+msgstr "区間の両端のウェイポイント"
+
+msgid "The line of sight to the vehicle now"
+msgstr "現在の機体への見通し"
+
+msgid "The lines, then a second set at 90° to them"
+msgstr "直線に加え、それと90°の2組目の直線"
+
+msgid "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "編集中のミッション(ミッション画面のミッションパネル)。「書き込み」で機体に送信します"
+
+msgid "The mission's geofence (MISSION, the Mission panel)"
+msgstr "ミッションのジオフェンス(ミッション画面のミッションパネル)"
+
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why."
+msgstr "ミッションの地面チェックです(2Dマップやミッション表と同じ)。区間や旋回が地形の注意距離以内に地面へ近づく場所に黄色の「!」、地面にぶつかる場所に赤い「!」を表示します。指すと理由が表示されます。"
+
+msgid "The mission's rally points (MISSION, the Mission panel)"
+msgstr "ミッションのラリーポイント(ミッション画面のミッションパネル)"
+
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "選択中の機体から読み込んだミッション、ジオフェンス、ラリーポイント"
+
+msgid "The missions' paths at their altitudes: the selected vehicle's, and the one being edited where it differs"
+msgstr "ミッションの経路をその高度で表示: 選択中の機体のもの、および編集中のものが異なる場合はそれも表示"
+
+msgid "The path of the mission being edited (MISSION, the Mission panel)"
+msgstr "編集中のミッションの経路(ミッション画面のミッションパネル)"
+
+msgid "The rally points"
+msgstr "ラリーポイント"
+
+msgid "The runway and its approaches on the maps; waypoints stay held on it"
+msgstr "マップ上の滑走路とその進入経路。ウェイポイントの固定は維持されます"
+
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "滑走路の 2 つの着陸方向。それぞれに進入経路があります"
+
+msgid "The runways and their approaches"
+msgstr "滑走路とその進入経路"
+
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "選択中の機体から読み込んだジオフェンス"
+
+msgid "The selected vehicle's mission, as read from it"
+msgstr "選択中の機体から読み込んだミッション"
+
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "選択中の機体から読み込んだラリーポイント"
+
+msgid "The speed the obstructed stretches are timed at"
+msgstr "障害のある区間の所要時間を計算する速度"
+
+msgid "The surveys' areas; their tracks are part of the mission"
+msgstr "サーベイの範囲。その飛行経路はミッションの一部です"
+
+msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+msgstr "旋回として飛ぶ最小の円(0 = 機体のWP_LOITER_RAD)。これより小さい円はウェイポイントになります。機体が旋回できる半径より小さくしないでください。回り続けることがあります"
+
+msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
+msgstr "線と線の間の最小のターン(0 = 機体のWP_LOITER_RAD)。間隔の狭い線では、この半径の涙滴形のターンになります。機体が旋回できる半径より小さくしないでください。回り続けることがあります"
+
+msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+msgstr "この区間は地面に沿います(端が地形基準)。上昇角はロックできません"
+
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "着陸側の末端"
+
+msgctxt "how long a search takes"
+msgid "Time {time}"
+msgstr "時間 {time}"
+
+msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+msgstr "ミッションが先へ進むまでの周回数。DO_JUMPの繰り返しと同じく、-1 = 無限、0 = DO_JUMPなし(1周)"
+
+msgid "Too tight: min ~{least}"
+msgstr "小さすぎます: 最小 約{least}"
+
+msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+msgstr "エリアの外でLOITER_TURNSを使って次の線へターンし、次の線が始まる前にその線に乗ります。オフ: 線の両端にウェイポイント"
+
+msgid "Turn it into plain waypoints; the survey is gone"
+msgstr "通常のウェイポイントに変換します。サーベイはなくなります"
+
+msgid "Turn radius ({shortUnit})"
+msgstr "旋回半径({shortUnit})"
+
+msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
+msgstr "このサーベイを通常のウェイポイントとコマンドに変換し、ほかの行と同じように1つずつ編集できるようにします。サーベイ自体は削除されます(「元に戻す」で復元)"
+
+msgctxt "survey sector search: which way round"
+msgid "Turns"
+msgstr "旋回"
+
+msgid "Two or more ground stations see the vehicle clearly for {part} (no cruise speed known for a time)"
+msgstr "{part}で、2つ以上の地上局から機体が良好に見えます(巡航速度が不明のため時間は出せません)"
+
+msgid "Two or more ground stations see the vehicle clearly for {part}: about {time} at {speed} to hand the link over"
+msgstr "{part}で、2つ以上の地上局から機体が良好に見えます。リンクの引き継ぎに使える時間は{speed}で約{time}です"
+
+msgid "Typed, the far end moves"
+msgstr "入力すると反対側の末端が動きます"
+
+msgctxt "lock a column's cells"
+msgid "Unlock all"
+msgstr "すべてロック解除"
+
+msgid "Unlock selected"
+msgstr "選択項目のロックを解除"
+
+msgid "Unlock the altitude on every row"
+msgstr "すべての行の高度のロックを解除"
+
+msgid "Unlock the bearing from the previous waypoint on every row"
+msgstr "すべての行で前のウェイポイントからの方位のロックを解除"
+
+msgid "Unlock the climb angle from the previous waypoint on every row"
+msgstr "すべての行で前のウェイポイントからの上昇角のロックを解除"
+
+msgid "Unlock the distance from the previous waypoint on every row"
+msgstr "すべての行で前のウェイポイントからの距離のロックを解除"
+
+msgid "Unlock the position on every row"
+msgstr "すべての行の位置のロックを解除"
+
+msgid "Use for Antenna LOS"
+msgstr "アンテナLOSに使用"
+
+msgid "Values not shown in the current columns:"
+msgstr "現在の列に表示されていない値:"
+
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "機体のホームは {distance} 先、{height} 高い位置"
+
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "機体のホームは {distance} 先、{height} 低い位置"
+
+msgid "Vehicle now"
+msgstr "現在の機体"
+
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
+msgctxt "map tool"
+msgid "Waypoint"
+msgstr "ウェイポイント"
+
+msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
+msgstr "ウェイポイントツール: マップをクリックすると、ミッションの最後にウェイポイントを追加します"
+
+msgid "Waypoint {n}"
+msgstr "ウェイポイント{n}"
+
+msgid "What must be clear of the terrain: the straight line only, or also part of the radio's first Fresnel zone"
+msgstr "地形に遮られてはならない範囲: 直線だけ、または無線の第1フレネルゾーンの一部も含む"
+
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "マップの権限を持つプラグインが描くもの(設定 > プラグイン)"
+
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "標高の基準。ホーム (Rel)、海面 (Abs)、目標点の地面 (地形) から選びます。変更しても進入経路の位置は変わりません"
+
+msgid "Where no ground station sees the path clearly"
+msgstr "どの地上局からも経路が良好に見えない場所"
+
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "進入角が滑走路上のどこに向かうか (着陸する側の末端から数えて)"
+
+msgid "Where the first line starts"
+msgstr "最初の直線の開始位置"
+
+msgid "Where two or more ground stations see the path clearly: the windows to hand the link over in"
+msgstr "2つ以上の地上局から経路が良好に見える場所: リンクを引き継げる区間"
+
+msgid "Which end of the line is flown first, and on which side of it (as seen from its first point)"
+msgstr "線のどちらの端から、どちら側を先に飛ぶか(最初の点から見て)"
+
+msgid "Which fence polygon this corner belongs to"
+msgstr "この角が属するフェンスポリゴン"
+
+msgid "Width ({shortUnit})"
+msgstr "幅({shortUnit})"
+
+msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "線に沿った帯の幅で、線の両側に半分ずつ。ループと捜索の幅も同じです。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgctxt "survey pattern"
+msgid "Zigzag"
+msgstr "ジグザグ"
+
+msgctxt "button: zoom the maps to it"
+msgid "Zoom"
+msgstr "ズーム"
+
+msgid "Zoom the maps to this overlay"
+msgstr "このオーバーレイに合わせてマップを拡大縮小します"
+
+msgid "along the line"
+msgstr "線に沿って"
+
+msgid "flight log"
+msgstr "フライトログ"
+
+msgctxt "laps of a racetrack: without end"
+msgid "forever"
+msgstr "無限"
+
+msgctxt "a runway's waypoints, by number"
+msgid "holds {waypoints}"
+msgstr "固定中: {waypoints}"
+
+msgctxt "a turn's direction, after its angle"
+msgid "left"
+msgstr "左"
+
+msgid "not in the mission yet"
+msgstr "まだミッションにありません"
+
+msgctxt "a file with no shapes in it"
+msgid "nothing"
+msgstr "なし"
+
+msgctxt "a turn's direction, after its angle"
+msgid "right"
+msgstr "右"
+
+msgctxt "a turn's direction, after its angle"
+msgid "straight on"
+msgstr "直進"
+
+msgctxt "drift: toward this direction"
+msgid "toward"
+msgstr "方向"
+
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "ウェイポイント"
+
+msgid "waypoint file (Mission Planner)"
+msgstr "ウェイポイントファイル(Mission Planner)"
+
+msgid "{acres} acres"
+msgstr "{acres}エーカー"
+
+msgid "{commandLabel} (not for this vehicle)"
+msgstr "{commandLabel}(この機体では使用不可)"
+
+msgid "{hint} (P{slot}). 0: shows {source}"
+msgstr "{hint}(P{slot})。0: {source}を表示"
+
+msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: 前のウェイポイントから{angle}°で上昇します。設定もロックもできません。"
+
+msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: 前のウェイポイントから{angle}°で上昇。{stretch}での最大は上昇{up}°、降下{down}°。設定もロックもできません。"
+
+msgid "{how}: descends {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: 前のウェイポイントから{angle}°で降下します。設定もロックもできません。"
+
+msgid "{how}: descends {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: 前のウェイポイントから{angle}°で降下。{stretch}での最大は上昇{up}°、降下{down}°。設定もロックもできません。"
+
+msgid "{how}: looking up the terrain…"
+msgstr "{how}: 地形を調べています…"
+
+msgid "{how}: no terrain data here, so its slope is unknown."
+msgstr "{how}: ここには地形データがないため、勾配は不明です。"
+
+msgid "{label} ({count} selected)"
+msgstr "{label}({count}個選択中)"
+
+msgid "{legIn} in, {legOut} out"
+msgstr "入り{legIn}、出{legOut}"
+
+msgid "{length} of the path"
+msgstr "経路の{length}"
+
+msgid "{length} of the path in {n} stretch"
+msgid_plural "{length} of the path in {n} stretches"
+msgstr[0] "経路の{length}({n}区間)"
+
+msgid "{name} corner"
+msgstr "{name}の角"
+
+msgid "{name} corner, along the other way"
+msgstr "{name}の角、逆方向"
+
+msgid "{name}, corner {n}"
+msgstr "{name}、角{n}"
+
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}、反対側の末端: ドラッグで移動、右クリックでメニュー"
+
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}、着陸側の滑走路末端: ドラッグで移動、右クリックでメニュー"
+
+msgid "{name}, point {n}"
+msgstr "{name}、点{n}"
+
+msgid "{name}: a ground station (Antenna LOS); drag to move it, right-click for the menu"
+msgstr "{name}: 地上局(アンテナLOS)。ドラッグで移動、右クリックでメニュー"
+
+msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
+msgstr "{name}: 地上局(アンテナLOS、確認対象外)。ドラッグで移動、右クリックでメニュー"
+
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: 地上局のアンテナ(アンテナLOS、ミッション > GCS)"
+
+msgid "{name}: items {first}–{last}"
+msgstr "{name}: 項目{first}–{last}"
+
+msgid "{n} camera command"
+msgid_plural "{n} camera commands"
+msgstr[0] "カメラコマンド{n}個"
+
+msgid "{n} corner"
+msgid_plural "{n} corners"
+msgstr[0] "角{n}個"
+
+msgid "{n} corner (needs {least}+)"
+msgid_plural "{n} corners (needs {least}+)"
+msgstr[0] "角{n}個({least}個以上必要)"
+
+msgid "{n} fence zone"
+msgid_plural "{n} fence zones"
+msgstr[0] "フェンス区域{n}個"
+
+msgid "{n} hole made an exclusion zone"
+msgid_plural "{n} holes made exclusion zones"
+msgstr[0] "穴{n}個を除外ゾーンにしました"
+
+msgid "{n} lap"
+msgid_plural "{n} laps"
+msgstr[0] "{n}周"
+
+msgid "{n} leg"
+msgid_plural "{n} legs"
+msgstr[0] "{n}区間"
+
+msgid "{n} line"
+msgid_plural "{n} lines"
+msgstr[0] "線{n}本"
+
+msgid "{n} loop"
+msgid_plural "{n} loops"
+msgstr[0] "ループ{n}個"
+
+msgid "{n} of {of} rows are locked. Click: lock the altitude on the rest"
+msgstr "{of}行中{n}行がロックされています。クリック: 残りの高度をロック"
+
+msgid "{n} of {of} rows are locked. Click: lock the bearing from the previous waypoint on the rest"
+msgstr "{of}行中{n}行がロックされています。クリック: 残りの行で前のウェイポイントからの方位をロック"
+
+msgid "{n} of {of} rows are locked. Click: lock the climb angle from the previous waypoint on the rest"
+msgstr "{of}行中{n}行がロックされています。クリック: 残りの行で前のウェイポイントからの上昇角をロック"
+
+msgid "{n} of {of} rows are locked. Click: lock the distance from the previous waypoint on the rest"
+msgstr "{of}行中{n}行がロックされています。クリック: 残りの行で前のウェイポイントからの距離をロック"
+
+msgid "{n} of {of} rows are locked. Click: lock the position on the rest"
+msgstr "{of}行中{n}行がロックされています。クリック: 残りの位置をロック"
+
+msgid "{n} pass"
+msgid_plural "{n} passes"
+msgstr[0] "{n}パス"
+
+msgid "{n} point"
+msgid_plural "{n} points"
+msgstr[0] "{n}点"
+
+msgid "{n} point (needs {least}+)"
+msgid_plural "{n} points (needs {least}+)"
+msgstr[0] "点{n}個({least}個以上必要)"
+
+msgid "{n} polygon"
+msgid_plural "{n} polygons"
+msgstr[0] "ポリゴン{n}個"
+
+msgid "{n} ring"
+msgid_plural "{n} rings"
+msgstr[0] "リング{n}個"
+
+msgid "{n} shape in an overlay"
+msgid_plural "{n} shapes in an overlay"
+msgstr[0] "オーバーレイ内の図形{n}個"
+
+msgid "{n} shape left out"
+msgid_plural "{n} shapes left out"
+msgstr[0] "取り込まない図形{n}個"
+
+msgid "{n} stretch, {distance} (no cruise speed for a time)"
+msgid_plural "{n} stretches, {distance} (no cruise speed for a time)"
+msgstr[0] "{n}区間、{distance}(巡航速度が不明のため時間なし)"
+
+msgid "{n} stretch, {handover}"
+msgid_plural "{n} stretches, shortest {handover}"
+msgstr[0] "{n}区間、最短{handover}"
+
+msgid "{n} stretch, ~{time} in all"
+msgid_plural "{n} stretches, ~{time} in all"
+msgstr[0] "{n}区間、合計 約{time}"
+
+msgid "{n} waypoint"
+msgid_plural "{n} waypoints"
+msgstr[0] "ウェイポイント{n}個"
+
+msgid "{n} waypoint + {cam} camera commands"
+msgid_plural "{n} waypoints + {cam} camera commands"
+msgstr[0] "ウェイポイント{n}個 + カメラコマンド{cam}個"
+
+msgid "{text}; altitude or terrain not known for part of the path"
+msgstr "{text}。経路の一部は高度または地形が不明"
+
+msgid "{text}; terrain not known for {percent}% of the path"
+msgstr "{text}。経路の{percent}%は地形不明"
+
+msgid "{value} (unknown)"
+msgstr "{value}(不明)"
+
+msgid "…and {more} more"
+msgstr "…ほか{more}件"

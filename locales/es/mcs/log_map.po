@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A dot where the vehicle was at each message; point at one to read it"
+msgstr "Un punto donde estaba el vehículo en cada mensaje; señala uno para leerlo"
+
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "Una bandera numerada donde estaba el vehículo al alcanzar cada elemento de la misión"
+
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "Una bandera numerada donde estaba el vehículo al iniciar cada elemento de la misión"
+
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "Una marca numerada donde estaba el vehículo en cada marcador del registro"
+
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "Marcador"
+
+msgid "Bookmark which pass?"
+msgstr "¿Marcar qué pasada?"
+
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "Marcador {n} ({time}): clic para mostrarlo; clic derecho para reproducir desde él o quitarlo"
+
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "Marcador: haz clic en una traza o un punto de mensaje para marcar su momento (donde la traza pasa más de una vez, elige la pasada). Vuelve a hacer clic para soltar la herramienta."
+
+msgid "Bookmarks"
+msgstr "Marcadores"
+
+msgid "Click: each time in turn"
+msgstr "Clic: cada momento por turno"
+
+msgid "Errors"
+msgstr "Errores"
+
+msgid "Log tracks"
+msgstr "Trazas del registro"
+
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "Mensajes"
+
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "Misión"
+
+msgid "No log open: LOG in the top bar opens one"
+msgstr "No hay registro abierto: REGISTRO en la barra superior abre uno"
+
+msgid "No positions in this log"
+msgstr "No hay posiciones en este registro"
+
+msgid "Numbered markers at the mission's waypoints"
+msgstr "Marcadores numerados en los waypoints de la misión"
+
+msgid "On this map"
+msgstr "En este mapa"
+
+msgid "Overlays"
+msgstr "Superposiciones"
+
+msgid "Terrain warnings"
+msgstr "Advertencias de terreno"
+
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog)"
+msgstr "La misión del registro (tal como la guardó el vehículo, o como se envió por última vez en un .tlog)"
+
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why."
+msgstr "La comprobación de la misión con el suelo: un ! amarillo donde su ruta pasa a menos de la distancia de precaución al terreno respecto al suelo (AJUSTES > General), un ! rojo donde se mete en él. Señala uno para ver por qué."
+
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "Los archivos de superposición cargados en la pantalla MISIÓN (Superposición)"
+
+msgid "Warnings"
+msgstr "Advertencias"
+
+msgid "Waypoints"
+msgstr "Waypoints"
+
+msgid "Waypoints reached"
+msgstr "Waypoints alcanzados"
+
+msgid "Waypoints started"
+msgstr "Waypoints iniciados"
+
+msgid "Whether the messages of this level have a dot"
+msgstr "Si los mensajes de este nivel tienen un punto"
+
+msgid "and {more} more"
+msgstr "y {more} más"
+
+msgid "{event} at {time}"
+msgstr "{event} a las {time}"
+
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name} (la misión tal como está guardada), alcanzado a las {timeList}"
+
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name} (la misión tal como está guardada), iniciado a las {timeList}"
+
+msgid "{points} points"
+msgstr "{points} puntos"

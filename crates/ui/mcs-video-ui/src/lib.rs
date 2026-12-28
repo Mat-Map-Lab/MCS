@@ -12,6 +12,7 @@ mod source;
 #[cfg(all(test, windows))]
 mod tests;
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 
 use egui::{Color32, Rect, RichText, Vec2, vec2};
@@ -96,10 +97,10 @@ const SHOWS: Key<Shows> = Key::new("video.panel.v1", Shows::default);
 
 pub fn status_text(s: &State) -> &'static str {
     match s {
-        State::Connecting => "Connecting…",
-        State::Playing => "Live",
-        State::Ended { again: true, .. } => "No video: trying again",
-        State::Ended { .. } => "No video",
+        State::Connecting => tr!("Connecting…"),
+        State::Playing => tr!("video" => "Live"),
+        State::Ended { again: true, .. } => tr!("No video: trying again"),
+        State::Ended { .. } => tr!("No video"),
     }
 }
 
@@ -188,7 +189,7 @@ impl VideoPanel {
         egui::Frame::new().inner_margin(10.0).show(ui, |ui| {
             egui::ScrollArea::vertical()
                 .auto_shrink(false)
-                .show(ui, |ui| done = form.ui(ui, &mut kept.streams, "Watch", cancel));
+                .show(ui, |ui| done = form.ui(ui, &mut kept.streams, tr!("Watch"), cancel));
         });
         let Some(done) = done else { return };
         self.form = None;
@@ -216,19 +217,19 @@ impl VideoPanel {
                 ui.vertical_centered(|ui| {
                     ui.spacing_mut().item_spacing.y = 8.0;
                     let Some(s) = &stream else {
-                        ui.label(RichText::new("Choose a stream above.").color(TEXT));
+                        ui.label(RichText::new(tr!("Choose a stream above.")).color(TEXT));
                         return;
                     };
-                    let status = shown.as_ref().map_or("Stopped", |s| status_text(&s.state));
+                    let status = shown.as_ref().map_or(tr!("video" => "Stopped"), |s| status_text(&s.state));
                     let bold = theme::bold(theme::of(ui.ctx()).font_size);
                     ui.label(RichText::new(status).font(bold).color(TEXT));
                     if let Some(State::Ended { end, .. }) = shown.as_ref().map(|s| &s.state) {
                         ui.label(RichText::new(&end.message).color(TEXT));
-                        if ui.button("Try again now").clicked() {
+                        if ui.button(tr!("Try again now")).clicked() {
                             players.retry(&s.id);
                         }
                     }
-                    if !kept.shows.on && primary(ui, "Watch").clicked() {
+                    if !kept.shows.on && primary(ui, tr!("Watch")).clicked() {
                         kept.shows.on = true;
                     }
                 });
@@ -256,14 +257,14 @@ impl VideoPanel {
         ui.scope_builder(place, |ui| {
             ui.set_opacity(see);
             if let Some(s) = &stream {
-                if ui.button("Edit").clicked() {
+                if ui.button(tr!("Edit")).clicked() {
                     self.form = Some(Form::new(s.clone()));
                 }
-                if kept.shows.on && ui.button("Stop").clicked() {
+                if kept.shows.on && ui.button(tr!("Stop")).clicked() {
                     kept.shows.on = false;
                 }
             }
-            let name = stream.as_ref().map_or("Choose a stream".into(), Stream::shown_name);
+            let name = stream.as_ref().map_or(tr!("Choose a stream").into(), Stream::shown_name);
             let r = egui::ComboBox::from_id_salt("stream")
                 .selected_text(name)
                 .width(ui.available_width())
@@ -274,7 +275,7 @@ impl VideoPanel {
                             kept.show(&s.id);
                         }
                     }
-                    if ui.selectable_label(false, "Add a stream…").clicked() {
+                    if ui.selectable_label(false, tr!("Add a stream…")).clicked() {
                         self.form = Some(Form::new(Stream::new()));
                     }
                 });
@@ -297,7 +298,7 @@ fn file_bar(ui: &mut egui::Ui, area: Rect, players: &Players, id: &str, file: Fi
     ui.scope_builder(place, |ui| {
         ui.set_opacity(see);
         let button = egui::Button::new(if file.paused { "▶" } else { "⏸" }).min_size(Vec2::new(30.0, 24.0));
-        if ui.add(button).on_hover_text(if file.paused { "Play" } else { "Pause" }).clicked() {
+        if ui.add(button).on_hover_text(if file.paused { tr!("Play") } else { tr!("Pause") }).clicked() {
             players.pause(id, !file.paused);
         }
         let time = |s: f64| format!("{}:{:02}", s as u64 / 60, s as u64 % 60);

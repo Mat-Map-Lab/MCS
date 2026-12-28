@@ -2,6 +2,7 @@
 //! splits dragged into place, the menus of a tab and of a window, and who gets the room when the
 //! window is resized.
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, HashMap};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -78,7 +79,7 @@ pub fn titles(t: &Tree<Pane>) -> BTreeMap<Pane, String> {
                 out.insert(p.clone(), name);
                 continue;
             }
-            let title = p.panel.title();
+            let title = p.panel.shown();
             let n = i + first + 1;
             out.insert(p.clone(), if n == 1 { title.into() } else { format!("{title} {n}") });
         }
@@ -180,7 +181,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
     }
 
     pub fn title(&self, p: &Pane) -> String {
-        self.titles.get(p).cloned().unwrap_or_else(|| p.panel.title().into())
+        self.titles.get(p).cloned().unwrap_or_else(|| p.panel.shown().into())
     }
 
     /// The menu of a group of tabs (▾, or a right-click on its bar), or of an empty screen.
@@ -188,11 +189,11 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         let t = self.theme;
         let heading = |ui: &mut Ui, s: &str| ui.label(RichText::new(s.to_uppercase()).font(theme::bold(11.0)).color(t.text_muted));
         if let Some(g) = group.filter(|_| platform::DESKTOP) {
-            heading(ui, "Window");
+            heading(ui, tr!("OS window" => "Window"));
             let (text, hint, act) = if self.window {
-                ("Return to MCS", "Closing the window does the same", Act::Return)
+                (tr!("Return to MCS"), tr!("Closing the window does the same"), Act::Return)
             } else {
-                ("Pop out", "Its own OS window: any monitor, Windows Snap", Act::PopOut(g))
+                (tr!("Pop out"), tr!("Its own OS window: any monitor, Windows Snap"), Act::PopOut(g))
             };
             if ui.button(text).on_hover_text(hint).clicked() {
                 self.acts.push(act);
@@ -200,7 +201,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             }
             ui.separator();
         }
-        heading(ui, if group.is_some() { "Add panel here" } else { "Add panel" });
+        heading(ui, if group.is_some() { tr!("Add panel here") } else { tr!("Add panel") });
         let here: Vec<Panel> = group.and_then(|g| self.groups.get(&g)).into_iter().flatten().map(|p| p.1).collect();
         // A panel's window can be smaller than the menu.
         let most = ui.ctx().content_rect().size() - vec2(40.0, 60.0);
@@ -210,8 +211,8 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             .show(ui, |ui| self.panel_columns(ui, group, &here));
         if let Some(name) = &self.reset {
             ui.separator();
-            let hint = "Put this screen's panels back in their default places";
-            if ui.button(format!("Reset {name} layout")).on_hover_text(hint).clicked() {
+            let hint = tr!("Put this screen's panels back in their default places");
+            if ui.button(tr!("Reset {screenName} layout", screenName = name)).on_hover_text(hint).clicked() {
                 self.acts.push(Act::Reset);
                 ui.close();
             }
@@ -244,18 +245,18 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
     fn panel_row(&mut self, ui: &mut Ui, p: Panel, group: Option<TileId>, here: bool) {
         let t = self.theme;
         let open = self.titles.keys().filter(|k| k.panel == p).count();
-        let title = p.title();
+        let title = p.shown();
         let badge = match (open, p.is_multi()) {
             (0, _) => String::new(),
-            (n, true) => format!("{n} open"),
-            _ if here => "here".into(),
-            _ => "open".into(),
+            (n, true) => tr!("panels open on this screen" => "{count} open", count = n),
+            _ if here => tr!("panel is in this group" => "here").into(),
+            _ => tr!("panel is open on this screen" => "open").into(),
         };
         let hint = match (open, p.is_multi()) {
-            (0, _) => format!("Add {title} here"),
-            (_, true) => format!("Add another {title} here (each copy has its own settings)"),
-            _ if here => format!("{title} is in this group: show it"),
-            _ => format!("Move {title} here (only one per screen)"),
+            (0, _) => tr!("Add {title} here", title),
+            (_, true) => tr!("Add another {title} here (each copy has its own settings)", title),
+            _ if here => tr!("{title} is in this group: show it", title),
+            _ => tr!("Move {title} here (only one per screen)", title),
         };
         let r = ui.add(Button::new(title).min_size(vec2(150.0, 0.0)).right_text("")).on_hover_text(hint);
         if !badge.is_empty() {
@@ -280,22 +281,22 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
                 ui.close();
             });
         };
-        item(ui, true, "Close", "", Act::Close(tile));
-        item(ui, !alone, "Close other tabs", "", Act::CloseOthers(tile));
+        item(ui, true, tr!("Close"), "", Act::Close(tile));
+        item(ui, !alone, tr!("Close other tabs"), "", Act::CloseOthers(tile));
         ui.separator();
         if self.window {
-            item(ui, true, "Return window to MCS", "Closing the window does the same", Act::Return);
+            item(ui, true, tr!("Return window to MCS"), tr!("Closing the window does the same"), Act::Return);
         } else if platform::DESKTOP {
-            item(ui, true, "Pop out this tab", "This tab in its own OS window", Act::PopOut(tile));
+            item(ui, true, tr!("Pop out this tab"), tr!("This tab in its own OS window"), Act::PopOut(tile));
         }
         if multi {
-            item(ui, true, &format!("Add another {title}"), "", Act::Copy(tile));
+            item(ui, true, &tr!("Add another {tabBase}", tabBase = title), "", Act::Copy(tile));
         }
     }
 
     /// All a tab's menu has. `alone`: no other tabs are with it.
     fn whole_tab_menu(&mut self, ui: &mut Ui, tile: TileId, pane: &Pane, alone: bool) {
-        self.tab_menu(ui, tile, pane.panel.title(), pane.panel.is_multi(), alone);
+        self.tab_menu(ui, tile, pane.panel.shown(), pane.panel.is_multi(), alone);
         if pane.panel == Panel::Hud {
             ui.separator();
             crate::hud::background::menu(ui, &pane.copy);
@@ -307,9 +308,9 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
         let kinds = MAPS.into_iter().filter(|p| p.is_in(platform::edition()));
         if MAPS.contains(&pane.panel) && kinds.clone().count() > 1 {
             ui.separator();
-            ui.menu_button("Map type", |ui| {
+            ui.menu_button(tr!("Map type"), |ui| {
                 for p in kinds {
-                    if ui.radio(p == pane.panel, p.title()).clicked() {
+                    if ui.radio(p == pane.panel, p.shown()).clicked() {
                         if p != pane.panel {
                             self.acts.push(Act::Become(tile, p));
                         }
@@ -324,7 +325,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
     pub fn title_menu(&mut self, ui: &mut Ui, tile: TileId, pane: &Pane) {
         self.whole_tab_menu(ui, tile, pane, true);
         ui.separator();
-        ui.menu_button("Add panel", |ui| self.window_menu(ui, None));
+        ui.menu_button(tr!("Add panel"), |ui| self.window_menu(ui, None));
     }
 
     /// ⇲: click to return the window, drag to put the tile somewhere in another one.
@@ -338,7 +339,7 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             self.carried = Some(tile);
             ui.set_cursor_icon(egui::CursorIcon::Grabbing);
         }
-        let hint = "Return to MCS (closing this window does the same), or drag it to a place in another MCS window";
+        let hint = tr!("Return to MCS (closing this window does the same), or drag it to a place in another MCS window");
         r.clone().on_hover_text(hint);
     }
 
@@ -358,13 +359,13 @@ impl<'a, F: FnMut(&mut Ui, &Place)> Behavior<'a, F> {
             }
             return;
         }
-        let hint = "Window: pop out, add panels here";
+        let hint = tr!("Window: pop out, add panels here");
         let (r, _) = egui::containers::menu::MenuButton::from_button(flat("▾")).ui(ui, |ui| self.window_menu(ui, Some(id)));
         r.on_hover_text(hint);
         if !platform::DESKTOP {
             return;
         }
-        let hint = "Pop out into its own window (drag it anywhere, even to another monitor)";
+        let hint = tr!("Pop out into its own window (drag it anywhere, even to another monitor)");
         if ui.add(flat("⇱")).on_hover_text(hint).clicked() {
             self.acts.push(Act::PopOut(id));
         }
@@ -410,7 +411,7 @@ impl<F: FnMut(&mut Ui, &Place)> egui_tiles::Behavior<Pane> for Behavior<'_, F> {
     fn pane_ui(&mut self, ui: &mut Ui, _id: TileId, p: &mut Pane) -> UiResponse {
         if self.elsewhere.contains(&p.panel) {
             ui.painter().rect_filled(ui.max_rect(), 0.0, self.theme.bg_panel);
-            ui.centered_and_justified(|ui| ui.weak(format!("{} is shown in its own window.", p.panel.title())));
+            ui.centered_and_justified(|ui| ui.weak(tr!("{panel} is shown in its own window.", panel = p.panel.shown())));
             return UiResponse::None;
         }
         let at = Place {
@@ -662,7 +663,7 @@ impl Dock {
     pub fn ui(&mut self, ui: &mut Ui, mut draw: impl FnMut(&mut Ui, &Place)) {
         let screen = self.screen;
         if self.rests == Some(screen) {
-            let text = format!("{}'s layout stopped working. The other screens still work.", self.label(screen));
+            let text = tr!("{screen}'s layout stopped working. The other screens still work.", screen = self.label(screen));
             ui.centered_and_justified(|ui| ui.label(text));
         } else if screen.is_tiled() && crate::guard::catch(Part::Layout(screen), || self.screen_ui(ui, &mut draw)).is_none() {
             self.broke = Some(screen);
@@ -873,15 +874,15 @@ fn empty<F: FnMut(&mut Ui, &Place)>(ui: &mut Ui, b: &mut Behavior<'_, F>, label:
         ui.add_space(ui.available_height() * 0.4);
         ui.label(RichText::new(label).font(theme::bold(20.0)));
         if away {
-            ui.label("This screen's panels are in their own windows.");
+            ui.label(tr!("This screen's panels are in their own windows."));
             return;
         }
-        ui.label("This screen has no panels yet.");
+        ui.label(tr!("This screen has no panels yet."));
         ui.add_space(8.0);
         if b.locked {
-            ui.weak("Screens are locked (🔒 under ⚙ at the top right): unlock to add panels.");
+            ui.weak(tr!("Screens are locked (🔒 under ⚙ at the top right): unlock to add panels."));
         } else {
-            ui.menu_button("Add panel…", |ui| b.window_menu(ui, None));
+            ui.menu_button(tr!("Add panel…"), |ui| b.window_menu(ui, None));
         }
     });
 }

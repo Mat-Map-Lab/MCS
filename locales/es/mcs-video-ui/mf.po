@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "MCS no puede usar la cámara. Permítalo en la configuración de privacidad de este equipo y vuelva a intentarlo."
+
+msgid "The device can't be opened: another program may be using it."
+msgstr "No se puede abrir el dispositivo: es posible que otro programa lo esté usando."
+
+msgid "The device isn't connected."
+msgstr "El dispositivo no está conectado."

@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(was {first})"
+msgstr "(元は{first})"
+
+msgctxt "all parameters"
+msgid "All"
+msgstr "すべて"
+
+msgid "Changed during the log"
+msgstr "ログ中に変更"
+
+msgctxt "table column: default value"
+msgid "Default"
+msgstr "デフォルト"
+
+msgctxt "table column"
+msgid "Description"
+msgstr "説明"
+
+msgctxt "placeholder: filter parameters by name"
+msgid "Filter"
+msgstr "絞り込み"
+
+msgctxt "table column: parameter name"
+msgid "Name"
+msgstr "名前"
+
+msgid "Not default or changed in flight"
+msgstr "デフォルト以外、または飛行中に変更"
+
+msgid "This log recorded no parameters."
+msgstr "このログにはパラメータが記録されていません。"
+
+msgctxt "table column"
+msgid "Units"
+msgstr "単位"
+
+msgctxt "table column"
+msgid "Value"
+msgstr "値"
+
+msgid "{shownCount} of {totalCount}"
+msgstr "{totalCount}件中{shownCount}件"

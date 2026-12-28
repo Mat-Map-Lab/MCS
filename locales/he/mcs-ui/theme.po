@@ -1,0 +1,133 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Accent"
+msgstr "צבע הדגשה"
+
+msgid "Accent background"
+msgstr "רקע הדגשה"
+
+msgid "Antenna LOS overlap"
+msgstr "חפיפת קו ראייה לאנטנה"
+
+msgid "Backgrounds"
+msgstr "רקעים"
+
+msgid "Badges"
+msgstr "תגים"
+
+msgid "Borders"
+msgstr "מסגרות"
+
+msgid "Buttons and controls"
+msgstr "לחצנים ופקדים"
+
+msgid "Connect button"
+msgstr "לחצן התחברות"
+
+msgid "DO_JUMP legs on the Mission Graph"
+msgstr "קטעי DO_JUMP בגרף המשימה"
+
+msgid "Danger"
+msgstr "סכנה"
+
+msgid "Danger background"
+msgstr "רקע סכנה"
+
+msgid "Danger text"
+msgstr "טקסט סכנה"
+
+msgid "Disarm and other danger buttons"
+msgstr "ניטרול חימוש ולחצני סכנה אחרים"
+
+msgid "Disconnect button"
+msgstr "לחצן התנתקות"
+
+msgid "Errors, confirm-to-click buttons"
+msgstr "שגיאות, לחצנים הדורשים אישור"
+
+msgid "High Contrast (Sunlight)"
+msgstr "ניגודיות גבוהה (אור שמש)"
+
+msgid "Highlights"
+msgstr "הדגשות"
+
+msgid "Indicator lights that are off"
+msgstr "נוריות חיווי כבויות"
+
+msgid "Its color, apart from VEHICLE's (the accent)"
+msgstr "הצבע שלו, בנפרד מזה של כלי (צבע ההדגשה)"
+
+msgid "Lights off"
+msgstr "נורות כבויות"
+
+msgid "Loiter circles on the Mission Graph"
+msgstr "מעגלי שיוט (Loiter) בגרף המשימה"
+
+msgid "MCS Default"
+msgstr "ברירת המחדל של MCS"
+
+msgid "Mission jumps"
+msgstr "קפיצות במשימה"
+
+msgid "Mission loiters"
+msgstr "שיוט במעגל במשימה"
+
+msgid "Panels"
+msgstr "חלוניות"
+
+msgid "Primary and active buttons"
+msgstr "לחצנים ראשיים ופעילים"
+
+msgid "Red text on a control, e.g. a service set to Off"
+msgstr "טקסט אדום על פקד, לדוגמה שירות שמוגדר ככבוי"
+
+msgid "Row separators"
+msgstr "מפרידי שורות"
+
+msgid "SETTINGS screen"
+msgstr "מסך הגדרות"
+
+msgid "Secondary text"
+msgstr "טקסט משני"
+
+msgid "Selected tabs, focused borders, OK / good states"
+msgstr "לשוניות נבחרות, מסגרות ממוקדות, מצבי תקין / טוב"
+
+msgid "Small status badges"
+msgstr "תגי מצב קטנים"
+
+msgid "Survey areas"
+msgstr "אזורי סקר"
+
+msgid "Surveys in the Elements panel, the mission table and on the maps"
+msgstr "סקרים בחלונית הרכיבים, בטבלת המשימה ובמפות"
+
+msgid "Tab bars, table headers"
+msgstr "סרגלי לשוניות, כותרות טבלה"
+
+msgid "Text and lines"
+msgstr "טקסט וקווים"
+
+msgid "Text boxes"
+msgstr "תיבות טקסט"
+
+msgid "The CONNECT button (not connected)"
+msgstr "לחצן התחבר (לא מחובר)"
+
+msgid "The DISCONNECT button (connected)"
+msgstr "לחצן התנתק (מחובר)"
+
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
+msgstr "מסלול המשימה במקום שבו שתי תחנות קרקע או יותר רואות את הכלי (קו ראייה לאנטנה, מפה בתלת-ממד)"
+
+msgid "Top menu (bottom)"
+msgstr "תפריט עליון (למטה)"
+
+msgid "Top menu (top)"
+msgstr "תפריט עליון (למעלה)"
+
+msgid "Window background"
+msgstr "רקע החלון"

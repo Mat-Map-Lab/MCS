@@ -1,0 +1,123 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "GPS fix type"
+msgid "2D Fix"
+msgstr "קיבוע 2D"
+
+msgctxt "GPS fix type"
+msgid "3D DGPS"
+msgstr "3D DGPS"
+
+msgctxt "GPS fix type"
+msgid "3D Fix"
+msgstr "קיבוע 3D"
+
+msgid "ARMED"
+msgstr "חמוש"
+
+msgid "Connect using the controls at the top right"
+msgstr "התחבר באמצעות הפקדים בפינה העליונה"
+
+msgid "DISARMED"
+msgstr "לא חמוש"
+
+msgctxt "compass point"
+msgid "E"
+msgstr "מז'"
+
+msgid "EKF"
+msgstr "EKF"
+
+msgid "LINK LOST"
+msgstr "הקישור אבד"
+
+msgid "Logic function text"
+msgstr "טקסט פונקציה לוגית"
+
+msgid "MCS on the PC has none connected"
+msgstr "ל-MCS במחשב אין כלי מחובר"
+
+msgctxt "compass point"
+msgid "N"
+msgstr "צ'"
+
+msgctxt "compass point"
+msgid "NE"
+msgstr "צ\"מז"
+
+msgid "NO POSITION"
+msgstr "אין מיקום"
+
+msgid "NO VEHICLE"
+msgstr "אין כלי"
+
+msgctxt "compass point"
+msgid "NW"
+msgstr "צ\"מ"
+
+msgid "New item"
+msgstr "פריט חדש"
+
+msgctxt "GPS fix type"
+msgid "No Fix"
+msgstr "אין קיבוע"
+
+msgctxt "GPS fix type"
+msgid "No GPS"
+msgstr "אין GPS"
+
+msgid "No heartbeat for {seconds} s"
+msgstr "אין פעימת חיים (heartbeat) כבר {seconds} s"
+
+msgid "Not Ready to Arm"
+msgstr "לא מוכן לחימוש"
+
+msgid "Position lost: attitude only"
+msgstr "המיקום אבד: מצב מרחבי בלבד"
+
+msgid "PreArm: example status message"
+msgstr "PreArm: הודעת מצב לדוגמה"
+
+msgid "Press Start on SIMULATE"
+msgstr "לחץ על התחלה במסך הדמיה"
+
+msgctxt "GPS fix type"
+msgid "RTK Fixed"
+msgstr "RTK Fixed"
+
+msgctxt "GPS fix type"
+msgid "RTK Float"
+msgstr "RTK Float"
+
+msgid "Ready to Arm"
+msgstr "מוכן לחימוש"
+
+msgctxt "compass point"
+msgid "S"
+msgstr "דר'"
+
+msgctxt "compass point"
+msgid "SE"
+msgstr "דר\"מז"
+
+msgctxt "compass point"
+msgid "SW"
+msgstr "דר\"מ"
+
+msgctxt "GPS fix type"
+msgid "Static"
+msgstr "סטטי"
+
+msgctxt "HUD: flight mode not known"
+msgid "Unknown"
+msgstr "לא ידוע"
+
+msgid "VIBE"
+msgstr "VIBE"
+
+msgctxt "compass point"
+msgid "W"
+msgstr "מע'"

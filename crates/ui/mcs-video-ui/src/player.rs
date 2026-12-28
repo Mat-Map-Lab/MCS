@@ -2,6 +2,7 @@
 //! its own, started again after a loss (soon, then less often), and stopped a while after nobody
 //! looks, so that an unseen camera doesn't use up the radio link. The newest picture wins.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -177,7 +178,7 @@ fn run(shared: &Shared, stream: &Stream) {
         let began = Instant::now();
         let stop = catch_unwind(AssertUnwindSafe(|| play(shared, stream))).unwrap_or_else(|_| {
             log::error!("video: the player panicked");
-            Stop::End(lost("Playing the video failed."))
+            Stop::End(lost(tr!("Playing the video failed.")))
         });
         let Stop::End(end) = stop else { return };
         if shared.lock().state == State::Playing && began.elapsed() > STEADY {

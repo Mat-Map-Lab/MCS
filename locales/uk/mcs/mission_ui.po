@@ -1,0 +1,428 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "between two file names"
+msgid " and "
+msgstr " і "
+
+msgid "(changed since it was last written or saved)"
+msgstr "(змінено після останнього запису або збереження)"
+
+msgid "Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed."
+msgstr "Радіус зарахування для нових точок маршруту (Plane). 0 = використовувати WP_RADIUS автопілота. Наявні точки не змінюються."
+
+msgctxt "import: put with what the mission has"
+msgid "Add"
+msgstr "Додати"
+
+msgid "Add at the end"
+msgstr "Додати в кінець"
+
+msgid "Altitude frame for new points"
+msgstr "Система відліку висоти для нових точок"
+
+msgid "Altitude given to new rally points. Existing ones are not changed."
+msgstr "Висота, яку отримують нові точки збору. Наявні не змінюються."
+
+msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
+msgstr "Висота, яку отримують нові точки маршруту й команди. Наявні не змінюються."
+
+msgctxt "button: remove every item from the list"
+msgid "Clear"
+msgstr "Очистити"
+
+msgctxt "button: remove every item from the list"
+msgid "Clear?"
+msgstr "Очистити?"
+
+msgid "Commands read: {what}"
+msgstr "Команди прочитано: {what}"
+
+msgid "Commands written: {what}"
+msgstr "Команди записано: {what}"
+
+msgid "Connect a vehicle to read its fence"
+msgstr "Під’єднайте апарат, щоб прочитати його геозону"
+
+msgid "Connect a vehicle to read its mission"
+msgstr "Під’єднайте апарат, щоб прочитати його місію"
+
+msgid "Connect a vehicle to read its rally points"
+msgstr "Під’єднайте апарат, щоб прочитати його точки збору"
+
+msgid "Connect a vehicle to write the commands"
+msgstr "Під’єднайте апарат, щоб записати команди"
+
+msgid "Connect a vehicle to write the fence"
+msgstr "Під’єднайте апарат, щоб записати геозону"
+
+msgid "Connect a vehicle to write the rally points"
+msgstr "Під’єднайте апарат, щоб записати точки збору"
+
+msgid "Default Alt"
+msgstr "Типова вис."
+
+msgid "Discard changes"
+msgstr "Відкинути зміни"
+
+msgid "Download the commands from the vehicle"
+msgstr "Прочитати команди з апарата"
+
+msgid "Download the fence from the vehicle"
+msgstr "Прочитати геозону з апарата"
+
+msgid "Download the rally points from the vehicle"
+msgstr "Прочитати точки збору з апарата"
+
+msgid "Exclusion zones"
+msgstr "Заборонені зони"
+
+msgctxt "dialog title: export the plan"
+msgid "Export"
+msgstr "Експорт"
+
+msgid "Fence read: {what}"
+msgstr "Геозону прочитано: {what}"
+
+msgid "Fence written: {what}"
+msgstr "Геозону записано: {what}"
+
+msgid "Flight logs (the mission in them)"
+msgstr "Логи польоту (місія з них)"
+
+msgctxt "the vehicle the mission is for"
+msgid "For"
+msgstr "Для"
+
+msgid "Google Earth (KML / KMZ)"
+msgstr "Google Earth (KML / KMZ)"
+
+msgid "Import"
+msgstr "Імпортувати"
+
+msgid "Import into mission"
+msgstr "Імпорт у місію"
+
+msgid "Import into the mission"
+msgstr "Імпортувати в місію"
+
+msgid "Imported {path}: {what}"
+msgstr "Імпортовано {path}: {what}"
+
+msgid "Inclusion zones"
+msgstr "Дозволені зони"
+
+msgid "Leave out"
+msgstr "Пропустити"
+
+msgid "Missions, waypoint files, KML and flight logs"
+msgstr "Місії, файли точок маршруту, KML і логи польотів"
+
+msgid "None in the mission"
+msgstr "У місії немає"
+
+msgid "None in the mission: writing clears the vehicle's"
+msgstr "У місії немає: запис очистить наявне в апараті"
+
+msgid "Open mission"
+msgstr "Відкрити місію"
+
+msgctxt "plan mode tab: map overlays"
+msgid "Overlay"
+msgstr "Оверлей"
+
+msgid "Overlay from a file"
+msgstr "Оверлей із файлу"
+
+msgid "Plane / QuadPlane"
+msgstr "Plane / QuadPlane"
+
+msgid "Planned for"
+msgstr "Заплановано для"
+
+msgid "Radius of new fence circles. Existing circles are not changed."
+msgstr "Радіус нових кіл геозони. Наявні кола не змінюються."
+
+msgid "Rally points read: {what}"
+msgstr "Точки збору прочитано: {what}"
+
+msgid "Rally points written: {what}"
+msgstr "Точки збору записано: {what}"
+
+msgid "Rally points: alternative places to return to instead of home"
+msgstr "Точки збору: інші місця, куди можна повернутися замість домашньої точки"
+
+msgid "Raw P1–P4"
+msgstr "Необроблені P1–P4"
+
+msgid "Read commands failed: {error}"
+msgstr "Не вдалося прочитати команди: {error}"
+
+msgid "Read fence failed: {error}"
+msgstr "Не вдалося прочитати геозону: {error}"
+
+msgid "Read from vehicle"
+msgstr "Прочитати з апарата"
+
+msgid "Read rally points failed: {error}"
+msgstr "Не вдалося прочитати точки збору: {error}"
+
+msgid "Reading commands {done}/{total}"
+msgstr "Читання команд {done}/{total}"
+
+msgid "Reading failed: see the log"
+msgstr "Не вдалося прочитати: див. журнал"
+
+msgid "Reading fence {done}/{total}"
+msgstr "Читання геозони {done}/{total}"
+
+msgid "Reading rally points {done}/{total}"
+msgstr "Читання точок збору {done}/{total}"
+
+msgid "Remove every item from the commands (Undo brings it back)"
+msgstr "Прибрати всі команди («Скасувати дію» поверне їх)"
+
+msgid "Remove every item from the fence (Undo brings it back)"
+msgstr "Прибрати всі елементи геозони («Скасувати дію» поверне їх)"
+
+msgid "Remove every item from the rally points (Undo brings it back)"
+msgstr "Прибрати всі точки збору («Скасувати дію» поверне їх)"
+
+msgid "Replace"
+msgstr "Замінити"
+
+msgid "Replaces the {count} in the mission"
+msgstr "Замінює наявне в місії: {count}"
+
+msgid "Replaces these lists of the mission (Undo brings them back)."
+msgstr "Замінює ці списки місії («Скасувати дію» поверне їх)."
+
+msgid "Replaces what is on the vehicle."
+msgstr "Замінює те, що є в апараті."
+
+msgid "Runways, ground\nstations, overlays"
+msgstr "Смуги, наземні\nстанції, оверлеї"
+
+msgid "Saved {names}"
+msgstr "Збережено: {names}"
+
+msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
+msgstr "Задати домашню точку за домашньою точкою апарата (або клацніть карту правою кнопкою: «Задати домашню точку тут»)"
+
+msgid "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle"
+msgstr "Показати необроблені параметри MAVLink P1-P4 точно так, як їх буде надіслано на апарат"
+
+msgid "The commands: waypoints and what is done along the way"
+msgstr "Команди: точки маршруту й те, що робиться дорогою"
+
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "Геозона на апараті ідентична: без змін"
+
+msgid "The geofence: inclusion / exclusion polygons and circles, return point"
+msgstr "Геозона: дозволені / заборонені полігони й кола, точка повернення"
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} higher."
+msgstr "Місія на апараті ідентична, але домашня точка апарата за {distance} від домашньої точки цієї місії й на {height} вище."
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} lower."
+msgstr "Місія на апараті ідентична, але домашня точка апарата за {distance} від домашньої точки цієї місії й на {height} нижче."
+
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "Місія на апараті ідентична. Апарат ще не має домашньої точки."
+
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "Місія на апараті ідентична: без змін"
+
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "Місія на апараті ідентична: без змін. Домашня точка збігається."
+
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "Точки збору на апараті ідентичні: без змін"
+
+msgid "The vehicle changed: the rest was not read or written"
+msgstr "Апарат змінився: решту не прочитано й не записано"
+
+msgid "The vehicle has no home yet: the mission keeps its own."
+msgstr "Апарат ще не має домашньої точки: місія зберігає власну."
+
+msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
+msgstr "Апарат використовує геозону, лише коли її ввімкнено (ArduPilot: FENCE_ENABLE, а FENCE_TYPE має містити polygon / circle; FENCE_ACTION задає, що робити в разі порушення)."
+
+msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
+msgstr "Тип апарата, для якого заплановано список (якщо апарат під’єднано — його тип)"
+
+msgid "This mission has unsaved changes."
+msgstr "У цій місії є незбережені зміни."
+
+msgid "Unsaved changes"
+msgstr "Незбережені зміни"
+
+msgid "Upload the commands to the vehicle (replaces its mission)"
+msgstr "Записати команди в апарат (замінює його місію)"
+
+msgid "Upload the commands to the vehicle (replaces its mission; empty = clears it)"
+msgstr "Записати команди в апарат (замінює його місію; порожній список очищає її)"
+
+msgid "Upload the fence to the vehicle (replaces its fence)"
+msgstr "Записати геозону в апарат (замінює його геозону)"
+
+msgid "Upload the fence to the vehicle (replaces its fence; empty = clears it)"
+msgstr "Записати геозону в апарат (замінює його геозону; порожній список очищає її)"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points)"
+msgstr "Записати точки збору в апарат (замінює його точки збору)"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points; empty = clears it)"
+msgstr "Записати точки збору в апарат (замінює його точки збору; порожній список очищає їх)"
+
+msgid "Use vehicle home"
+msgstr "Взяти домашню точку апарата"
+
+msgid "WP Radius"
+msgstr "Радіус точки"
+
+msgid "Waypoint files"
+msgstr "Файли точок маршруту"
+
+msgid "Waypoint files (Mission Planner)"
+msgstr "Файли точок маршруту (Mission Planner)"
+
+msgid "Work with a file failed: see the log"
+msgstr "Не вдалося виконати дію з файлом: див. журнал"
+
+msgctxt "button: write to the vehicle"
+msgid "Write"
+msgstr "Записати"
+
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "Швидкий запис"
+
+msgid "Write commands failed: {error}"
+msgstr "Не вдалося записати команди: {error}"
+
+msgid "Write fence failed: {error}"
+msgstr "Не вдалося записати геозону: {error}"
+
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "Запис через повільний або поганий радіозв'язок: надсилає кілька елементів одразу, не чекаючи, поки апарат запитає кожен. Як і «Записати», замінює те, що є на апараті (порожньо = очищає), і завершується лише після підтвердження апаратом."
+
+msgid "Write rally points failed: {error}"
+msgstr "Не вдалося записати точки збору: {error}"
+
+msgid "Write the ticked lists to the vehicle"
+msgstr "Записати позначені списки в апарат"
+
+msgid "Write to vehicle"
+msgstr "Записати в апарат"
+
+msgid "Writing commands {done}/{total}"
+msgstr "Запис команд {done}/{total}"
+
+msgid "Writing failed: see the log"
+msgstr "Не вдалося записати: див. журнал"
+
+msgid "Writing fence {done}/{total}"
+msgstr "Запис геозони {done}/{total}"
+
+msgid "Writing rally points {done}/{total}"
+msgstr "Запис точок збору {done}/{total}"
+
+msgid "commands ({count})"
+msgstr "команди ({count})"
+
+msgctxt "runways, ground stations and overlays, in a sentence"
+msgid "elements"
+msgstr "об’єкти"
+
+msgid "fence ({count})"
+msgstr "геозона ({count})"
+
+msgid "no commands, fence or rally points"
+msgstr "немає команд, геозони чи точок збору"
+
+msgid "rally points ({count})"
+msgstr "точки збору ({count})"
+
+msgid "return point"
+msgstr "точка повернення"
+
+msgid "{count} in the file · {have} in the mission"
+msgstr "у файлі: {count} · у місії: {have}"
+
+msgid "{count}, changed"
+msgstr "{count}, змінено"
+
+msgid "{names} already exist. Replace them?"
+msgstr "Вже існують: {names}. Замінити їх?"
+
+msgid "{names} already exists. Replace it?"
+msgstr "Вже існує: {names}. Замінити?"
+
+msgid "{name} has unsaved changes."
+msgstr "{name}: є незбережені зміни."
+
+msgid "{name} not imported: {error}"
+msgstr "{name} не імпортовано: {error}"
+
+msgid "{name} not opened: {error}"
+msgstr "{name} не відкрито: {error}"
+
+msgid "{name} not saved: {error}"
+msgstr "{name} не збережено: {error}"
+
+msgid "{n} command"
+msgid_plural "{n} commands"
+msgstr[0] "{n} команда"
+msgstr[1] "{n} команди"
+msgstr[2] "{n} команд"
+
+msgid "{n} exclusion circle"
+msgid_plural "{n} exclusion circles"
+msgstr[0] "{n} заборонене коло"
+msgstr[1] "{n} заборонені кола"
+msgstr[2] "{n} заборонених кіл"
+
+msgid "{n} exclusion polygon"
+msgid_plural "{n} exclusion polygons"
+msgstr[0] "{n} заборонений полігон"
+msgstr[1] "{n} заборонені полігони"
+msgstr[2] "{n} заборонених полігонів"
+
+msgid "{n} fence item"
+msgid_plural "{n} fence items"
+msgstr[0] "{n} елемент геозони"
+msgstr[1] "{n} елементи геозони"
+msgstr[2] "{n} елементів геозони"
+
+msgid "{n} inclusion circle"
+msgid_plural "{n} inclusion circles"
+msgstr[0] "{n} дозволене коло"
+msgstr[1] "{n} дозволені кола"
+msgstr[2] "{n} дозволених кіл"
+
+msgid "{n} inclusion polygon"
+msgid_plural "{n} inclusion polygons"
+msgstr[0] "{n} дозволений полігон"
+msgstr[1] "{n} дозволені полігони"
+msgstr[2] "{n} дозволених полігонів"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} елемент"
+msgstr[1] "{n} елементи"
+msgstr[2] "{n} елементів"
+
+msgid "{n} polygon has fewer than 3 corners"
+msgid_plural "{n} polygons have fewer than 3 corners"
+msgstr[0] "{n} полігон має менше ніж 3 кути"
+msgstr[1] "{n} полігони мають менше ніж 3 кути"
+msgstr[2] "{n} полігонів мають менше ніж 3 кути"
+
+msgid "{n} rally point"
+msgid_plural "{n} rally points"
+msgstr[0] "{n} точка збору"
+msgstr[1] "{n} точки збору"
+msgstr[2] "{n} точок збору"

@@ -27,7 +27,7 @@ mod imp;
 
 #[cfg(target_arch = "wasm32")]
 pub use imp::offer_saved;
-pub use imp::{Worker, confirm, edition, go, spawn, touch, touch_screen};
+pub use imp::{Worker, confirm, edition, go, languages, spawn, touch, touch_screen};
 
 pub const DESKTOP: bool = cfg!(not(target_arch = "wasm32"));
 

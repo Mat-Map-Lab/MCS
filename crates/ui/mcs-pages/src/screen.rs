@@ -1,6 +1,7 @@
 //! The screens there are; what each shows is the app's (its `dock.rs`).
 
 use mcs_platform::{self as platform, Edition};
+use mcs_ui::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::registry::Panel;
@@ -77,6 +78,7 @@ impl Screen {
         !matches!(self, Self::Vehicle | Self::Settings)
     }
 
+    /// In English in any language, as saved. On screen: `shown`.
     pub fn title(self) -> &'static str {
         match self {
             Self::Flight => "FLIGHT",
@@ -86,6 +88,19 @@ impl Screen {
             Self::Simulate => "SIMULATE",
             Self::Settings => "SETTINGS",
             Self::User(_) => "SCREEN",
+        }
+    }
+
+    /// The title in the user's language.
+    pub fn shown(self) -> &'static str {
+        match self {
+            Self::Flight => tr!("screen name" => "FLIGHT"),
+            Self::Mission => tr!("screen name" => "MISSION"),
+            Self::Review => tr!("screen name" => "REVIEW"),
+            Self::Vehicle => tr!("screen name" => "VEHICLE"),
+            Self::Simulate => tr!("screen name" => "SIMULATE"),
+            Self::Settings => tr!("screen name" => "SETTINGS"),
+            Self::User(_) => tr!("name of a new screen" => "SCREEN"),
         }
     }
 

@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "clear the message list"
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Copy all messages"
+msgstr "すべてのメッセージをコピー"
+
+msgid "Copy message"
+msgstr "メッセージをコピー"
+
+msgid "Empty this panel's list"
+msgstr "このパネルの一覧を空にします"
+
+msgid "Errors only"
+msgstr "エラーのみ"
+
+msgid "Everything"
+msgstr "すべて"
+
+msgid "Info and above"
+msgstr "情報以上"
+
+msgid "No messages."
+msgstr "メッセージはありません。"
+
+msgctxt "messages filter: which severities to show"
+msgid "Show"
+msgstr "表示"
+
+msgid "Warnings and errors"
+msgstr "警告とエラー"

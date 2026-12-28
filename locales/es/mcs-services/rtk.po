@@ -1,0 +1,345 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(network)"
+msgstr "(red)"
+
+msgid "(none)"
+msgstr "(ninguno)"
+
+msgid "95% within"
+msgstr "95% a menos de"
+
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "Un servidor TCP que transmite RTCM 3 (una base en la red, otro programa)."
+
+msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
+msgid "Accuracy ({accuracyUnit})"
+msgstr "Precisión ({accuracyUnit})"
+
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "Todas"
+
+msgid "Ask the caster for its source table"
+msgstr "Pedir al caster su tabla de fuentes"
+
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "Preguntando…"
+
+msgid "Base GPS (serial)"
+msgstr "GPS base (serie)"
+
+msgid "Base fixes: {satellites} satellites, horizontal accuracy ±{accuracy}"
+msgstr "Fixes de la base: {satellites} satélites, precisión horizontal ±{accuracy}"
+
+msgid "Caster"
+msgstr "Caster"
+
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "Borrar"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Connect the base GPS first"
+msgstr "Conecte primero el GPS base"
+
+msgid "Connect the base GPS to survey in."
+msgstr "Conecte el GPS base para hacer el survey-in."
+
+msgid "Connected to {source}"
+msgstr "Conectado a {source}"
+
+msgid "Connecting to {source}…"
+msgstr "Conectando a {source}…"
+
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "Correcciones para un GPS RTK en el vehículo, enviadas por el enlace con el vehículo (GPS_RTCM_DATA). Vienen de un GPS base conectado a este PC, de un caster NTRIP en internet o de otro programa por TCP o UDP. El vehículo necesita primero un fix 3D; después pasa a RTK flotante y RTK fijo."
+
+msgid "Couldn't connect: {error}"
+msgstr "No se pudo conectar: {error}"
+
+msgid "Couldn't disconnect: {error}"
+msgstr "No se pudo desconectar: {error}"
+
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "No se pudieron obtener los mountpoints: {error}"
+
+msgid "Couldn't set the base: {error}"
+msgstr "No se pudo fijar la base: {error}"
+
+msgid "Couldn't start the survey-in: {error}"
+msgstr "No se pudo iniciar el survey-in: {error}"
+
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "Cantidad"
+
+msgid "Country"
+msgstr "País"
+
+msgid "Disconnect to change the source"
+msgstr "Desconecte para cambiar la fuente"
+
+msgid "Distance"
+msgstr "Distancia"
+
+msgid "Every position of the last minute"
+msgid_plural "Every position of the last {n} minutes"
+msgstr[0] "Todas las posiciones del último minuto"
+msgstr[1] "Todas las posiciones de los últimos {n} minutos"
+
+msgid "Field name"
+msgstr "Nombre del campo"
+
+msgid "Fix type, satellites: last minute"
+msgid_plural "Fix type, satellites: last {n} minutes"
+msgstr[0] "Tipo de fix, satélites: último minuto"
+msgstr[1] "Tipo de fix, satélites: últimos {n} minutos"
+
+msgid "Fixed base at {position}"
+msgstr "Base fija en {position}"
+
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "Formato"
+
+msgid "Half within"
+msgstr "La mitad a menos de"
+
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "Se le indica que envíe correcciones RTCM 3 (posición de la base, MSM4 de GPS, GLONASS, Galileo y BeiDou) y el progreso del survey-in, y empieza un survey-in. Desactivado: la base envía lo que tenga configurado."
+
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "Último"
+
+msgid "List mountpoints"
+msgstr "Listar mountpoints"
+
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "Convertir la base en una estación fija aquí: las correcciones empiezan enseguida"
+
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "Mount"
+msgstr "Punto"
+
+msgid "Mountpoint"
+msgstr "Mountpoint"
+
+msgid "NTRIP caster"
+msgstr "Caster NTRIP"
+
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "Lo necesitan los flujos de red (una estación de referencia virtual, la base más cercana): sin ella no envían nada. El caster sabrá entonces dónde está el vehículo. Se envía cada 10 s."
+
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "Necesita la posición del vehículo (un flujo de red)"
+
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "Sin fix"
+
+msgid "No fixes from the base yet."
+msgstr "Aún no hay fixes de la base."
+
+msgid "No survey-in reported yet."
+msgstr "Aún no se ha informado ningún survey-in."
+
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "Aún no hay ninguna: haga el survey-in y luego Guardar posición. Use una solo con la antena de la base exactamente en ese lugar."
+
+msgid "Not connected"
+msgstr "Sin conexión"
+
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "No se envía al vehículo (Enviar correcciones al vehículo está desactivado)"
+
+msgid "Not surveying"
+msgstr "Sin survey-in"
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Paste"
+msgstr "Pegar"
+
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "Posición"
+
+msgid "Position is valid"
+msgstr "La posición es válida"
+
+msgid "RTCM 3 sent to this port."
+msgstr "RTCM 3 enviado a este puerto."
+
+msgid "Restart it?"
+msgstr "¿Reiniciarlo?"
+
+msgid "Restart survey-in"
+msgstr "Reiniciar survey-in"
+
+msgid "Satellites"
+msgstr "Satélites"
+
+msgid "Save position"
+msgstr "Guardar posición"
+
+msgid "Saved base positions"
+msgstr "Posiciones de base guardadas"
+
+msgid "Send corrections to the vehicle"
+msgstr "Enviar correcciones al vehículo"
+
+msgid "Send the vehicle's position to the caster"
+msgstr "Enviar la posición del vehículo al caster"
+
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "Configurar una base u-blox (M8P, F9P) al conectarse"
+
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "Fuente"
+
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "Reiniciar las gráficas (por ejemplo, tras mover el vehículo)"
+
+msgid "Start the survey-in again with these limits"
+msgstr "Reiniciar el survey-in con estos límites"
+
+msgid "Starting the survey-in…"
+msgstr "Iniciando el survey-in…"
+
+msgid "Survey-in"
+msgstr "Survey-in"
+
+msgid "Surveying in…"
+msgstr "Haciendo survey-in…"
+
+msgid "Systems"
+msgstr "Sistemas"
+
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
+msgstr "La base promedia su posición hasta que está dentro de la precisión y ha transcurrido el tiempo; entonces empiezan las correcciones. u-blox recomienda 5 m o menos; lo habitual son 2 m y 60 s. Cuando se cumplen ambas condiciones, la base deja de promediar y conserva esa posición: para obtener una mejor, reduce el valor de precisión o alarga el tiempo y reinicia. Guarda la posición para volver a usarla en este lugar sin esperar."
+
+msgid "The base refused {n} setting: it may not have some messages (an M8P has no Galileo)."
+msgid_plural "The base refused {n} settings: it may not have some messages (an M8P has no Galileo)."
+msgstr[0] "La base rechazó {n} ajuste: puede que no tenga algunos mensajes (un M8P no tiene Galileo)."
+msgstr[1] "La base rechazó {n} ajustes: puede que no tenga algunos mensajes (un M8P no tiene Galileo)."
+
+msgid "The caster listed no streams"
+msgstr "El caster no mostró ningún flujo"
+
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "El caster espera la posición del vehículo: aún no hay ninguna (conecte el vehículo; necesita un fix GPS)."
+
+msgid "The positions since the fix type last changed"
+msgstr "Las posiciones desde el último cambio de tipo de fix"
+
+msgid "The survey-in didn't start: {error}"
+msgstr "El survey-in no se inició: {error}"
+
+msgid "This fix"
+msgstr "Este fix"
+
+msgid "Time (s)"
+msgstr "Tiempo (s)"
+
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "Usar"
+
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "Usar"
+
+msgid "Use it?"
+msgstr "¿Usarla?"
+
+msgctxt "label: user name"
+msgid "User"
+msgstr "Usuario"
+
+msgid "Vehicle GPS"
+msgstr "GPS del vehículo"
+
+msgid "Waiting for a position…"
+msgstr "Esperando una posición…"
+
+msgid "What"
+msgstr "Qué"
+
+msgid "Where"
+msgstr "Dónde"
+
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://usuario:contraseña@caster:2101/MOUNT (rellena los campos)"
+
+msgid "last: {ago}"
+msgstr "último: {ago}"
+
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "ahora"
+
+msgid "{error}: trying again…"
+msgstr "{error}: reintentando…"
+
+msgid "{min} min {sec} s ago"
+msgstr "hace {min} min {sec} s"
+
+msgid "{n} damaged"
+msgid_plural "{n} damaged"
+msgstr[0] "{n} dañado"
+msgstr[1] "{n} dañados"
+
+msgid "{n} not sent"
+msgid_plural "{n} not sent"
+msgstr[0] "{n} sin enviar"
+msgstr[1] "{n} sin enviar"
+
+msgid "{n} observation"
+msgid_plural "{n} observations"
+msgstr[0] "{n} observación"
+msgstr[1] "{n} observaciones"
+
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "{n} posición"
+msgstr[1] "{n} posiciones"
+
+msgid "{n} sent to the vehicle"
+msgid_plural "{n} sent to the vehicle"
+msgstr[0] "{n} enviado al vehículo"
+msgstr[1] "{n} enviados al vehículo"
+
+msgid "{n} too long"
+msgid_plural "{n} too long"
+msgstr[0] "{n} demasiado largo"
+msgstr[1] "{n} demasiado largos"
+
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height} (elipsoide) · ±{accuracy}"
+
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "{sats} satélites, HDOP {hdop}"
+
+msgid "{state} · {secs} s · {observations}"
+msgstr "{state} · {secs} s · {observations}"
+
+msgid "−{minutes} min"
+msgstr "−{minutes} min"

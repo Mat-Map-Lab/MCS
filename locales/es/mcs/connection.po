@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "CONNECT"
+msgstr "CONECTAR"
+
+msgid "CONNECT ({link})"
+msgstr "CONECTAR ({link})"
+
+msgid "Connect failed: the link thread stopped"
+msgstr "Error al conectar: se detuvo el hilo del enlace"
+
+msgid "Connect failed: {error}"
+msgstr "Error al conectar: {error}"
+
+msgid "Host"
+msgstr "Host"
+
+msgid "Listen port"
+msgstr "Puerto de escucha"
+
+msgid "Pull params on connect"
+msgstr "Leer parámetros al conectar"
+
+msgid "RECONNECTING"
+msgstr "RECONECTANDO"
+
+msgid "Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
+msgstr "Leer todos los parámetros del vehículo cuando MCS se conecta (espera a que se desarme si está armado). Desmarcado, los parámetros solo se leen al pulsar Actualizar parámetros en VEHÍCULO."
+
+msgid "STOP RECONNECTING"
+msgstr "DEJAR DE RECONECTAR"
+
+msgid "{description} dropped: MCS connects again when its port is back. Click to stop waiting."
+msgstr "{description} se ha caído: MCS se conectará de nuevo cuando vuelva su puerto. Haz clic para dejar de esperar."
+
+msgid "{port} (not found)"
+msgstr "{port} (no encontrado)"

@@ -1,0 +1,3241 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(empty)"
+msgstr "(ריק)"
+
+msgid "(has an external flash image: MCS cannot load those yet)"
+msgstr "(יש לו תמונת פלאש חיצוני: MCS עדיין לא יכול לטעון כאלה)"
+
+msgid "(roll {roll}°, pitch {pitch}°)"
+msgstr "(גלגול {roll}°, עלרוד {pitch}°)"
+
+msgid "+ New folder"
+msgstr "+ תיקייה חדשה"
+
+msgid "/ (root)"
+msgstr "/ (שורש)"
+
+msgid "/APM/LOGS: flight logs"
+msgstr "/APM/LOGS: יומני טיסה"
+
+msgid "/APM/scripts: Lua scripts"
+msgstr "/APM/scripts: סקריפטים של Lua"
+
+msgid "/APM/terrain: terrain data"
+msgstr "/APM/terrain: נתוני פני שטח"
+
+msgid "0 (false)"
+msgstr "0 (שקר)"
+
+msgid "1 (true)"
+msgstr "1 (אמת)"
+
+msgid "1 / 2 · Move everything to both ends"
+msgstr "1 / 2 · הזזת הכול לשני הקצוות"
+
+msgid "2 / 2 · Center the sticks"
+msgstr "2 / 2 · מרכוז המקלות"
+
+msgid "@PARAM: packed parameters"
+msgstr "@PARAM: פרמטרים ארוזים"
+
+msgid "@ROMFS: firmware files"
+msgstr "@ROMFS: קובצי קושחה"
+
+msgid "@SYS: system reports"
+msgstr "@SYS: דוחות מערכת"
+
+msgid "A CAN adapter, or the autopilot's own USB port switched to SLCAN on one of its CAN buses (MAVLink stops on that port until DroneCAN disconnects)"
+msgstr "מתאם CAN, או יציאת ה-USB של הטייס האוטומטי עצמו שהועברה ל-SLCAN באחד מאפיקי ה-CAN שלו (MAVLink נעצר ביציאה זו עד ש-DroneCAN מתנתק)"
+
+msgid "A GPS on the CAN bus is reached on the DroneCAN page. MCS stays connected."
+msgstr "אל GPS על אפיק ה-CAN מגיעים מדף DroneCAN. MCS נשאר מחובר."
+
+msgid "A firmware update is already running."
+msgstr "עדכון קושחה כבר פועל."
+
+msgid "A folder on the vehicle: type it and press Enter"
+msgstr "תיקייה בכלי: הקלד אותה ולחץ Enter"
+
+msgid "A log is playing: close it first."
+msgstr "יומן מתנגן: סגור אותו קודם."
+
+msgid "A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks."
+msgstr "בדיקת מנוע מסובבת את המנוע באמת, גם כשהכלי על שולחן העבודה, ומתעלמת מבדיקות החימוש."
+
+msgid "A node's parameters"
+msgstr "הפרמטרים של צומת"
+
+msgid "A passthrough is already on: finish it first."
+msgstr "מעבר ישיר כבר פעיל: סיים אותו קודם."
+
+msgid "A program on this PC (RFD900 tools, u-center) talks to a device on one of the autopilot's serial ports, through the autopilot's USB cable. MCS sets the parameters, lets the COM port go and tells you when to open it in the program. Finish connects MCS again and puts the parameters back."
+msgstr "תוכנה במחשב הזה (RFD900 tools, u-center) מדברת עם התקן באחת היציאות הטוריות של הטייס האוטומטי, דרך כבל ה-USB שלו. MCS מגדיר את הפרמטרים, משחרר את יציאת ה-COM ואומר לך מתי לפתוח אותה בתוכנה. סיום מחבר את MCS מחדש ומחזיר את הפרמטרים."
+
+msgid "A test is running: Stop it or wait for it to end"
+msgstr "בדיקה פועלת: עצור אותה או המתן לסיומה"
+
+msgid "Above 600 mG: metal, magnets or current-carrying wires near this compass?"
+msgstr "מעל 600 mG: האם יש מתכת, מגנטים או חוטים נושאי זרם ליד המצפן הזה?"
+
+msgid "Accelerometer calibration"
+msgstr "כיול מד תאוצה"
+
+msgid "Accelerometer calibration (6 positions)"
+msgstr "כיול מד תאוצה (6 תנוחות)"
+
+msgctxt "accept compass calibration result"
+msgid "Accept"
+msgstr "אישור"
+
+msgctxt "button: accept compass calibration result"
+msgid "Accept"
+msgstr "אישור"
+
+msgid "After a successful calibration that wasn't saved by itself"
+msgstr "לאחר כיול מוצלח שלא נשמר אוטומטית"
+
+msgctxt "select all"
+msgid "All"
+msgstr "הכול"
+
+msgid "All motors (together)"
+msgstr "כל המנועים (יחד)"
+
+msgid "Already set"
+msgstr "כבר מוגדר"
+
+msgid "Also found, not used (ArduPilot uses three): {unusedList}. Move one up by changing the priorities in VEHICLE › Full Parameter Tree (COMPASS_PRIOn_ID)."
+msgstr "נמצאו גם, ללא שימוש (ArduPilot משתמש בשלושה): {unusedList}. הזז אחד למעלה על ידי שינוי העדיפויות בכלי › עץ פרמטרים מלא (COMPASS_PRIOn_ID)."
+
+msgid "An ArduPilot .apj or PX4 .px4 file built for this board. MCS checks the file is for the connected board and fits its flash before anything is erased."
+msgstr "קובץ .apj של ArduPilot או .px4 של PX4 שנבנה עבור לוח זה. MCS בודק שהקובץ מיועד ללוח המחובר ושהוא נכנס בזיכרון הפלאש שלו לפני שמשהו נמחק."
+
+msgid "An analog NTSC picture shows only the rows above the dashed line; PAL shows all 16."
+msgstr "תמונת NTSC אנלוגית מציגה רק את השורות שמעל הקו המקווקו; PAL מציגה את כל 16."
+
+msgid "An approximate preview: positions are the OSD's own, but the text is a sample and the OSD's symbols and font look different. Dimmed items reach past the screen's edge."
+msgstr "תצוגה מקדימה מקורבת: המיקומים הם של ה-OSD עצמו, אך הטקסט הוא דוגמה, והסמלים והגופן של ה-OSD נראים אחרת. פריטים מעומעמים חורגים מקצה המסך."
+
+msgid "An earlier passthrough's settings are still on the vehicle"
+msgstr "הגדרות של מעבר ישיר קודם עדיין בכלי"
+
+msgctxt "vehicle type"
+msgid "Antenna Tracker"
+msgstr "Antenna Tracker"
+
+msgid "ArduPilot has no ESC calibration for helicopters: follow the ESC's manual."
+msgstr "ל־ArduPilot אין כיול ESC למסוקים: פעלו לפי מדריך ה־ESC."
+
+msgid "ArduPilot keeps its parameters through a firmware update, but a new major version may change some."
+msgstr "ArduPilot שומר את הפרמטרים שלו בעדכון קושחה, אך גרסה ראשית חדשה עשויה לשנות חלק מהם."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the beta release: choose another release."
+msgstr "ArduPilot לא מפרסם קושחת {vehicleLabel} לגרסת הבטא: בחר גרסה אחרת."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the development release: choose another release."
+msgstr "ArduPilot לא מפרסם קושחת {vehicleLabel} לגרסת הפיתוח: בחר גרסה אחרת."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for the stable release: choose another release."
+msgstr "ArduPilot לא מפרסם קושחת {vehicleLabel} לגרסה היציבה: בחר גרסה אחרת."
+
+msgid "ArduPilot publishes no {vehicleLabel} firmware for version {chosenVersion}: choose another release."
+msgstr "ArduPilot לא מפרסם קושחת {vehicleLabel} לגרסה {chosenVersion}: בחר גרסה אחרת."
+
+msgid "ArduPilot waits for each position as long as it takes, and can't be stopped: to abandon the calibration, reboot the autopilot."
+msgstr "ArduPilot ממתין לכל תנוחה ככל שנדרש, ולא ניתן לעצור אותו: כדי לנטוש את הכיול, אתחל את הטייס האוטומטי."
+
+msgid "ArduPilot {version} (before 4.7.4) stops reading its USB port after passthrough until it restarts. Be ready to unplug USB and the battery afterwards; Finish then puts the settings back."
+msgstr "ArduPilot {version} (לפני 4.7.4) מפסיק לקרוא את יציאת ה-USB שלו אחרי מעבר ישיר עד שהוא מופעל מחדש. היה מוכן לנתק לאחר מכן את ה-USB ואת הסוללה; סיום יחזיר אז את ההגדרות."
+
+msgid "ArduPilot's for the board"
+msgstr "של ArduPilot עבור הלוח"
+
+msgid "Arm. If the vehicle refuses, its reason (PreArm: …) shows below."
+msgstr "חמשו. אם הכלי מסרב, הסיבה (PreArm: …) מופיעה למטה."
+
+msgid "Armed in QSTABILIZE, every VTOL motor follows the throttle stick directly, with no stabilization."
+msgstr "כשהכלי חמוש ב־QSTABILIZE, כל מנוע VTOL עוקב ישירות אחר סטיק המצערת, ללא ייצוב."
+
+msgid "Armed in QSTABILIZE, every VTOL motor runs at full throttle."
+msgstr "כשהכלי חמוש ב־QSTABILIZE, כל מנועי ה־VTOL פועלים במצערת מלאה."
+
+msgid "Ask the vehicle for its logs again"
+msgstr "בקש מהכלי את היומנים שלו שוב"
+
+msgid "Asking the vehicle for its logs… (a full card takes a few seconds)"
+msgstr "מבקש מהכלי את היומנים שלו… (כרטיס מלא לוקח כמה שניות)"
+
+msgid "Autopilot USB, CAN1"
+msgstr "USB של הטייס האוטומטי, CAN1"
+
+msgid "Autopilot USB, CAN2"
+msgstr "USB של הטייס האוטומטי, CAN2"
+
+msgid "Battery cells"
+msgstr "תאי סוללה"
+
+msgid "Battery voltage"
+msgstr "מתח סוללה"
+
+msgid "Baud rate"
+msgstr "קצב באוד"
+
+msgid "Beeps heard"
+msgstr "נשמעו צפצופים"
+
+msgctxt "firmware release"
+msgid "Beta"
+msgstr "בטא"
+
+msgid "Bind DSM2"
+msgstr "צימוד DSM2"
+
+msgid "Bind DSM8"
+msgstr "צימוד DSM8"
+
+msgid "Bind DSMX"
+msgstr "צימוד DSMX"
+
+msgid "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+msgstr "מצב צימוד ל-DSMX ב-8 ערוצים (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)"
+
+msgid "Bind mode for a DSM2 transmitter"
+msgstr "מצב צימוד למשדר DSM2"
+
+msgid "Bind mode for a DSMX transmitter"
+msgstr "מצב צימוד למשדר DSMX"
+
+msgid "Bind now?"
+msgstr "לצמד עכשיו?"
+
+msgctxt "vehicle type"
+msgid "Blimp"
+msgstr "Blimp"
+
+msgctxt "flight controller board"
+msgid "Board"
+msgstr "לוח"
+
+msgid "Board list not available"
+msgstr "רשימת הלוחות אינה זמינה"
+
+msgid "Bootloader"
+msgstr "מטען אתחול"
+
+msgid "Bootloader file: {error}"
+msgstr "קובץ מטען אתחול: {error}"
+
+msgid "Bootloader for"
+msgstr "מטען אתחול עבור"
+
+msgid "Both OSDs are of the same type: the autopilot's pre-arm check doesn't allow that."
+msgstr "שני ה-OSD הם מאותו סוג: הבדיקה לפני חימוש של הטייס האוטומטי אינה מתירה זאת."
+
+msgid "Bus counters the nodes report"
+msgstr "מוני אפיק שהצמתים מדווחים"
+
+msgid "CAN adapter"
+msgstr "מתאם CAN"
+
+msgid "CAN device: Here3, Here4…"
+msgstr "התקן CAN: Here3, Here4…"
+
+msgid "CRC32 of {name}"
+msgstr "CRC32 של {name}"
+
+msgid "CRC32 of {name}: {value}"
+msgstr "CRC32 של {name}: {value}"
+
+msgctxt "radio table column: write the calibration"
+msgid "Calibrate"
+msgstr "כיול"
+
+msgid "Calibrate Accel"
+msgstr "כיול מד תאוצה"
+
+msgid "Calibrate Baro"
+msgstr "כיול ברומטר"
+
+msgid "Calibrate Gyros"
+msgstr "כיול ג'ירוסקופים"
+
+msgid "Calibrate Level"
+msgstr "כיול ישר"
+
+msgid "Calibrate Radio"
+msgstr "כיול רדיו"
+
+msgid "Calibrate accelerometers"
+msgstr "כיול מדי תאוצה"
+
+msgid "Calibrate again"
+msgstr "כיול חוזר"
+
+msgid "Calibrate at next start"
+msgstr "כיול בהפעלה הבאה"
+
+msgid "Calibrate barometer"
+msgstr "כיול ברומטר"
+
+msgid "Calibrate every compass from this heading"
+msgstr "כייל את כל המצפנים לפי כיוון זה"
+
+msgid "Calibrate from heading"
+msgstr "כיול לפי כיוון"
+
+msgid "Calibrate level"
+msgstr "כיול ישר"
+
+msgid "Calibrated {n} channel ({list})."
+msgid_plural "Calibrated {n} channels ({list})."
+msgstr[0] "כויל ערוץ אחד ({list})."
+msgstr[1] "כוילו {n} ערוצים ({list})."
+msgstr[2] "כוילו {n} ערוצים ({list})."
+
+msgid "Calibrates every accelerometer: the autopilot asks for six positions in turn. Hold the vehicle still in each one, then click Done (or let it continue by itself). Do this with the autopilot mounted in the vehicle."
+msgstr "מכייל את כל מדי התאוצה: הטייס האוטומטי מבקש שש תנוחות בזו אחר זו. החזק את הכלי יציב בכל אחת, ואז לחץ על סיום (או תן לו להמשיך לבד). בצע זאת כשהטייס האוטומטי מותקן בכלי."
+
+msgid "Calibrating sends full throttle to the motors. An ESC that doesn't enter calibration spins its motor at full speed."
+msgstr "הכיול שולח מצערת מלאה למנועים. ESC שאינו נכנס לכיול יסובב את המנוע במהירות מלאה."
+
+msgid "Calibration"
+msgstr "כיול"
+
+msgid "Calibration finished."
+msgstr "הכיול הסתיים."
+
+msgid "Calibration offsets (COMPASS_OFS*), milligauss"
+msgstr "היסטי כיול (COMPASS_OFS*), מיליגאוס"
+
+msgid "Cancel calibration"
+msgstr "ביטול כיול"
+
+msgid "Cancelled."
+msgstr "בוטל."
+
+msgid "Cancelled. Nothing was written."
+msgstr "בוטל. לא נכתב דבר."
+
+msgid "Cell voltage"
+msgstr "מתח תא"
+
+msgid "Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save."
+msgstr "מרכז את הגלגול, העלרוד והסבסוב, הורד את המצערת עד הסוף והעבר את המתגים למצבם הרגיל. ואז שמירה."
+
+msgctxt "radio table column: channel number"
+msgid "Ch"
+msgstr "ערוץ"
+
+msgid "Changed for the passthrough"
+msgstr "שונה עבור המעבר הישיר"
+
+msgid "Channels"
+msgstr "ערוצים"
+
+msgid "Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning the wrong way: swap two of its three wires (or reverse it in the ESC's settings)."
+msgstr "ודא שכל מנוע מסתובב כפי שמוצג בתרשים. מנוע במקום הלא נכון: החלף את היציאה שלו, או הגדר את פונקציות היציאות ביציאות סרוו. מנוע שמסתובב בכיוון הלא נכון: החלף שניים משלושת החוטים שלו (או הפוך אותו בהגדרות ה-ESC)."
+
+msgid "Check for updates"
+msgstr "בדיקת עדכונים"
+
+msgid "Checking for DroneCAN firmware updates: {error}"
+msgstr "בדיקת עדכוני קושחה ל-DroneCAN: {error}"
+
+msgid "Checking the board on {port}…"
+msgstr "בודק את הלוח ב-{port}…"
+
+msgid "Checking the board…"
+msgstr "בודק את הלוח…"
+
+msgid "Checking the chip…"
+msgstr "בודק את השבב…"
+
+msgid "Choose a bootloader file first"
+msgstr "בחר קודם קובץ מטען אתחול"
+
+msgid "Choose a firmware file first"
+msgstr "בחר קודם קובץ קושחה"
+
+msgid "Choose bootloader file…"
+msgstr "בחירת קובץ מטען אתחול…"
+
+msgid "Choose file…"
+msgstr "בחירת קובץ…"
+
+msgid "Choose the board"
+msgstr "בחירת הלוח"
+
+msgid "Choose the board…"
+msgstr "בחירת הלוח…"
+
+msgctxt "clear the list"
+msgid "Clear"
+msgstr "ניקוי"
+
+msgid "Close"
+msgstr "סגירה"
+
+msgid "Close graph"
+msgstr "סגירת הגרף"
+
+msgid "Close the view"
+msgstr "סגירת התצוגה"
+
+msgid "Collecting (step 1)"
+msgstr "אוסף (שלב 1)"
+
+msgid "Collecting (step 2)"
+msgstr "אוסף (שלב 2)"
+
+msgid "Commit to flash"
+msgstr "שמירה ב-flash"
+
+msgid "Compare"
+msgstr "השוואה"
+
+msgid "Compare Params: {n} difference"
+msgid_plural "Compare Params: {n} differences"
+msgstr[0] "השוואת פרמטרים: הבדל אחד"
+msgstr[1] "השוואת פרמטרים: {n} הבדלים"
+msgstr[2] "השוואת פרמטרים: {n} הבדלים"
+
+msgid "Compare with a .param file and pick values to take"
+msgstr "השווה עם קובץ .param ובחר ערכים לאמץ"
+
+msgid "Compass calibration"
+msgstr "כיול מצפן"
+
+msgid "Compass heading now: {heading}°"
+msgstr "כיוון המצפן כעת: {heading}°"
+
+msgid "Compass {n}"
+msgstr "מצפן {n}"
+
+msgctxt "COMPASS_ENABLE field: compasses on or off"
+msgid "Compasses"
+msgstr "מצפנים"
+
+msgid "Compasses (in priority order)"
+msgstr "מצפנים (לפי סדר עדיפות)"
+
+msgid "Confidence {confidence}"
+msgstr "ביטחון {confidence}"
+
+msgid "Confirm Arm?"
+msgstr "לאשר חימוש?"
+
+msgid "Confirm Disarm?"
+msgstr "לאשר ניטרול חימוש?"
+
+msgid "Connect DroneCAN"
+msgstr "חיבור DroneCAN"
+
+msgid "Connect a vehicle first"
+msgstr "חבר קודם כלי"
+
+msgid "Connect a vehicle to see its files."
+msgstr "חבר כלי כדי לראות את הקבצים שלו."
+
+msgid "Connect the autopilot first (top bar)"
+msgstr "חבר קודם את הטייס האוטומטי (סרגל עליון)"
+
+msgid "Connect the battery (not USB). If there is a safety switch, press it until its light is solid."
+msgstr "חברו את הסוללה (לא USB). אם יש מתג בטיחות, לחצו עליו עד שהנורית דולקת ברציפות."
+
+msgid "Connect the battery and wait for the beeps that say full throttle is learned."
+msgstr "חברו את הסוללה והמתינו לצפצופים המציינים שהמצערת המלאה נלמדה."
+
+msgid "Connect the battery. The ESC beeps two or three times, and the motor doesn't turn."
+msgstr "חברו את הסוללה. ה־ESC מצפצף פעמיים או שלוש, והמנוע אינו מסתובב."
+
+msgid "Connect the vehicle first"
+msgstr "חבר קודם את הכלי"
+
+msgid "Connect the vehicle first (system id {sysid})."
+msgstr "חבר קודם את הכלי (מזהה מערכת {sysid})."
+
+msgid "Connect the vehicle over USB: each step then ticks itself off from what the vehicle reports."
+msgstr "חברו את הכלי ב־USB: כל שלב יסומן מעצמו לפי מה שהכלי מדווח."
+
+msgid "Connect to see the bus counters."
+msgstr "התחבר כדי לראות את מוני האפיק."
+
+msgid "Connect to see the bus."
+msgstr "התחבר כדי לראות את האפיק."
+
+msgid "Connect to see the nodes on the bus."
+msgstr "התחבר כדי לראות את הצמתים באפיק."
+
+msgid "Connect to the CAN bus"
+msgstr "התחבר לאפיק ה-CAN"
+
+msgid "Connect to the vehicle first"
+msgstr "התחבר קודם לכלי"
+
+msgid "Connect vehicle {sysid}, then put them back."
+msgstr "חבר את הכלי {sysid} ואז החזר אותן."
+
+msgid "Connecting to the vehicle again…"
+msgstr "מתחבר שוב לכלי…"
+
+msgid "Continue by itself when in position and still"
+msgstr "המשך לבד כשבתנוחה ויציב"
+
+msgid "Continues by itself once in position and still for 2 s."
+msgstr "ממשיך לבד לאחר 2 s בתנוחה וללא תנועה."
+
+msgid "Copied {n} path"
+msgid_plural "Copied {n} paths"
+msgstr[0] "הועתק נתיב {n}"
+msgstr[1] "הועתקו {n} נתיבים"
+msgstr[2] "הועתקו {n} נתיבים"
+
+msgid "Copied {text}"
+msgstr "הועתק {text}"
+
+msgctxt "vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Copter motors: all ESCs at once"
+msgstr "מנועי Copter: כל ה־ESC יחד"
+
+msgid "Copy"
+msgstr "העתקה"
+
+msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
+msgstr "העתקת קבצים מהמחשב הזה לתיקייה זו (כל אחד נבדק ב-CRC32 של הכלי)"
+
+msgid "Copy folder path"
+msgstr "העתקת נתיב התיקייה"
+
+msgid "Copy layout to"
+msgstr "העתק פריסה אל"
+
+msgid "Copy path"
+msgstr "העתקת נתיב"
+
+msgid "Copy paths"
+msgstr "העתקת נתיבים"
+
+msgid "Copy the messages as text"
+msgstr "העתקת ההודעות כטקסט"
+
+msgid "Copy the selection to this PC (folders with everything in them)"
+msgstr "העתקת הבחירה למחשב הזה (תיקיות עם כל תוכנן)"
+
+msgid "Copy the text"
+msgstr "העתקת הטקסט"
+
+msgid "Copying to screen {to} stopped: {done} of {total} settings written"
+msgstr "ההעתקה למסך {to} נעצרה: נכתבו {done} מתוך {total} הגדרות"
+
+msgid "Could not list the logs: {error}"
+msgstr "לא ניתן להציג את רשימת היומנים: {error}"
+
+msgid "Could not show {path}"
+msgstr "לא ניתן להציג את {path}"
+
+msgid "Create a folder here"
+msgstr "יצירת תיקייה כאן"
+
+msgctxt "DroneCAN node health"
+msgid "Critical"
+msgstr "קריטי"
+
+msgctxt "current value"
+msgid "Current"
+msgstr "נוכחי"
+
+msgid "DNA server"
+msgstr "שרת DNA"
+
+msgid "Date"
+msgstr "תאריך"
+
+msgid "Debug log"
+msgstr "יומן ניפוי באגים"
+
+msgid "Deca X (clockwise)"
+msgstr "Deca X (עם כיוון השעון)"
+
+msgctxt "default value"
+msgid "Default"
+msgstr "ברירת מחדל"
+
+msgid "Defaults are only known when read over MAVFTP (ArduPilot)"
+msgstr "ערכי ברירת המחדל ידועים רק כשהקריאה נעשית דרך MAVFTP (ArduPilot)"
+
+msgctxt "verb"
+msgid "Delete"
+msgstr "מחיקה"
+
+msgid "Delete from the vehicle (folders only when empty)"
+msgstr "מחיקה מהכלי (תיקיות רק כשהן ריקות)"
+
+msgid "Delete it? Click again"
+msgstr "למחוק? לחץ שוב"
+
+msgid "Delete the selection from the vehicle (folders only when empty)"
+msgstr "מחיקת הבחירה מהכלי (תיקיות רק כשהן ריקות)"
+
+msgid "Delete {n} item"
+msgid_plural "Delete {n} items"
+msgstr[0] "מחיקת פריט {n}"
+msgstr[1] "מחיקת {n} פריטים"
+msgstr[2] "מחיקת {n} פריטים"
+
+msgid "Delete {n} item? Click again"
+msgid_plural "Delete {n} items? Click again"
+msgstr[0] "למחוק פריט {n}? לחץ שוב"
+msgstr[1] "למחוק {n} פריטים? לחץ שוב"
+msgstr[2] "למחוק {n} פריטים? לחץ שוב"
+
+msgid "Delete {selCount}?"
+msgstr "למחוק {selCount}?"
+
+msgctxt "firmware release"
+msgid "Development (latest)"
+msgstr "פיתוח (אחרונה)"
+
+msgid "Disarm first"
+msgstr "נטרל קודם"
+
+msgid "Disarm first: the vehicle sends its logs only while disarmed"
+msgstr "נטרל קודם את החימוש: הכלי שולח את היומנים שלו רק כשאינו חמוש"
+
+msgid "Disarm first: this writes many parameters"
+msgstr "נטרל קודם את החימוש: פעולה זו כותבת פרמטרים רבים"
+
+msgid "Disarm the vehicle first"
+msgstr "נטרל קודם את חימוש הכלי"
+
+msgctxt "discard parameter changes"
+msgid "Discard"
+msgstr "ביטול שינויים"
+
+msgid "Disconnect DroneCAN"
+msgstr "ניתוק DroneCAN"
+
+msgid "Disconnect the battery, then power up normally and Refresh Params: ESC_CALIBRATION is back at 0."
+msgstr "נתקו את הסוללה, הפעילו כרגיל ורעננו את הפרמטרים: ESC_CALIBRATION חזר ל־0."
+
+msgctxt "OSD settings section"
+msgid "Display"
+msgstr "תצוגה"
+
+msgid "Don't connect MCS to {com} meanwhile: its messages would go to the device."
+msgstr "אל תחבר בינתיים את MCS אל {com}: ההודעות שלו יגיעו להתקן."
+
+msgid "Done: propeller off, battery out"
+msgstr "סיום: המדחף הוסר, הסוללה מנותקת"
+
+msgid "Done: vehicle is {lower}"
+msgstr "סיום: הכלי {lower}"
+
+msgid "Done: {name} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above."
+msgstr "הסתיים: {name} נכתב, נקרא בחזרה ותאם. נתק את הלוח וחבר אותו שוב בלי להחזיק את BOOT, ואז טעינת קושחה למעלה."
+
+msgid "Done: {name} was written, verified and started ({port}). Connect to the vehicle again."
+msgstr "הסתיים: {name} נכתב, אומת והופעל ({port}). התחבר שוב לכלי."
+
+msgid "Done: {name} was written, verified and started. Connect to the vehicle again."
+msgstr "הסתיים: {name} נכתב, אומת והופעל. התחבר שוב לכלי."
+
+msgid "Done? Close the port in the program, then press Finish."
+msgstr "סיימת? סגור את היציאה בתוכנה ואז לחץ על סיום."
+
+msgid "Download failed: {error}. Nothing was written."
+msgstr "ההורדה נכשלה: {error}. לא נכתב דבר."
+
+msgid "Download logs from the vehicle"
+msgstr "הורדת יומנים מהכלי"
+
+msgid "Download the vehicle's onboard logs over the MAVLink connection (several times faster than MAVFTP)"
+msgstr "הורדת היומנים המובנים של הכלי דרך חיבור MAVLink (מהיר פי כמה מ-MAVFTP)"
+
+msgid "Download via MAVLink…"
+msgstr "הורדה דרך MAVLink…"
+
+msgid "Download with folder contents…"
+msgstr "הורדה כולל תוכן התיקיות…"
+
+msgid "Download {first}"
+msgstr "הורדת {first}"
+
+msgid "Download {n} file…"
+msgid_plural "Download {n} files…"
+msgstr[0] "הורדת קובץ {n}…"
+msgstr[1] "הורדת {n} קבצים…"
+msgstr[2] "הורדת {n} קבצים…"
+
+msgid "Downloaded {name}"
+msgstr "הורד {name}"
+
+msgid "Downloaded {name} ({size})"
+msgstr "הורד {name} ({size})"
+
+msgid "Downloaded {n} file ({size})"
+msgid_plural "Downloaded {n} files ({size})"
+msgstr[0] "הורד קובץ {n} ({size})"
+msgstr[1] "הורדו {n} קבצים ({size})"
+msgstr[2] "הורדו {n} קבצים ({size})"
+
+msgid "Downloaded {n} log"
+msgid_plural "Downloaded {n} logs"
+msgstr[0] "הורד יומן {n}"
+msgstr[1] "הורדו {n} יומנים"
+msgstr[2] "הורדו {n} יומנים"
+
+msgid "Downloading log {id}: {pct}%"
+msgstr "מוריד יומן {id}: {pct}%"
+
+msgid "Downloading {file}…"
+msgstr "מוריד את {file}…"
+
+msgid "Download…"
+msgstr "הורדה…"
+
+msgid "Drag an item, or click it and use the arrow keys (Shift: 5 at a time)."
+msgstr "יש לגרור פריט, או ללחוץ עליו ולהשתמש במקשי החצים (Shift: ‏5 בכל פעם)."
+
+msgid "Drive the motors yourself, for as long as you need: all together, to see them start in unison, or one at a time. For an ESC with its own calibration: full throttle while its power comes on, then zero. The motors stop {MANUAL_TIMEOUT_S} s after MCS stops sending."
+msgstr "הפעל את המנועים בעצמך, כמה זמן שתצטרך: כולם יחד, כדי לראות שהם מתחילים בו־זמנית, או אחד בכל פעם. עבור ESC עם כיול משלו: מצערת מלאה בזמן שהמתח שלו עולה, ואז אפס. המנועים נעצרים {MANUAL_TIMEOUT_S} שנ׳ אחרי ש-MCS מפסיק לשלוח."
+
+msgid "Drive {motorLabel}? Props off?"
+msgstr "להפעיל את {motorLabel}? מדחפים הוסרו?"
+
+msgid "DroneCAN connected: {description}"
+msgstr "DroneCAN מחובר: {description}"
+
+msgid "DroneCAN is already connected: disconnect first"
+msgstr "DroneCAN כבר מחובר: נתק קודם"
+
+msgid "DroneCAN is not connected"
+msgstr "DroneCAN אינו מחובר"
+
+msgid "DroneCAN node {node}"
+msgstr "צומת DroneCAN {node}"
+
+msgid "DroneCAN node {node}, {chip}"
+msgstr "צומת DroneCAN {node}, {chip}"
+
+msgid "DroneCAN was connected again since"
+msgstr "DroneCAN חובר שוב מאז"
+
+msgid "Duration"
+msgstr "משך"
+
+msgid "Duration is above 0 and at most 30 s on a QuadPlane"
+msgstr "משך הזמן חייב להיות גדול מ-0 ולכל היותר 30 s ב-QuadPlane"
+
+msgid "Duration is above 0 and at most 600 s"
+msgstr "משך הזמן חייב להיות גדול מ-0 ולכל היותר 600 s"
+
+msgid "ESC calibration"
+msgstr "כיול ESC"
+
+msgid "ESC calibration is on (Q_ESC_CAL = {set}): don't fly."
+msgstr "כיול ה־ESC פעיל (Q_ESC_CAL = {set}): אין לטוס."
+
+msgid "ESC calibration is set (ESC_CALIBRATION = {pending}): it runs the next time the autopilot starts."
+msgstr "כיול ה־ESC מוגדר (ESC_CALIBRATION = {pending}): הוא יפעל בהפעלה הבאה של הטייס האוטומטי."
+
+msgid "ESC settings"
+msgstr "הגדרות ESC"
+
+msgid "ESC shown"
+msgstr "ESC מוצג"
+
+msgid "ESC_CALIBRATION is 9 (off, also for a start with the throttle stick high). The calibration leaves it at 0: set it to 9 again afterwards if you want it off."
+msgstr "ESC_CALIBRATION הוא 9 (כבוי, גם בהפעלה עם סטיק מצערת גבוה). הכיול משאיר אותו ב־0: הגדירו שוב 9 לאחר מכן אם תרצו שיהיה כבוי."
+
+msgid "Each motor in turn from A, {duration} s each (the autopilot spins one motor at a time)"
+msgstr "כל מנוע בתורו החל מ-A, {duration} s כל אחד (הטייס האוטומטי מסובב מנוע אחד בכל פעם)"
+
+msgid "Empty folder"
+msgstr "תיקייה ריקה"
+
+msgid "Ends after"
+msgstr "מסתיים אחרי"
+
+msgid "Enter the heading, 0 to 359°"
+msgstr "הזן את הכיוון, 0 עד 359°"
+
+msgid "Erase the board's firmware and write this file's: the board is out of action until it ends"
+msgstr "מחק את קושחת הלוח וכתוב את זו שבקובץ: הלוח אינו פעיל עד לסיום"
+
+msgid "Erase the node's saved parameters: it starts with its defaults after a restart"
+msgstr "מחק את הפרמטרים השמורים של הצומת: הוא יתחיל עם ברירות המחדל לאחר הפעלה מחדש"
+
+msgid "Erase the start of the chip's flash and write this bootloader, read back and compared"
+msgstr "מחק את תחילת זיכרון הפלאש של השבב וכתוב את מטען האתחול הזה, עם קריאה חוזרת והשוואה"
+
+msgid "Erase them?"
+msgstr "למחוק אותם?"
+
+msgid "Erasing the old firmware (up to 30 s)…"
+msgstr "מוחק את הקושחה הישנה (עד 30 s)…"
+
+msgid "Erasing the start of the chip's flash…"
+msgstr "מוחק את תחילת זיכרון הפלאש של השבב…"
+
+msgctxt "DroneCAN node health"
+msgid "Error"
+msgstr "שגיאה"
+
+msgid "Every message on the bus, decoded; graph a field"
+msgstr "כל הודעה באפיק, מפוענחת; הצג שדה בגרף"
+
+msgid "Every node on the bus"
+msgstr "כל צומת באפיק"
+
+msgctxt "compass table column: external compass"
+msgid "External"
+msgstr "חיצוני"
+
+msgctxt "compass calibration status"
+msgid "Failed"
+msgstr "נכשל"
+
+msgid "Failed: field strength far from expected here"
+msgstr "נכשל: עוצמת השדה רחוקה מהצפוי כאן"
+
+msgid "Failed: fit too poor (interference, or not turned enough)"
+msgstr "נכשל: התאמה גרועה מדי (הפרעה, או סיבוב לא מספיק)"
+
+msgid "Failed: offsets too large (interference)"
+msgstr "נכשל: היסטים גדולים מדי (הפרעה)"
+
+msgid "Failed: orientation (COMPASS_ORIENT looks wrong)"
+msgstr "נכשל: כיוון (COMPASS_ORIENT נראה שגוי)"
+
+msgid "Failed: scaling out of range"
+msgstr "נכשל: קנה מידה מחוץ לטווח"
+
+msgid "Field now"
+msgstr "השדה כעת"
+
+msgid "Field strength now (Earth's field: about 250-650 mG)"
+msgstr "עוצמת השדה כעת (השדה של כדור הארץ: כ-250-650 mG)"
+
+msgid "File"
+msgstr "קובץ"
+
+msgctxt "message filter tab"
+msgid "Filter"
+msgstr "מסנן"
+
+msgid "Filter names…"
+msgstr "סינון שמות…"
+
+msgid "Filter on: {n} type"
+msgid_plural "Filter on: {n} types"
+msgstr[0] "מסנן פעיל: סוג אחד"
+msgstr[1] "מסנן פעיל: {n} סוגים"
+msgstr[2] "מסנן פעיל: {n} סוגים"
+
+msgid "Filter: {error}"
+msgstr "מסנן: {error}"
+
+msgid "Find an item…"
+msgstr "חיפוש פריט…"
+
+msgid "Find beta firmware"
+msgstr "חיפוש קושחת בטא"
+
+msgid "Find firmware"
+msgstr "חיפוש קושחה"
+
+msgid "Finish"
+msgstr "סיום"
+
+msgid "Finish passthrough"
+msgstr "סיום המעבר הישיר"
+
+msgid "Finishing failed inside MCS: try again."
+msgstr "הסיום נכשל בתוך MCS: נסה שוב."
+
+msgid "Firmware"
+msgstr "קושחה"
+
+msgid "Firmware file"
+msgstr "קובץ קושחה"
+
+msgid "Firmware file: {error}"
+msgstr "קובץ קושחה: {error}"
+
+msgid "Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in."
+msgstr "הקושחה נטענת דרך כבל ה-USB של הלוח: התחבר לכלי דרך USB, או התנתק וחבר את הלוח."
+
+msgid "Firmware list not available"
+msgstr "רשימת הקושחות אינה זמינה"
+
+msgid "Firmware update"
+msgstr "עדכון קושחה"
+
+msgctxt "compass calibration fitness limit field"
+msgid "Fitness"
+msgstr "התאמה"
+
+msgid "Fitness {fitness}"
+msgstr "התאמה {fitness}"
+
+msgid "Fix orientation"
+msgstr "תקן כיוון התקנה"
+
+msgid "Flight modes"
+msgstr "מצבי טיסה"
+
+msgid "Folder name"
+msgstr "שם התיקייה"
+
+msgid "Folders an ArduPilot vehicle has (the SD card's are missing on a vehicle without one)"
+msgstr "תיקיות שיש בכלי ArduPilot (אלה של כרטיס ה-SD חסרות בכלי שאין לו כרטיס)"
+
+msgctxt "OSD font number"
+msgid "Font"
+msgstr "גופן"
+
+msgid "Font (DisplayPort)"
+msgstr "גופן (DisplayPort)"
+
+msgid "For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol."
+msgstr "למקלט לוויין Spektrum ביציאת ה-SPKT / DSM של הטייס האוטומטי: מכניס אותו למצב צימוד, ואז צמד את המשדר כרגיל באותו פרוטוקול."
+
+msgid "For a board with no bootloader or a damaged one. Hold the board's BOOT button (or bridge its BOOT0 pads) while plugging in its USB cable: the chip starts its own DFU mode (\"STM32 BOOTLOADER\", built into the chip, so this can always be done again). MCS writes the bootloader at the start of flash, reads it back and compares it before the board starts."
+msgstr "ללוח ללא מטען אתחול או עם מטען אתחול פגום. החזק את לחצן ה-BOOT של הלוח (או גשר את רפידות ה-BOOT0) תוך חיבור כבל ה-USB: השבב מפעיל את מצב ה-DFU שלו (\"STM32 BOOTLOADER\", מובנה בשבב, כך שתמיד אפשר לעשות זאת שוב). MCS כותב את מטען האתחול בתחילת זיכרון הפלאש, קורא אותו בחזרה ומשווה לפני שהלוח מופעל."
+
+msgid "For vehicles too large to turn over: the vehicle level, one position only (less accurate)."
+msgstr "לכלים גדולים מכדי להפוך: הכלי ישר, תנוחה אחת בלבד (פחות מדויק)."
+
+msgid "For vehicles too large to turn: point the vehicle at a known true heading (not magnetic), enter it and click. Uses the field expected at the GPS position, so it needs a 3D fix. Less thorough than turning the vehicle."
+msgstr "לכלים גדולים מכדי לסובב: כוון את הכלי לכיוון אמיתי ידוע (לא מגנטי), הזן אותו ולחץ. משתמש בשדה הצפוי במיקום ה-GPS, ולכן דורש קיבוע 3D. פחות יסודי מסיבוב הכלי."
+
+msgid "Forget all unwritten changes"
+msgstr "שכח את כל השינויים שלא נכתבו"
+
+msgid "Forget the old values?"
+msgstr "לשכוח את הערכים הקודמים?"
+
+msgid "Forward every frame"
+msgstr "העברת כל פריים"
+
+msgid "Forward everything"
+msgstr "העברת הכול"
+
+msgid "Forward only the ticked message types (and service calls), to save link bandwidth"
+msgstr "העבר רק את סוגי ההודעות המסומנים (וקריאות שירות), כדי לחסוך ברוחב פס של הקישור"
+
+msgid "Forward ticked only"
+msgstr "העברת המסומנים בלבד"
+
+msgid "Frame: unknown"
+msgstr "שלדה: לא ידוע"
+
+msgid "Frame: {className}, type {type}"
+msgstr "שלדה: {className}, סוג {type}"
+
+msgid "Frame: {frameName}"
+msgstr "שלדה: {frameName}"
+
+msgid "From a .bin file"
+msgstr "מקובץ .bin"
+
+msgid "From a file"
+msgstr "מקובץ"
+
+msgid "From the vehicle's attitude estimate: a guide, the autopilot checks for itself"
+msgstr "מתוך הערכת המצב המרחבי של הכלי: הנחיה בלבד, הטייס האוטומטי בודק בעצמו"
+
+msgctxt "motor diagram: the vehicle's front"
+msgid "Front"
+msgstr "חזית"
+
+msgctxt "ESC calibration method: button"
+msgid "Full throttle"
+msgstr "מצערת מלאה"
+
+msgctxt "servo output table column: SERVOn_FUNCTION"
+msgid "Function"
+msgstr "פונקציה"
+
+msgid "GPS passthrough"
+msgstr "מעבר GPS"
+
+msgid "GPS tunnel to node {ptNode} on 127.0.0.1:{ptPort}"
+msgstr "מנהרת GPS לצומת {ptNode} ב-127.0.0.1:{ptPort}"
+
+msgid "GPS: inject RTCM (TCP 5791)"
+msgstr "GPS: הזרקת RTCM (TCP 5791)"
+
+msgid "GPS: u-center tunnel (TCP 5792)"
+msgstr "GPS: מנהרת u-center (TCP 5792)"
+
+msgid "Give node ids to devices that ask for one (dynamic node id allocation). Leave off when the autopilot already does it (it does on its own CAN buses)"
+msgstr "הקצה מזהי צומת להתקנים שמבקשים (הקצאה דינמית של מזהי צומת). השאר כבוי כשהטייס האוטומטי כבר עושה זאת (הוא עושה זאת באפיקי ה-CAN שלו)"
+
+msgid "Give screen {to} the same items at the same positions"
+msgstr "לתת למסך {to} את אותם פריטים באותם מיקומים"
+
+msgid "Go to…"
+msgstr "מעבר אל…"
+
+msgid "Graph this field"
+msgstr "הצגת שדה זה בגרף"
+
+msgctxt "hardware version"
+msgid "HW"
+msgstr "חומרה"
+
+msgid "Hand the port over?"
+msgstr "למסור את היציאה?"
+
+msgctxt "DroneCAN node health"
+msgid "Health"
+msgstr "תקינות"
+
+msgid "Height above terrain"
+msgstr "גובה מעל פני השטח"
+
+msgctxt "vehicle type"
+msgid "Helicopter"
+msgstr "מסוק"
+
+msgid "Hexa X (clockwise)"
+msgstr "Hexa X (עם כיוון השעון)"
+
+msgid "Hide the messages shown so far"
+msgstr "הסתרת ההודעות שהוצגו עד כה"
+
+msgid "Higher priority (reboot to apply)"
+msgstr "עדיפות גבוהה יותר (אתחל כדי להחיל)"
+
+msgid "Hold still: the autopilot is measuring…"
+msgstr "החזק יציב: הטייס האוטומטי מודד…"
+
+msgid "Horizontal offset"
+msgstr "היסט אופקי"
+
+msgid "How MCS reaches the CAN bus"
+msgstr "כיצד MCS מגיע לאפיק ה-CAN"
+
+msgctxt "node id"
+msgid "ID"
+msgstr "מזהה"
+
+msgid "If the ESC can't be calibrated: fit the output to it"
+msgstr "אם אי אפשר לכייל את ה־ESC: התאימו לו את היציאה"
+
+msgid "If the motor turns instead, the ESC didn't enter calibration: lower the stick, disarm and disconnect the battery."
+msgstr "אם המנוע מסתובב במקום זאת, ה־ESC לא נכנס לכיול: הורידו את הסטיק, נטרלו ונתקו את הסוללה."
+
+msgid "In u-center add a network connection (TCP client) to 127.0.0.1:5792. RTCM corrections go to 127.0.0.1:5791."
+msgstr "ב-u-center הוסף חיבור רשת (TCP client) אל 127.0.0.1:5792. תיקוני RTCM יש לשלוח אל 127.0.0.1:5791."
+
+msgctxt "DroneCAN node mode"
+msgid "Initializing"
+msgstr "מאתחל"
+
+msgid "Input now"
+msgstr "קלט כעת"
+
+msgid "Inspector"
+msgstr "בוחן"
+
+msgid "Install a bootloader through DFU mode"
+msgstr "התקנת מטען אתחול דרך מצב DFU"
+
+msgid "Install bootloader"
+msgstr "התקנת מטען אתחול"
+
+msgid "Install it?"
+msgstr "להתקין אותו?"
+
+msgid "Interface"
+msgstr "ממשק"
+
+msgid "Interface IP (default)"
+msgstr "IP של ממשק (ברירת מחדל)"
+
+msgctxt "OSD item column: the item's name"
+msgid "Item"
+msgstr "פריט"
+
+msgid "Keep the vehicle perfectly still. ArduPilot also does this at every boot (INS_GYR_CAL)."
+msgstr "השאר את הכלי יציב לחלוטין. ArduPilot עושה זאת גם בכל אתחול (INS_GYR_CAL)."
+
+msgid "Large vehicle calibration"
+msgstr "כיול לכלי גדול"
+
+msgid "Large vehicle calibration (from a known heading)"
+msgstr "כיול לכלי גדול (לפי כיוון ידוע)"
+
+msgid "Larger than {viewMaxKb} KB: download it"
+msgstr "גדול מ-{viewMaxKb} KB: הורד אותו"
+
+msgid "Leave the CAN bus"
+msgstr "עזוב את אפיק ה-CAN"
+
+msgid "Leave them as they are"
+msgstr "השאר אותן כפי שהן"
+
+msgctxt "accelerometer calibration position"
+msgid "Level"
+msgstr "ישר"
+
+msgctxt "log level"
+msgid "Level"
+msgstr "רמה"
+
+msgid "Level (board orientation)"
+msgstr "ישר (כיוון הלוח)"
+
+msgid "Link SNR (RC_SNR)"
+msgstr "SNR של הקישור (RC_SNR)"
+
+msgid "Link quality (RC_LQ)"
+msgstr "איכות הקישור (RC_LQ)"
+
+msgid "Listing {path}…"
+msgstr "מציג את תוכן {path}…"
+
+msgctxt "load firmware section"
+msgid "Load"
+msgstr "טעינה"
+
+msgid "Load a .param file: its values become changes to write"
+msgstr "טען קובץ .param: הערכים שלו הופכים לשינויים לכתיבה"
+
+msgid "Load firmware"
+msgstr "טעינת קושחה"
+
+msgid "Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again."
+msgstr "טעינת קושחה: החיבור או רשימת הפרמטרים השתנו בזמן בחירת הקובץ. שום דבר לא נשמר או נטען: התחל מחדש."
+
+msgid "Load firmware: {error}"
+msgstr "טעינת קושחה: {error}"
+
+msgid "Load it?"
+msgstr "לטעון אותה?"
+
+msgctxt "onboard log"
+msgid "Log"
+msgstr "יומן"
+
+msgctxt "record to a log file"
+msgid "Log"
+msgstr "יומן"
+
+msgid "Log {id}: {error}"
+msgstr "יומן {id}: {error}"
+
+msgid "Log {log} ({index} of {count}): {pct}% of {size}"
+msgstr "יומן {log} ({index} מתוך {count}): {pct}% מתוך {size}"
+
+msgid "Log {log}: {pct}% of {size}"
+msgstr "יומן {log}: {pct}% מתוך {size}"
+
+msgid "Look for newer published firmware for each node (ArduPilot's firmware list, downloaded once a day)"
+msgstr "חפש קושחה חדשה יותר שפורסמה לכל צומת (רשימת הקושחה של ArduPilot, מורדת פעם ביום)"
+
+msgid "Looking for the autopilot's USB port…"
+msgstr "מחפש את יציאת ה-USB של הטייס האוטומטי…"
+
+msgid "Looking for the board: plug in its USB cable…"
+msgstr "מחפש את הלוח: חבר את כבל ה-USB שלו…"
+
+msgid "Lower priority (reboot to apply)"
+msgstr "עדיפות נמוכה יותר (אתחל כדי להחיל)"
+
+msgid "Lower the throttle stick quickly to zero. The ESC beeps: the range is learned."
+msgstr "הורידו מהר את סטיק המצערת לאפס. ה־ESC מצפצף: הטווח נלמד."
+
+msgid "Lower the throttle stick to zero and disarm. The ESCs beep again: done."
+msgstr "הורידו את סטיק המצערת לאפס ונטרלו. ה־ESC מצפצפים שוב: סיום."
+
+msgid "MAVLink CAN: which messages the autopilot forwards"
+msgstr "MAVLink CAN: אילו הודעות הטייס האוטומטי מעביר"
+
+msgid "MCS could not start the update ({error}). Nothing was written."
+msgstr "MCS לא הצליח להתחיל את העדכון ({error}). לא נכתב דבר."
+
+msgid "MCS disconnects and leaves {com} to the other program"
+msgstr "MCS מתנתק ומשאיר את {com} לתוכנה האחרת"
+
+msgid "MCS forgets the old values listed below and changes nothing on the vehicle"
+msgstr "MCS שוכח את הערכים הקודמים שברשימה למטה ולא משנה דבר בכלי"
+
+msgid "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again."
+msgstr "אירעה שגיאה פנימית ב-MCS (ראה ביומן המערכת). מצב ה-DFU של השבב מובנה: העבר את הלוח שוב למצב DFU והתקן שוב."
+
+msgid "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again."
+msgstr "אירעה שגיאה פנימית ב-MCS במהלך העדכון (ראה ביומן המערכת). אם הלוח אינו עולה, צרוב אותו שוב."
+
+msgid "MCS is connected to something else: disconnect first."
+msgstr "MCS מחובר למשהו אחר: נתק קודם."
+
+msgid "MCS is connected to the autopilot on {current}, not {port}"
+msgstr "MCS מחובר לטייס האוטומטי ב-{current}, לא ב-{port}"
+
+msgid "MCS is node {localNode}"
+msgstr "MCS הוא צומת {localNode}"
+
+msgid "MCS looks for a board in DFU mode after you press Install bootloader."
+msgstr "MCS מחפש לוח במצב DFU לאחר לחיצה על התקנת מטען אתחול."
+
+msgid "MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4 is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is."
+msgstr "MCS מחפש את הלוח כשלוחצים על טעינת קושחה: אין יציאה לבחור. חבר את כבל ה-USB שלו לפני או אחרי. לוח שמריץ ArduPilot או PX4 מאותחל למטען האתחול שלו (רק כשאינו חמוש); לוח שכבר נמצא במטען האתחול משמש כפי שהוא."
+
+msgid "MCS restarts the connected autopilot into its bootloader, disconnects, and loads the firmware over the same USB cable."
+msgstr "MCS מאתחל את הטייס האוטומטי המחובר למטען האתחול שלו, מתנתק וטוען את הקושחה דרך אותו כבל USB."
+
+msgid "MCS waits until passthrough has surely ended, connects to vehicle {sysid} on {com} and puts them back. Or connect it yourself first."
+msgstr "MCS ממתין עד שהמעבר הישיר בוודאות הסתיים, מתחבר לכלי {sysid} דרך {com} ומחזיר אותן. אפשר גם לחבר אותו בעצמך קודם."
+
+msgid "MCS was connected to something else meanwhile."
+msgstr "MCS חובר בינתיים למשהו אחר."
+
+msgid "MCS {error}. Nothing was written."
+msgstr "MCS {error}. לא נכתב דבר."
+
+msgid "MCS's node id must be 1-127"
+msgstr "מזהה הצומת של MCS חייב להיות 1-127"
+
+msgid "MCS's own node id on the bus (1-127): pick one no device uses"
+msgstr "מזהה הצומת של MCS עצמו באפיק (1-127): בחר מזהה שאף התקן אינו משתמש בו"
+
+msgid "MSP OSD: airspeed is shown at GSPEED's position, in its place"
+msgstr "MSP OSD: מהירות האוויר מוצגת במיקום של GSPEED, במקומו"
+
+msgid "MSP OSD: wind is shown within MESSAGE"
+msgstr "MSP OSD: הרוח מוצגת בתוך MESSAGE"
+
+msgctxt "DroneCAN node mode"
+msgid "Maintenance"
+msgstr "תחזוקה"
+
+msgid "Manual throttle"
+msgstr "מצערת ידנית"
+
+msgid "Manual throttle stopped"
+msgstr "המצערת הידנית נעצרה"
+
+msgid "Manual throttle stopped: its page was no longer shown."
+msgstr "המצערת הידנית נעצרה: הדף שלה כבר לא הוצג."
+
+msgid "Manual throttle stopped: see the log."
+msgstr "המצערת הידנית נעצרה: ראה ביומן."
+
+msgid "Manual throttle stopped: the connection changed."
+msgstr "המצערת הידנית נעצרה: החיבור השתנה."
+
+msgid "Manual throttle: {error}"
+msgstr "מצערת ידנית: {error}"
+
+msgctxt "manual throttle: highest output"
+msgid "Max"
+msgstr "מקס'"
+
+msgctxt "maximum value"
+msgid "Max"
+msgstr "מקס'"
+
+msgctxt "radio table column: RCn_MAX"
+msgid "Max"
+msgstr "מקס׳"
+
+msgctxt "servo output table column: SERVOn_MAX"
+msgid "Max"
+msgstr "מקס׳"
+
+msgid "Maximum: {rangeMax} µs"
+msgstr "מקסימום: {rangeMax} µs"
+
+msgid "Measure the gyro offsets: keep the vehicle still"
+msgstr "מדידת היסטי הג'ירוסקופ: השאר את הכלי יציב"
+
+msgid "Message time"
+msgstr "משך הצגת הודעה"
+
+msgid "Messages the nodes log (debug.LogMessage)"
+msgstr "הודעות שהצמתים רושמים ביומן (debug.LogMessage)"
+
+msgctxt "manual throttle: lowest output"
+msgid "Min"
+msgstr "מינ'"
+
+msgctxt "minimum value"
+msgid "Min"
+msgstr "מינ'"
+
+msgctxt "radio table column: RCn_MIN"
+msgid "Min"
+msgstr "מינ׳"
+
+msgctxt "servo output table column: SERVOn_MIN"
+msgid "Min"
+msgstr "מינ׳"
+
+msgid "Minimum: {rangeMin} µs"
+msgstr "מינימום: {rangeMin} µs"
+
+msgctxt "DroneCAN node mode"
+msgid "Mode"
+msgstr "מצב"
+
+msgid "Mode now: {mode}"
+msgstr "המצב כעת: {mode}"
+
+msgid "Mode switch"
+msgstr "מתג מצבים"
+
+msgctxt "transmitter stick mode (Mode 1 / Mode 2)"
+msgid "Mode {m}"
+msgstr "מצב {m}"
+
+msgid "Mode: {mode}"
+msgstr "מצב: {mode}"
+
+msgid "Modified"
+msgstr "שונו"
+
+msgctxt "manual motor throttle: which motor"
+msgid "Motor"
+msgstr "מנוע"
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes."
+msgstr "בדיקת מנועים מיועדת לרב-מסוקים ול-QuadPlane של ArduPilot."
+
+msgid "Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page."
+msgstr "בדיקת מנועים מיועדת לרב-מסוקים ול-QuadPlane של ArduPilot. ב-PX4 השתמש בדף Actuators של QGroundControl."
+
+msgid "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+msgstr "בדיקת מנועים מיועדת לרב-מסוקים ול-QuadPlane: למטוס זה אין מנועי VTOL (Q_ENABLE הוא 0). יציאות סרוו מציג את היציאות שלו."
+
+msgid "Motor Test ›"
+msgstr "בדיקת מנועים ›"
+
+msgid "Motor test (all in sequence)"
+msgstr "בדיקת מנועים (כולם ברצף)"
+
+msgid "Motor test stopped"
+msgstr "בדיקת המנועים נעצרה"
+
+msgid "Motor test {letter}"
+msgstr "בדיקת מנוע {letter}"
+
+msgid "Motors are still tested by letter: A is the first motor clockwise from the front."
+msgstr "המנועים עדיין נבדקים לפי אות: A הוא המנוע הראשון בכיוון השעון מהחזית."
+
+msgid "Mounted outside the autopilot (e.g. in the GPS module)"
+msgstr "מותקן מחוץ לטייס האוטומטי (למשל במודול ה-GPS)"
+
+msgid "Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below."
+msgstr "הזז את שני המקלות לאורך כל הקצוות שלהם, וכל מתג ולחצן סיבובי לכל קצה, כמה פעמים. הטווחים יתמלאו למטה."
+
+msgid "Move the throttle stick to maximum."
+msgstr "הזיזו את סטיק המצערת למקסימום."
+
+msgid "Multicast CAN1 (SITL)"
+msgstr "Multicast CAN1 (SITL)"
+
+msgid "Multicast CAN2 (SITL)"
+msgstr "Multicast CAN2 (SITL)"
+
+msgid "Needs a 3D GPS fix"
+msgstr "דורש קיבוע GPS 3D"
+
+msgid "Never restart the autopilot with the battery connected now: the motors could run at full throttle. If the calibration is done already, Refresh Params shows the parameter back at 0."
+msgstr "אין להפעיל כעת מחדש את הטייס האוטומטי כשהסוללה מחוברת: המנועים עלולים לפעול במצערת מלאה. אם הכיול כבר בוצע, רענון הפרמטרים יראה שהפרמטר חזר ל־0."
+
+msgid "New folder"
+msgstr "תיקייה חדשה"
+
+msgid "New folder {name}"
+msgstr "תיקייה חדשה {name}"
+
+msgid "New offsets (milligauss)"
+msgstr "היסטים חדשים (מיליגאוס)"
+
+msgid "Next motor…"
+msgstr "המנוע הבא…"
+
+msgid "Next: center the sticks"
+msgstr "הבא: מרכוז המקלות"
+
+msgid "No / or \\ in a name"
+msgstr "אסור / או \\ בשם"
+
+msgid "No ESC to calibrate in these parameters: no output is set to a throttle or motor function."
+msgstr "אין ESC לכיול בפרמטרים אלה: אף יציאה אינה מוגדרת לתפקיד מצערת או מנוע."
+
+msgid "No OSD parameters (OSD_TYPE) in this vehicle's list: its firmware was built without OSD support."
+msgstr "אין פרמטרי OSD (OSD_TYPE) ברשימה של כלי זה: הקושחה שלו נבנתה ללא תמיכה ב-OSD."
+
+msgid "No RC channel parameters (RC1_MIN …)."
+msgstr "אין פרמטרי ערוצי RC (RC1_MIN …)."
+
+msgid "No RC input: is the transmitter on and the receiver bound?"
+msgstr "אין קלט RC: האם המשדר דולק והמקלט מצומד?"
+
+msgid "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written."
+msgstr "לא הופיע לוח במצב DFU. החזק את לחצן ה-BOOT של הלוח תוך חיבור כבל ה-USB שלו, ואז נסה שוב. לא נכתב דבר."
+
+msgid "No compass in the parameter list."
+msgstr "אין מצפן ברשימת הפרמטרים."
+
+msgid "No diagram for this frame ({clsParam} {clsValue}, {typeParam} {typeValue})."
+msgstr "אין תרשים לשלדה זו ({clsParam} {clsValue}, {typeParam} {typeValue})."
+
+msgid "No file chosen"
+msgstr "לא נבחר קובץ"
+
+msgid "No file chosen (the board's _bl.bin)"
+msgstr "לא נבחר קובץ (קובץ ה-_bl.bin של הלוח)"
+
+msgid "No filter: everything is forwarded"
+msgstr "אין מסנן: הכול מועבר"
+
+msgid "No logs on the vehicle."
+msgstr "אין יומנים בכלי."
+
+msgid "No names match the filter."
+msgstr "אין שמות התואמים את המסנן."
+
+msgid "No node has sent dronecan.protocol.CanStats or Stats yet (ArduPilot peripherals send them every few seconds)."
+msgstr "אף צומת עדיין לא שלח dronecan.protocol.CanStats או Stats (ציוד היקפי של ArduPilot שולח אותם כל כמה שניות)."
+
+msgid "No nodes heard yet."
+msgstr "עדיין לא נשמעו צמתים."
+
+msgid "No passthrough is on."
+msgstr "אין מעבר ישיר פעיל."
+
+msgid "No published beta firmware for node {node}"
+msgstr "אין קושחת בטא שפורסמה לצומת {node}"
+
+msgid "No published firmware for node {node}"
+msgstr "אין קושחה שפורסמה לצומת {node}"
+
+msgid "No signal"
+msgstr "אין אות"
+
+msgid "Node"
+msgstr "צומת"
+
+msgid "Node id"
+msgstr "מזהה צומת"
+
+msgid "Node {id}"
+msgstr "צומת {id}"
+
+msgid "Node {node} (gone)"
+msgstr "צומת {node} (נעלם)"
+
+msgid "Node {node} restarting"
+msgstr "צומת {node} מופעל מחדש"
+
+msgid "Node {node}: already runs {file}"
+msgstr "צומת {node}: כבר מריץ את {file}"
+
+msgid "Node {node}: asking it to update from {file}…"
+msgstr "צומת {node}: מבקש ממנו להתעדכן מ-{file}…"
+
+msgid "Node {node}: downloading {file}…"
+msgstr "צומת {node}: מוריד את {file}…"
+
+msgid "Node {node}: image sent, waiting for it to restart…"
+msgstr "צומת {node}: הקובץ נשלח, ממתין שיופעל מחדש…"
+
+msgid "Node {node}: update cancelled"
+msgstr "צומת {node}: העדכון בוטל"
+
+msgid "Node {node}: update failed"
+msgstr "צומת {node}: העדכון נכשל"
+
+msgid "Node {node}: update failed: {message}"
+msgstr "צומת {node}: העדכון נכשל: {message}"
+
+msgid "Node {node}: updated from {file}"
+msgstr "צומת {node}: עודכן מ-{file}"
+
+msgid "Node {node}: updating from {file}, {pct}% ({sent} of {total})"
+msgstr "צומת {node}: מתעדכן מ-{file}, {pct}% ({sent} מתוך {total})"
+
+msgid "Nodes"
+msgstr "צמתים"
+
+msgid "Node…"
+msgstr "צומת…"
+
+msgid "Non-default"
+msgstr "לא ברירת מחדל"
+
+msgctxt "select none"
+msgid "None"
+msgstr "ללא"
+
+msgid "Nose down"
+msgstr "חרטום למטה"
+
+msgid "Nose up"
+msgstr "חרטום למעלה"
+
+msgid "Not a name"
+msgstr "לא שם תקין"
+
+msgid "Not calibrated"
+msgstr "לא מכויל"
+
+msgid "Not connected: pick how MCS reaches the CAN bus and Connect."
+msgstr "לא מחובר: בחר כיצד MCS מגיע לאפיק ה-CAN ולחץ התחבר."
+
+msgid "Not deleted:"
+msgstr "לא נמחקו:"
+
+msgid "Not downloaded:"
+msgstr "לא הורדו:"
+
+msgid "Not drawn: only an MSP OSD shows it (not DisplayPort)"
+msgstr "לא מצויר: רק MSP OSD מציג אותו (לא DisplayPort)"
+
+msgid "Not heard for more than 3 s"
+msgstr "לא נשמע יותר מ-3 שנ'"
+
+msgid "Not in this position yet"
+msgstr "עדיין לא בתנוחה זו"
+
+msgid "Not saved yet: Accept"
+msgstr "עדיין לא נשמר: אישור"
+
+msgid "Not shown by an OSD on a port set to MSP (32)"
+msgstr "לא מוצג ב-OSD ביציאה שמוגדרת ל-MSP (32)"
+
+msgid "Not started"
+msgstr "לא התחיל"
+
+msgid "Not used yet? The autopilot ends passthrough {timeoutS} s after the last data from the program ({left} s from now at the earliest)."
+msgstr "עוד לא בשימוש? הטייס האוטומטי מסיים את המעבר הישיר {timeoutS} שנ׳ אחרי הנתונים האחרונים מהתוכנה (לכל המוקדם בעוד {left} שנ׳)."
+
+msgid "Nothing heard yet."
+msgstr "עדיין לא נשמע דבר."
+
+msgid "Nothing is set here for this method: the throttle stick does it, and the ESC must get its power apart from the autopilot. Each step below ticks itself off when the vehicle shows it done."
+msgstr "בשיטה זו לא מגדירים כאן דבר: סטיק המצערת עושה זאת, וה־ESC חייב לקבל מתח בנפרד מהטייס האוטומטי. כל שלב למטה מסומן מעצמו כשהכלי מראה שהוא בוצע."
+
+msgid "Nothing was written."
+msgstr "לא נכתב דבר."
+
+msgid "Now"
+msgstr "כעת"
+
+msgid "Now: roll {roll}°, pitch {pitch}°"
+msgstr "כעת: גלגול {roll}°, עלרוד {pitch}°"
+
+msgctxt "DroneCAN node health"
+msgid "OK"
+msgstr "תקין"
+
+msgid "OSD screens"
+msgstr "מסכי OSD"
+
+msgid "OSD settings"
+msgstr "הגדרות OSD"
+
+msgid "OSD setup"
+msgstr "הגדרת OSD"
+
+msgid "OSD type"
+msgstr "סוג OSD"
+
+msgid "Octa X (clockwise)"
+msgstr "Octa X (עם כיוון השעון)"
+
+msgid "OctaQuad X (Betaflight, reversed)"
+msgstr "OctaQuad X (Betaflight, הפוך)"
+
+msgid "OctaQuad X (clockwise)"
+msgstr "OctaQuad X (עם כיוון השעון)"
+
+msgctxt "DroneCAN node mode"
+msgid "Offline"
+msgstr "לא מקוון"
+
+msgid "Offsets"
+msgstr "היסטים"
+
+msgid "Offsets {offsets}"
+msgstr "היסטים {offsets}"
+
+msgid "On the DroneCAN page pick MAVLink CAN1 (or CAN2) and Connect."
+msgstr "בדף DroneCAN בחר MAVLink CAN1 (או CAN2) והתחבר."
+
+msgid "Onboard calibration"
+msgstr "כיול מובנה"
+
+msgid "One position only: for vehicles too large to turn over"
+msgstr "תנוחה אחת בלבד: לכלים גדולים מכדי להפוך"
+
+msgid "Only ArduPilot updates its own bootloader"
+msgstr "רק ArduPilot מעדכן את מטען האתחול שלו"
+
+msgid "Only ESCs driven by PWM (normal, OneShot, OneShot125) are calibrated; DShot and CAN ESCs don't need it. Calibrate the radio first. Beeps differ between ESCs: follow your ESC's manual where it says otherwise."
+msgstr "מכיילים רק ESC המופעלים ב־PWM (רגיל, OneShot,‏ OneShot125); ESC מסוג DShot ו־CAN אינם זקוקים לכך. כיילו קודם את השלט. הצפצופים שונים בין ESC: אם המדריך שלו אומר אחרת, פעלו לפיו."
+
+msgid "Only parameters that differ from the node's default"
+msgstr "רק פרמטרים השונים מברירת המחדל של הצומת"
+
+msgid "Only parameters with unwritten changes"
+msgstr "רק פרמטרים עם שינויים שלא נכתבו"
+
+msgid "Open DroneCAN"
+msgstr "פתח את DroneCAN"
+
+msgid "Open on REVIEW: {saved}"
+msgstr "פתיחה בסקירה: {saved}"
+
+msgctxt "DroneCAN node mode"
+msgid "Operational"
+msgstr "פעיל"
+
+msgctxt "radio table column: the channel's function"
+msgid "Option"
+msgstr "אפשרות"
+
+msgctxt "OSD option bits"
+msgid "Options"
+msgstr "אפשרויות"
+
+msgid "Or press the safety switch on the vehicle"
+msgstr "או לחצו על מתג הבטיחות שעל הכלי"
+
+msgid "Or tick the board's second USB port: MCS stays connected on this one."
+msgstr "או סמן את יציאת ה-USB השנייה של הלוח: MCS נשאר מחובר ביציאה הזו."
+
+msgctxt "compass table column: priority order"
+msgid "Order"
+msgstr "סדר"
+
+msgid "Orientation"
+msgstr "כיוון התקנה"
+
+msgid "Orientation {oldOrientation} → {newOrientation}"
+msgstr "כיוון התקנה {oldOrientation} → {newOrientation}"
+
+msgid "Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry radio's) is never restarted: the vehicle at its other end may be far away."
+msgstr "התקנים אחרים (רדיו טלמטריה, ג'ויסטיק, GPS) רק מאזינים להם, לעולם לא שולחים להם דבר, ויציאה במתאם USB-טורי (של רדיו טלמטריה) לעולם אינה מאותחלת: הכלי שבקצה השני עשוי להיות רחוק."
+
+msgid "Other sensors"
+msgstr "חיישנים אחרים"
+
+msgid "Output type"
+msgstr "סוג יציאה"
+
+msgid "Output {n} is sent over DroneCAN: its ESC needs no calibration."
+msgstr "יציאה {n} נשלחת ב־DroneCAN: ה־ESC שלה אינו דורש כיול."
+
+msgid "Output {n} uses DShot: its ESC needs no calibration."
+msgstr "יציאה {n} משתמשת ב־DShot: ה־ESC שלה אינו דורש כיול."
+
+msgid "Output {n}: {pwm}"
+msgstr "יציאה {n}: {pwm}"
+
+msgid "Outside the screen: not drawn"
+msgstr "מחוץ למסך: לא מוצג"
+
+msgid "Overlaps {others}"
+msgstr "חופף ל-{others}"
+
+msgid "PWM maximum"
+msgstr "PWM מרבי"
+
+msgid "PWM minimum"
+msgstr "PWM מזערי"
+
+msgid "Passthrough"
+msgstr "מעבר ישיר"
+
+msgid "Passthrough has ended by itself ({timeoutS} s without data). Finish puts the settings back."
+msgstr "המעבר הישיר הסתיים בעצמו ({timeoutS} שנ׳ ללא נתונים). סיום מחזיר את ההגדרות."
+
+msgid "Passthrough lasts until the autopilot restarts: unplug its USB and battery before you press Finish."
+msgstr "המעבר הישיר נמשך עד שהטייס האוטומטי מופעל מחדש: נתק את ה-USB והסוללה שלו לפני שתלחץ על סיום."
+
+msgid "Passthrough on 127.0.0.1:{tcpPort}: point u-center (TCP client) there"
+msgstr "מעבר ב-127.0.0.1:{tcpPort}: כוון לשם את u-center (לקוח TCP)"
+
+msgid "Passthrough on {com}"
+msgstr "מעבר ישיר דרך {com}"
+
+msgid "Passthrough to SERIAL{port}"
+msgstr "מעבר ישיר אל SERIAL{port}"
+
+msgid "Pick a message on the left to see its fields."
+msgstr "בחר הודעה משמאל כדי לראות את השדות שלה."
+
+msgid "Pick a node (or double-click one on the Nodes tab)."
+msgstr "בחר צומת (או לחץ פעמיים על אחד בלשונית צמתים)."
+
+msgid "Pick a port"
+msgstr "בחר יציאה"
+
+msgid "Pick the device's baud rate"
+msgstr "בחר את קצב הנתונים של ההתקן"
+
+msgid "Pick the port the device is on"
+msgstr "בחר את היציאה שההתקן מחובר אליה"
+
+msgid "Pick the serial port"
+msgstr "בחירת היציאה הטורית"
+
+msgctxt "stick axis"
+msgid "Pitch"
+msgstr "עלרוד"
+
+msgid "Pitch stick forward (away from you) → PWM goes DOWN"
+msgstr "מקל עלרוד קדימה (הרחק ממך) ← PWM יורד"
+
+msgid "Pitch ↕ · Roll ↔"
+msgstr "עלרוד ↕ · גלגול ↔"
+
+msgid "Pitch ↕ · Yaw ↔"
+msgstr "עלרוד ↕ · סבסוב ↔"
+
+msgctxt "vehicle type"
+msgid "Plane (and QuadPlane)"
+msgstr "Plane (ו-QuadPlane)"
+
+msgid "Port…"
+msgstr "יציאה…"
+
+msgid "Press \"Calibrate at next start\". It only sets ESC_CALIBRATION to 3: nothing moves yet."
+msgstr "לחצו על \"כיול בהפעלה הבאה\". הכפתור רק מגדיר ESC_CALIBRATION ל־3: דבר אינו זז עדיין."
+
+msgid "Propeller off. Power the autopilot from USB only: the battery (the ESC's power) stays disconnected."
+msgstr "הסירו את המדחף. ספקו מתח לטייס האוטומטי מ־USB בלבד: הסוללה (המתח של ה־ESC) נשארת מנותקת."
+
+msgid "Propellers off, battery disconnected: the autopilot runs on USB only."
+msgstr "ללא מדחפים, הסוללה מנותקת: הטייס האוטומטי פועל מ־USB בלבד."
+
+msgid "Propellers off. Power the autopilot only (USB), not the ESCs: battery disconnected."
+msgstr "הסירו מדחפים. ספקו מתח לטייס האוטומטי בלבד (USB), לא ל־ESC: הסוללה מנותקת."
+
+msgid "Props off?"
+msgstr "מדחפים הוסרו?"
+
+msgid "Props off? Set it?"
+msgstr "מדחפים הוסרו? להגדיר?"
+
+msgid "Published by ArduPilot"
+msgstr "פורסם על ידי ArduPilot"
+
+msgid "Put the settings back"
+msgstr "החזר את ההגדרות"
+
+msgid "Put the vehicle level on a flat surface, the right way up."
+msgstr "הנח את הכלי ישר על משטח שטוח, בצד הנכון כלפי מעלה."
+
+msgid "Put the vehicle on its LEFT side (left wing / arms down)."
+msgstr "הנח את הכלי על צדו השמאלי (כנף / זרועות שמאליות למטה)."
+
+msgid "Put the vehicle on its RIGHT side (right wing / arms down)."
+msgstr "הנח את הכלי על צדו הימני (כנף / זרועות ימניות למטה)."
+
+msgid "Putting the settings back…"
+msgstr "מחזיר את ההגדרות…"
+
+msgid "Quad + (no yaw torque)"
+msgstr "Quad + (ללא מומנט סבסוב)"
+
+msgid "Quad + (reversed)"
+msgstr "Quad + (הפוך)"
+
+msgid "Quad X (Betaflight, reversed)"
+msgstr "Quad X (Betaflight, הפוך)"
+
+msgid "Quad X (clockwise)"
+msgstr "Quad X (עם כיוון השעון)"
+
+msgid "Quad X (no yaw torque)"
+msgstr "Quad X (ללא מומנט סבסוב)"
+
+msgid "QuadPlane VTOL motors"
+msgstr "מנועי VTOL של QuadPlane"
+
+msgid "QuadPlane: at most 30 s per motor and 8 motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep the duration short."
+msgstr "QuadPlane: לכל היותר 30 s למנוע ו-8 מנועים ברצף. ArduPlane 4.5 וגרסאות ישנות יותר מסרבים לפקודת עצירה כל עוד בדיקה פועלת: הגדר משך זמן קצר."
+
+msgid "RCn_TRIM: center / rest position"
+msgstr "RCn_TRIM: מיקום מרכז / מנוחה"
+
+msgid "RMS of the fit, lower is better; the autopilot's limit is {limit} (COMPASS_CAL_FIT)"
+msgstr "RMS של ההתאמה, נמוך יותר עדיף; הגבול של הטייס האוטומטי הוא {limit} (COMPASS_CAL_FIT)"
+
+msgid "RSSI"
+msgstr "RSSI"
+
+msgid "RTCM corrections sent to TCP 127.0.0.1:5791 go to the GPS on the bus (Here3)"
+msgstr "תיקוני RTCM שנשלחים אל TCP 127.0.0.1:5791 מגיעים ל-GPS שבאפיק (Here3)"
+
+msgid "RTCM injection on 127.0.0.1:{ptPort}"
+msgstr "הזרקת RTCM ב-127.0.0.1:{ptPort}"
+
+msgid "Radio Calibration ›"
+msgstr "כיול רדיו ›"
+
+msgid "Radio calibration"
+msgstr "כיול רדיו"
+
+msgid "Raise the output's Min until just below where the motor starts (about 20 µs below), then, at full throttle stick, set Max where the motor reaches its highest speed. Reversing and brushed ESCs often have a fixed range: set Min and Max to it, and Trim to where the motor stops. These are the same settings as on Servo Output."
+msgstr "העלו את המינימום של היציאה עד מעט מתחת לנקודה שבה המנוע מתחיל (כ־20 µs פחות), ואז, בסטיק מצערת מלא, הגדירו את המקסימום היכן שהמנוע מגיע למהירותו המרבית. ל־ESC הפיכים ולמנועי מברשות יש לרוב טווח קבוע: הגדירו לפיו מינימום ומקסימום, ואת ה־Trim היכן שהמנוע נעצר. אלה אותן הגדרות כמו ביציאות הסרוו."
+
+msgid "Raise the throttle slowly and check that the motor follows, then disarm."
+msgstr "העלו את המצערת לאט ובדקו שהמנוע מגיב, ואז נטרלו."
+
+msgid "Read and edit the selected node's parameters"
+msgstr "קרא וערוך את הפרמטרים של הצומת הנבחר"
+
+msgid "Read every parameter of the node"
+msgstr "קריאת כל הפרמטרים של הצומת"
+
+msgid "Read every parameter of {label}"
+msgstr "קריאת כל הפרמטרים של {label}"
+
+msgid "Read the parameters to see how this vehicle's ESCs are calibrated."
+msgstr "קראו את הפרמטרים כדי לראות כיצד מכיילים את ה־ESC של כלי זה."
+
+msgid "Read the parameters to see the OSD settings."
+msgstr "יש לקרוא את הפרמטרים כדי לראות את הגדרות ה-OSD."
+
+msgid "Read the parameters to see the channels."
+msgstr "קרא את הפרמטרים כדי לראות את הערוצים."
+
+msgid "Read the parameters to see the compasses."
+msgstr "קרא את הפרמטרים כדי לראות את המצפנים."
+
+msgid "Read the parameters to see the frame."
+msgstr "קרא את הפרמטרים כדי לראות את השלדה."
+
+msgid "Read this folder again (F5)"
+msgstr "קריאה חוזרת של תיקייה זו (F5)"
+
+msgid "Read this vehicle's parameters first"
+msgstr "קרא קודם את הפרמטרים של כלי זה"
+
+msgid "Read this vehicle's parameters first (Refresh Params)"
+msgstr "קראו תחילה את הפרמטרים של כלי זה (רענון פרמטרים)"
+
+msgid "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+msgstr "קרא קודם את הפרמטרים של כלי זה (רענון פרמטרים): השלדה נקבעת לפיהם"
+
+msgid "Read {name}"
+msgstr "קריאת {name}"
+
+msgid "Reading ArduPilot's firmware list…"
+msgstr "קורא את רשימת הקושחות של ArduPilot…"
+
+msgid "Reading it back: comparing the chip's flash with the file… {pct}%"
+msgstr "קורא בחזרה: משווה את זיכרון הפלאש של השבב לקובץ… {pct}%"
+
+msgid "Reading {label}'s parameters: {error}"
+msgstr "קריאת הפרמטרים של {label}: {error}"
+
+msgid "Reading {label}…"
+msgstr "קורא את {label}…"
+
+msgid "Reading {label}… {n} parameter"
+msgid_plural "Reading {label}… {n} parameters"
+msgstr[0] "קורא את {label}… פרמטר אחד"
+msgstr[1] "קורא את {label}… {n} פרמטרים"
+msgstr[2] "קורא את {label}… {n} פרמטרים"
+
+msgid "Reading {name} ({index} of {count})… {done}"
+msgstr "קורא את {name} ({index} מתוך {count})… {done}"
+
+msgid "Reading {name} ({index} of {count})… {done} of {total}"
+msgstr "קורא את {name} ({index} מתוך {count})… {done} מתוך {total}"
+
+msgid "Reading {name}… {done}"
+msgstr "קורא את {name}… {done}"
+
+msgid "Reading {name}… {done} of {total}"
+msgstr "קורא את {name}… {done} מתוך {total}"
+
+msgid "Ready: open {com} in your program"
+msgstr "מוכן: פתח את {com} בתוכנה שלך"
+
+msgid "Recent ({count})"
+msgstr "אחרונים ({count})"
+
+msgid "Record every CAN frame to a .can file in the logs folder (SLCAN text lines)"
+msgstr "הקלט כל פריים CAN לקובץ .can בתיקיית היומנים (שורות טקסט SLCAN)"
+
+msgid "Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks."
+msgstr "מקליט את ה-PWM הנמוך והגבוה ביותר של כל מקל ומתג, ואז את המרכז של כל אחד. הסר מדחפים: המנועים עשויים להגיב למקלות."
+
+msgid "Refresh Params first: the ports are listed from the vehicle's parameters"
+msgstr "רענן פרמטרים קודם: היציאות נלקחות מהפרמטרים של הכלי"
+
+msgid "Refresh to read its parameters."
+msgstr "רענן כדי לקרוא את הפרמטרים שלו."
+
+msgid "Release"
+msgstr "שחרור"
+
+msgid "Rename"
+msgstr "שינוי שם"
+
+msgid "Rename the selected file or folder (F2)"
+msgstr "שינוי שם הקובץ או התיקייה שנבחרו (F2)"
+
+msgid "Rename {from}"
+msgstr "שינוי שם של {from}"
+
+msgid "Replace {names} in {folder} on the vehicle?"
+msgstr "להחליף את {names} ב-{folder} בכלי?"
+
+msgid "Reset to defaults"
+msgstr "איפוס לברירות מחדל"
+
+msgid "Resets the barometer's ground pressure (altitude 0 here). Shade the board from wind and sun."
+msgstr "מאפס את לחץ הקרקע של הברומטר (גובה 0 כאן). הגן על הלוח מרוח ומשמש."
+
+msgid "Resetting screen {screen} stopped: {done} of {total} settings written"
+msgstr "איפוס מסך {screen} נעצר: נכתבו {done} מתוך {total} הגדרות"
+
+msgid "Restart"
+msgstr "הפעלה מחדש"
+
+msgid "Restart it? Click again"
+msgstr "להפעיל מחדש? לחץ שוב"
+
+msgid "Restart node {node}"
+msgstr "הפעלה מחדש של צומת {node}"
+
+msgid "Restart the selected node"
+msgstr "הפעלה מחדש של הצומת הנבחר"
+
+msgid "Restart this node"
+msgstr "הפעלה מחדש של צומת זה"
+
+msgid "Restarting the autopilot into its bootloader…"
+msgstr "מאתחל את הטייס האוטומטי למטען האתחול שלו…"
+
+msgid "Resting cell voltage"
+msgstr "מתח תא במנוחה"
+
+msgid "Resting voltage"
+msgstr "מתח במנוחה"
+
+msgctxt "radio table column: reversed"
+msgid "Rev"
+msgstr "היפוך"
+
+msgid "Reverse channel {ch}"
+msgstr "היפוך ערוץ {ch}"
+
+msgid "Reverse output {n}"
+msgstr "היפוך יציאה {n}"
+
+msgid "Reverse this input (RCn_REVERSED)"
+msgstr "הפוך קלט זה (RCn_REVERSED)"
+
+msgid "Right-click a node for more"
+msgstr "לחץ לחיצה ימנית על צומת לאפשרויות נוספות"
+
+msgid "Right-click the GPS in the node list. Here3+ / Here4: \"GPS: u-center tunnel\". RTCM corrections for a Here3: \"GPS: inject RTCM\"."
+msgstr "לחיצה ימנית על ה-GPS ברשימת הצמתים. Here3+ / Here4: \"GPS: מנהרת u-center\". תיקוני RTCM ל-Here3: \"GPS: הזרקת RTCM\"."
+
+msgctxt "stick axis"
+msgid "Roll"
+msgstr "גלגול"
+
+msgid "Roll stick right → PWM goes up"
+msgstr "מקל גלגול ימינה ← PWM עולה"
+
+msgctxt "vehicle type"
+msgid "Rover / Boat"
+msgstr "Rover / סירה"
+
+msgid "Rover motors: by hand"
+msgstr "מנועי Rover: ידנית"
+
+msgid "SITL (simulated)"
+msgstr "SITL (מדומה)"
+
+msgid "SLCAN (serial)"
+msgstr "SLCAN (טורי)"
+
+msgid "SLCAN through the autopilot needs MCS connected to it on a serial (USB) port"
+msgstr "SLCAN דרך הטייס האוטומטי דורש ש-MCS יהיה מחובר אליו ביציאה טורית (USB)"
+
+msgctxt "software version"
+msgid "SW"
+msgstr "תוכנה"
+
+msgctxt "software CRC"
+msgid "SW CRC"
+msgstr "CRC תוכנה"
+
+msgid "Safety switch: not reported"
+msgstr "מתג בטיחות: לא מדווח"
+
+msgid "Safety switch: off (outputs live)"
+msgstr "מתג בטיחות: כבוי (היציאות פעילות)"
+
+msgid "Safety switch: on (press it)"
+msgstr "מתג בטיחות: פעיל (לחצו עליו)"
+
+msgid "Save a successful result without Accept"
+msgstr "שמירת תוצאה מוצלחת ללא אישור"
+
+msgid "Save automatically when done"
+msgstr "שמירה אוטומטית בסיום"
+
+msgid "Save calibration"
+msgstr "שמירת כיול"
+
+msgid "Save the node's parameters to its flash (Write does this too)"
+msgstr "שמור את הפרמטרים של הצומת בזיכרון ה-flash שלו (כתיבה עושה זאת גם)"
+
+msgid "Save the parameters before loading firmware"
+msgstr "שמור את הפרמטרים לפני טעינת קושחה"
+
+msgid "Save the parameters to a file first"
+msgstr "שמור קודם את הפרמטרים לקובץ"
+
+msgid "Save the result"
+msgstr "שמירת התוצאה"
+
+msgid "Save the shown values to a .param file (text parameters are left out)"
+msgstr "שמור את הערכים המוצגים לקובץ .param (פרמטרי טקסט אינם נכללים)"
+
+msgid "Save to file"
+msgstr "שמירה לקובץ"
+
+msgid "Saved"
+msgstr "נשמר"
+
+msgid "Saved in the logs folder, in this vehicle's own folder. You can close this window while it downloads."
+msgstr "נשמר בתיקיית היומנים, בתיקייה של כלי זה. ניתן לסגור חלון זה בזמן ההורדה."
+
+msgid "Saved {label}'s parameters"
+msgstr "הפרמטרים של {label} נשמרו"
+
+msgid "Scale {scale}"
+msgstr "קנה מידה {scale}"
+
+msgid "Screen on arming"
+msgstr "מסך בעת חימוש"
+
+msgid "Screen on disarming"
+msgstr "מסך בעת נטרול"
+
+msgid "Screen on failsafe"
+msgstr "מסך בעת Failsafe"
+
+msgid "Screen {from} copied to screen {to}"
+msgstr "מסך {from} הועתק למסך {to}"
+
+msgid "Screen {n}"
+msgstr "מסך {n}"
+
+msgid "Screen {screen} reset to its default layout"
+msgstr "מסך {screen} אופס לפריסת ברירת המחדל"
+
+msgid "Search message types…"
+msgstr "חיפוש סוגי הודעות…"
+
+msgid "Search names…"
+msgstr "חיפוש שמות…"
+
+msgid "Second OSD"
+msgstr "OSD שני"
+
+msgid "Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is \"Motor n\"), and the way its propeller must turn:"
+msgstr "מבט מלמעלה, החרטום למעלה. כל מנוע מציג את אות הבדיקה שלו ואת היציאה שלו (Motor n = היציאה שה-SERVOx_FUNCTION שלה הוא \"Motor n\"), ואת הכיוון שבו המדחף שלו חייב להסתובב:"
+
+msgid "Select all"
+msgstr "בחירת הכל"
+
+msgid "Send \"done\" by itself once the vehicle has been in the asked position and still for 2 s"
+msgstr "שליחת \"סיום\" לבד לאחר שהכלי נמצא בתנוחה המבוקשת ללא תנועה במשך 2 s"
+
+msgid "Send the firmware to the node: it is out of action until it restarts"
+msgstr "שלח את הקושחה לצומת: הוא מושבת עד שיופעל מחדש"
+
+msgctxt "sensor bus type"
+msgid "Serial"
+msgstr "טורי"
+
+msgid "Serial device: telemetry radio, GPS…"
+msgstr "התקן טורי: רדיו טלמטריה, GPS…"
+
+msgid "Serial passthrough"
+msgstr "מעבר ישיר טורי"
+
+msgid "Servo Output ›"
+msgstr "יציאות סרוו ›"
+
+msgid "Set ESC_CALIBRATION back to 0: the next start is a normal one"
+msgstr "מחזיר את ESC_CALIBRATION ל־0: ההפעלה הבאה תהיה רגילה"
+
+msgid "Set ESC_CALIBRATION to 3; the calibration runs when you power the autopilot off and on"
+msgstr "מגדיר ESC_CALIBRATION ל־3; הכיול פועל כשמכבים ומדליקים את הטייס האוטומטי"
+
+msgid "Set Q_ESC_CAL to 0"
+msgstr "הגדרת Q_ESC_CAL ל־0"
+
+msgid "Set Q_ESC_CAL to 1: the motors follow the throttle stick while armed in QSTABILIZE"
+msgstr "מגדיר Q_ESC_CAL ל־1: המנועים עוקבים אחר סטיק המצערת כשהכלי חמוש ב־QSTABILIZE"
+
+msgid "Set Q_ESC_CAL to 2: the motors run at full throttle while armed in QSTABILIZE"
+msgstr "מגדיר Q_ESC_CAL ל־2: המנועים פועלים במצערת מלאה כשהכלי חמוש ב־QSTABILIZE"
+
+msgid "Set up by ArduPilot as SERIAL{secondPort}"
+msgstr "מוגדרת על ידי ArduPilot בתור SERIAL{secondPort}"
+
+msgid "Sets the attitude the autopilot calls level (AHRS_TRIM). Put the vehicle as it flies level (a plane at its cruise angle of attack, a multicopter flat), hold it still, then click."
+msgstr "קובע את המצב המרחבי שהטייס האוטומטי מחשיב כישר (AHRS_TRIM). הצב את הכלי כפי שהוא טס ישר (מטוס בזווית ההתקפה של השיוט, רב-מסוק שטוח), החזק אותו יציב, ואז לחץ."
+
+msgid "Show file"
+msgstr "הצגת הקובץ"
+
+msgid "Show in its folder: {saved}"
+msgstr "הצגה בתיקייה: {saved}"
+
+msgid "Show only names containing this"
+msgstr "הצגת שמות שמכילים זאת בלבד"
+
+msgid "Show screen {screen}'s default items at their default positions; its other settings stay"
+msgstr "להציג את פריטי ברירת המחדל של מסך {screen} במיקומי ברירת המחדל; שאר ההגדרות שלו לא משתנות"
+
+msgid "Show the selected file as text (up to {viewMaxKb} KB)"
+msgstr "הצגת הקובץ שנבחר כטקסט (עד {viewMaxKb} KB)"
+
+msgid "Shown from (switch PWM)"
+msgstr "מוצג מ- (PWM של המתג)"
+
+msgid "Shown up to (switch PWM)"
+msgstr "מוצג עד (PWM של המתג)"
+
+msgid "Sidebar height"
+msgstr "גובה הפסים הצדיים"
+
+msgid "Sidebar spacing"
+msgstr "מרווח הפסים הצדיים"
+
+msgid "Simple Accel Cal"
+msgstr "כיול מד תאוצה פשוט"
+
+msgid "Simple accel calibration"
+msgstr "כיול מד תאוצה פשוט"
+
+msgid "Some outputs are sent over DroneCAN (CAN_Dn_UC_ESC_BM): those ESCs need no calibration."
+msgstr "חלק מהיציאות נשלחות ב־DroneCAN‏ (CAN_Dn_UC_ESC_BM): בקרי ESC אלה אינם דורשים כיול."
+
+msgid "Sort by name"
+msgstr "מיון לפי שם"
+
+msgid "Sort by size"
+msgstr "מיון לפי גודל"
+
+msgctxt "log source"
+msgid "Source"
+msgstr "מקור"
+
+msgid "Spektrum bind"
+msgstr "צימוד Spektrum"
+
+msgid "Sphere sections with samples: {filled} / 80 (each square is one direction around the vehicle)"
+msgstr "מקטעי כדור עם דגימות: {filled} / 80 (כל ריבוע הוא כיוון אחד סביב הכלי)"
+
+msgid "Spin all in sequence"
+msgstr "סיבוב כולם ברצף"
+
+msgid "Spin all? Props off?"
+msgstr "לסובב את כולם? מדחפים הוסרו?"
+
+msgid "Spin maximum"
+msgstr "סיבוב מרבי"
+
+msgid "Spin minimum"
+msgstr "סיבוב מזערי"
+
+msgid "Spin motor {letter} at {throttle} % for {duration} s"
+msgstr "סובב את מנוע {letter} ב-{throttle} % למשך {duration} s"
+
+msgid "Spin when armed"
+msgstr "סיבוב כשחמוש"
+
+msgid "Spin {letter}? Props off?"
+msgstr "לסובב את {letter}? מדחפים הוסרו?"
+
+msgid "Spin {motor}"
+msgstr "סיבוב {motor}"
+
+msgid "Spinning {spinningLabel}…"
+msgstr "מסובב את {spinningLabel}…"
+
+msgctxt "firmware release"
+msgid "Stable"
+msgstr "יציבה"
+
+msgid "Stable versions"
+msgstr "גרסאות יציבות"
+
+msgid "Stable versions (reading…)"
+msgstr "גרסאות יציבות (קורא…)"
+
+msgid "Stand the vehicle on its nose (nose pointing straight down)."
+msgstr "העמד את הכלי על חרטומו (החרטום מכוון ישר למטה)."
+
+msgid "Stand the vehicle on its tail (nose pointing straight up)."
+msgstr "העמד את הכלי על זנבו (החרטום מכוון ישר למעלה)."
+
+msgctxt "button: start compass calibration"
+msgid "Start"
+msgstr "התחלה"
+
+msgid "Start again"
+msgstr "התחלה מחדש"
+
+msgid "Start at {rangeMin} µs; the slider then sets the motor's output"
+msgstr "מתחיל ב-{rangeMin} µs; לאחר מכן המחוון קובע את היציאה של המנוע"
+
+msgid "Start calibrating every compass"
+msgstr "התחלת כיול של כל המצפנים"
+
+msgid "Start compass calibration"
+msgstr "התחלת כיול מצפן"
+
+msgid "Start manual throttle"
+msgstr "הפעלת מצערת ידנית"
+
+msgid "Start passthrough"
+msgstr "התחל מעבר ישיר"
+
+msgid "Start recording"
+msgstr "התחלת הקלטה"
+
+msgid "Start the six-position calibration"
+msgstr "התחלת כיול שש התנוחות"
+
+msgid "Start, then turn the vehicle slowly through every orientation (each side down, nose up and down, round and round) until each bar is full. Away from metal, cars and power lines. The autopilot judges the result."
+msgstr "התחל, ואז סובב את הכלי לאט בכל הכיוונים (כל צד למטה, חרטום למעלה ולמטה, סביב סביב) עד שכל פס מתמלא. הרחק ממתכת, מכוניות וקווי חשמל. הטייס האוטומטי שופט את התוצאה."
+
+msgid "Starting failed inside MCS: try again."
+msgstr "ההתחלה נכשלה בתוך MCS: נסה שוב."
+
+msgid "Starting the bootloader…"
+msgstr "מפעיל את מטען האתחול…"
+
+msgid "Starting the new firmware…"
+msgstr "מפעיל את הקושחה החדשה…"
+
+msgid "Starting…"
+msgstr "מתחיל…"
+
+msgid "Starting… waiting for the autopilot to ask for the first position."
+msgstr "מתחיל… ממתין שהטייס האוטומטי יבקש את התנוחה הראשונה."
+
+msgid "Stats"
+msgstr "סטטיסטיקה"
+
+msgctxt "transmitter sticks"
+msgid "Sticks"
+msgstr "מקלות"
+
+msgid "Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)"
+msgstr "מקלות 1-4: איזה ציר הערוץ (RCMAP_*; בחירה מחליפה בין שני הערוצים). אחרים: מה הערוץ עושה (RCn_OPTION)"
+
+msgid "Still changed: {list}."
+msgstr "עדיין שונים: {list}."
+
+msgid "Still without propellers, check on Motor Test that every motor starts at the same throttle."
+msgstr "עדיין ללא מדחפים, בדקו בבדיקת מנועים שכל המנועים מתחילים באותה מצערת."
+
+msgid "Stop"
+msgstr "עצירה"
+
+msgid "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)"
+msgstr "עצירה (ArduPlane 4.5 ומטה אינו יכול לעצור בדיקה פעילה: היא מסתיימת מעצמה בתום משך הזמן)"
+
+msgid "Stop graphing"
+msgstr "הפסק גרף"
+
+msgid "Stop not confirmed: the vehicle still reports armed. Press Stop again."
+msgstr "העצירה לא אושרה: הכלי עדיין מדווח שהוא חמוש. לחץ שוב על עצירה."
+
+msgid "Stop the motor now"
+msgstr "עצירת המנוע עכשיו"
+
+msgid "Stop the motor test now"
+msgstr "עצירת בדיקת המנועים עכשיו"
+
+msgid "Stop the passthrough"
+msgstr "עצירת המעבר"
+
+msgid "Stop the update (the node keeps its old firmware, or waits in its bootloader)"
+msgstr "עצור את העדכון (הצומת שומר על הקושחה הישנה, או ממתין במטען האתחול)"
+
+msgid "Stop this transfer (and the rest of the batch)"
+msgstr "עצירת העברה זו (ושאר האצווה)"
+
+msgid "Stop. Before the erase, the board keeps its firmware; after it, the board waits in its bootloader until it is flashed."
+msgstr "עצירה. לפני המחיקה הלוח שומר על הקושחה שלו; אחריה הלוח ממתין במטען האתחול עד שייצרב."
+
+msgid "Stop. The chip's DFU mode is built in: the install can be done again."
+msgstr "עצירה. מצב ה-DFU של השבב מובנה: אפשר לבצע את ההתקנה שוב."
+
+msgid "Stopping…"
+msgstr "עוצר…"
+
+msgctxt "vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch channel"
+msgstr "ערוץ המתג"
+
+msgid "Switch method"
+msgstr "שיטת החלפה"
+
+msgid "Switch the autopilot's USB port to SLCAN and connect (MAVLink on it stops until Disconnect)"
+msgstr "העבר את יציאת ה-USB של הטייס האוטומטי ל-SLCAN והתחבר (MAVLink עליה נעצר עד להתנתקות)"
+
+msgid "Switch to MANUAL"
+msgstr "מעבר ל־MANUAL"
+
+msgid "Switch to MANUAL."
+msgstr "עברו ל־MANUAL."
+
+msgid "Switch to QSTABILIZE, turn the safety switch off and arm."
+msgstr "עברו ל־QSTABILIZE, כבו את מתג הבטיחות וחמשו."
+
+msgid "Switch to SLCAN?"
+msgstr "לעבור ל-SLCAN?"
+
+msgid "Switching screens"
+msgstr "החלפת מסכים"
+
+msgid "Take the air pressure now as the ground's"
+msgstr "קבע את לחץ האוויר הנוכחי כלחץ הקרקע"
+
+msgid "Take the attitude now as level"
+msgstr "קביעת המצב המרחבי הנוכחי כישר"
+
+msgid "Take {n} value from file"
+msgid_plural "Take {n} values from file"
+msgstr[0] "לקיחת ערך אחד מהקובץ"
+msgstr[1] "לקיחת {n} ערכים מהקובץ"
+msgstr[2] "לקיחת {n} ערכים מהקובץ"
+
+msgid "Test"
+msgstr "בדיקה"
+
+msgid "Test C moves the tail servo, not a motor."
+msgstr "בדיקה C מזיזה את סרוו הזנב, לא מנוע."
+
+msgid "Text resolution (DisplayPort)"
+msgstr "רזולוציית טקסט (DisplayPort)"
+
+msgid "The ESCs play a tone and two beeps (full throttle learned). A few seconds later come beeps for the battery's cells and one long beep: done."
+msgstr "ה־ESC משמיעים צליל ושני צפצופים (המצערת המלאה נלמדה). כמה שניות אחר כך צפצופים לפי מספר תאי הסוללה וצפצוף ארוך אחד: סיום."
+
+msgid "The IPv4 address of the network interface to join the multicast group on (empty: the default one)"
+msgstr "כתובת IPv4 של ממשק הרשת שבו מצטרפים לקבוצת ה-multicast (ריק: ברירת המחדל)"
+
+msgid "The OSD is off, and the autopilot hides its other settings. To set it up: pick the type, reboot the autopilot, then Refresh Params. An OSD on a serial port also needs that port's SERIALn_PROTOCOL: MSP (32), DJI FPV (33) or DisplayPort (42)."
+msgstr "ה-OSD כבוי, והטייס האוטומטי מסתיר את שאר ההגדרות שלו. כדי להגדיר אותו: בחר את הסוג, אתחל את הטייס האוטומטי, ואז רענון פרמטרים. OSD ביציאה טורית דורש גם את SERIALn_PROTOCOL של אותה יציאה: MSP (32), DJI FPV (33) או DisplayPort (42)."
+
+msgid "The OSD's settings aren't in the parameter list yet: reboot the autopilot, then Refresh Params."
+msgstr "הגדרות ה-OSD עדיין אינן ברשימת הפרמטרים: יש להפעיל מחדש את הטייס האוטומטי ואז ללחוץ על רענון פרמטרים."
+
+msgid "The adapter's serial speed (USB adapters ignore it)"
+msgstr "המהירות הטורית של המתאם (מתאמי USB מתעלמים ממנה)"
+
+msgid "The autopilot did not restart into its bootloader ({error}). Nothing was written."
+msgstr "הטייס האוטומטי לא עלה מחדש למטען האתחול שלו ({error}). לא נכתב דבר."
+
+msgid "The autopilot did not update its bootloader: {error}. Its messages say why."
+msgstr "הטייס האוטומטי לא עדכן את מטען האתחול שלו: {error}. ההודעות שלו מסבירות מדוע."
+
+msgid "The autopilot ends passthrough by itself when the program has sent nothing for this long (SERIAL_PASSTIMO)"
+msgstr "הטייס האוטומטי מסיים את המעבר הישיר בעצמו כשהתוכנה לא שלחה דבר במשך הזמן הזה (SERIAL_PASSTIMO)"
+
+msgid "The autopilot ends passthrough {timeoutS} s after the last data from the program. If the program gets no answer, it has ended: press Finish and start again."
+msgstr "הטייס האוטומטי מסיים את המעבר הישיר {timeoutS} שנ׳ אחרי הנתונים האחרונים מהתוכנה. אם התוכנה לא מקבלת תשובה, הוא הסתיים: לחץ על סיום והתחל שוב."
+
+msgid "The autopilot isn't back on MAVLink. Restart it (unplug USB and battery), then try again."
+msgstr "הטייס האוטומטי לא חזר ל-MAVLink. הפעל אותו מחדש (נתק USB וסוללה), ואז נסה שוב."
+
+msgid "The autopilot now forwards everything"
+msgstr "הטייס האוטומטי מעביר כעת הכול"
+
+msgid "The autopilot now forwards {n} message type"
+msgid_plural "The autopilot now forwards {n} message types"
+msgstr[0] "הטייס האוטומטי מעביר כעת סוג הודעה אחד"
+msgstr[1] "הטייס האוטומטי מעביר כעת {n} סוגי הודעות"
+msgstr[2] "הטייס האוטומטי מעביר כעת {n} סוגי הודעות"
+
+msgid "The autopilot on {port} is armed: disarm it to load firmware."
+msgstr "הטייס האוטומטי ב-{port} חמוש: נטרל את החימוש שלו כדי לטעון קושחה."
+
+msgid "The autopilot on {port} refused to restart into its bootloader ({answer})."
+msgstr "הטייס האוטומטי ב-{port} סירב לעלות מחדש למטען האתחול שלו ({answer})."
+
+msgid "The autopilot's bootloader is up to date (written now, or it already was)."
+msgstr "מטען האתחול של הטייס האוטומטי מעודכן (נכתב עכשיו, או שכבר היה)."
+
+msgid "The board's second USB port isn't there."
+msgstr "יציאת ה-USB השנייה של הלוח אינה קיימת."
+
+msgid "The bootloader is what loads firmware over USB. ArduPilot's firmware carries a copy of its own; updating it is rarely needed (new board features, or a fix ArduPilot's release notes ask for)."
+msgstr "מטען האתחול הוא מה שטוען קושחה דרך USB. קושחת ArduPilot נושאת עותק משלו; עדכונו נדרש לעתים רחוקות (תכונות לוח חדשות, או תיקון שהערות הגרסה של ArduPilot מבקשות)."
+
+msgid "The connected ArduPilot rewrites its bootloader from its firmware (a few seconds). Losing power while it writes leaves a board that needs DFU mode, below."
+msgstr "ה-ArduPilot המחובר כותב מחדש את מטען האתחול שלו מתוך הקושחה (כמה שניות). אובדן מתח במהלך הכתיבה משאיר לוח שזקוק למצב DFU, למטה."
+
+msgid "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"
+msgstr "ה-ArduPilot המחובר כותב את מטען האתחול המובנה בקושחה שלו; השאר אותו מחובר למתח עד שיגיב"
+
+msgid "The connection changed after the vehicle was chosen: nothing was loaded. Start again."
+msgstr "החיבור השתנה לאחר שהכלי נבחר: שום דבר לא נטען. התחל מחדש."
+
+msgid "The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written."
+msgstr "החיבור השתנה בזמן הורדת הקושחה: התחבר שוב לכלי והתחל מחדש. לא נכתב דבר."
+
+msgid "The connection changed: waiting for the vehicle"
+msgstr "החיבור השתנה: ממתין לכלי"
+
+msgid "The device is on"
+msgstr "ההתקן מחובר אל"
+
+msgid "The device's own rate. Set the same one in the program: the autopilot passes it on to the device."
+msgstr "הקצב של ההתקן עצמו. הגדר אותו קצב בתוכנה: הטייס האוטומטי מעביר אותו להתקן."
+
+msgid "The file dialog didn't open: {error}"
+msgstr "חלון בחירת הקובץ לא נפתח: {error}"
+
+msgid "The file matches the shown values."
+msgstr "הקובץ תואם לערכים המוצגים."
+
+msgid "The filter is for MAVLink CAN connections."
+msgstr "המסנן מיועד לחיבורי MAVLink CAN."
+
+msgid "The flight mode switch (set in Flight modes above)"
+msgstr "מתג מצבי הטיסה (מוגדר במצבי טיסה למעלה)"
+
+msgid "The folder above"
+msgstr "התיקייה שמעל"
+
+msgid "The folder above (Backspace)"
+msgstr "התיקייה שמעל (Backspace)"
+
+msgid "The folder or vehicle shown changed: nothing was done"
+msgstr "התיקייה או הכלי המוצגים השתנו: לא בוצע דבר"
+
+msgid "The folder shown changed: nothing was deleted"
+msgstr "התיקייה המוצגת השתנתה: דבר לא נמחק"
+
+msgid "The install failed."
+msgstr "ההתקנה נכשלה."
+
+msgid "The last 100 messages, newest first"
+msgstr "100 ההודעות האחרונות, החדשות ראשונות"
+
+msgid "The last passthrough's settings are still changed: put them back (or keep them) first."
+msgstr "ההגדרות של המעבר הישיר האחרון עדיין שונות: החזר אותן (או השאר אותן) קודם."
+
+msgid "The list is ArduPilot's (firmware.ardupilot.org, read at most once a day). The file is downloaded before the board is touched, and nothing is written unless the board reports the same board id."
+msgstr "הרשימה היא של ArduPilot (firmware.ardupilot.org, נקראת לכל היותר פעם ביום). הקובץ מורד לפני שנוגעים בלוח, ושום דבר לא נכתב אלא אם הלוח מדווח על אותו מזהה לוח."
+
+msgid "The node whose parameters are shown"
+msgstr "הצומת שהפרמטרים שלו מוצגים"
+
+msgid "The parameters are changed on Start and put back on Finish."
+msgstr "הפרמטרים משתנים בהתחלה ומוחזרים בסיום."
+
+msgid "The parameters have not been read. To keep a copy, read them (Full Parameter Tree) and save them before loading firmware."
+msgstr "הפרמטרים לא נקראו. כדי לשמור עותק, קרא אותם (עץ פרמטרים מלא) ושמור אותם לפני טעינת קושחה."
+
+msgid "The port's own baud rate"
+msgstr "הקצב של היציאה עצמה"
+
+msgid "The radio isn't calibrated: ArduCopter then skips the ESC calibration."
+msgstr "השלט אינו מכויל: במצב כזה ArduCopter מדלג על כיול ה־ESC."
+
+msgid "The serial port of the CAN adapter, or of the autopilot"
+msgstr "היציאה הטורית של מתאם ה-CAN, או של הטייס האוטומטי"
+
+msgid "The stick is at maximum but output {n} isn't near its Max ({max} µs): the ESC won't learn full throttle. Check THR_MAX and the output's Max."
+msgstr "הסטיק במקסימום אך יציאה {n} אינה קרובה למקסימום שלה ({max} µs): ה-ESC לא ילמד מצערת מלאה. בדוק את THR_MAX ואת המקסימום של היציאה."
+
+msgid "The update failed."
+msgstr "העדכון נכשל."
+
+msgid "The vehicle can't compute a CRC32"
+msgstr "הכלי לא יכול לחשב CRC32"
+
+msgid "The vehicle disarmed before the throttle stick reached zero: the ESC may not have learned its range. Disconnect the battery and start again."
+msgstr "חימוש הכלי נוטרל לפני שסטיק המצערת הגיע לאפס: ייתכן שה־ESC לא למד את הטווח שלו. נתקו את הסוללה והתחילו מחדש."
+
+msgid "The vehicle doesn't say (a virtual file)"
+msgstr "הכלי לא מדווח (קובץ וירטואלי)"
+
+msgid "The vehicle ended the manual throttle test."
+msgstr "הכלי סיים את בדיקת המצערת הידנית."
+
+msgid "The vehicle had no GPS time when it wrote this log"
+msgstr "לכלי לא היה זמן GPS כשכתב יומן זה"
+
+msgid "The vehicle is ARMED. {what} anyway? It shares the telemetry link while it runs."
+msgstr "הכלי חמוש. {what} בכל זאת? הפעולה חולקת את קישור הטלמטריה בזמן שהיא רצה."
+
+msgid "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
+msgstr "הכלי חמוש (בדיקת מנוע גם היא מחמשת אותו): לחץ על עצירה, או נטרל קודם את החימוש"
+
+msgid "The vehicle is armed and MAVLink CAN shares its link. {what} anyway?"
+msgstr "הכלי חמוש ו-MAVLink CAN חולק את הקישור שלו. {what} בכל זאת?"
+
+msgid "The vehicle is armed: disarm it before loading firmware."
+msgstr "הכלי חמוש: נטרל את החימוש לפני טעינת קושחה."
+
+msgid "The vehicle is armed: disarm it first."
+msgstr "הכלי חמוש: נטרל קודם את החימוש."
+
+msgid "The vehicle is no longer connected."
+msgstr "הכלי כבר אינו מחובר."
+
+msgid "The vehicle is no longer heard: connect to it again."
+msgstr "הכלי כבר אינו נשמע: התחבר אליו שוב."
+
+msgid "The vehicle isn't connected (no heartbeat)"
+msgstr "הכלי אינו מחובר (אין פעימת לב)"
+
+msgid "The vehicle's CRC32 of the selected file (to compare with a copy)"
+msgstr "ה-CRC32 של הכלי עבור הקובץ שנבחר (להשוואה עם עותק)"
+
+msgid "These motors are set as brushed: there is no ESC range to calibrate."
+msgstr "מנועים אלה מוגדרים כמנועי מברשות: אין טווח ESC לכיול."
+
+msgid "These motors use DShot, a digital protocol: its ESCs need no calibration."
+msgstr "מנועים אלה משתמשים ב־DShot, פרוטוקול דיגיטלי: ה־ESC שלו אינם דורשים כיול."
+
+msgid "This file has an external flash image: not supported yet"
+msgstr "לקובץ זה יש תמונת פלאש חיצוני: עדיין לא נתמך"
+
+msgid "This output type is for ESCs that can't be calibrated: set each output's Min and Max on Servo Output instead."
+msgstr "סוג יציאה זה מיועד ל־ESC שאי אפשר לכייל: הגדירו במקום זאת מינימום ומקסימום לכל יציאה בעמוד יציאות הסרוו."
+
+msgid "This page stopped working. Restart MCS to use it again."
+msgstr "הדף הזה הפסיק לעבוד. הפעל מחדש את MCS כדי להשתמש בו שוב."
+
+msgid "This screen already has its default layout"
+msgstr "למסך זה כבר יש פריסת ברירת המחדל"
+
+msgid "This screen is off, and the autopilot hides its items. Enable it, then Refresh Params."
+msgstr "המסך הזה כבוי, והטייס האוטומטי מסתיר את הפריטים שלו. יש להפעיל אותו ואז ללחוץ על רענון פרמטרים."
+
+msgid "This screen's items aren't in the parameter list yet: Refresh Params."
+msgstr "פריטי המסך הזה עדיין אינם ברשימת הפרמטרים: יש ללחוץ על רענון פרמטרים."
+
+msgid "This vehicle doesn't report a safety switch."
+msgstr "כלי זה אינו מדווח על מתג בטיחות."
+
+msgctxt "motor test throttle"
+msgid "Throttle"
+msgstr "מצערת"
+
+msgctxt "stick axis"
+msgid "Throttle"
+msgstr "מצערת"
+
+msgid "Throttle (forward motor): by hand"
+msgstr "מצערת (מנוע קדמי): ידנית"
+
+msgid "Throttle and roll on the right stick"
+msgstr "מצערת וגלגול במקל הימני"
+
+msgid "Throttle and yaw on the left stick"
+msgstr "מצערת וסבסוב במקל השמאלי"
+
+msgid "Throttle is 0 to 100 %"
+msgstr "המצערת היא 0 עד 100 %"
+
+msgid "Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself after the duration."
+msgstr "המצערת היא אחוז מטווח היציאה של המנוע: התחל נמוך (5 %) והעלה רק אם מנוע אינו מסתובב. הטייס האוטומטי עוצר כל בדיקה מעצמו בתום משך הזמן."
+
+msgid "Throttle low {lo} µs is not above the throttle failsafe {fsThrottle} µs + 10: the failsafe would trigger at idle"
+msgstr "המצערת הנמוכה {lo} µs אינה מעל מצב הכשל הבטוח של המצערת {fsThrottle} µs + 10: מצב הכשל הבטוח היה מופעל בסרק"
+
+msgid "Throttle stick"
+msgstr "סטיק מצערת"
+
+msgid "Throttle stick (RC{ch}): {pwm}"
+msgstr "סטיק מצערת (RC{ch}): {pwm}"
+
+msgid "Throttle trim {trim} isn't at the bottom (was the throttle down?)"
+msgstr "טרים המצערת {trim} אינו בתחתית (האם המצערת הייתה למטה?)"
+
+msgid "Throttle up → PWM goes up"
+msgstr "מצערת למעלה ← PWM עולה"
+
+msgid "Throttle ↕ · Roll ↔"
+msgstr "מצערת ↕ · גלגול ↔"
+
+msgid "Throttle ↕ · Yaw ↔"
+msgstr "מצערת ↕ · סבסוב ↔"
+
+msgctxt "radio table column: RCn_TRIM"
+msgid "Trim"
+msgstr "טרים"
+
+msgctxt "servo output table column: SERVOn_TRIM"
+msgid "Trim"
+msgstr "טרים"
+
+msgid "Trim pitch"
+msgstr "כיוון עלרוד"
+
+msgid "Trim roll"
+msgstr "כיוון גלגול"
+
+msgid "True heading"
+msgstr "כיוון אמיתי"
+
+msgid "Turn calibration off"
+msgstr "כיבוי הכיול"
+
+msgid "Turn calibration off (Q_ESC_CAL back to 0). The autopilot also does that at every start."
+msgstr "כבו את הכיול (Q_ESC_CAL בחזרה ל־0). הטייס האוטומטי עושה זאת גם בכל הפעלה."
+
+msgid "Turn calibration on with one of the buttons below: \"Throttle stick\" (you move the stick) or \"Full throttle\" (arming sends full throttle, disarming zero)."
+msgstr "הפעילו את הכיול באחד הכפתורים שלמטה: \"סטיק מצערת\" (אתם מזיזים את הסטיק) או \"מצערת מלאה\" (חימוש שולח מצערת מלאה, נטרול אפס)."
+
+msgid "Turn the safety switch off: press it until its light is solid."
+msgstr "כבו את מתג הבטיחות: לחצו עליו עד שהנורית דולקת ברציפות."
+
+msgid "Turn the vehicle upside down (on its back)."
+msgstr "הפוך את הכלי (על גבו)."
+
+msgid "Two motors at one place are a coaxial pair (one above the other)."
+msgstr "שני מנועים באותו מקום הם זוג קואקסיאלי (אחד מעל השני)."
+
+msgid "Type a name"
+msgstr "הקלד שם"
+
+msgid "Unique id"
+msgstr "מזהה ייחודי"
+
+msgid "Units"
+msgstr "יחידות"
+
+msgctxt "DroneCAN node mode"
+msgid "Unknown"
+msgstr "לא ידוע"
+
+msgctxt "sensor bus type"
+msgid "Unknown"
+msgstr "לא ידוע"
+
+msgid "Unplug USB too, so the autopilot powers down."
+msgstr "נתקו גם את ה־USB, כדי שהטייס האוטומטי ייכבה."
+
+msgid "Unusual for Earth's field: interference, or a compass problem"
+msgstr "חריג לשדה של כדור הארץ: הפרעה, או בעיה במצפן"
+
+msgid "Update"
+msgstr "עדכון"
+
+msgid "Update (latest published)"
+msgstr "עדכון (האחרון שפורסם)"
+
+msgid "Update beta"
+msgstr "עדכון בטא"
+
+msgid "Update bootloader"
+msgstr "עדכון מטען אתחול"
+
+msgid "Update from file…"
+msgstr "עדכון מקובץ…"
+
+msgid "Update it?"
+msgstr "לעדכן אותו?"
+
+msgid "Update node {pickNode} ({pickName}) with"
+msgstr "לעדכן את צומת {pickNode} ({pickName}) עם"
+
+msgid "Update the autopilot's bootloader"
+msgstr "עדכון מטען האתחול של הטייס האוטומטי"
+
+msgid "Update the selected node from a .bin or .apj file"
+msgstr "עדכן את הצומת הנבחר מקובץ .bin או .apj"
+
+msgid "Update the selected node with its latest published beta"
+msgstr "עדכן את הצומת הנבחר לגרסת הבטא העדכנית ביותר שפורסמה עבורו"
+
+msgid "Update the selected node with its latest published firmware"
+msgstr "עדכן את הצומת הנבחר לקושחה העדכנית ביותר שפורסמה עבורו"
+
+msgctxt "DroneCAN node mode"
+msgid "Updating"
+msgstr "מתעדכן"
+
+msgid "Upload files here…"
+msgstr "העלאת קבצים לכאן…"
+
+msgid "Upload into {folder}"
+msgstr "העלאה אל {folder}"
+
+msgid "Upload {name}"
+msgstr "העלאת {name}"
+
+msgid "Upload {n} file"
+msgid_plural "Upload {n} files"
+msgstr[0] "העלאת קובץ {n}"
+msgstr[1] "העלאת {n} קבצים"
+msgstr[2] "העלאת {n} קבצים"
+
+msgid "Uploaded {name} (checked)"
+msgstr "הועלה {name} (נבדק)"
+
+msgid "Uploaded {n} file ({size})"
+msgid_plural "Uploaded {n} files ({size})"
+msgstr[0] "הועלה קובץ {n} ({size})"
+msgstr[1] "הועלו {n} קבצים ({size})"
+msgstr[2] "הועלו {n} קבצים ({size})"
+
+msgid "Uploading {name} ({index} of {count})… {done}"
+msgstr "מעלה את {name} ({index} מתוך {count})… {done}"
+
+msgid "Uploading {name} ({index} of {count})… {done} of {total}"
+msgstr "מעלה את {name} ({index} מתוך {count})… {done} מתוך {total}"
+
+msgid "Uploading {name}… {done}"
+msgstr "מעלה את {name}… {done}"
+
+msgid "Uploading {name}… {done} of {total}"
+msgstr "מעלה את {name}… {done} מתוך {total}"
+
+msgid "Upside down"
+msgstr "הפוך"
+
+msgid "Uptime"
+msgstr "זמן פעולה"
+
+msgctxt "compass table column: use for navigation"
+msgid "Use"
+msgstr "שימוש"
+
+msgid "Use the board's second USB port ({secondCom}): MCS stays connected"
+msgstr "שימוש ביציאת ה-USB השנייה של הלוח ({secondCom}): MCS נשאר מחובר"
+
+msgid "Use the device's own baud rate in the program: the autopilot passes it on."
+msgstr "השתמש בתוכנה בקצב של ההתקן עצמו: הטייס האוטומטי מעביר אותו הלאה."
+
+msgid "Use this compass for navigation"
+msgstr "שימוש במצפן זה לניווט"
+
+msgid "Use this screen"
+msgstr "שימוש במסך זה"
+
+msgid "Value"
+msgstr "ערך"
+
+msgid "Vehicle {sysid} is connected: put them back now."
+msgstr "הכלי {sysid} מחובר: החזר אותן עכשיו."
+
+msgid "Vendor"
+msgstr "יצרן"
+
+msgid "Verifying: comparing the board's flash with the file…"
+msgstr "אימות: משווה את זיכרון הפלאש של הלוח לקובץ…"
+
+msgid "Vertical offset"
+msgstr "היסט אנכי"
+
+msgctxt "view a file"
+msgid "View"
+msgstr "הצגה"
+
+msgid "View as text"
+msgstr "הצגה כטקסט"
+
+msgid "View {name}"
+msgstr "הצגת {name}"
+
+msgid "Waiting for a board in DFU mode: hold its BOOT button while plugging in its USB cable…"
+msgstr "ממתין ללוח במצב DFU: החזק את לחצן ה-BOOT שלו תוך חיבור כבל ה-USB…"
+
+msgid "Waiting for the autopilot to end passthrough: {n} s"
+msgid_plural "Waiting for the autopilot to end passthrough: {n} s"
+msgstr[0] "ממתין שהטייס האוטומטי יסיים את המעבר הישיר: {n} שנ׳"
+msgstr[1] "ממתין שהטייס האוטומטי יסיים את המעבר הישיר: {n} שנ׳"
+msgstr[2] "ממתין שהטייס האוטומטי יסיים את המעבר הישיר: {n} שנ׳"
+
+msgid "Waiting for the autopilot to return to MAVLink…"
+msgstr "ממתין שהטייס האוטומטי יחזור ל-MAVLink…"
+
+msgid "Waiting to start"
+msgstr "ממתין להתחלה"
+
+msgid "Waiting…"
+msgstr "ממתין…"
+
+msgid "Warning"
+msgstr "אזהרה"
+
+msgid "Warning levels (the item blinks)"
+msgstr "רמות אזהרה (הפריט מהבהב)"
+
+msgid "With \"Throttle stick\": move the throttle stick to maximum."
+msgstr "עם \"סטיק מצערת\": הזיזו את סטיק המצערת למקסימום."
+
+msgid "Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+msgstr "כתוב את RCn_MIN, RCn_TRIM ו-RCn_MAX של הערוצים המסומנים"
+
+msgid "Write the highlighted changes (ENABLE parameters last), then save them to the node's flash"
+msgstr "כתוב את השינויים המסומנים (פרמטרי ENABLE אחרונים), ואז שמור אותם בזיכרון ה-flash של הצומת"
+
+msgid "Write this channel's new range and trim"
+msgstr "כתוב את הטווח והטרים החדשים של ערוץ זה"
+
+msgid "Write {n} parameter to {label}"
+msgid_plural "Write {n} parameters to {label}"
+msgstr[0] "כתוב פרמטר אחד אל {label}"
+msgstr[1] "כתוב {n} פרמטרים אל {label}"
+msgstr[2] "כתוב {n} פרמטרים אל {label}"
+
+msgid "Writing 888 / 888"
+msgstr "כותב 888 / 888"
+
+msgid "Writing {writtenSoFar} / {writeTotal}"
+msgstr "כותב {writtenSoFar} / {writeTotal}"
+
+msgid "Writing… keep the board powered."
+msgstr "כותב… השאר את הלוח מחובר למתח."
+
+msgid "Writing… {pct}%"
+msgstr "כותב… {pct}%"
+
+msgctxt "stick axis"
+msgid "Yaw"
+msgstr "סבסוב"
+
+msgid "Yaw stick right → PWM goes up"
+msgstr "מקל סבסוב ימינה ← PWM עולה"
+
+msgid "a firmware update is running"
+msgstr "עדכון קושחה פועל"
+
+msgid "a reserved name on Windows"
+msgstr "שם שמור ב-Windows"
+
+msgid "a telemetry log is playing: MAVLink CAN needs a live vehicle"
+msgstr "יומן טלמטריה מתנגן: MAVLink CAN דורש כלי חי"
+
+msgid "accelerometers"
+msgstr "מדי תאוצה"
+
+msgid "all motors"
+msgstr "כל המנועים"
+
+msgid "allocating node ids"
+msgstr "מקצה מזהי צומת"
+
+msgid "asking…"
+msgstr "שואל…"
+
+msgid "attempt {attempt}"
+msgstr "ניסיון {attempt}"
+
+msgid "board id {boardId}"
+msgstr "מזהה לוח {boardId}"
+
+msgid "calibrated"
+msgstr "מכויל"
+
+msgid "class {cls}"
+msgstr "מחלקה {cls}"
+
+msgid "client connected"
+msgstr "לקוח מחובר"
+
+msgid "column {column}, row {row}"
+msgstr "עמודה {column}, שורה {row}"
+
+msgid "compasses"
+msgstr "מצפנים"
+
+msgid "connect a vehicle first (MAVLink CAN goes through the autopilot)"
+msgstr "חבר קודם כלי (MAVLink CAN עובר דרך הטייס האוטומטי)"
+
+msgctxt "log level"
+msgid "debug"
+msgstr "ניפוי באגים"
+
+msgctxt "log with no data"
+msgid "empty"
+msgstr "ריק"
+
+msgctxt "log level"
+msgid "error"
+msgstr "שגיאה"
+
+msgid "frame"
+msgstr "שלדה"
+
+msgid "from {node} · {count} heard"
+msgstr "מ-{node} · נשמעו {count}"
+
+msgid "id {id}"
+msgstr "מזהה {id}"
+
+msgid "id {id}, with node {peer}"
+msgstr "מזהה {id}, עם צומת {peer}"
+
+msgctxt "log level"
+msgid "info"
+msgstr "מידע"
+
+msgid "last {seconds} s"
+msgstr "{seconds} השנ' האחרונות"
+
+msgid "logging to {logName}"
+msgstr "רושם ל-{logName}"
+
+msgid "no 3D fix"
+msgstr "אין קיבוע 3D"
+
+msgid "no signal"
+msgstr "אין אות"
+
+msgid "node {node} has not told its name yet"
+msgstr "צומת {node} עדיין לא מסר את שמו"
+
+msgid "node {node} is not on the bus"
+msgstr "צומת {node} אינו באפיק"
+
+msgid "not a name a file on this PC can have"
+msgstr "לא שם שקובץ במחשב זה יכול לשאת"
+
+msgid "not calibrated"
+msgstr "לא מכויל"
+
+msgid "not found at the last boot"
+msgstr "לא נמצא באתחול האחרון"
+
+msgid "not moved: unchanged"
+msgstr "לא זז: ללא שינוי"
+
+msgid "not on node"
+msgstr "לא בצומת"
+
+msgid "not on this node: {unknown}"
+msgstr "לא בצומת זה: {unknown}"
+
+msgctxt "no files or folders"
+msgid "nothing"
+msgstr "אין כלום"
+
+msgctxt "OSD screen"
+msgid "off"
+msgstr "כבוי"
+
+msgid "on channel"
+msgstr "בערוץ"
+
+msgid "other parameters were read meanwhile"
+msgstr "פרמטרים אחרים נקראו בינתיים"
+
+msgid "pick the SLCAN serial port"
+msgstr "בחר את היציאה הטורית של SLCAN"
+
+msgid "radio channels"
+msgstr "ערוצי רדיו"
+
+msgid "reading…"
+msgstr "קורא…"
+
+msgctxt "DroneCAN service message"
+msgid "request"
+msgstr "בקשה"
+
+msgctxt "DroneCAN service message"
+msgid "response"
+msgstr "תגובה"
+
+msgid "saving to flash ({error})"
+msgstr "שמירה ב-flash ({error})"
+
+msgid "sensor {sensor}"
+msgstr "חיישן {sensor}"
+
+msgid "serial ports"
+msgstr "יציאות טוריות"
+
+msgid "the autopilot restarts"
+msgstr "הפעלה מחדש של הטייס האוטומטי"
+
+msgid "the bootloader"
+msgstr "מטען האתחול"
+
+msgid "the filter is for MAVLink CAN only"
+msgstr "המסנן מיועד ל-MAVLink CAN בלבד"
+
+msgid "the firmware"
+msgstr "הקושחה"
+
+msgid "type {id}"
+msgstr "סוג {id}"
+
+msgid "u-center talks to this node's GPS through TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+msgstr "u-center מתקשר עם ה-GPS של צומת זה דרך TCP 127.0.0.1:5792 (Here3+ / Here4, tunnel.Targetted)"
+
+msgctxt "firmware version"
+msgid "unknown"
+msgstr "לא ידוע"
+
+msgctxt "log date"
+msgid "unknown"
+msgstr "לא ידוע"
+
+msgid "waiting for a client"
+msgstr "ממתין ללקוח"
+
+msgctxt "log level"
+msgid "warning"
+msgstr "אזהרה"
+
+msgid "{busy}: waiting for the vehicle…"
+msgstr "{busy}: ממתין לכלי…"
+
+msgid "{chip} on {bus} bus {busNumber}"
+msgstr "{chip} באפיק {bus} {busNumber}"
+
+msgid "{chosenCount} selected, {chosenSize}"
+msgstr "{chosenCount} נבחרו, {chosenSize}"
+
+msgid "{error}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written."
+msgstr "{error}. חבר את כבל ה-USB של הלוח (אם הוא מחובר, נתק אותו וחבר שוב) בזמן ש-MCS מחפש אותו. לא נכתב דבר."
+
+msgid "{error}. Is the port still open in the other program? Close it there, then try again."
+msgstr "{error}. האם היציאה עדיין פתוחה בתוכנה האחרת? סגור אותה שם, ואז נסה שוב."
+
+msgid "{error}. Nothing was written."
+msgstr "{error}. לא נכתב דבר."
+
+msgid "{failed} of {total} parameters weren't written: see the error above."
+msgstr "{failed} מתוך {total} פרמטרים לא נכתבו: ראה את השגיאה למעלה."
+
+msgid "{folder}: no free name for {name}"
+msgstr "{folder}: אין שם פנוי עבור {name}"
+
+msgid "{hint}. Picking another axis swaps it with the channel that has it now (RCMAP_*, reboot to apply)."
+msgstr "{hint}. בחירת ציר אחר מחליפה אותו עם הערוץ שמחזיק בו כעת (RCMAP_*, אתחול להחלה)."
+
+msgid "{label} has no parameters"
+msgstr "ל-{label} אין פרמטרים"
+
+msgid "{label}: parameters erased; restart it to get the defaults"
+msgstr "{label}: הפרמטרים נמחקו; הפעל אותו מחדש כדי לקבל את ברירות המחדל"
+
+msgid "{label}: parameters saved to flash"
+msgstr "{label}: הפרמטרים נשמרו ב-flash"
+
+msgid "{label}: the autopilot has started bind mode but hasn't confirmed it ({answer}). Check the receiver before binding the transmitter."
+msgstr "{label}: הטייס האוטומטי הפעיל מצב צימוד אך לא אישר זאת ({answer}). בדוק את המקלט לפני צימוד המשדר."
+
+msgid "{label}: the receiver is in bind mode. Bind the transmitter now."
+msgstr "{label}: המקלט במצב צימוד. צמד את המשדר עכשיו."
+
+msgid "{label}: wrote {n} parameter and saved it"
+msgid_plural "{label}: wrote {n} parameters and saved them"
+msgstr[0] "{label}: נכתב פרמטר אחד ונשמר"
+msgstr[1] "{label}: נכתבו {n} פרמטרים ונשמרו"
+msgstr[2] "{label}: נכתבו {n} פרמטרים ונשמרו"
+
+msgid "{label}: wrote {wrote} of {total}. Not written: {notWritten}"
+msgstr "{label}: נכתבו {wrote} מתוך {total}. לא נכתבו: {notWritten}"
+
+msgid "{letter} (Motor {n})"
+msgstr "{letter} (מנוע {n})"
+
+msgid "{list} and {last}"
+msgstr "{list} ו-{last}"
+
+msgid "{name} (channel {ch}) didn't move"
+msgstr "{name} (ערוץ {ch}) לא זז"
+
+msgid "{name} (the node kept {keptValue})"
+msgstr "{name} (הצומת שמר {keptValue})"
+
+msgid "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port."
+msgstr "{name} הוא מתאם USB-טורי (כנראה רדיו טלמטריה), לא יציאת ה-USB של הלוח עצמו."
+
+msgid "{name} is no longer there."
+msgstr "{name} כבר אינו שם."
+
+msgid "{name} is not a USB port."
+msgstr "{name} אינו יציאת USB."
+
+msgid "{name}: no signal on channel {ch}"
+msgstr "{name}: אין אות בערוץ {ch}"
+
+msgid "{name}: not empty"
+msgstr "{name}: לא ריק"
+
+msgid "{name}: only {travel} µs of travel (transmitter end points or rates below 100 %?)"
+msgstr "{name}: רק {travel} µs של תנועה (נקודות קצה או קצבים במשדר מתחת ל-100 %?)"
+
+msgid "{name}: trim {trim} is far from the center (was the stick centered?)"
+msgstr "{name}: הטרים {trim} רחוק מהמרכז (האם המקל היה ממורכז?)"
+
+msgid "{n} already there, kept"
+msgid_plural "{n} already there, kept"
+msgstr[0] "{n} כבר קיים, נשמר"
+msgstr[1] "{n} כבר קיימים, נשמרו"
+msgstr[2] "{n} כבר קיימים, נשמרו"
+
+msgid "{n} failed:"
+msgid_plural "{n} failed:"
+msgstr[0] "{n} נכשל:"
+msgstr[1] "{n} נכשלו:"
+msgstr[2] "{n} נכשלו:"
+
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "קובץ {n}"
+msgstr[1] "{n} קבצים"
+msgstr[2] "{n} קבצים"
+
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] "תיקייה {n}"
+msgstr[1] "{n} תיקיות"
+msgstr[2] "{n} תיקיות"
+
+msgid "{n} node"
+msgid_plural "{n} nodes"
+msgstr[0] "צומת אחד"
+msgstr[1] "{n} צמתים"
+msgstr[2] "{n} צמתים"
+
+msgid "{n} parameter of {label}"
+msgid_plural "{n} parameters of {label}"
+msgstr[0] "פרמטר אחד של {label}"
+msgstr[1] "{n} פרמטרים של {label}"
+msgstr[2] "{n} פרמטרים של {label}"
+
+msgid "{n} value differs and is ready to write (highlighted)"
+msgid_plural "{n} values differ and are ready to write (highlighted)"
+msgstr[0] "ערך אחד שונה ומוכן לכתיבה (מסומן)"
+msgstr[1] "{n} ערכים שונים ומוכנים לכתיבה (מסומנים)"
+msgstr[2] "{n} ערכים שונים ומוכנים לכתיבה (מסומנים)"
+
+msgid "{path} is outside the folder picked"
+msgstr "{path} נמצא מחוץ לתיקייה שנבחרה"
+
+msgid "{path} is too big to view (over {size} KiB): download it instead"
+msgstr "{path} גדול מדי לתצוגה (מעל {size} KiB): הורד אותו במקום זאת"
+
+msgid "{path}: a link or a file, not a folder: nothing is saved through it"
+msgstr "{path}: קישור או קובץ, לא תיקייה: שום דבר לא נשמר דרכו"
+
+msgid "{platform}, version {version}, board id {boardId}:"
+msgstr "{platform}, גרסה {version}, מזהה לוח {boardId}:"
+
+msgid "{position} done"
+msgstr "{position} הושלם"
+
+msgid "{release} (beta)"
+msgstr "{release} (בטא)"
+
+msgid "{rxErrors} bad"
+msgstr "{rxErrors} פגומות"
+
+msgid "{selRows} selected"
+msgstr "{selRows} נבחרו"
+
+msgid "{sensor}, address {address}"
+msgstr "{sensor}, כתובת {address}"
+
+msgid "{shownCount} shown"
+msgstr "{shownCount} מוצגים"
+
+msgid "{speed} · {left} left"
+msgstr "{speed} · נותרו {left}"
+
+msgid "{summary} (board id {boardId})"
+msgstr "{summary} (מזהה לוח {boardId})"
+
+msgid "{s} s without data from the program"
+msgstr "{s} שנ׳ ללא נתונים מהתוכנה"
+
+msgid "{text} is not an IPv4 address"
+msgstr "{text} אינה כתובת IPv4"
+
+msgid "{toBus} B in, {fromBus} B out"
+msgstr "{toBus} B נכנס, {fromBus} B יוצא"
+
+msgid "{what} into…"
+msgstr "{what} אל…"
+
+msgid "{what}: cancelled"
+msgstr "{what}: בוטל"
+
+msgid "{what}: {error}. The test may have started: watch the motors and use Stop"
+msgstr "{what}: {error}. ייתכן שהבדיקה התחילה: עקוב אחר המנועים והשתמש בעצירה"
+
+msgctxt "parent folder"
+msgid "↑ Up"
+msgstr "↑ למעלה"
+
+msgid "↺ counter-clockwise"
+msgstr "↺ נגד כיוון השעון"
+
+msgid "↻ clockwise"
+msgstr "↻ עם כיוון השעון"
+
+msgid "⇧ Upload…"
+msgstr "⇧ העלאה…"
+
+msgid "⇩ Download…"
+msgstr "⇩ הורדה…"
+
+msgid "⇪ Write"
+msgstr "⇪ כתיבה"
+
+msgid "⇪ Write ({pendingCount})"
+msgstr "⇪ כתיבה ({pendingCount})"
+
+msgid "■ Stop"
+msgstr "■ עצירה"
+
+msgid "⚠ Remove all propellers before calibrating ESCs."
+msgstr "⚠ הסר את כל המדחפים לפני כיול בקרי ESC."
+
+msgid "⚠ Remove all propellers before testing motors."
+msgstr "⚠ הסר את כל המדחפים לפני בדיקת מנועים."
+
+msgid "✓ Accelerometer calibration successful."
+msgstr "✓ כיול מד התאוצה הצליח."
+
+msgid "✓ In position and still"
+msgstr "✓ בתנוחה ויציב"
+
+msgid "✓ In position: hold it still"
+msgstr "✓ בתנוחה: החזק יציב"
+
+msgid "✗ Calibration failed: see the messages below, then try again (hold the vehicle still in each position)."
+msgstr "✗ הכיול נכשל: ראה את ההודעות למטה, ואז נסה שוב (החזק את הכלי ללא תנועה בכל תנוחה)."
+
+msgid "⟳ Refresh"
+msgstr "⟳ רענון"

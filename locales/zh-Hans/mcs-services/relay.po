@@ -1,0 +1,191 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A browser asks for it once, until this endpoint is opened again."
+msgstr "浏览器只会要求输入一次，直到此端点重新打开。"
+
+msgid "Access"
+msgstr "访问权限"
+
+msgid "Address"
+msgstr "地址"
+
+msgid "Allow control?"
+msgstr "允许控制？"
+
+msgctxt "allowed addresses"
+msgid "Allowed"
+msgstr "允许"
+
+msgid "Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command the vehicle. MCS keeps its own control either way."
+msgstr "另一台电脑上的其他地面站（Mission Planner、QGroundControl、MAVProxy…）连接到 MCS 而不是载具，并能看到载具发送的所有内容。每个端点决定其上的地面站是否可以控制载具。无论如何，MCS 都保留自己的控制权。"
+
+msgid "Answer their parameter and mission reads from MCS"
+msgstr "由 MCS 应答他们的参数和任务读取"
+
+msgid "Answered by MCS"
+msgstr "由 MCS 应答"
+
+msgid "Any address (or e.g. 192.168.1.20, 192.168.1.21)"
+msgstr "任意地址（或例如 192.168.1.20, 192.168.1.21）"
+
+msgid "Baud"
+msgstr "波特率"
+
+msgctxt "pairing code"
+msgid "Code"
+msgstr "配对码"
+
+msgid "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate."
+msgstr "用串口线或一对数传电台连接另一台电脑，并以相同波特率打开其端口。"
+
+msgid "Could not change it: {error}"
+msgstr "无法更改：{error}"
+
+msgid "Could not open: {error}"
+msgstr "无法打开：{error}"
+
+msgid "Disconnect"
+msgstr "断开"
+
+msgid "Disconnect it; its address can't connect again until the endpoint is turned off and on"
+msgstr "断开它；在端点关闭并重新开启之前，其地址无法再次连接"
+
+msgid "Everything they send goes to the vehicle: arming, modes, missions, parameters."
+msgstr "他们发送的所有内容都会到达载具：解锁、模式、任务、参数。"
+
+msgid "Fill in where it connects first"
+msgstr "请先填写连接位置"
+
+msgid "Fingerprint"
+msgstr "指纹"
+
+msgid "Full control"
+msgstr "完全控制"
+
+msgid "Ground station"
+msgstr "地面站"
+
+msgid "In a browser on the other device, open https:// followed by this PC's address and :{port}. The first time, the browser warns that it doesn't know this PC's certificate: compare its SHA-256 fingerprint with the one shown here, go on, and type the pairing code."
+msgstr "在另一台设备的浏览器中，打开 https://，其后接本机地址和 :{port}。首次打开时，浏览器会警告它不认识本机的证书：请将证书的 SHA-256 指纹与此处显示的指纹进行比较，然后继续并输入配对码。"
+
+msgid "In a browser on this PC, open http://127.0.0.1:{port} and type the pairing code."
+msgstr "在本机的浏览器中，打开 http://127.0.0.1:{port} 并输入配对码。"
+
+msgid "It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+msgstr "它使用 MCS 自己的系统 ID（设置 > 常规 > 本 GCS ID）：载具对任一地面站的应答都会发给两者。请在其设置中为它指定另一个 MAVLink 系统 ID。"
+
+msgid "Kept back"
+msgstr "已拦截"
+
+msgid "Last heard"
+msgstr "最后接收"
+
+msgid "MCS sends to that address; the ground station there listens for UDP on port {port} (Mission Planner: UDP, port {port})."
+msgstr "MCS 向该地址发送；那里的地面站在端口 {port} 上监听 UDP（Mission Planner：UDP，端口 {port}）。"
+
+msgid "Monitor only"
+msgstr "仅监视"
+
+msgid "No endpoints yet: add one below."
+msgstr "尚无端点：请在下方添加。"
+
+msgid "Nothing they send reaches the vehicle: their commands are refused at once."
+msgstr "他们发送的任何内容都不会到达载具：其命令会被立即拒绝。"
+
+msgctxt "relay endpoint state"
+msgid "Off"
+msgstr "关"
+
+msgid "Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared."
+msgstr "关：没有打开任何端点（其设置保留）。正在回放的遥测日志不会共享。"
+
+msgid "On the other PC, connect by TCP to this PC's address, port {port} (Mission Planner: TCP)."
+msgstr "在另一台电脑上，通过 TCP 连接到本机地址，端口 {port}（Mission Planner：TCP）。"
+
+msgid "On the other PC, connect by UDP to this PC's address, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "在另一台电脑上，通过 UDP 连接到本机地址，端口 {port}（Mission Planner：UDPCl）。它发送第一个心跳后会显示在下方。"
+
+msgid "On this PC, connect by TCP to 127.0.0.1, port {port} (Mission Planner: TCP)."
+msgstr "在本机上，通过 TCP 连接到 127.0.0.1，端口 {port}（Mission Planner：TCP）。"
+
+msgid "On this PC, connect by UDP to 127.0.0.1, port {port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat."
+msgstr "在本机上，通过 UDP 连接到 127.0.0.1，端口 {port}（Mission Planner：UDPCl）。它发送第一个心跳后会显示在下方。"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Open this endpoint"
+msgstr "打开此端点"
+
+msgid "Pick a port…"
+msgstr "选择端口…"
+
+msgid "Port"
+msgstr "端口"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Serial port"
+msgstr "串口"
+
+msgid "Share the vehicle link with other ground stations"
+msgstr "与其他地面站共享载具链路"
+
+msgid "System id"
+msgstr "系统 ID"
+
+msgid "TCP server"
+msgstr "TCP 服务器"
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) can't be answered."
+msgstr "他们会获得 MCS 已读取或写入的参数、任务、围栏和集结点，无需再通过数传向载具请求。MCS 尚未读取的内容（请先在载具屏幕上读取参数）无法应答。"
+
+msgid "They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) is asked of the vehicle."
+msgstr "他们会获得 MCS 已读取或写入的参数、任务、围栏和集结点，无需再通过数传向载具请求。MCS 尚未读取的内容（请先在载具屏幕上读取参数）会向载具请求。"
+
+msgid "This MCS was built without its page for browsers: there is nothing to open. The released packages have it."
+msgstr "此 MCS 构建时未包含供浏览器使用的页面：没有可打开的内容。正式发布的安装包中包含该页面。"
+
+msgid "This PC only (127.0.0.1)"
+msgstr "仅本机（127.0.0.1）"
+
+msgid "To vehicle"
+msgstr "到载具"
+
+msgid "UDP server"
+msgstr "UDP 服务器"
+
+msgid "UDP to an address"
+msgstr "UDP 至指定地址"
+
+msgid "UDP to {host}:{port}"
+msgstr "UDP 至 {host}:{port}"
+
+msgid "Web browser"
+msgstr "网页浏览器"
+
+msgctxt "last heard"
+msgid "now"
+msgstr "刚刚"
+
+msgid "same as MCS"
+msgstr "与 MCS 相同"
+
+msgid "{bad} is not an IP address"
+msgstr "{bad} 不是 IP 地址"
+
+msgid "{current} (not present)"
+msgstr "{current}（不存在）"
+
+msgid "{kind}, port {port}"
+msgstr "{kind}，端口 {port}"
+
+msgid "{kind}, port {port} (this PC only)"
+msgstr "{kind}，端口 {port}（仅限本机）"
+
+msgid "{port} at {baud} baud"
+msgstr "{port}，波特率 {baud}"

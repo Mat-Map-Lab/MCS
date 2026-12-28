@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Feet (ft)"
+msgstr "英尺（ft）"
+
+msgid "Feet per minute (ft/min)"
+msgstr "英尺/分钟（ft/min）"
+
+msgid "Feet per second (ft/s)"
+msgstr "英尺/秒（ft/s）"
+
+msgid "Kilometers per hour (kph)"
+msgstr "千米/小时（kph）"
+
+msgid "Knots (kts)"
+msgstr "节（kts）"
+
+msgid "Meters (m)"
+msgstr "米（m）"
+
+msgid "Meters per second (m/s)"
+msgstr "米/秒（m/s）"
+
+msgid "Miles per hour (mph)"
+msgstr "英里/小时（mph）"
+
+msgid "Nautical miles (nm, 1852 m)"
+msgstr "海里（nm，1852 m）"
+
+msgid "Statute miles (mi, 5280 ft)"
+msgstr "英里（mi，5280 ft）"

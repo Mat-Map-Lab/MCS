@@ -1,0 +1,1160 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"Armed\", \"Disarmed\""
+msgstr "「アームしました」、「ディスアームしました」"
+
+msgid "\"Mode Loiter\""
+msgstr "「モードLoiter」"
+
+msgid "\"Waypoint 3\""
+msgstr "「ウェイポイント3」"
+
+msgid "\"{n}\" is a built-in theme: choose another name."
+msgstr "「{n}」は組み込みテーマです。別の名前にしてください。"
+
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "(チェックしない限りオフ: 別のPCには合わない場合があります)"
+
+msgid "(over satellite)"
+msgstr "(衛星画像の上)"
+
+msgid "({frames} frames, {step} min apart, {delay} min delay)"
+msgstr "({frames}フレーム、{step}分間隔、遅延{delay}分)"
+
+msgid "({n} now)"
+msgstr "(現在{n}機)"
+
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = 機体自身のアイコンとほぼ同じ大きさ"
+
+msgid "1 is normal"
+msgstr "1が標準"
+
+msgid "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+msgstr "Mission Plannerと同じ、terrain.ardupilot.orgの1°四方のデータです({folder}に保存)。レーダーで測った表面のため、建物と樹木が含まれます。"
+
+msgid "3D Flight Map"
+msgstr "3Dフライトマップ"
+
+msgid "3D terrain radius"
+msgstr "3D地形の半径"
+
+msgid "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain has no towers or wires. 0: only legs into it. Up to {max}."
+msgstr "地形にこの距離より近づく区間はミッション表で黄、地形にぶつかる区間は赤で示されます。ミッショングラフのクリアランス線もこの距離です。地形データに鉄塔や電線は含まれません。0: 地形にぶつかる区間だけを示します。最大{max}。"
+
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "プロファイルはMCSの設定一式です: 画面とパネル、HUD、アクションタブ、確認方法、テーマ、単位、ロジック機能、パラメータグループなど。このコンピューターにプリセットとして保存するか、別のPCで使うためにファイルへエクスポートできます。保存する部分と読み込む部分を選べます。異なるバージョンのMCSで作ったプロファイルは、このバージョンにあるものを読み込み、できなかったものを一覧表示します。"
+
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "受信機は、捉えられなくなった航空機の報告をやめます。10秒後に薄く表示されます"
+
+msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
+msgstr "オープンデータの衛星画像の上に描く、透過レイヤー(ラベル、航空図)です"
+
+msgid "AHRS / HUD"
+msgstr "AHRS / HUD"
+
+msgid "Add a release"
+msgstr "リリースを追加"
+
+msgid "Add a tile server…"
+msgstr "タイルサーバーを追加…"
+
+msgid "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+msgstr "このPCにない辞書を、ファイル(または辞書を含むUIプロファイル)から追加します(どれを追加するか選べます)"
+
+msgid "Add server"
+msgstr "サーバーを追加"
+
+msgid "Add these to this PC:"
+msgstr "このPCに追加する辞書:"
+
+msgid "Air and ground speed, wind, mission speed changes"
+msgstr "対気速度と対地速度、風、ミッションの速度変更"
+
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "機体のADS-B受信機が捉えた航空機(ArduPilot: ADSB_TYPEを設定、MAVn_ADSB、ファームウェア4.6以前ではSRn_ADSBのレートで送信)を、機首方位に向けてフライトマップに描きます。マウスを重ねると詳細が表示されます。"
+
+msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
+msgstr "フライトマップ上の航空機: オン / オフ、アイコン、範囲、高度、種類"
+
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "高度を報告しない航空機は常に表示されます。"
+
+msgid "Airliner"
+msgstr "旅客機"
+
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "飛行機"
+
+msgid "Alert"
+msgstr "警告"
+
+msgid "Alert color"
+msgstr "警告色"
+
+msgid "Alerts"
+msgstr "警告"
+
+msgctxt "select all parts"
+msgid "All"
+msgstr "すべて"
+
+msgid "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+msgstr "アーム中のホーム基準の高度(「高度400フィート」)。空または0: オフ"
+
+msgid "Altitude callout every"
+msgstr "高度を読み上げる間隔"
+
+msgid "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+msgstr "HUDの高度、表示値、ミッション / ラリーの高度、SITLの地面"
+
+msgctxt "any altitude"
+msgid "Any"
+msgstr "すべて"
+
+msgid "Apply these parts:"
+msgstr "適用する部分:"
+
+msgid "Apply this preset (you choose which parts)"
+msgstr "このプリセットを適用します(適用する部分を選べます)"
+
+msgid "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+msgstr "ArduPilotのサーバーに接続できませんでした。このPCにある辞書だけを表示しています。"
+
+msgid "Armed / disarmed"
+msgstr "アーム / ディスアーム"
+
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "矢印"
+
+msgid "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+msgstr "「先に確認」は、サービスが初めて必要になったときに確認します(許可、またはMCSを閉じるまでの許可)。ミラーは、サービスを自分で複製したものです。オンラインでもミラーのみでも、リクエストは同じパスのままミラーに送られます。件数はMCSの起動後のものです。"
+
+msgid "Asks first on a metered connection"
+msgstr "従量制課金接続では先に確認します"
+
+msgid "Attribution"
+msgstr "帰属表示"
+
+msgid "Back to Documents\\MCS\\logs"
+msgstr "Documents\\MCS\\logsに戻す"
+
+msgid "Back to the colors of \"{presetName}\""
+msgstr "「{presetName}」の色に戻します"
+
+msgid "Back to the default caution distance"
+msgstr "デフォルトの注意距離に戻します"
+
+msgid "Back to the default radius"
+msgstr "デフォルトの半径に戻します"
+
+msgid "Balloon"
+msgstr "気球"
+
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "範囲"
+
+msgid "Bing Hybrid"
+msgstr "Bingハイブリッド"
+
+msgid "Bing Satellite"
+msgstr "Bing衛星画像"
+
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "組み込み · 画面、レイアウト、HUD、テーマ、設定(MCSの初期状態)"
+
+msgid "Built-in"
+msgstr "組み込み"
+
+msgid "Buttons & Switches"
+msgstr "ボタンとスイッチ"
+
+msgid "By aircraft type"
+msgstr "航空機の種類別"
+
+msgid "Callsign"
+msgstr "コールサイン"
+
+msgid "Callsign and altitude"
+msgstr "コールサインと高度"
+
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "映像パネルと HUD で使うカメラ、Web・UDP ストリーム、キャプチャデバイス"
+
+msgid "Checking the folder…"
+msgstr "フォルダーを確認しています…"
+
+msgid "Checking which releases are available…"
+msgstr "利用できるリリースを確認しています…"
+
+msgid "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+msgstr "MCSのインストール時に選んだフォルダーです。選んでいない場合は、Mission Plannerがインストールされていればそのフォルダー、なければ%ProgramData%\\MCSです。"
+
+msgid "Climb / descent rate"
+msgstr "上昇率 / 降下率"
+
+msgid "Closer than"
+msgstr "接近距離"
+
+msgid "Connections"
+msgstr "接続"
+
+msgid "Controls"
+msgstr "操作"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Copter and Heli"
+msgstr "コプターとヘリ"
+
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "機体のRTK GPS用の補正データ: 基準局GPS(サーベイイン)、NTRIPキャスター、TCPまたはUDP"
+
+msgid "Could not remove {what}: {error}"
+msgstr "{what}を削除できませんでした: {error}"
+
+msgid "Critical and worse"
+msgstr "重大以上"
+
+msgid "Custom folder"
+msgstr "カスタムフォルダー"
+
+msgctxt "color scheme"
+msgid "Dark"
+msgstr "ダーク"
+
+msgid "Default ({fallback})"
+msgstr "デフォルト({fallback})"
+
+msgid "Default folder"
+msgstr "デフォルトのフォルダー"
+
+msgctxt "tile server: minutes until a frame is there"
+msgid "Delay"
+msgstr "遅延"
+
+msgid "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+msgstr "プリセット「{name}」を削除しました(別のテーマを選ぶまで、その色を使い続けます)。"
+
+msgid "Display"
+msgstr "表示"
+
+msgid "Display on Flight Map"
+msgstr "フライトマップに表示"
+
+msgid "Distance callout every"
+msgstr "距離を読み上げる間隔"
+
+msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+msgstr "アーム中のホームからの距離(「距離500メートル」)。空または0: オフ"
+
+msgid "Distance to waypoint / home, mission legs and length, map measuring"
+msgstr "ウェイポイント / ホームまでの距離、ミッションの区間と全長、マップでの計測"
+
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "点"
+
+msgid "Download ArduPilot's current (master) parameter dictionary"
+msgstr "ArduPilotの現在の(master)パラメータ辞書をダウンロードします"
+
+msgid "Downloaded on this date"
+msgstr "この日にダウンロード"
+
+msgid "Downloads from {service}"
+msgstr "{service}からのダウンロード"
+
+msgid "Downloads off: {blocked} Export… and Import… still work."
+msgstr "ダウンロードはオフです: {blocked}「エクスポート…」と「インポート…」は使えます。"
+
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "警告色で描くもの: 選択中の機体から両方の距離以内にいる航空機と、スコーク7500、7600、7700を発信している航空機。"
+
+msgid "Drone"
+msgstr "ドローン"
+
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "1°の区画ごとに最大25 MBを使用します。上限を超えると、最も長く使われていない区画が破棄され、必要なときにデータフォルダーから再度読み込まれます。ミッションや飛行が多くの区画にまたがる場合は、上限を上げてください。"
+
+msgid "Error and worse"
+msgstr "エラー以上"
+
+msgctxt "tile server: minutes between frames"
+msgid "Every"
+msgstr "間隔"
+
+msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. QUADROTOR\\1\\) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on REVIEW > Log Playback. Applies from the next connection."
+msgstr "機体と送受信するすべてのMAVLinkメッセージを、Mission Plannerと同じ形式で記録します(どちらのプログラムでも、もう一方のログを再生できます)。接続ごとに開始時刻を名前にしたファイルを作り、接続を閉じると機体の種類とシステムIDのフォルダー(例: QUADROTOR\\1\\)に整理します。機体を受信しなかった接続のファイルは残りません。再生は「レビュー > ログ再生」で行います。次の接続から適用されます。"
+
+msgid "Every choice on this page back to its default"
+msgstr "このページのすべての設定をデフォルトに戻します"
+
+msgid "Export current setup"
+msgstr "現在の設定をエクスポート"
+
+msgid "Export current setup…"
+msgstr "現在の設定をエクスポート…"
+
+msgid "Export parameter dictionaries"
+msgstr "パラメータ辞書をエクスポート"
+
+msgid "Exported {n} dictionary to {path}"
+msgid_plural "Exported {n} dictionaries to {path}"
+msgstr[0] "{n}件の辞書を{path}にエクスポートしました"
+
+msgid "Exported {n} part to {path}"
+msgid_plural "Exported {n} parts to {path}"
+msgstr[0] "{n}個の部分を{path}にエクスポートしました"
+
+msgid "Export…"
+msgstr "エクスポート…"
+
+msgid "Files"
+msgstr "ファイル"
+
+msgid "Flight mode changes"
+msgstr "フライトモードの変更"
+
+msgid "Folder for telemetry logs (empty: the default, Documents\\MCS\\logs)"
+msgstr "テレメトリログのフォルダー(空: デフォルトのDocuments\\MCS\\logs)"
+
+msgid "Folder that holds gmapcache and srtm"
+msgstr "gmapcacheとsrtmを含むフォルダー"
+
+msgid "Frame rate"
+msgstr "フレームレート"
+
+msgctxt "tile server: how many frames"
+msgid "Frames"
+msgstr "フレーム数"
+
+msgid "GCS Relay"
+msgstr "GCS中継"
+
+msgid "General"
+msgstr "一般"
+
+msgid "Give the server a name."
+msgstr "サーバーに名前を付けてください。"
+
+msgid "Google Hybrid labels"
+msgstr "Googleハイブリッドのラベル"
+
+msgid "Google Map"
+msgstr "Googleマップ"
+
+msgid "Google Satellite"
+msgstr "Google衛星画像"
+
+msgid "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that."
+msgstr "GoogleとMicrosoftは、自社の地図画像を、キーが必要な有料の自社APIを通じてのみ他のプログラムに提供しています。MCSはMission Plannerと同様に、両社自身の地図が使うタイルサーバーからダウンロードしますが、両社の利用規約はこれを許可していません。"
+
+msgid "Ground heights for the mission, home altitude"
+msgstr "ミッションの地面の高さ、ホームの高度"
+
+msgid "Heartbeats from a vehicle stop or come back"
+msgstr "機体からのハートビートが途絶えた、または復帰したとき"
+
+msgid "Heights sent to the autopilot's terrain database (terrain following)"
+msgstr "オートパイロットの地形データベースに送る高さ(地形追従)"
+
+msgid "Hide after"
+msgstr "非表示までの時間"
+
+msgid "How every risky button asks: click twice, hold, window…"
+msgstr "危険なボタンごとの確認方法: 2回クリック、長押し、ウィンドウ…"
+
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "3D表示で地形を表示する、機体(またはホーム)の周囲の範囲です({min}〜{max})。その外側の地面は平らになります。半径を大きくすると、読み込む地形と、オンライン中にダウンロードする地形が増え、表示が完了するまでの時間も長くなります。"
+
+msgid "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+msgstr "フレームの時刻からサーバーで利用できるようになるまでの時間です。要求する最新のフレームは、少なくともこの時間だけ前のものになります"
+
+msgid "How many frames the loop shows (2 to 48)"
+msgstr "ループで表示するフレーム数(2〜48)"
+
+msgid "How the server writes a frame's time where {time} is in the address (UTC)"
+msgstr "アドレスの{time}の位置に、サーバーがフレームの時刻をどう書くか(UTC)"
+
+msgid "I understand, turn on"
+msgstr "理解したうえでオンにする"
+
+msgid "Icon"
+msgstr "アイコン"
+
+msgid "Icons"
+msgstr "アイコン"
+
+msgid "Import from file…"
+msgstr "ファイルからインポート…"
+
+msgid "Import parameter dictionaries from {source}"
+msgstr "{source}からパラメータ辞書をインポート"
+
+msgid "Imported {n} dictionary."
+msgid_plural "Imported {n} dictionaries."
+msgstr[0] "{n}件の辞書をインポートしました。"
+
+msgid "Info and worse"
+msgstr "情報以上"
+
+msgid "Its requests show the provider where the map or vehicle is"
+msgstr "リクエストにより、マップまたは機体の位置が提供元に伝わります"
+
+msgid "Joystick off by itself"
+msgstr "ジョイスティックの自動オフ"
+
+msgid "Keep these colors under a name, to pick them again later"
+msgstr "これらの色に名前を付けて保存し、後でまた選べるようにします"
+
+msgid "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+msgstr "画面をオンに、PCを起動した状態に保ち、飛行中に操作がなくてもスリープやロックをしないようにします(シミュレーターも機体として数えます)。最後の機体を切断するかMCSを閉じると、Windowsは通常のスリープとロックの時間に戻ります。手動のロック(Windows+L)は使えます。組織のポリシーで設定されたロック時間も引き続き適用されます。"
+
+msgid "Kept in this browser"
+msgstr "このブラウザーに保存"
+
+msgctxt "kind of map"
+msgid "Kind"
+msgstr "種類"
+
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "ラベル"
+
+msgid "Language"
+msgstr "言語"
+
+msgctxt "color scheme"
+msgid "Light"
+msgstr "ライト"
+
+msgid "Limit the frame rate to the display's refresh rate"
+msgstr "フレームレートをディスプレイのリフレッシュレートまでに制限する"
+
+msgid "Link lost / regained"
+msgstr "リンク喪失 / 回復"
+
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "プロファイルファイルを読み込みます(適用する部分を選べます)"
+
+msgid "Load a theme from an .mcstheme file (it is also added to your presets)"
+msgstr ".mcsthemeファイルからテーマを読み込みます(プリセットにも追加されます)"
+
+msgid "Load profile from {source}"
+msgstr "{source}からプロファイルを読み込む"
+
+msgid "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."
+msgstr "「{name}」を「{imported}」として読み込みました(同じ名前の組み込みテーマがあります)。"
+
+msgid "Loaded the theme \"{name}\" and added it to your presets."
+msgstr "テーマ「{name}」を読み込み、プリセットに追加しました。"
+
+msgid "Loaded: {loaded}."
+msgstr "読み込み済み: {loaded}。"
+
+msgid "Loading…"
+msgstr "読み込み中…"
+
+msgid "Load…"
+msgstr "読み込む…"
+
+msgid "Logic Functions"
+msgstr "ロジック機能"
+
+msgid "Logs go to {folder}"
+msgstr "ログの保存先: {folder}"
+
+msgid "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+msgstr "旋回、到達判定、フェンスの半径、クロストラック誤差、WP半径"
+
+msgid "Low battery"
+msgstr "バッテリー低下"
+
+msgid "Low battery at"
+msgstr "バッテリー低下のしきい値"
+
+msgid "MCS UI profile"
+msgstr "MCS UIプロファイル"
+
+msgid "MCS UI profile (with a parameter dictionary)"
+msgstr "MCS UIプロファイル(パラメータ辞書付き)"
+
+msgid "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something moves: less delay, but more GPU load, heat and battery use, and the picture may tear."
+msgstr "MCSの1秒あたりの描画フレーム数を、ディスプレイの表示能力までに抑えます(vsync)。チェックを外すと、何かが動いている間はPCの性能いっぱいまで速く描画します。遅延は減りますが、GPUの負荷、発熱、バッテリー消費が増え、画面にずれ(ティアリング)が出ることがあります。"
+
+msgid "MCS is offline (the network button at the top)."
+msgstr "MCSはオフラインです(上部のネットワークボタン)。"
+
+msgid "MCS parameter dictionary"
+msgstr "MCSパラメータ辞書"
+
+msgid "MCS theme"
+msgstr "MCSテーマ"
+
+msgid "Made by MCS {version} on {when}."
+msgstr "MCS {version}で{when}に作成。"
+
+msgid "Made by MCS {version}."
+msgstr "MCS {version}で作成。"
+
+msgid "Map and terrain data"
+msgstr "マップと地形データ"
+
+msgid "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+msgstr "利用できる任意のタイルサーバー(組織のもの、または自分のネットワーク上のもの)の地図画像を使います。選んだ種類のマップの取得元としてすべてのマップで使え、ほかと同じくオフライン用にキャッシュされます。オーバーレイとしても使えます。サーバーの規約がこの使い方を許可していることを確認してください。"
+
+msgid "Maps"
+msgstr "マップ"
+
+msgid "Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})"
+msgstr "マップ、ミッション表、「ここへ飛行」、シミュレーションの開始位置(例: {example})"
+
+msgid "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+msgstr "AWS Open DataにあるMapzenのTerrain Tilesです({folder}に保存)。SRTMと各国の標高モデルを組み合わせたもので、米国などの地域では地面のみです(米国では約10 m)。"
+
+msgid "Max level"
+msgstr "最大レベル"
+
+msgid "Measured from the selected vehicle"
+msgstr "選択中の機体を基準に測ります"
+
+msgid "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+msgstr "オートパイロットからの、この重大度以上のメッセージ(メッセージタブと同じもの)。同じメッセージは最大で1分に1回"
+
+msgid "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+msgstr "従量制課金接続: 大きなダウンロード(シミュレーター、ファームウェア、レーダーループ)は先に確認します。"
+
+msgid "Meters and meters per second everywhere"
+msgstr "すべてメートルとメートル毎秒"
+
+msgid "Minutes between frames (frames fall on this step from midnight UTC)"
+msgstr "フレームの間隔(分)です(フレームはUTCの午前0時からこの間隔で並びます)"
+
+msgid "Mirror (optional): https://…"
+msgstr "ミラー(任意): https://…"
+
+msgid "Mirror hosts allowed: {mirrorHosts}"
+msgstr "許可されたミラーホスト: {mirrorHosts}"
+
+msgid "Mirrors only, and {service} has no mirror (above)."
+msgstr "ミラーのみの設定ですが、{service}にはミラーがありません(上記)。"
+
+msgid "Mirror…"
+msgstr "ミラー…"
+
+msgid "Mission checks"
+msgstr "ミッションのチェック"
+
+msgid "Mode Loiter. Battery low, 20 percent"
+msgstr "モードLoiter。バッテリー低下、20パーセント"
+
+msgid "Motion smoothing"
+msgstr "動きの平滑化"
+
+msgid "Move, resize, show or hide the HUD's elements"
+msgstr "HUDの要素の移動、サイズ変更、表示、非表示"
+
+msgid "No aircraft heard now."
+msgstr "現在、受信中の航空機はありません。"
+
+msgid "No connection: requests are failing (the network seems down)."
+msgstr "接続なし: リクエストが失敗しています(ネットワークが切れているようです)。"
+
+msgid "No connection: the network seems down."
+msgstr "接続なし: ネットワークが切れているようです。"
+
+msgid "No presets yet."
+msgstr "プリセットはまだありません。"
+
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "なし"
+
+msgctxt "select no parts"
+msgid "None"
+msgstr "なし"
+
+msgctxt "vehicle messages spoken"
+msgid "None"
+msgstr "なし"
+
+msgid "Not in this version of MCS"
+msgstr "このバージョンのMCSにはありません"
+
+msgid "Not loaded: {error}"
+msgstr "読み込めませんでした: {error}"
+
+msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+msgstr "他のプログラムには提供されていません。キャッシュ済みのタイル(Mission PlannerまたはMPDataFetcherのもの)は常に表示され、マップメニューに出るのは、キャッシュにあるかダウンロードがオンのときだけです。オンにするときは、規約への同意を求めます。"
+
+msgid "Not recording."
+msgstr "記録していません。"
+
+msgid "Not saved: {error}"
+msgstr "保存できませんでした: {error}"
+
+msgid "Nothing on this PC is removed or replaced by an older copy."
+msgstr "このPCのものが削除されたり、古いもので置き換えられたりすることはありません。"
+
+msgid "Notice and worse"
+msgstr "通知以上"
+
+msgctxt "a service's downloads"
+msgid "Off"
+msgstr "オフ"
+
+msgctxt "callout turned off"
+msgid "Off"
+msgstr "オフ"
+
+msgctxt "a service's downloads"
+msgid "On"
+msgstr "オン"
+
+msgid "On now: a vehicle is connected"
+msgstr "現在オン: 機体が接続されています"
+
+msgid "On now: {n} vehicle is connected"
+msgid_plural "On now: {n} vehicles are connected"
+msgstr[0] "現在オン: 機体{n}機が接続されています"
+
+msgid "Online services"
+msgstr "オンラインサービス"
+
+msgid "Only within"
+msgstr "表示範囲"
+
+msgid "OpenStreetMap"
+msgstr "OpenStreetMap"
+
+msgid "Over satellite"
+msgstr "衛星画像の上"
+
+msgid "Parameter dictionaries"
+msgstr "パラメータ辞書"
+
+msgid "Percent left and / or volts; 0 turns that one off"
+msgstr "残量(%)と電圧(V)のどちらか、または両方。0にするとその項目はオフ"
+
+msgid "Plugins"
+msgstr "プラグイン"
+
+msgid "Policy: {policy}"
+msgstr "ポリシー: {policy}"
+
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "プリセット「{name}」を{path}にエクスポートしました"
+
+msgid "Preset \"{saved}\" saved"
+msgstr "プリセット「{saved}」を保存しました"
+
+msgid "Preset name"
+msgstr "プリセット名"
+
+msgid "Presets on this computer"
+msgstr "このコンピューターのプリセット"
+
+msgid "Prevent Windows from sleeping/locking while a vehicle is connected"
+msgstr "機体の接続中はWindowsのスリープ / ロックを防ぐ"
+
+msgid "Profile \"{name}\" applied"
+msgstr "プロファイル「{name}」を適用しました"
+
+msgid "Profiles"
+msgstr "プロファイル"
+
+msgid "Programs that add to MCS: add their folder, set them up, run them"
+msgstr "MCSに機能を追加するプログラム: フォルダーの追加、設定、実行"
+
+msgid "Proxy: none"
+msgstr "プロキシ: なし"
+
+msgid "Proxy: {proxy} from {from}"
+msgstr "プロキシ: {proxy}({from}から取得)"
+
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "選んだ部分をMCSの初期状態に戻します: 組み込みの画面とレイアウト、HUD、アクションタブ、確認方法、テーマ、単位、マップ、その他の設定。自作の画面、ロジック機能、保存したプリセット、タイルサーバー、パラメータグループ、「このコンピューター」の設定は変更されません。"
+
+msgid "Put these in the file:"
+msgstr "ファイルに入れる辞書:"
+
+msgid "RTK / GPS Inject"
+msgstr "RTK / GPSインジェクト"
+
+msgid "Radius / short distance"
+msgstr "半径 / 短い距離"
+
+msgid "Read out vehicle alerts"
+msgstr "機体のアラートを読み上げる"
+
+msgid "Reconnect automatically after a USB / serial link drops"
+msgstr "USB / シリアルリンクが切れた後、自動的に再接続する"
+
+msgid "Record a telemetry log (.tlog) while connected"
+msgstr "接続中にテレメトリログ(.tlog)を記録する"
+
+msgid "Recording now: {recording}"
+msgstr "記録中: {recording}"
+
+msgid "Releases on this PC"
+msgstr "このPCにあるリリース"
+
+msgid "Remove the {what} parameter dictionary from this PC"
+msgstr "{what}のパラメータ辞書をこのPCから削除します"
+
+msgid "Remove the {what} parameter dictionary from this PC?"
+msgstr "{what}のパラメータ辞書をこのPCから削除しますか?"
+
+msgid "Replace this preset with the current setup"
+msgstr "このプリセットを現在の設定で置き換えます"
+
+msgid "Reset to metric"
+msgstr "メートル法に戻す"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Rover and Boat"
+msgstr "ローバーとボート"
+
+msgid "SRTM squares kept in memory"
+msgstr "メモリに保持するSRTM区画"
+
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "接続中のすべての機体について、発生時に読み上げます(複数あるときは「機体2、アームしました」)。テレメトリログの再生中は読み上げません。ロジック機能の「Speak」アクションは、どちらの場合も読み上げます。"
+
+msgid "Same as Windows"
+msgstr "Windowsと同じ"
+
+msgid "Same as the system"
+msgstr "システムと同じ"
+
+msgid "Save as preset"
+msgstr "プリセットとして保存"
+
+msgid "Save as preset…"
+msgstr "プリセットとして保存…"
+
+msgid "Save current setup as preset…"
+msgstr "現在の設定をプリセットとして保存…"
+
+msgid "Save dictionaries from this PC to one file, for another PC: choose which"
+msgstr "このPCの辞書を、別のPC用に1つのファイルに保存します(どれを保存するか選べます)"
+
+msgid "Save over \"{overName}\""
+msgstr "「{overName}」に上書き保存"
+
+msgid "Save over…"
+msgstr "上書き保存…"
+
+msgid "Save preset"
+msgstr "プリセットを保存"
+
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "現在の設定(選んだ部分)をファイルに保存します"
+
+msgid "Save the current setup as a new preset"
+msgstr "現在の設定を新しいプリセットとして保存します"
+
+msgid "Save the whole setup or parts of it, load one, MCS defaults"
+msgstr "設定全体またはその一部の保存、読み込み、MCSのデフォルト"
+
+msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr "これらの色を.mcsthemeファイルに保存します(別のPCで使う場合など)"
+
+msgid "Save these parts:"
+msgstr "保存する部分:"
+
+msgid "Save this preset to a file"
+msgstr "このプリセットをファイルに保存します"
+
+msgid "Saved the preset \"{name}\"."
+msgstr "プリセット「{name}」を保存しました。"
+
+msgid "Saved to {file}."
+msgstr "{file}に保存しました。"
+
+msgid "Saving failed: {why}"
+msgstr "保存に失敗しました: {why}"
+
+msgid "Say a sample line in the chosen voice"
+msgstr "選んだ音声で例文を読み上げます"
+
+msgid "Send this service's requests to your own copy of it"
+msgstr "このサービスへのリクエストを、自分で複製したものに送ります"
+
+msgid "Sent · failed · held back by MCS"
+msgstr "送信 · 失敗 · MCSが送信せず"
+
+msgid "Sentinel-2 satellite"
+msgstr "Sentinel-2衛星画像"
+
+msgid "Services"
+msgstr "サービス"
+
+msgid "Set by your organization's policy"
+msgstr "組織のポリシーで設定されています"
+
+msgid "Share the vehicle link with other ground stations, with or without control"
+msgstr "操作の許可あり / なしで、機体リンクをほかの地上局と共有します"
+
+msgid "Show ADS-B aircraft on every Flight Map"
+msgstr "すべてのフライトマップにADS-B航空機を表示"
+
+msgid "Shown on the map, e.g. © Example Imagery"
+msgstr "マップに表示されます(例: © Example Imagery)"
+
+msgid "Simulator home"
+msgstr "シミュレーターのホーム"
+
+msgid "Sleep and screen lock"
+msgstr "スリープと画面ロック"
+
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "テレメトリメッセージ間の機体の動きを滑らかにする"
+
+msgid "Speaking rate"
+msgstr "読み上げ速度"
+
+msgid "Spoken alerts"
+msgstr "音声アラート"
+
+msgid "Takes effect when a vehicle connects."
+msgstr "機体が接続されると有効になります。"
+
+msgid "Telemetry logs"
+msgstr "テレメトリログ"
+
+msgid "Terrain caution distance"
+msgstr "地形の注意距離"
+
+msgid "Terrain heights"
+msgstr "地形の高さ"
+
+msgid "Terrain memory"
+msgstr "地形用メモリ"
+
+msgid "Test voice"
+msgstr "音声をテスト"
+
+msgid "Text size"
+msgstr "文字サイズ"
+
+msgid "Texts without a translation are in English, as are the log and MCS's own messages."
+msgstr "翻訳のないテキストは英語で表示されます。ログとMCS自身のメッセージも英語です。"
+
+msgid "That file has no dictionaries."
+msgstr "そのファイルに辞書はありません。"
+
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "すべてのマップタブの3D表示(3Dボタン)"
+
+msgid "The Ground readout under the mouse and the 3D view"
+msgstr "マウス位置の「地面」の表示値と3D表示"
+
+msgid "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+msgstr "オートパイロットのフェイルセーフ移行(重大または緊急の状態)、フェンス逸脱、フェイルセーフに関する機体のメッセージ"
+
+msgid "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors."
+msgstr "MCSのウィンドウ、メニュー、パネルの色です。変更はすぐに表示され、保存されます。HUDとマップの色は別です。"
+
+msgid "The colors were changed: save them as a preset to keep them under a name"
+msgstr "色が変更されています。名前を付けて残すには、プリセットとして保存してください"
+
+msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+msgstr "ArduPilotが提供する各パラメータの説明、選択肢、範囲で、ファームウェアのリリースごとに1つの辞書があります。機体が接続されると、MCSはその機体で動いているリリースの辞書を使い、初回はダウンロードします。インターネットなしで使うPCには、機体で使うリリースをここでダウンロードし、「エクスポート…」でファイルに保存して、そのPCで「インポート…」してください(「パラメータ辞書」にチェックしてエクスポートしたUIプロファイルにも含まれます)。削除した辞書は、そのリリースの機体がオンライン中に接続されると再びダウンロードされます。"
+
+msgid "The folder doesn't exist yet (it is made with the first log)"
+msgstr "フォルダーはまだありません(最初のログと同時に作成されます)"
+
+msgid "The ground height the simulator starts at"
+msgstr "シミュレーターの開始地点の地面の高さ"
+
+msgid "The highest tile level the server has; maps enlarge it beyond"
+msgstr "サーバーにある最大のタイルレベルです。それを超えるとマップが拡大表示します"
+
+msgid "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+msgstr "ジョイスティックが取り外された、リンクが失われた、またはジョイスティックのボタンでオフになったとき(ジョイスティックパネル)"
+
+msgid "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "プロファイルはすぐに適用されます。接続中の機体は接続されたままです。チェックしない部分は変わらず、プロファイルにない画面も残ります。プロファイルより新しい設定(古いMCSで作成された場合)は、ここでの値を保ちます。"
+
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "選択中の機体に位置情報がないため、位置が得られるまで距離と相対高度による絞り込みは行われません。"
+
+msgid "The tab's button grid (lockable); how its buttons confirm"
+msgstr "タブのボタングリッド(ロック可能)と、ボタンの確認方法"
+
+msgid "The voices installed in Windows"
+msgstr "Windowsにインストールされている音声"
+
+msgid "There are no dictionaries on this PC to export."
+msgstr "このPCにエクスポートできる辞書はありません。"
+
+msgid "There are {most} presets: save over one or delete one"
+msgstr "プリセットが{most}個あります。上書き保存するか、1つ削除してください"
+
+msgid "These downloads may also stop working at any time."
+msgstr "また、これらのダウンロードは予告なく使えなくなることがあります。"
+
+msgid "This GCS ID: it changes when MCS is started again, not while a vehicle is connected."
+msgstr "このGCSのID: 機体の接続中は変わらず、MCSを次に起動したときに変わります。"
+
+msgid "This program on this PC, not the vehicle"
+msgstr "機体ではなく、このPC上のこのプログラム"
+
+msgctxt "tile server: how a frame's time is written"
+msgid "Time"
+msgstr "時刻"
+
+msgid "Types"
+msgstr "種類"
+
+msgid "USGS Topo"
+msgstr "USGS地形図"
+
+msgid "USGS imagery"
+msgstr "USGS画像"
+
+msgid "Units, mission planning, 3D terrain, theme"
+msgstr "単位、ミッション計画、3D地形、テーマ"
+
+msgid "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+msgstr "単位、ミッション計画、接続、音声アラート、テレメトリログ、マップと地形データ、テーマ"
+
+msgid "Unix milliseconds (1796442000000)"
+msgstr "Unixミリ秒(1796442000000)"
+
+msgid "Unix seconds (1796442000)"
+msgstr "Unix秒(1796442000)"
+
+msgid "Updated the preset \"{name}\"."
+msgstr "プリセット「{name}」を更新しました。"
+
+msgid "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+msgstr "MCSが値を表示または入力するすべての場所で使います: フライト、ミッション、HUD、マップ。機体に送るもの(ミッション、フェンス、ラリーポイント、コマンド)は常に機体自身の単位(メートルとm/s)で、パラメータは変換しません。"
+
+msgid "Vehicle messages"
+msgstr "機体のメッセージ"
+
+msgid "Vehicle terrain data"
+msgstr "機体の地形データ"
+
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps."
+msgstr "マップ(2Dと3D)上の機体とHUDの飛行経路マーカーを滑らかに動かします。メッセージ間の位置は、直前の速度と旋回率から推定します。チェックを外すと、報告された値をそのまま段階的に表示します。"
+
+msgid "Vertical speed"
+msgstr "垂直速度"
+
+msgid "Video streams"
+msgstr "映像ストリーム"
+
+msgid "Voice"
+msgstr "音声"
+
+msgid "Warning and worse"
+msgstr "警告以上"
+
+msgid "Waypoint reached"
+msgstr "ウェイポイント到達"
+
+msgid "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service"
+msgstr "MCSがこのPCの外で接続してよい範囲: オンライン、ミラーのみ、オフライン、およびサービスごとの設定"
+
+msgid "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+msgstr "MCSがこのPCの外部にアクセスできるもの: マップタイル、気象レーダー、地形、ArduPilotのパラメータ説明、シミュレーター、ファームウェア。オフラインでは、マップと地形はこのPC上にあるものを使います。"
+
+msgid "What the address may hold"
+msgstr "アドレスに使えるもの"
+
+msgid "When it falls to the levels below; again every minute while armed"
+msgstr "下のレベルまで下がったとき。アーム中は1分ごとに繰り返します"
+
+msgid "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+msgstr "オートパイロットが再起動したりケーブルが抜けたりしたとき、MCSは同じCOMポートが復帰するまで最大1分間待ち、再接続します。「切断」を押した場合は再接続しません。ネットワークリンク(UDP、TCP)は対象外です。"
+
+msgid "When … then …: HUD text, speech, sounds, commands"
+msgstr "「…のとき、…する」: HUDの文字、読み上げ、音、コマンド"
+
+msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: gmapcache\\TileDBv3\\… for map tiles and srtm\\*.hgt for terrain (MCS keeps the AWS Terrain Tiles in terrarium\\ beside them)."
+msgstr "マップタイルと地形の高さの読み込み元で、オンライン中にダウンロードしたマップタイルの保存先でもあります。カスタムフォルダーは、MPDataFetcherが作成するMission Plannerのフォルダーと同じ構成にしてください: マップタイルはgmapcache\\TileDBv3\\…、地形はsrtm\\*.hgt(MCSはAWS Terrain Tilesをその隣のterrarium\\に保存します)。"
+
+msgid "Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home."
+msgstr "地面の高さの取得元です。「地面」の表示値、ミッションの地面チェック、機体が要求する地形、シミュレーターのホームに使います。"
+
+msgid "Where {chosen} has no data, use {other} for:"
+msgstr "{chosen}にデータがない場所で、代わりに{other}を使う対象:"
+
+msgid "Which aircraft"
+msgstr "表示する航空機"
+
+msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+msgstr "表示先のマップメニュー(サーバー名が取得元の名前になります)。オーバーレイの場合はマップのオーバーレイメニューです"
+
+msgid "Windows (Settings > Network & internet > Proxy)"
+msgstr "Windows(設定 > ネットワークとインターネット > プロキシ)"
+
+msgid "Within ± of the vehicle"
+msgstr "機体との高度差 ±"
+
+msgid "You are responsible for complying with Google's and Microsoft's terms."
+msgstr "GoogleとMicrosoftの規約を守る責任は利用者にあります。"
+
+msgid "Your own buttons and switches: modes, commands, reboot…"
+msgstr "自作のボタンとスイッチ: モード、コマンド、再起動…"
+
+msgid "Your themes"
+msgstr "自作のテーマ"
+
+msgid "above sea level"
+msgstr "(海抜)"
+
+msgid "all on this PC"
+msgstr "すべてこのPCにあります"
+
+msgid "already on this PC"
+msgstr "このPCに保存済み"
+
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "〜"
+
+msgid "and within ±"
+msgstr "かつ高度差 ±"
+
+msgid "can't be imported"
+msgstr "インポートできません"
+
+msgid "downloaded {date}"
+msgstr "{date}にダウンロード"
+
+msgctxt "theme colors changed"
+msgid "edited"
+msgstr "変更あり"
+
+msgid "from {date}; newer than this PC's ({mine})"
+msgstr "{date}のもの。このPCのもの({mine})より新しい"
+
+msgid "from {date}; not on this PC"
+msgstr "{date}のもの。このPCになし"
+
+msgid "from {date}; this PC's is as new ({mine})"
+msgstr "{date}のもの。このPCのもの({mine})も同じかそれより新しい"
+
+msgid "horizontally"
+msgstr "水平距離"
+
+msgctxt "tag: large downloads"
+msgid "large"
+msgstr "大容量"
+
+msgctxt "tag: the service learns the location"
+msgid "location"
+msgstr "位置情報"
+
+msgctxt "no releases"
+msgid "none"
+msgstr "なし"
+
+msgid "none (direct)"
+msgstr "なし(直接接続)"
+
+msgid "not heard"
+msgstr "受信なし"
+
+msgid "not on this PC"
+msgstr "このPCになし"
+
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "なし"
+
+msgid "of its altitude"
+msgstr "(機体の高度から)"
+
+msgid "of the selected vehicle's altitude"
+msgstr "(選択中の機体の高度から)"
+
+msgid "of the vehicle"
+msgstr "(機体から)"
+
+msgctxt "no distance limit"
+msgid "off"
+msgstr "オフ"
+
+msgid "offline"
+msgstr "オフライン"
+
+msgid "preset \"{name}\""
+msgstr "プリセット「{name}」"
+
+msgid "the HTTPS_PROXY / HTTP_PROXY variables"
+msgstr "HTTPS_PROXY / HTTP_PROXY変数"
+
+msgid "the lower one is higher: nothing is shown"
+msgstr "下限が上限より高いため、何も表示されません"
+
+msgid "this UI profile has no parameter dictionary (it was exported without one)"
+msgstr "このUIプロファイルにはパラメータ辞書がありません(辞書なしでエクスポートされています)"
+
+msgid "this isn't a parameter dictionary file (not JSON)"
+msgstr "パラメータ辞書ファイルではありません(JSONではありません)"
+
+msgid "this isn't a parameter dictionary file or a UI profile"
+msgstr "パラメータ辞書ファイルでもUIプロファイルでもありません"
+
+msgid "this isn't an MCS theme file"
+msgstr "MCSのテーマファイルではありません"
+
+msgid "to level {level}"
+msgstr "レベル{level}まで"
+
+msgid "your organization's policy"
+msgstr "組織のポリシー"
+
+msgid "{mb} MB (default)"
+msgstr "{mb} MB(デフォルト)"
+
+msgid "{n} aircraft heard now, {shownNow} shown with these choices."
+msgid_plural "{n} aircraft heard now, {shownNow} shown with these choices."
+msgstr[0] "現在{n}機を受信中、この設定で{shownNow}機を表示。"
+
+msgctxt "requests to a service"
+msgid "{n} failed"
+msgstr "失敗{n}件"
+
+msgctxt "requests to a service"
+msgid "{n} held back"
+msgstr "送信せず{n}件"
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n}個の部分"
+
+msgid "{n} px (default)"
+msgstr "{n} px(デフォルト)"
+
+msgctxt "requests to a service"
+msgid "{n} sent"
+msgstr "送信{n}件"
+
+msgid "{n} thing could not be imported:"
+msgid_plural "{n} things could not be imported:"
+msgstr[0] "{n}件をインポートできませんでした:"
+
+msgid "{service} is off (above)."
+msgstr "{service}はオフです(上記)。"
+
+msgid "{service} is off by your organization's policy."
+msgstr "{service}は組織のポリシーによりオフです。"
+
+msgctxt "a firmware's parameter dictionary"
+msgid "{vehicle} latest"
+msgstr "{vehicle}最新版"
+
+msgid "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An Overlay (loop) server has time-stamped frames: its address holds {time}, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+msgstr "{z}、{x}、{y}(または{quadkey}、またはWMS形式のサーバー用に{bbox}: Webメルカトルでのタイルの範囲)。{s}はa、b、cのいずれかになります。オーバーレイ(ループ)のサーバーには時刻付きのフレームがあります。アドレスに{time}を含め、マップはレーダーのように最新のフレームをループ表示します(メモリにのみ保持し、キャッシュしません)。"

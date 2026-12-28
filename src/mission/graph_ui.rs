@@ -3,6 +3,7 @@
 //! there, the leg lit on the map as when pointed at in the table. Click: selects the nearest
 //! waypoint. Wheel: zoom, drag: pan, double click: all of it; a waypoint's altitude can be dragged.
 
+use mcs_ui::tr;
 use std::collections::{BTreeSet, HashSet};
 use std::ops::RangeInclusive;
 use std::sync::Arc;
@@ -398,22 +399,40 @@ fn stretch(l: &RouteLeg, width: f32) -> Option<(String, String)> {
     };
     let to = l.to + 1;
     if l.lap {
-        let circle = "its circle flown once round, from where the leg in reaches it";
-        let on = if l.a.at == l.b.at {
-            "."
+        let hint = if l.a.at == l.b.at {
+            tr!(
+                "Loiter (item {item}): its circle flown once round, from where the leg in reaches it.",
+                item = to
+            )
         } else {
-            " on to where it leaves on the exit tangent."
+            tr!(
+                "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent.",
+                item = to
+            )
         };
-        return Some((
-            fit(format!("Loiter {to}, once round"), format!("Loiter {to}"), "⟳"),
-            format!("Loiter (item {to}): {circle}{on}"),
-        ));
+        return Some((fit(tr!("Loiter {item}, once round", item = to), tr!("Loiter {item}", item = to), "⟳"), hint));
     }
     let jump = l.jump? + 1;
-    let from = l.from.map_or("home".into(), |f| format!("item {}", f + 1));
+    let hint = match l.from {
+        None => tr!(
+            "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it.",
+            jumpItem = jump,
+            target = to
+        ),
+        Some(f) => tr!(
+            "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it.",
+            jumpItem = jump,
+            fromItem = f + 1,
+            target = to
+        ),
+    };
     Some((
-        fit(format!("Jump (item {jump}) to {to}"), format!("Jump {to}"), "↩"),
-        format!("DO_JUMP (item {jump}): from {from} back to item {to}. The loop is drawn once more after it."),
+        fit(
+            tr!("Jump (item {jumpItem}) to {target}", jumpItem = jump, target = to),
+            tr!("Jump {target}", target = to),
+            "↩",
+        ),
+        hint,
     ))
 }
 
@@ -484,7 +503,7 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
     bands.retain(|b| b.x.1 >= plot.left() && b.x.0 <= plot.right());
     let mut labels: Vec<(f32, String, Color32, bool, bool)> = Vec::new();
     for b in &bands {
-        let name = s.input.survey_names.get(&b.id).map_or("Survey", String::as_str);
+        let name = s.input.survey_names.get(&b.id).map_or(tr!("Survey"), String::as_str);
         let (x0, x1) = (axes.clamp(b.x.0), axes.clamp(b.x.1));
         let rect = Rect::from_min_max(pos2(x0, plot.top()), pos2(x1.max(x0 + 1.0), plot.bottom()));
         let (color, opacity) = if b.selected { (t.accent, 0.16) } else { (t.survey, 0.08) };
@@ -492,7 +511,8 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
         for edge in [b.x.0, b.x.1].into_iter().filter(|e| axes.sees(*e)) {
             d.back.push(vline(edge, axes, Stroke::new(1.0, t.survey.gamma_multiply(0.6))));
         }
-        d.tips.push((rect, format!("{name}: items {}–{}", b.rows.0 + 1, b.rows.1 + 1)));
+        d.tips
+            .push((rect, tr!("{name}: items {first}–{last}", name, first = b.rows.0 + 1, last = b.rows.1 + 1)));
         labels.push((f32::midpoint(x0, x1), name.into(), t.survey, true, true));
     }
     d.tips.append(&mut tips);
@@ -575,7 +595,7 @@ fn draw(s: &Shown, axes: &Axes, u: &Units, t: &Theme, chosen: &BTreeSet<Uid>) ->
                 at,
                 row: m.row,
                 level: m.mark.level,
-                title: format!("Item {}: {}", m.row + 1, m.mark.text),
+                title: tr!("Item {item}: {text}", item = m.row + 1, text = m.mark.text),
             });
         }
         d.handles = s.handles.iter().filter_map(|(row, point)| Some((on_line(*point)?, *row, *point))).collect();
@@ -740,9 +760,9 @@ impl GraphPanel {
         let plot = Rect::from_min_max(all.min, pos2(all.right(), bottom.max(all.top() + 60.0)));
 
         let empty = if home_set(plan.home()).is_none() {
-            Some("Set home to draw the mission along its route.")
+            Some(tr!("Set home to draw the mission along its route."))
         } else if plan.rows().is_empty() || shown.as_ref().is_some_and(|s| s.profile.legs.is_empty()) {
-            Some("Add waypoints to the mission to draw it.")
+            Some(tr!("Add waypoints to the mission to draw it."))
         } else {
             None
         };
@@ -804,8 +824,8 @@ impl GraphPanel {
             let status = match s.profile.status {
                 _ if !s.graph.needs_ground || s.profile.legs.is_empty() => "",
                 GroundStatus::Ok => "",
-                GroundStatus::Loading => "Looking up terrain…",
-                GroundStatus::Missing => "No terrain data for part of the route (offline?)",
+                GroundStatus::Loading => tr!("Looking up terrain…"),
+                GroundStatus::Missing => tr!("No terrain data for part of the route (offline?)"),
             };
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if !status.is_empty() {
@@ -971,8 +991,8 @@ impl GraphPanel {
             if let Some(l) = leg {
                 let from = l.from.map_or("H".into(), |f| (f + 1).to_string());
                 let note = match l.jump {
-                    Some(j) => format!(" (jump, item {})", j + 1),
-                    None if l.lap => " (loiter circle)".into(),
+                    Some(j) => format!(" {}", tr!("(jump, item {item})", item = j + 1)),
+                    None if l.lap => format!(" {}", tr!("(loiter circle)")),
                     None => String::new(),
                 };
                 let s_text = XUnit::of(s.profile.length, &u).format(q.s);
@@ -989,7 +1009,7 @@ impl GraphPanel {
             if s.graph.y != Some(Measure::Alt)
                 && let Some(alt) = q.alt
             {
-                lines.push(muted_line(format!("Altitude {} AMSL", u.format(Quantity::Alt, alt, 0)), &t));
+                lines.push(muted_line(tr!("Altitude {alt} AMSL", alt = u.format(Quantity::Alt, alt, 0)), &t));
             }
             if let Some(h) = handle.filter(|_| self.drag.is_none()) {
                 inside.circle(h.0, 5.0, t.accent, Stroke::new(2.0, t.text));
@@ -1020,7 +1040,7 @@ impl GraphPanel {
         let bars = s.graph.bars.as_deref().unwrap_or_default();
         if bars.is_empty() {
             self.let_go(plan);
-            return message(ui, rect, "No turns: the route needs a waypoint between two others.", &t);
+            return message(ui, rect, tr!("No turns: the route needs a waypoint between two others."), &t);
         }
         let r = ui.interact(rect, ui.scope_id().with("plot"), Sense::click_and_drag());
         let n = bars.len() as f64;
@@ -1036,7 +1056,7 @@ impl GraphPanel {
         let hover = pointer.map(|p| (axes.f(p.x) * n).max(0.0) as usize).filter(|k| *k < bars.len());
 
         let mut d = Drawn::default();
-        frame(&s.graph, &axes, &u, &t, "waypoint", &mut d);
+        frame(&s.graph, &axes, &u, &t, tr!("x axis label of the turn graph" => "waypoint"), &mut d);
         if let Some(k) = hover {
             let r = Rect::from_center_size(pos2(center(k), plot.center().y), vec2(slot.max(1.0), plot.height()));
             d.back.push(Shape::rect_filled(r, 0.0, t.hover()));
@@ -1105,17 +1125,17 @@ impl GraphPanel {
             lit.extend(into.iter().chain(&out).map(|l| l.to));
             self.hover = into.map(|l| l.b.at);
             let way = match value {
-                v if v > 0.0 => " right",
-                v if v < 0.0 => " left",
-                _ => " straight on",
+                v if v > 0.0 => tr!("a turn's direction, after its angle" => "right"),
+                v if v < 0.0 => tr!("a turn's direction, after its angle" => "left"),
+                _ => tr!("a turn's direction, after its angle" => "straight on"),
             };
             let mut lines = vec![
-                muted_line(format!("Waypoint {}", row + 1), &t),
-                (None, t.text, vec![(format_y(None, value.abs(), &u), true), (way.into(), false)]),
+                muted_line(tr!("Waypoint {n}", n = row + 1), &t),
+                (None, t.text, vec![(format_y(None, value.abs(), &u), true), (format!(" {way}"), false)]),
             ];
             if let (Some(a), Some(b)) = (into, out) {
                 let dist = |l: &RouteLeg| u.format(Quantity::Dist, l.length(), 0);
-                lines.push(muted_line(format!("{} in, {} out", dist(a), dist(b)), &t));
+                lines.push(muted_line(tr!("{legIn} in, {legOut} out", legIn = dist(a), legOut = dist(b)), &t));
             }
             paint_tip(&p, rect, center(k), width, lines, &t);
             if r.clicked() {

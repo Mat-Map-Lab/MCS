@@ -2,6 +2,7 @@
 //! asks first, in the style chosen for it, only when what it is about to do sends something to the
 //! vehicle; the vehicle's answer shows on it for a few seconds. It never changes size.
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -94,16 +95,16 @@ fn draw(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: Option<&Vehic
     let locked = !c.allow_armed && v.is_some_and(|v| v.connected && v.armed);
     let busy = outcome.as_ref().is_some_and(super::link::Outcome::is_busy);
     let hint = match (&outcome, is_switch) {
-        _ if locked => "Works only while the vehicle is disarmed (SETTINGS › Buttons & Switches)".into(),
+        _ if locked => tr!("Works only while the vehicle is disarmed (SETTINGS › Buttons & Switches)").into(),
         (Some(o), _) if !o.all.is_empty() => o.all.clone(),
         (_, false) => named(&c.name).to_string(),
-        _ if on => format!("{}: ON, click to turn off", named(&c.name)),
-        _ => format!("{}: OFF, click to turn on", named(&c.name)),
+        _ if on => tr!("{name}: ON, click to turn off", name = named(&c.name)),
+        _ => tr!("{name}: OFF, click to turn on", name = named(&c.name)),
     };
     let question = match (is_switch, on) {
-        (false, _) => format!("{}?", named(&c.name)),
-        (_, true) => "Turn off?".into(),
-        _ => "Turn on?".into(),
+        (false, _) => tr!("{name}?", name = named(&c.name)),
+        (_, true) => tr!("Turn off?").into(),
+        _ => tr!("Turn on?").into(),
     };
     let place = ui.scope_id().with(("control", &c.id));
     // Another vehicle, or a switch turned meanwhile, is another question.
@@ -114,8 +115,8 @@ fn draw(ui: &mut Ui, link: &Link, c: &LogicControl, size: Vec2, v: Option<&Vehic
             Some(how) => {
                 let label = match (is_switch, on) {
                     (false, _) => named(&c.name),
-                    (_, true) => "Turn off",
-                    _ => "Turn on",
+                    (_, true) => tr!("Turn off"),
+                    _ => tr!("Turn on"),
                 };
                 let confirm = Confirm {
                     id,
@@ -215,7 +216,11 @@ fn face(
     p.text(
         led + vec2(9.0, 0.0),
         Align2::LEFT_CENTER,
-        if on { "ON" } else { "OFF" },
+        if on {
+            tr!("a logic switch's state" => "ON")
+        } else {
+            tr!("a logic switch's state" => "OFF")
+        },
         theme::semibold(10.0),
         state,
     );

@@ -1,0 +1,46 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "+ local changes"
+msgstr "+ локальні зміни"
+
+msgid "ArduPilot source:"
+msgstr "Вихідний код ArduPilot:"
+
+msgid "Built with changes that weren't committed yet"
+msgstr "Зібрано зі змінами, яких ще не було закомічено"
+
+msgid "Bundled simulators"
+msgstr "Вбудовані симулятори"
+
+msgid "Created by"
+msgstr "Автор:"
+
+msgid "Cygwin runtime source:"
+msgstr "Вихідний код середовища виконання Cygwin:"
+
+msgid "Ground control station for ArduPilot and PX4 vehicles."
+msgstr "Наземна станція керування для апаратів з ArduPilot і PX4."
+
+msgid "License"
+msgstr "Ліцензія"
+
+msgid "Licenses: sitl\\NOTICE.txt in the program folder"
+msgstr "Ліцензії: sitl\\NOTICE.txt у папці програми"
+
+msgid "MCS nightly release"
+msgstr "Нічна збірка MCS"
+
+msgid "MCS v{version} release"
+msgstr "Випуск MCS v{version}"
+
+msgid "Version"
+msgstr "Версія"
+
+msgid "commit {commit}"
+msgstr "коміт {commit}"
+
+msgid "· commit unknown"
+msgstr "· коміт невідомий"

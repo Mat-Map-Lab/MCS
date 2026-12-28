@@ -1,0 +1,56 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked."
+msgstr "Um .bin registra a gravidade dos erros (ERR) e eventos (EV), não a das mensagens de texto: elas contam como Info até o .tlog do mesmo voo ser vinculado."
+
+msgid "A .tlog recorded during this flight"
+msgstr "Um .tlog gravado durante este voo"
+
+msgid "Back to this log's own severities (its errors and events only)"
+msgstr "Voltar às gravidades do próprio log (somente os erros e eventos dele)"
+
+msgctxt "placeholder: filter messages by text"
+msgid "Filter"
+msgstr "Filtrar"
+
+msgid "Link a .tlog…"
+msgstr "Vincular um .tlog…"
+
+msgid "Link {bestName}"
+msgstr "Vincular {bestName}"
+
+msgid "Linking…"
+msgstr "Vinculando…"
+
+msgid "Looking for this flight's .tlog…"
+msgstr "Procurando o .tlog deste voo…"
+
+msgid "Message severities from {path}"
+msgstr "Gravidades das mensagens de {path}"
+
+msgid "Most of this log's messages aren't in that .tlog: it may be another flight"
+msgstr "A maioria das mensagens deste log não está nesse .tlog: pode ser outro voo"
+
+msgid "No .tlog of this flight found"
+msgstr "Nenhum .tlog deste voo encontrado"
+
+msgid "Other .tlog…"
+msgstr "Outro .tlog…"
+
+msgid "Pick the telemetry log (.tlog) of the same flight: its messages' severities go on this log's messages"
+msgstr "Escolha o log de telemetria (.tlog) do mesmo voo: as gravidades das mensagens dele vão para as mensagens deste log"
+
+msgid "Recording for {overlap} of this flight. Its messages' severities (error, warning, info) go on this log's messages."
+msgstr "Gravando durante {overlap} deste voo. As gravidades das mensagens dele (erro, aviso, info) vão para as mensagens deste log."
+
+msgid "Severities from {name} ({matched} of {total} messages)"
+msgstr "Gravidades de {name} ({matched} de {total} mensagens)"
+
+msgid "Unlink"
+msgstr "Desvincular"
+
+msgid "few matched"
+msgstr "poucas coincidem"

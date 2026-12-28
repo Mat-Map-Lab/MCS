@@ -1,0 +1,494 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(not set)"
+msgstr "(nicht gesetzt)"
+
+msgid "(the minimum is used)"
+msgstr "(das Minimum wird verwendet)"
+
+msgid "A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top."
+msgstr "Eine .png- oder .jpg-Datei anstelle der Farben: Ihre Mitte ist der Horizont (oben Himmel, unten Boden). Sie rollt und nickt mit dem Fahrzeug; die Pitch-Skala und alle HUD-Elemente werden darüber gezeichnet."
+
+msgid "AIRSPEED_STALL, AIRSPEED_MIN and AIRSPEED_MAX, every band shown, the default width"
+msgstr "AIRSPEED_STALL, AIRSPEED_MIN und AIRSPEED_MAX, alle Bänder angezeigt, Standardbreite"
+
+msgid "Above terrain (AGL)"
+msgstr "Über Gelände (AGL)"
+
+msgid "Absolute (MSL)"
+msgstr "Absolut (MSL)"
+
+msgid "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+msgstr "Eine eigene Textzeile mit einem Live-Wert hinzufügen: beliebige Messwerte des Fahrzeugs, Sensoren, Akkus, Servos …"
+
+msgid "Add user item"
+msgstr "Eigenes Element hinzufügen"
+
+msgid "Airspeed colors"
+msgstr "Airspeed-Farben"
+
+msgid "Airspeed parameters"
+msgstr "Airspeed-Parameter"
+
+msgid "Airspeed shown"
+msgstr "Angezeigte Airspeed"
+
+msgid "Align"
+msgstr "Ausrichtung"
+
+msgid "Altitude shown"
+msgstr "Angezeigte Höhe"
+
+msgid "Altitude tape"
+msgstr "Höhenskala"
+
+msgid "Angle of attack gauge"
+msgstr "Anstellwinkel-Anzeige"
+
+msgctxt "number of decimals"
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Autopilot's airspeed"
+msgstr "Airspeed des Autopiloten"
+
+msgid "Back to Mission Planner's angles (0°, 15.6°, 25°)"
+msgstr "Zurück zu den Winkeln von Mission Planner (0°, 15.6°, 25°)"
+
+msgid "Back to the default colors"
+msgstr "Zurück zu den Standardfarben"
+
+msgid "Background image"
+msgstr "Hintergrundbild"
+
+msgid "Bar width"
+msgstr "Balkenbreite"
+
+msgid "Blue below"
+msgstr "Darunter blau"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgctxt "button: center an element"
+msgid "Center"
+msgstr "Zentrieren"
+
+msgctxt "text alignment"
+msgid "Center"
+msgstr "Mitte"
+
+msgctxt "the middle of the HUD"
+msgid "Center"
+msgstr "Mitte"
+
+msgid "Center left-right, as % of the HUD (50 = center)"
+msgstr "Mitte horizontal, in % des HUD (50 = Mitte)"
+
+msgid "Center on the HUD's vertical center line (left-right)"
+msgstr "Auf der vertikalen Mittellinie des HUD zentrieren (horizontal)"
+
+msgid "Center on the horizon line (up-down)"
+msgstr "Auf der Horizontlinie zentrieren (vertikal)"
+
+msgid "Center up-down, as % of the HUD (50 = center)"
+msgstr "Mitte vertikal, in % des HUD (50 = Mitte)"
+
+msgid "Change image…"
+msgstr "Bild ändern…"
+
+msgctxt "target marker shape"
+msgid "Chevron"
+msgstr "Winkel"
+
+msgid "Choose the value this item shows"
+msgstr "Den Wert wählen, den dieses Element zeigt"
+
+msgid "Color"
+msgstr "Farbe"
+
+msgid "Color bands on the inside edge (planes and VTOLs). Each limit is a vehicle parameter, or a speed you enter."
+msgstr "Farbbänder am inneren Rand (Flugzeuge und VTOLs). Jede Grenze ist ein Fahrzeugparameter oder eine von Ihnen eingegebene Geschwindigkeit."
+
+msgid "Custom layout (not saved)"
+msgstr "Eigenes Layout (nicht gespeichert)"
+
+msgid "Decimals"
+msgstr "Nachkommastellen"
+
+msgid "Default (system)"
+msgstr "Standard (System)"
+
+msgid "Default airspeed colors"
+msgstr "Standard-Airspeed-Farben"
+
+msgid "Default airspeed target marker"
+msgstr "Standardmarker für Airspeed-Ziel"
+
+msgid "Default altitude target marker"
+msgstr "Standardmarker für Höhenziel"
+
+msgid "Default angles"
+msgstr "Standardwinkel"
+
+msgid "Default colors"
+msgstr "Standardfarben"
+
+msgid "Delete it?"
+msgstr "Löschen?"
+
+msgid "Delete item"
+msgstr "Element löschen"
+
+msgid "Delete this item (Hide keeps it for later)"
+msgstr "Dieses Element löschen („Ausblenden“ behält es für später)"
+
+msgid "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"
+msgstr "Ziehen zum Verschieben (Alt: kein Einrasten) · Scrollen ändert die Größe · Pfeiltasten verschieben fein (Umschalt ×10)"
+
+msgid "Elements in the middle third of the HUD; their settings show in the right column"
+msgstr "Elemente im mittleren Drittel des HUD; ihre Einstellungen stehen in der rechten Spalte"
+
+msgid "Enter a speed"
+msgstr "Geschwindigkeit eingeben"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Green from"
+msgstr "Grün ab"
+
+msgid "Green from this angle up to yellow; blue below it"
+msgstr "Grün von diesem Winkel bis Gelb; darunter blau"
+
+msgid "Green from this speed up to the maximum"
+msgstr "Grün von dieser Geschwindigkeit bis zum Maximum"
+
+msgid "Green, minimum to maximum"
+msgstr "Grün, Minimum bis Maximum"
+
+msgid "Grid"
+msgstr "Raster"
+
+msgid "Ground (bottom)"
+msgstr "Boden (unten)"
+
+msgid "Ground (horizon)"
+msgstr "Boden (Horizont)"
+
+msgid "Ground speed minus the autopilot's wind estimate, worked out by MCS the way ArduPilot works out its synthetic airspeed (close to it, not identical). \"---\" until there is a wind estimate; dimmed when the autopilot isn't flying on it."
+msgstr "Groundspeed minus Windschätzung des Autopiloten, von MCS so berechnet, wie ArduPilot seine synthetische Airspeed berechnet (ähnlich, nicht identisch). „---“, bis es eine Windschätzung gibt; gedimmt, wenn der Autopilot nicht danach fliegt."
+
+msgid "Height"
+msgstr "Höhe"
+
+msgid "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit."
+msgstr "Höhe über dem mittleren Meeresspiegel, wie vom Autopiloten gemeldet. Hinter der Einheit steht „MSL“."
+
+msgid "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go."
+msgstr "Höhe über dem Boden unter dem Fahrzeug, aus der eigenen Geländedatenbank des Fahrzeugs (ArduPilot TERRAIN_ENABLE). Hinter der Einheit steht „AGL“; „---“, solange das Fahrzeug dort keine Geländehöhe meldet; gelb, wenn seine Geländemeldungen seit über 3 s ausbleiben (die zuletzt gesendete Höhe). Der Zielbalken zeigt weiterhin den noch verbleibenden Steig- oder Sinkweg."
+
+msgid "Height above the home position, as the autopilot reports it. Shown with its unit alone."
+msgstr "Höhe über der Home-Position, wie vom Autopiloten gemeldet. Wird nur mit der Einheit angezeigt."
+
+msgid "Hide"
+msgstr "Ausblenden"
+
+msgid "Horizon (AHI)"
+msgstr "Horizont (AHI)"
+
+msgid "Horizon line"
+msgstr "Horizontlinie"
+
+msgid "Images"
+msgstr "Bilder"
+
+msgid "In px at the default HUD size; it grows and shrinks with the tape"
+msgstr "In px bei Standardgröße des HUD; wächst und schrumpft mit der Skala"
+
+msgid "Layout"
+msgstr "Layout"
+
+msgid "Layout in use"
+msgstr "Verwendetes Layout"
+
+msgctxt "text alignment"
+msgid "Left"
+msgstr "Links"
+
+msgid "Left side"
+msgstr "Linke Seite"
+
+msgid "Live vehicle"
+msgstr "Live-Fahrzeug"
+
+msgid "Load a saved HUD layout. Default (system) is the built-in layout."
+msgstr "Ein gespeichertes HUD-Layout laden. „Standard (System)“ ist das eingebaute Layout."
+
+msgctxt "button: load a preset"
+msgid "Load {name}"
+msgstr "{name} laden"
+
+msgctxt "target marker"
+msgid "Marker"
+msgstr "Marker"
+
+msgid "Marker size"
+msgstr "Markergröße"
+
+msgid "Match FLIGHT HUD (open FLIGHT once)"
+msgstr "Wie FLUG-HUD (FLUG einmal öffnen)"
+
+msgid "Match FLIGHT HUD ({hudW}×{hudH})"
+msgstr "Wie FLUG-HUD ({hudW}×{hudH})"
+
+msgid "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"
+msgstr "„Wie FLUG-HUD“ zeigt die Vorschau in der exakten Größe des HUD auf dem Bildschirm FLUG (Sie sehen genau das Ergebnis); die anderen Formen zeigen, wie sich das Layout anpasst"
+
+msgctxt "airspeed limit"
+msgid "Maximum"
+msgstr "Maximum"
+
+msgctxt "airspeed limit"
+msgid "Minimum"
+msgstr "Minimum"
+
+msgid "None (text only)"
+msgstr "Keiner (nur Text)"
+
+msgid "Not read from a vehicle"
+msgstr "Nicht von einem Fahrzeug gelesen"
+
+msgid "Nothing here: drag an element over."
+msgstr "Hier ist nichts: Ziehen Sie ein Element herüber."
+
+msgctxt "no grid"
+msgid "Off"
+msgstr "Aus"
+
+msgid "Other speeds (m/s)"
+msgstr "Andere Geschwindigkeiten (m/s)"
+
+msgid "Overwrite?"
+msgstr "Überschreiben?"
+
+msgid "Position"
+msgstr "Position"
+
+msgctxt "a HUD layout preset"
+msgid "Preset {id}"
+msgstr "Preset {id}"
+
+msgid "Presets"
+msgstr "Presets"
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "Put every element back to its default place and size; your own items are hidden, not deleted"
+msgstr "Alle Elemente auf Standardplatz und -größe zurücksetzen; Ihre eigenen Elemente werden ausgeblendet, nicht gelöscht"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Red ({red}°) must be above yellow ({yellow}°)."
+msgstr "Rot ({red}°) muss über Gelb ({yellow}°) liegen."
+
+msgid "Red below stall"
+msgstr "Rot unter Stall"
+
+msgid "Red below this speed, yellow from it up to the minimum. 0 or missing: red below the minimum, as ArduPilot then uses the minimum as the stall speed"
+msgstr "Rot unterhalb dieser Geschwindigkeit, gelb von ihr bis zum Minimum. 0 oder fehlend: rot unterhalb des Minimums, da ArduPilot dann das Minimum als Stall-Geschwindigkeit verwendet"
+
+msgid "Red from"
+msgstr "Rot ab"
+
+msgid "Relative (above home)"
+msgstr "Relativ (über Home)"
+
+msgid "Remove image"
+msgstr "Bild entfernen"
+
+msgid "Replace {name} (saved {saved}) with the current layout"
+msgstr "{name} (gespeichert {saved}) durch das aktuelle Layout ersetzen"
+
+msgid "Reported airspeed"
+msgstr "Gemeldete Airspeed"
+
+msgid "Reset HUD"
+msgstr "HUD zurücksetzen"
+
+msgid "Reset element"
+msgstr "Element zurücksetzen"
+
+msgctxt "text alignment"
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Right side"
+msgstr "Rechte Seite"
+
+msgid "Sample data"
+msgstr "Beispieldaten"
+
+msgid "Save as"
+msgstr "Speichern als"
+
+msgid "Save the current layout as {name}"
+msgstr "Aktuelles Layout als {name} speichern"
+
+msgid "Screens and panels are locked (🔓 in the top bar unlocks them)"
+msgstr "Bildschirme und Panels sind gesperrt (🔓 in der oberen Leiste entsperrt sie)"
+
+msgid "Shape"
+msgstr "Form"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
+msgstr "Ein Raster anzeigen, das das HUD in gleiche Teile teilt (die Mittellinien liegen immer darauf). Wenn „Einrasten“ an ist, rasten Elemente auch daran ein."
+
+msgid "Show bar"
+msgstr "Balken anzeigen"
+
+msgid "Show marker"
+msgstr "Marker anzeigen"
+
+msgid "Show the unit"
+msgstr "Einheit anzeigen"
+
+msgid "Size"
+msgstr "Größe"
+
+msgid "Sky (horizon)"
+msgstr "Himmel (Horizont)"
+
+msgid "Sky (top)"
+msgstr "Himmel (oben)"
+
+msgid "Snap"
+msgstr "Einrasten"
+
+msgctxt "where a value comes from"
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Speed tape"
+msgstr "Geschwindigkeitsskala"
+
+msgctxt "HUD preview shape"
+msgid "Square"
+msgstr "Quadratisch"
+
+msgctxt "airspeed limit"
+msgid "Stall"
+msgstr "Stall"
+
+msgid "Switches by itself to the airspeed the autopilot flies on: the sensor (AIR), the synthetic estimate (SYN; worked out by MCS while an unused sensor still reports), or the reported airspeed dimmed when it flies on none (NO SRC). PX4 and others: the reported airspeed."
+msgstr "Wechselt von selbst zu der Airspeed, nach der der Autopilot fliegt: der Sensor (AIR), die synthetische Schätzung (SYN; von MCS berechnet, solange ein nicht verwendeter Sensor noch meldet) oder die gemeldete Airspeed gedimmt, wenn er nach keiner fliegt (NO SRC). PX4 und andere: die gemeldete Airspeed."
+
+msgid "Synthetic estimate"
+msgstr "Synthetische Schätzung"
+
+msgctxt "HUD preview shape"
+msgid "Tall"
+msgstr "Hoch"
+
+msgid "Target marker"
+msgstr "Zielmarker"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "The airspeed the autopilot sends (VFR_HUD): the sensor's reading whenever a sensor works, even one the autopilot no longer uses. Dimmed when the autopilot isn't flying on it."
+msgstr "Die Airspeed, die der Autopilot sendet (VFR_HUD): der Sensorwert, solange ein Sensor funktioniert, auch einer, den der Autopilot nicht mehr verwendet. Gedimmt, wenn der Autopilot nicht danach fliegt."
+
+msgid "The critical angle of attack: red at and above it (the gauge's caption turns red too)"
+msgstr "Der kritische Anstellwinkel: ab diesem Winkel rot (auch die Beschriftung der Anzeige wird rot)"
+
+msgid "The current layout isn't saved in a preset and will be replaced."
+msgstr "Das aktuelle Layout ist in keinem Preset gespeichert und wird ersetzt."
+
+msgid "The one SETTINGS > HUD layout edits"
+msgstr "Das unter EINSTELLUNGEN > HUD-Layout bearbeitete"
+
+msgid "The value follows the text, or goes where you write {mark}."
+msgstr "Der Wert folgt auf den Text oder steht dort, wo Sie {mark} schreiben."
+
+msgid "These speeds don't go up from stall to minimum to maximum, so some bands are missing."
+msgstr "Diese Geschwindigkeiten steigen nicht von Stall über Minimum zu Maximum an, daher fehlen einige Bänder."
+
+msgctxt "target marker shape"
+msgid "Tick"
+msgstr "Strich"
+
+msgid "Upload image…"
+msgstr "Bild hochladen…"
+
+msgid "What the autopilot is flying to: a green bar from the current value, and a marker at the target."
+msgstr "Worauf der Autopilot zufliegt: ein grüner Balken ab dem aktuellen Wert und ein Marker am Ziel."
+
+msgid "What the item says. The value goes after it, or where you write {mark}"
+msgstr "Was das Element anzeigt. Der Wert steht dahinter oder dort, wo Sie {mark} schreiben"
+
+msgid "Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°)."
+msgstr "Wo jede Farbe auf der AOA-Anzeige beginnt. Die Standardwerte sind die von Mission Planner (Grün 0°, Gelb 15.6°, Rot 25°)."
+
+msgid "Which end stays in place when the text gets longer or shorter"
+msgstr "Welches Ende an seinem Platz bleibt, wenn der Text länger oder kürzer wird"
+
+msgid "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely."
+msgstr "Beim Ziehen Elemente an der HUD-Mitte (Horizont), den Rändern, anderen Elementen und deren Spiegelbild ausrichten. Alt gedrückt halten, um frei zu ziehen."
+
+msgid "Width"
+msgstr "Breite"
+
+msgid "Yellow"
+msgstr "Gelb"
+
+msgid "Yellow ({yellow}°) must be above green ({green}°)."
+msgstr "Gelb ({yellow}°) muss über Grün ({green}°) liegen."
+
+msgid "Yellow above maximum"
+msgstr "Gelb über Maximum"
+
+msgid "Yellow above this speed"
+msgstr "Gelb über dieser Geschwindigkeit"
+
+msgid "Yellow from"
+msgstr "Gelb ab"
+
+msgid "Yellow from this angle up to red"
+msgstr "Gelb von diesem Winkel bis Rot"
+
+msgid "Yellow, stall to minimum"
+msgstr "Gelb, Stall bis Minimum"
+
+msgid "Your text"
+msgstr "Ihr Text"
+
+msgid "left third of the HUD"
+msgstr "linkes Drittel des HUD"
+
+msgid "right third of the HUD"
+msgstr "rechtes Drittel des HUD"
+
+msgid "uses {uses}°"
+msgstr "verwendet {uses}°"
+
+msgid "{activeName} (modified)"
+msgstr "{activeName} (geändert)"
+
+msgid "{name} (default)"
+msgstr "{name} (Standard)"
+
+msgctxt "a preset slot"
+msgid "{name} (empty)"
+msgstr "{name} (leer)"
+
+msgid "{name}: enter a number of degrees."
+msgstr "{name}: Geben Sie eine Gradzahl ein."

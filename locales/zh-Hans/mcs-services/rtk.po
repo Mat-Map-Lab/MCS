@@ -1,0 +1,336 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(network)"
+msgstr "（网络）"
+
+msgid "(none)"
+msgstr "（无）"
+
+msgid "95% within"
+msgstr "95% 误差范围"
+
+msgid "A TCP server that streams RTCM 3 (a base on the network, another program)."
+msgstr "以流方式发送 RTCM 3 的 TCP 服务器（网络上的基准站、其他程序）。"
+
+msgctxt "survey-in: the position's accuracy, with its unit (m, ft)"
+msgid "Accuracy ({accuracyUnit})"
+msgstr "精度（{accuracyUnit}）"
+
+msgctxt "scatter plot: every position kept"
+msgid "All"
+msgstr "全部"
+
+msgid "Ask the caster for its source table"
+msgstr "向 caster 请求其源表"
+
+msgctxt "waiting for the caster's answer"
+msgid "Asking…"
+msgstr "正在查询…"
+
+msgid "Base GPS (serial)"
+msgstr "基准站 GPS（串口）"
+
+msgid "Base fixes: {satellites} satellites, horizontal accuracy ±{accuracy}"
+msgstr "基准站定位：{satellites} 颗卫星，水平精度 ±{accuracy}"
+
+msgid "Caster"
+msgstr "Caster"
+
+msgctxt "button: start the plots over"
+msgid "Clear"
+msgstr "清除"
+
+msgid "Connect"
+msgstr "连接"
+
+msgid "Connect the base GPS first"
+msgstr "请先连接基准站 GPS"
+
+msgid "Connect the base GPS to survey in."
+msgstr "连接基准站 GPS 以进行 survey-in。"
+
+msgid "Connected to {source}"
+msgstr "已连接到 {source}"
+
+msgid "Connecting to {source}…"
+msgstr "正在连接到 {source}…"
+
+msgid "Corrections for an RTK GPS on the vehicle, sent over the vehicle link (GPS_RTCM_DATA). They come from a base GPS plugged into this PC, from an NTRIP caster on the internet, or from another program over TCP or UDP. The vehicle needs a 3D fix first; then it goes to RTK Float and RTK Fixed."
+msgstr "发给载具上 RTK GPS 的改正数，经载具链路发送（GPS_RTCM_DATA）。来源可以是接在本机上的基准站 GPS、互联网上的 NTRIP caster，或通过 TCP、UDP 连接的其他程序。载具需先获得 3D 定位，然后进入 RTK 浮点解和 RTK 固定解。"
+
+msgid "Couldn't connect: {error}"
+msgstr "无法连接：{error}"
+
+msgid "Couldn't disconnect: {error}"
+msgstr "无法断开连接：{error}"
+
+msgid "Couldn't get the mountpoints: {error}"
+msgstr "无法获取挂载点：{error}"
+
+msgid "Couldn't set the base: {error}"
+msgstr "无法设置基准站：{error}"
+
+msgid "Couldn't start the survey-in: {error}"
+msgstr "无法开始 survey-in：{error}"
+
+msgctxt "table column: how many received"
+msgid "Count"
+msgstr "数量"
+
+msgid "Country"
+msgstr "国家/地区"
+
+msgid "Disconnect to change the source"
+msgstr "断开连接后才能更改来源"
+
+msgid "Distance"
+msgstr "距离"
+
+msgid "Every position of the last minute"
+msgid_plural "Every position of the last {n} minutes"
+msgstr[0] "最近 {n} 分钟内的所有位置"
+
+msgid "Field name"
+msgstr "场地名称"
+
+msgid "Fix type, satellites: last minute"
+msgid_plural "Fix type, satellites: last {n} minutes"
+msgstr[0] "定位类型、卫星数：最近 {n} 分钟"
+
+msgid "Fixed base at {position}"
+msgstr "固定基准站位于 {position}"
+
+msgctxt "table column: the stream's data format"
+msgid "Format"
+msgstr "格式"
+
+msgid "Half within"
+msgstr "50% 误差范围"
+
+msgid "It is told to send RTCM 3 corrections (base position, GPS, GLONASS, Galileo and BeiDou MSM4) and its survey-in progress, and a survey-in starts. Off: the base sends what it was set up to send."
+msgstr "让它发送 RTCM 3 改正数（基准站位置，GPS、GLONASS、Galileo 和北斗 MSM4）及其 survey-in 进度，并开始 survey-in。关闭：基准站按其原有设置发送。"
+
+msgctxt "table column: when last received"
+msgid "Last"
+msgstr "最近"
+
+msgid "List mountpoints"
+msgstr "列出挂载点"
+
+msgid "MOUNTPOINT"
+msgstr "MOUNTPOINT"
+
+msgid "Make the base a fixed station here: corrections start at once"
+msgstr "将基准站设为此处的固定站：改正数立即开始"
+
+msgid "Message"
+msgstr "消息"
+
+msgid "Mount"
+msgstr "挂载点"
+
+msgid "Mountpoint"
+msgstr "挂载点"
+
+msgid "NTRIP caster"
+msgstr "NTRIP caster"
+
+msgid "Needed by network streams (a virtual reference station, the nearest base): they send nothing without it. The caster then knows where the vehicle is. Sent every 10 s."
+msgstr "网络数据流（虚拟参考站、最近的基准站）需要它：没有它就不会发送任何数据。caster 因此会知道载具的位置。每 10 秒发送一次。"
+
+msgid "Needs the vehicle's position (a network stream)"
+msgstr "需要载具位置（网络数据流）"
+
+msgctxt "GPS fix type"
+msgid "No fix"
+msgstr "未定位"
+
+msgid "No fixes from the base yet."
+msgstr "尚未收到基准站的定位。"
+
+msgid "No survey-in reported yet."
+msgstr "尚未报告 survey-in。"
+
+msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
+msgstr "暂无：先进行 survey-in，再点“保存位置”。仅当基准站天线恰好位于该处时才使用。"
+
+msgid "Not connected"
+msgstr "未连接"
+
+msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
+msgstr "未发送到载具（“向载具发送改正数”已关闭）"
+
+msgid "Not surveying"
+msgstr "未在测量"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Paste"
+msgstr "粘贴"
+
+msgctxt "table column: a saved base position"
+msgid "Position"
+msgstr "位置"
+
+msgid "Position is valid"
+msgstr "位置有效"
+
+msgid "RTCM 3 sent to this port."
+msgstr "发送到此端口的 RTCM 3。"
+
+msgid "Restart it?"
+msgstr "重启它？"
+
+msgid "Restart survey-in"
+msgstr "重新开始 survey-in"
+
+msgid "Satellites"
+msgstr "卫星"
+
+msgid "Save position"
+msgstr "保存位置"
+
+msgid "Saved base positions"
+msgstr "已保存的基准站位置"
+
+msgid "Send corrections to the vehicle"
+msgstr "向载具发送改正数"
+
+msgid "Send the vehicle's position to the caster"
+msgstr "将载具位置发送给 caster"
+
+msgid "Set up a u-blox base (M8P, F9P) when it connects"
+msgstr "连接时设置 u-blox 基准站（M8P、F9P）"
+
+msgctxt "where RTK corrections come from"
+msgid "Source"
+msgstr "来源"
+
+msgid "Start the plots over (after moving the vehicle, say)"
+msgstr "重新开始绘图（例如移动载具之后）"
+
+msgid "Start the survey-in again with these limits"
+msgstr "按这些限值重新开始 survey-in"
+
+msgid "Starting the survey-in…"
+msgstr "正在启动 survey-in…"
+
+msgid "Survey-in"
+msgstr "Survey-in"
+
+msgid "Surveying in…"
+msgstr "正在测量（survey-in）…"
+
+msgid "Systems"
+msgstr "系统"
+
+msgid "The base averages its position until it is within the accuracy and has run the time; then corrections start. u-blox recommends 5 m or less; 2 m and 60 s are usual. Once both are met the base stops averaging and keeps that position: for a better one, lower the accuracy or lengthen the time and restart. Save the position to use it again at this spot without waiting."
+msgstr "基准站会对其位置求平均，直到达到精度要求且运行满设定时间；然后开始发送改正数。u-blox 建议 5 m 或更小；常用 2 m 和 60 s。两个条件都满足后，基准站停止求平均并保持该位置：如需更好的位置，请减小精度值或延长时间，然后重新开始。保存该位置后，下次在同一地点即可直接使用，无需等待。"
+
+msgid "The base refused {n} setting: it may not have some messages (an M8P has no Galileo)."
+msgid_plural "The base refused {n} settings: it may not have some messages (an M8P has no Galileo)."
+msgstr[0] "基准站拒绝了 {n} 项设置：它可能不支持某些消息（M8P 不支持 Galileo）。"
+
+msgid "The caster listed no streams"
+msgstr "caster 未列出任何数据流"
+
+msgid "The caster waits for the vehicle's position: none yet (connect the vehicle; it needs a GPS fix)."
+msgstr "caster 正在等待载具位置：尚无位置（请连接载具；它需要 GPS 定位）。"
+
+msgid "The positions since the fix type last changed"
+msgstr "自定位类型上次变化以来的位置"
+
+msgid "The survey-in didn't start: {error}"
+msgstr "survey-in 未启动：{error}"
+
+msgid "This fix"
+msgstr "本次定位"
+
+msgid "Time (s)"
+msgstr "时间（s）"
+
+msgctxt "button: use this base position"
+msgid "Use"
+msgstr "使用"
+
+msgctxt "button: use this mountpoint"
+msgid "Use"
+msgstr "使用"
+
+msgid "Use it?"
+msgstr "使用它？"
+
+msgctxt "label: user name"
+msgid "User"
+msgstr "用户"
+
+msgid "Vehicle GPS"
+msgstr "载具 GPS"
+
+msgid "Waiting for a position…"
+msgstr "正在等待位置…"
+
+msgid "What"
+msgstr "内容"
+
+msgid "Where"
+msgstr "位置"
+
+msgid "http://user:password@caster:2101/MOUNT (fills in the fields)"
+msgstr "http://用户:密码@caster:2101/MOUNT（自动填写各字段）"
+
+msgid "last: {ago}"
+msgstr "最近：{ago}"
+
+msgctxt "how long ago: just now"
+msgid "now"
+msgstr "刚刚"
+
+msgid "{error}: trying again…"
+msgstr "{error}：正在重试…"
+
+msgid "{min} min {sec} s ago"
+msgstr "{min} 分 {sec} 秒前"
+
+msgid "{n} damaged"
+msgid_plural "{n} damaged"
+msgstr[0] "{n} 条损坏"
+
+msgid "{n} not sent"
+msgid_plural "{n} not sent"
+msgstr[0] "{n} 条未发送"
+
+msgid "{n} observation"
+msgid_plural "{n} observations"
+msgstr[0] "{n} 次观测"
+
+msgid "{n} position"
+msgid_plural "{n} positions"
+msgstr[0] "{n} 个位置"
+
+msgid "{n} sent to the vehicle"
+msgid_plural "{n} sent to the vehicle"
+msgstr[0] "已向载具发送 {n} 条"
+
+msgid "{n} too long"
+msgid_plural "{n} too long"
+msgstr[0] "{n} 条过长"
+
+msgid "{position} · {height} (ellipsoid) · ±{accuracy}"
+msgstr "{position} · {height}（椭球高）· ±{accuracy}"
+
+msgid "{rate} kB/s"
+msgstr "{rate} kB/s"
+
+msgid "{sats} satellites, HDOP {hdop}"
+msgstr "{sats} 颗卫星，HDOP {hdop}"
+
+msgid "{state} · {secs} s · {observations}"
+msgstr "{state} · {secs} s · {observations}"
+
+msgid "−{minutes} min"
+msgstr "−{minutes} 分钟"

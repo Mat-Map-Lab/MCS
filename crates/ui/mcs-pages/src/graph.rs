@@ -2,6 +2,7 @@
 //! the samples from the first time they are asked for; a graph fetches the new ones while it is
 //! drawn, so a hidden tab costs nothing and still has its past when it shows again.
 
+use mcs_ui::tr;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::{Duration, Instant};
@@ -300,8 +301,8 @@ pub fn controls(ui: &mut Ui, seconds: &mut u32, rate: &mut u16, playback: bool, 
             ui.selectable_value(seconds, s, name(s));
         }
     });
-    r.response.on_hover_text("How much time the graph shows. The last 10 minutes are kept");
-    let name = |hz: u16| if hz == 0 { "Vehicle's rate".into() } else { format!("{hz} Hz") };
+    r.response.on_hover_text(tr!("How much time the graph shows. The last 10 minutes are kept"));
+    let name = |hz: u16| if hz == 0 { tr!("Vehicle's rate").into() } else { format!("{hz} Hz") };
     mcs_ui::draw::wrap(ui, 112.0);
     ui.add_enabled_ui(!playback, |ui| {
         let list = egui::ComboBox::from_id_salt("rate").width(112.0).selected_text(name(*rate));
@@ -310,12 +311,12 @@ pub fn controls(ui: &mut Ui, seconds: &mut u32, rate: &mut u16, playback: bool, 
                 ui.selectable_value(rate, hz, name(hz));
             }
         });
-        r.response.on_hover_text("How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed.");
+        r.response.on_hover_text(tr!("How often the vehicle is asked to send the values shown here. Its own rates are slow (2 to 10 a second): for tuning over USB or Wi-Fi pick 25 or 50 Hz. A vehicle that refuses the rate (ArduPlane allows 25 Hz unless SCHED_LOOP_RATE is raised) is asked for half of it. A slow telemetry radio may not keep up. The vehicle's own rate comes back when the graph is hidden or closed."));
     });
     let t = theme::of(ui.ctx());
     let (text, hint) = match view.paused {
-        Some(_) => ("▶ Resume", "Go on with the live values"),
-        None => ("⏸ Pause", "Hold the graph still to look at it (recording goes on)"),
+        Some(_) => (format!("▶ {}", tr!("Resume")), tr!("Go on with the live values")),
+        None => (format!("⏸ {}", tr!("Pause")), tr!("Hold the graph still to look at it (recording goes on)")),
     };
     let mut b = egui::Button::new(text).min_size(vec2(84.0, 0.0));
     if view.paused.is_some() {
@@ -375,7 +376,7 @@ fn axis(min: f64, max: f64, least: f64, target: usize) -> Axis {
 /// "−30 s", "−2 min", "now".
 pub fn time_label(s: f64) -> String {
     if s == 0.0 {
-        "now".into()
+        tr!("graph's right edge: the present" => "now").into()
     } else if s >= 120.0 && s % 60.0 == 0.0 {
         format!("−{} min", s / 60.0)
     } else {
@@ -525,7 +526,11 @@ pub fn plot(ui: &mut Ui, view: &mut View, lines: &[Line], least: f64, times: boo
             } else {
                 Align2::CENTER_BOTTOM
             };
-            let text = if s == 0.0 && view.paused.is_some() { "paused".into() } else { time_label(s) };
+            let text = if s == 0.0 && view.paused.is_some() {
+                tr!("graph's right edge while paused" => "paused").into()
+            } else {
+                time_label(s)
+            };
             p.text(pos2(at, rect.bottom() - 1.0), anchor, text, font.clone(), t.text_muted);
         }
         s += every;

@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Monitor only: MCS on the PC lets this browser watch, not command."
+msgstr "Лише моніторинг: MCS на ПК дозволяє цьому браузеру спостерігати, а не керувати."

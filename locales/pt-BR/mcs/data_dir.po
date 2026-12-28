@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "Escolha uma pasta. Até lá, a pasta padrão é usada."
+
+msgid "Map tiles: {names}"
+msgstr "Tiles de mapa: {names}"
+
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "Nenhum tile de mapa aqui (sem pasta gmapcache\\TileDBv3\\en)."
+
+msgid "No terrain here (no srtm folder)."
+msgstr "Nenhum terreno aqui (sem pasta srtm)."
+
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "Nenhum tile de terreno (.hgt) na pasta srtm."
+
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "Escolha a pasta que contém gmapcache e srtm, não uma delas."
+
+msgid "Terrain Tiles (AWS): {n} tile"
+msgid_plural "Terrain Tiles (AWS): {n} tiles"
+msgstr[0] "Terrain Tiles (AWS): {n} tile"
+msgstr[1] "Terrain Tiles (AWS): {n} tiles"
+
+msgid "Terrain: {n} tile (.hgt)"
+msgid_plural "Terrain: {n} tiles (.hgt)"
+msgstr[0] "Terreno: {n} tile (.hgt)"
+msgstr[1] "Terreno: {n} tiles (.hgt)"
+
+msgid "The map cache is empty."
+msgstr "O cache de mapas está vazio."
+
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} ainda não existe: é criada quando tiles de mapa são baixados."
+
+msgid "{dir} doesn't exist."
+msgstr "{dir} não existe."

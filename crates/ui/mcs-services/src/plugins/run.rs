@@ -2,6 +2,7 @@
 //! asks for (the mission as `mission.waypoints`, terrain by MCS's own downloader, `job.json`), its
 //! program under the supervisor, its lines kept for the page.
 
+use mcs_ui::tr;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -101,7 +102,7 @@ pub fn start(host: &Arc<Host>, id: &str) -> Result<(), String> {
         }
         *r = Run {
             running: true,
-            status: "Starting".into(),
+            status: tr!("plugin run status" => "Starting").into(),
             cancel: cancel.clone(),
             ..Run::default()
         };
@@ -128,7 +129,7 @@ fn finish(host: &Host, id: &str, done: Result<Done, String>) {
         r.running = false;
         r.failed = done.is_err();
         (r.status, r.result) = match done {
-            Ok(d) => (format!("Done in {:.1} s", d.seconds), d.result),
+            Ok(d) => (tr!("Done in {seconds} s", seconds = format!("{:.1}", d.seconds)), d.result),
             Err(e) => (e, None),
         };
     });
@@ -179,7 +180,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
     let m = info.manifest.as_ref().ok_or("no manifest")?;
     let exe = PathBuf::from(info.exe.as_ref().ok_or("its program is missing")?);
     let mcs = |line: &str| say(host, id, By::Mcs, line);
-    mcs("Preparing");
+    mcs(tr!("plugin run status" => "Preparing"));
 
     // Fresh: nothing left from the last run can be mistaken for this one's.
     let dir = host.runs_dir.join(id);
@@ -221,7 +222,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
 
     let args = m.expand_args(&builtin, &info.values);
     log::info!("plugin {id}: {} {}", exe.display(), args.join(" "));
-    mcs(&format!("Starting {}", m.name));
+    mcs(&tr!("Starting {name}", name = m.name));
     let spec = RunSpec {
         exe,
         args,
@@ -254,7 +255,7 @@ fn run(host: &Host, id: &str, info: &PluginInfo, cancel: &AtomicBool) -> Result<
     match ended {
         Ended::Exited(Some(0)) => {
             let result = result(m, &dir)?;
-            mcs(&format!("Done in {seconds:.1} s"));
+            mcs(&tr!("Done in {seconds} s", seconds = format!("{:.1}", seconds)));
             Ok(Done { seconds, result })
         }
         Ended::Exited(code) => {
@@ -305,7 +306,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &Ato
                 match srtm.lookup(f64::from(la) + 0.5, f64::from(lo) + 0.5, true) {
                     Terrain::Downloading if waited.elapsed() < TERRAIN_WAIT => {
                         if !said {
-                            say(&format!("Downloading terrain {name}"));
+                            say(&tr!("Downloading terrain {name}", name));
                             said = true;
                         }
                         std::thread::sleep(Duration::from_millis(500));

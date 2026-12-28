@@ -15,20 +15,22 @@ use egui::{Key as K, Ui};
 pub use mcs_vehicle::readouts::Quantity;
 
 use crate::coords::{self, Format};
+use crate::i18n::Msg;
+use crate::msg;
 use mcs_platform::settings::Key;
 
 #[derive(Debug, PartialEq)]
 pub struct Unit {
     pub label: &'static str,
     /// In menus.
-    pub name: &'static str,
+    pub name: Msg,
     /// Shown = SI × factor.
     pub factor: f64,
     /// Over a quantity's usual decimals (miles need more).
     extra: i32,
 }
 
-const fn unit(label: &'static str, name: &'static str, factor: f64, extra: i32) -> Unit {
+const fn unit(label: &'static str, name: Msg, factor: f64, extra: i32) -> Unit {
     Unit { label, name, factor, extra }
 }
 
@@ -36,27 +38,27 @@ const fn unit(label: &'static str, name: &'static str, factor: f64, extra: i32) 
 const FT: f64 = 1.0 / 0.3048;
 const MI: f64 = 1609.344;
 const NM: f64 = 1852.0;
-const M: Unit = unit("m", "Meters (m)", 1.0, 0);
-const FEET: Unit = unit("ft", "Feet (ft)", FT, 0);
-const MS: Unit = unit("m/s", "Meters per second (m/s)", 1.0, 0);
+const M: Unit = unit("m", msg!("Meters (m)"), 1.0, 0);
+const FEET: Unit = unit("ft", msg!("Feet (ft)"), FT, 0);
+const MS: Unit = unit("m/s", msg!("Meters per second (m/s)"), 1.0, 0);
 
 static SPEEDS: [Unit; 4] = [
     MS,
-    unit("kph", "Kilometers per hour (kph)", 3.6, 0),
-    unit("mph", "Miles per hour (mph)", 3600.0 / MI, 0),
-    unit("kts", "Knots (kts)", 3600.0 / NM, 0),
+    unit("kph", msg!("Kilometers per hour (kph)"), 3.6, 0),
+    unit("mph", msg!("Miles per hour (mph)"), 3600.0 / MI, 0),
+    unit("kts", msg!("Knots (kts)"), 3600.0 / NM, 0),
 ];
 static LENGTHS: [Unit; 2] = [M, FEET];
 static DISTANCES: [Unit; 4] = [
     M,
     FEET,
-    unit("mi", "Statute miles (mi, 5280 ft)", 1.0 / MI, 2),
-    unit("nm", "Nautical miles (nm, 1852 m)", 1.0 / NM, 2),
+    unit("mi", msg!("Statute miles (mi, 5280 ft)"), 1.0 / MI, 2),
+    unit("nm", msg!("Nautical miles (nm, 1852 m)"), 1.0 / NM, 2),
 ];
 static CLIMBS: [Unit; 3] = [
     MS,
-    unit("ft/min", "Feet per minute (ft/min)", FT * 60.0, -1),
-    unit("ft/s", "Feet per second (ft/s)", FT, 0),
+    unit("ft/min", msg!("Feet per minute (ft/min)"), FT * 60.0, -1),
+    unit("ft/s", msg!("Feet per second (ft/s)"), FT, 0),
 ];
 
 pub const ALL: [Quantity; 5] = [Quantity::Speed, Quantity::Alt, Quantity::Dist, Quantity::Short, Quantity::Vspeed];

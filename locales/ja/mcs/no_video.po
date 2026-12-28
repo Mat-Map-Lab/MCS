@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Video needs the MCS desktop app."
+msgstr "映像にはMCSデスクトップアプリが必要です。"

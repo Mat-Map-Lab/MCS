@@ -1,6 +1,7 @@
 //! A log page with no log open (src/logReview/LogStart.tsx) and the top bar's log menu
 //! (src/shell/LogChip.tsx).
 
+use mcs_ui::tr;
 use std::path::Path;
 
 use egui::text::{LayoutJob, TextFormat};
@@ -8,7 +9,7 @@ use egui::{self, Align, Button, FontId, Frame, Label, Layout, Popup, PopupCloseB
 use mcs_util::local_time::from_unix_local;
 
 use super::Review;
-use super::state::{RECENT, count, fmt_time};
+use super::state::{RECENT, bold, count, fmt_time, parts};
 use super::summary::{LogFormat, Summary, file_name};
 use mcs_pages::tlog;
 use mcs_platform::reveal;
@@ -56,13 +57,13 @@ pub fn page(ui: &mut Ui, r: &mut Review, play: bool) {
 fn column_ui(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
     let muted = |s: &str, size: f32| Label::new(RichText::new(s).size(size).color(t.text_muted)).wrap();
     ui.add(muted(
-        "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle.",
+        tr!("Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."),
         t.font_size,
     ));
     ui.with_layout(Layout::top_down(Align::Min), |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
-        let (plain, bold) = (FontId::proportional(t.font_size), theme::bold(t.font_size));
-        let kind = |ui: &mut Ui, parts: &[(&str, bool)]| {
+        let (plain, strong) = (FontId::proportional(t.font_size), theme::bold(t.font_size));
+        let kind = |ui: &mut Ui, text: &str| {
             ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 ui.allocate_ui(vec2(20.0, 0.0), |ui| {
@@ -70,41 +71,39 @@ fn column_ui(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
                     ui.label(RichText::new("  •").color(t.text_muted));
                 });
                 let mut job = LayoutJob::default();
-                for (s, b) in parts {
+                for (s, b) in parts(text) {
                     let format = TextFormat {
                         line_height: Some(t.font_size * 1.5),
-                        ..TextFormat::simple(if *b { bold.clone() } else { plain.clone() }, t.text_muted)
+                        ..TextFormat::simple(if b { strong.clone() } else { plain.clone() }, t.text_muted)
                     };
                     job.append(s, 0.0, format);
                 }
                 ui.add(Label::new(job).wrap());
             });
         };
-        kind(
-            ui,
-            &[
-                (".bin", true),
-                (" (ArduPilot) or ", false),
-                (".ulg", true),
-                (
-                    " (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.",
-                    false,
-                ),
-            ],
+        let onboard = tr!(
+            "{bin} (ArduPilot) or {ulg} (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate.",
+            bin = bold(".bin"),
+            ulg = bold(".ulg")
         );
-        let where_ = format!(
-            ": the telemetry log MCS records of every connection, in {}. What the ground station received, with each message's severity.",
-            tlog::folder().display()
+        kind(ui, &onboard);
+        let telemetry = tr!(
+            "{tlog}: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity.",
+            tlog = bold(".tlog"),
+            dir = tlog::folder().display()
         );
-        kind(ui, &[(".tlog", true), (&where_, false)]);
+        kind(ui, &telemetry);
     });
     ui.add(muted(
-        "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.",
+        tr!("Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."),
         12.0,
     ));
     let link = r.hub.link_status();
     if link.connected && !link.playback {
-        ui.add(muted("Connected to a vehicle: a log opens to graph, and plays back once you disconnect.", 12.0));
+        ui.add(muted(
+            tr!("Connected to a vehicle: a log opens to graph, and plays back once you disconnect."),
+            12.0,
+        ));
     }
     // In the middle, by the width it had when last drawn.
     let id = ui.scope_id().with("tools");
@@ -127,9 +126,9 @@ pub fn no_log(ui: &mut Ui, r: &mut Review) {
     Frame::new().inner_margin(16.0).show(ui, |ui| {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
-            let text = opening(r).unwrap_or_else(|| "No log open.".into());
+            let text = opening(r).unwrap_or_else(|| tr!("No log open.").into());
             ui.add(Label::new(RichText::new(text).color(t.text_muted)).truncate());
-            if ui.add_enabled(r.opening.is_none(), Button::new("Open log…")).clicked() {
+            if ui.add_enabled(r.opening.is_none(), Button::new(tr!("Open log…"))).clicked() {
                 r.pick(false);
             }
         });
@@ -137,28 +136,30 @@ pub fn no_log(ui: &mut Ui, r: &mut Review) {
 }
 
 fn opening(r: &Review) -> Option<String> {
-    r.opening.as_ref().map(|p| format!("Opening {}…", file_name(p)))
+    r.opening.as_ref().map(|p| tr!("Opening {opening}…", opening = file_name(p)))
 }
 
 /// "Open log…", "Download via MAVLink…" and "Logs folder", on the start page and above the player.
 pub fn tools(ui: &mut Ui, r: &mut Review, play: bool) {
     let t = theme::of(ui.ctx());
-    let text = if r.opening.is_some() { "Reading…" } else { "Open log…" };
+    let text = if r.opening.is_some() { tr!("Reading…") } else { tr!("Open log…") };
     // One size for both.
     let open = theme::colored(text, t.accent_dim, t.accent).min_size(vec2(84.0, 24.0));
-    let hint = "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight";
+    let hint = tr!(
+        "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+    );
     if ui.add_enabled(r.opening.is_none(), open).on_hover_text(hint).clicked() {
         r.pick(play);
     }
     logs::button(ui);
     let dir = tlog::folder();
-    let folder = ui.add(Button::new("Logs folder").min_size(vec2(0.0, 24.0)));
-    if folder.on_hover_text(format!("Show the logs folder: {}", dir.display())).clicked() {
+    let folder = ui.add(Button::new(tr!("Logs folder")).min_size(vec2(0.0, 24.0)));
+    if folder.on_hover_text(tr!("Show the logs folder: {dir}", dir = dir.display())).clicked() {
         let (target, ctx) = (r.hub.recording().unwrap_or(dir), r.ctx.clone());
         r.away("logs-folder", move || {
             if let Err(e) = reveal(&target) {
                 log::warn!("the logs folder didn't open: {e}");
-                toast::bad(&ctx, "Could not open the logs folder (no log recorded there yet?)");
+                toast::bad(&ctx, tr!("Could not open the logs folder (no log recorded there yet?)"));
             }
             |_: &mut Review| {}
         });
@@ -175,11 +176,11 @@ pub fn recording(ui: &mut Ui, r: &Review) {
     let text = match &now {
         Some(path) => {
             job.append("● ", 0.0, format(t.danger));
-            format!("Recording {}", file_name(path))
+            tr!("Recording {name}", name = file_name(path))
         }
-        None if r.hub.log_dir().is_none() => "Not recording logs (SETTINGS > General)".into(),
-        None if link.connected && !link.playback => "Not recording this connection".into(),
-        None => "A log is recorded while a vehicle is connected".into(),
+        None if r.hub.log_dir().is_none() => tr!("Not recording logs (SETTINGS > General)").into(),
+        None if link.connected && !link.playback => tr!("Not recording this connection").into(),
+        None => tr!("A log is recorded while a vehicle is connected").into(),
     };
     job.append(&text, 0.0, format(t.text_muted));
     let shown = ui.add(Label::new(job).truncate());
@@ -198,7 +199,11 @@ fn recent(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
     ui.with_layout(Layout::top_down(Align::Min), |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
         ui.spacing_mut().button_padding = vec2(0.0, 0.0);
-        ui.label(RichText::new("Recent").font(theme::bold(12.0)).color(t.text_muted));
+        ui.label(
+            RichText::new(tr!("recently opened logs" => "Recent"))
+                .font(theme::bold(12.0))
+                .color(t.text_muted),
+        );
         ui.add_space(4.0);
         for path in &all {
             let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::hover());
@@ -229,7 +234,7 @@ fn recent(ui: &mut Ui, t: Theme, r: &mut Review, play: bool) {
             }
             let x = Rect::from_center_size(x.center(), vec2(22.0, 20.0));
             let x = ui.put(x, Button::new(RichText::new("✕").size(11.0)));
-            if x.on_hover_text("Take it off this list (the file stays)").clicked() {
+            if x.on_hover_text(tr!("Take it off this list (the file stays)")).clicked() {
                 r.forget_recent(path);
             }
             if b.on_hover_text(path).clicked() {
@@ -245,9 +250,9 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
     let path = r.path().map(String::from);
     let name = opening(r)
         .or_else(|| Some(file_name(Path::new(path.as_ref()?))))
-        .unwrap_or_else(|| "No log".into());
+        .unwrap_or_else(|| tr!("No log").into());
     let (rect, b) = ui.allocate_exact_size(CHIP, Sense::click());
-    b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Flight log"));
+    b.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr!("Flight log")));
     let hot = b.hovered() || b.has_focus();
     let border = if r.error.is_some() {
         t.danger
@@ -257,7 +262,7 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
         t.border
     };
     ui.painter().rect(rect, 3.0, t.bg_raised, Stroke::new(1.0, border), egui::StrokeKind::Inside);
-    let kind = line(ui, "LOG", theme::bold(9.0), t.text_muted, 30.0);
+    let kind = line(ui, tr!("top bar: the flight log open" => "LOG"), theme::bold(9.0), t.text_muted, 30.0);
     let arrow = line(ui, "▾", FontId::proportional(11.0), t.text, 14.0);
     let from = rect.left() + 6.0 + kind.size().x + 5.0;
     let to = rect.right() - 6.0 - arrow.size().x;
@@ -270,8 +275,8 @@ pub fn chip(ui: &mut Ui, r: &mut Review) {
         Frame::new().inner_margin(4.0).show(ui, |ui| menu(ui, t, r));
     });
     b.on_hover_text(match path {
-        Some(p) => format!("{p}\nThe log every log panel shows: open another, or close it"),
-        None => "Open a flight log (.bin, .ulg or .tlog) for the log panels".into(),
+        Some(p) => format!("{p}\n{}", tr!("The log every log panel shows: open another, or close it")),
+        None => tr!("Open a flight log (.bin, .ulg or .tlog) for the log panels").into(),
     });
 }
 
@@ -288,8 +293,8 @@ fn menu(ui: &mut Ui, t: Theme, r: &mut Review) {
         ui.add(Label::new(RichText::new(e).color(t.danger)).wrap());
     }
     let idle = r.opening.is_none();
-    let open = ui.add_enabled(idle, Button::new("Open log…"));
-    let hint = "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)";
+    let open = ui.add_enabled(idle, Button::new(tr!("Open log…")));
+    let hint = tr!("Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)");
     if open.on_hover_text(hint).clicked() {
         r.pick(false);
         ui.close();
@@ -299,7 +304,11 @@ fn menu(ui: &mut Ui, t: Theme, r: &mut Review) {
     }
     let all = RECENT.get();
     if !all.is_empty() {
-        ui.label(RichText::new("RECENT").font(theme::bold(11.0)).color(t.text_muted));
+        ui.label(
+            RichText::new(tr!("recently opened logs" => "Recent").to_uppercase())
+                .font(theme::bold(11.0))
+                .color(t.text_muted),
+        );
     }
     for path in &all {
         let b = ui.add_enabled(idle, Button::new(file_name(Path::new(path))).truncate());
@@ -310,8 +319,8 @@ fn menu(ui: &mut Ui, t: Theme, r: &mut Review) {
     }
     ui.separator();
     if ui
-        .add_enabled(r.doc.is_some(), Button::new("Close log"))
-        .on_hover_text("Close the log (every log panel shows the one open)")
+        .add_enabled(r.doc.is_some(), Button::new(tr!("Close log")))
+        .on_hover_text(tr!("Close the log (every log panel shows the one open)"))
         .clicked()
     {
         r.close();
@@ -329,15 +338,15 @@ fn info(ui: &mut Ui, t: Theme, s: &Summary) {
         add(ui, muted(format!("{:.1} MB", s.bytes as f64 / 1e6)));
         add(ui, muted(fmt_time(s.duration, 0)));
         if let Some(ms) = s.start_utc_ms {
-            add(ui, muted(date_time(ms as u64))).on_hover_text("When the log started (from GPS time), this PC's time zone");
+            add(ui, muted(date_time(ms as u64))).on_hover_text(tr!("When the log started (from GPS time), this PC's time zone"));
         }
         add(
             ui,
             muted(
                 match s.format {
-                    LogFormat::Bin => "DataFlash log",
-                    LogFormat::Ulg => "PX4 log",
-                    LogFormat::Tlog => "Telemetry log",
+                    LogFormat::Bin => tr!("DataFlash log"),
+                    LogFormat::Ulg => tr!("PX4 log"),
+                    LogFormat::Tlog => tr!("Telemetry log"),
                 }
                 .into(),
             ),
@@ -346,8 +355,8 @@ fn info(ui: &mut Ui, t: Theme, s: &Summary) {
             add(ui, muted(b.clone()));
         }
         if s.skipped_bytes > SKIPPED_WARN {
-            let text = format!("⚠ {} bytes skipped", count(s.skipped_bytes));
-            add(ui, RichText::new(text).color(t.warn)).on_hover_text("Damaged or cut-off data in the file was skipped");
+            let text = format!("⚠ {}", tr!("{skipped} bytes skipped", skipped = count(s.skipped_bytes)));
+            add(ui, RichText::new(text).color(t.warn)).on_hover_text(tr!("Damaged or cut-off data in the file was skipped"));
         }
     });
 }

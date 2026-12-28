@@ -2,6 +2,7 @@
 //! the data folder, which terrain answers ground heights, and how much memory it may take. Edited
 //! on SETTINGS > General only.
 
+use mcs_ui::tr;
 use std::borrow::Cow;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -228,32 +229,38 @@ pub fn report(info: &Info, folder: &Folder, layer: impl Fn(&str) -> String) -> V
     let custom = folder.source == Source::Custom;
     let mut out = Vec::new();
     if custom && folder.chosen().is_none() {
-        out.push((false, "Choose a folder. Until then the default folder is used.".into()));
+        out.push((false, tr!("Choose a folder. Until then the default folder is used.").into()));
     }
     let dir = info.dir.display();
     if !info.exists {
-        let later = if custom { "." } else { " yet: it is created when map tiles are downloaded." };
-        out.push((false, format!("{dir} doesn't exist{later}")));
+        let text = if custom {
+            tr!("{dir} doesn't exist.", dir)
+        } else {
+            tr!("{dir} doesn't exist yet: it is created when map tiles are downloaded.", dir)
+        };
+        out.push((false, text));
         return out;
     }
     out.push(match &info.layers {
-        None => (false, r"No map tiles here (no gmapcache\TileDBv3\en folder).".into()),
-        Some(l) if l.is_empty() => (false, "The map cache is empty.".into()),
-        Some(l) => (true, format!("Map tiles: {}", l.iter().map(|l| layer(l)).collect::<Vec<_>>().join(", "))),
+        None => (false, tr!("No map tiles here (no gmapcache\\TileDBv3\\en folder).").into()),
+        Some(l) if l.is_empty() => (false, tr!("The map cache is empty.").into()),
+        Some(l) => (
+            true,
+            tr!("Map tiles: {names}", names = l.iter().map(|l| layer(l)).collect::<Vec<_>>().join(", ")),
+        ),
     });
-    let count = |n: usize| if n == 1 { "1 tile".into() } else { format!("{n} tiles") };
     out.push(match info.squares {
-        None => (false, "No terrain here (no srtm folder).".into()),
-        Some(0) => (false, "No terrain tiles (.hgt) in the srtm folder.".into()),
-        Some(n) => (true, format!("Terrain: {} (.hgt)", count(n))),
+        None => (false, tr!("No terrain here (no srtm folder).").into()),
+        Some(0) => (false, tr!("No terrain tiles (.hgt) in the srtm folder.").into()),
+        Some(n) => (true, tr!("Terrain: {n} tile (.hgt)" | "Terrain: {n} tiles (.hgt)" % n)),
     });
     if let Some(n) = info.terrarium.filter(|n| *n > 0) {
-        out.push((true, format!("Terrain Tiles (AWS): {}", count(n))));
+        out.push((true, tr!("Terrain Tiles (AWS): {n} tile" | "Terrain Tiles (AWS): {n} tiles" % n)));
     }
     // A common slip.
     let name = info.dir.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
     if info.layers.is_none() && info.squares.is_none() && ["gmapcache", "tiledbv3", "srtm"].contains(&name.as_str()) {
-        out.push((false, "Pick the folder that contains gmapcache and srtm, not one of them.".into()));
+        out.push((false, tr!("Pick the folder that contains gmapcache and srtm, not one of them.").into()));
     }
     out
 }

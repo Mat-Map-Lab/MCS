@@ -1,0 +1,186 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Another vehicle or parameter list is shown now: not written"
+msgstr "別の機体またはパラメータ一覧が表示されているため、書き込みませんでした"
+
+msgid "ArduPilot has published no parameter dictionary for {version}; this is the nearest published release of the same series. A parameter added in between has no description."
+msgstr "ArduPilotは{version}のパラメータ辞書を公開していません。これは同じ系列で最も近い公開リリースのものです。その間に追加されたパラメータには説明がありません。"
+
+msgid "ArduPilot's parameter dictionary for release {release}, the firmware the vehicle runs."
+msgstr "機体で動作中のファームウェア、リリース{release}用のArduPilotのパラメータ辞書です。"
+
+msgid "ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use."
+msgstr "ArduPilotのパラメータ辞書はこのPCになく、ダウンロードもできなかったため、Mission Plannerのコピーを表示しています(別のバージョン用の可能性があります)。「設定 > オンラインサービス > パラメータ辞書」で、オフライン用にダウンロードできます。"
+
+msgid "Commit Params"
+msgstr "パラメータを永続保存"
+
+msgid "Downloaded {fileDate}."
+msgstr "{fileDate}にダウンロードしました。"
+
+msgid "ESC calibration is set: this restart could run the motors at full throttle. Cancel it on VEHICLE > ESC Calibration first"
+msgstr "ESCキャリブレーションが設定されています。この再起動でモーターがフルスロットルで回る可能性があります。先に「機体 > ESCキャリブレーション」で取り消してください"
+
+msgid "Load from file"
+msgstr "ファイルから読み込み"
+
+msgid "New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?"
+msgstr "機能を有効にしたため、新しいパラメータが現れました。機体はアーム中です: 今すぐすべてのパラメータを読み込み直しますか?"
+
+msgid "No"
+msgstr "いいえ"
+
+msgid "No parameter dictionary for {version} on this PC or the server (development builds have none), so the latest is shown."
+msgstr "{version}のパラメータ辞書はこのPCにもサーバーにもないため(開発ビルドにはありません)、最新のものを表示しています。"
+
+msgid "No vehicle connected"
+msgstr "機体が接続されていません"
+
+msgid "Not on this vehicle ({count}): {names}"
+msgstr "この機体にないもの({count}): {names}"
+
+msgid "Not written:"
+msgstr "書き込めなかったもの:"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Options and ranges may differ from the vehicle's."
+msgstr "オプションと範囲は機体のものと異なる場合があります。"
+
+msgid "Parameter file"
+msgstr "パラメータファイル"
+
+msgid "Parameters"
+msgstr "パラメータ"
+
+msgid "Parameters committed to the autopilot's permanent storage."
+msgstr "パラメータをオートパイロットの永続ストレージに保存しました。"
+
+msgid "Reading cancelled"
+msgstr "読み込みをキャンセルしました"
+
+msgid "Reboot the autopilot for these to take effect:\n"
+msgstr "次のパラメータを反映するには、オートパイロットを再起動してください:\n"
+
+msgid "Refresh Params"
+msgstr "パラメータ再読み込み"
+
+msgid "Set {list}?"
+msgstr "次のように設定しますか: {list}"
+
+msgid "Set {name} to {value}?"
+msgstr "{name}を{value}に設定しますか?"
+
+msgid "The vehicle hasn't reported its firmware version, so the latest dictionary is shown."
+msgstr "機体がファームウェアのバージョンを報告していないため、最新の辞書を表示しています。"
+
+msgid "The vehicle is ARMED."
+msgstr "機体はアーム中です。"
+
+msgid "The vehicle is ARMED. Re-read all parameters anyway?"
+msgstr "機体はアーム中です。それでもすべてのパラメータを読み込み直しますか?"
+
+msgid "The vehicle is ARMED. Read all parameters anyway?"
+msgstr "機体はアーム中です。それでもすべてのパラメータを読み込みますか?"
+
+msgid "These parameters aren't from a connected vehicle"
+msgstr "これらは接続中の機体のパラメータではありません"
+
+msgid "These parameters were read on an earlier connection: press Refresh Params first"
+msgstr "これらのパラメータは以前の接続で読み込んだものです: 先に「パラメータ再読み込み」を押してください"
+
+msgid "Vehicle not connected"
+msgstr "機体が接続されていません"
+
+msgid "Write Params"
+msgstr "パラメータ書き込み"
+
+msgid "Write {n} parameter?"
+msgid_plural "Write {n} parameters?"
+msgstr[0] "{n}個のパラメータを書き込みますか?"
+
+msgid "Yes"
+msgstr "はい"
+
+msgid "another parameter list was loaded meanwhile"
+msgstr "その間に別のパラメータ一覧が読み込まれました"
+
+msgid "file {file}"
+msgstr "ファイル{file}"
+
+msgid "latest ArduPilot"
+msgstr "最新のArduPilot"
+
+msgid "not in the list"
+msgstr "一覧にありません"
+
+msgid "parameter list"
+msgstr "パラメータ一覧"
+
+msgid "reading them stopped unexpectedly"
+msgstr "読み込みが予期せず停止しました"
+
+msgid "telemetry log"
+msgstr "テレメトリログ"
+
+msgid "the vehicle kept {name} = {got}"
+msgstr "機体側は{name} = {got}のままです"
+
+msgid "the vehicle kept {value}"
+msgstr "機体側は{value}のままです"
+
+msgid "written, but another parameter list was loaded meanwhile"
+msgstr "書き込みましたが、その間に別のパラメータ一覧が読み込まれました"
+
+msgid "{component} is no longer on the link"
+msgstr "{component}はリンク上にもうありません"
+
+msgid "{name} = {v} is outside {min} … {max}"
+msgstr "{name} = {v}は範囲外です({min} … {max})"
+
+msgid "{name} is read-only"
+msgstr "{name}は読み取り専用です"
+
+msgid "{name} to {value}"
+msgstr "{name} = {value}"
+
+msgid "{name}: Vehicle not connected"
+msgstr "{name}: 機体が接続されていません"
+
+msgid "{name}: {error} (your newer change to {newer} wasn't sent either: set it again)"
+msgstr "{name}: {error}(その後の{newer}への変更も送信されませんでした: もう一度設定してください)"
+
+msgid "{n} value differs and is ready to write (highlighted)."
+msgid_plural "{n} values differ and are ready to write (highlighted)."
+msgstr[0] "{n}個の値が異なり、書き込みの準備ができています(ハイライト表示)。"
+
+msgid "{param} isn't in this vehicle's parameter list (read the parameters first)"
+msgstr "{param}はこの機体のパラメータ一覧にありません(先にパラメータを読み込んでください)"
+
+msgid "{source} (closest to the vehicle's version)"
+msgstr "{source}(機体のバージョンに最も近いもの)"
+
+msgid "{source} (closest to the vehicle's {version})"
+msgstr "{source}(機体の{version}に最も近いもの)"
+
+msgid "{source} (matches the vehicle)"
+msgstr "{source}(機体と一致)"
+
+msgid "{source} (vehicle version unknown)"
+msgstr "{source}(機体のバージョンは不明)"
+
+msgid "{source}'s copy"
+msgstr "{source}のコピー"
+
+msgid "{source}'s copy, not the vehicle's {version}"
+msgstr "{source}のコピー(機体の{version}用ではありません)"
+
+msgid "{source}, not the vehicle's {version}"
+msgstr "{source}(機体の{version}用ではありません)"
+
+msgid "{value} is outside {low} … {high}."
+msgstr "{value}は範囲外です({low} … {high})。"

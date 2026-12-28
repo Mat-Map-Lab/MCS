@@ -1,0 +1,106 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A dot where the vehicle was at each message; point at one to read it"
+msgstr "Крапка там, де був апарат під час кожного повідомлення; наведіть на неї вказівник, щоб прочитати"
+
+msgid "A numbered flag where the vehicle was as it reached each mission item"
+msgstr "Прапорець із номером там, де був апарат, коли досяг кожного елемента місії"
+
+msgid "A numbered flag where the vehicle was as it started each mission item"
+msgstr "Прапорець із номером там, де був апарат, коли почав кожен елемент місії"
+
+msgid "A numbered mark where the vehicle was at each of the log's bookmarks"
+msgstr "Позначка з номером там, де був апарат у момент кожної закладки логу"
+
+msgctxt "map tool"
+msgid "Bookmark"
+msgstr "Закладка"
+
+msgid "Bookmark which pass?"
+msgstr "На якому проході поставити закладку?"
+
+msgid "Bookmark {n} ({time}): click to show it; right-click to play from it or remove it"
+msgstr "Закладка {n} ({time}): клацніть, щоб показати; клацніть правою кнопкою, щоб відтворити з неї або прибрати"
+
+msgid "Bookmark: click a track or a message dot to bookmark its moment (where the track passes more than once, pick the pass). Click again to put the tool down."
+msgstr "Закладка: клацніть трек або крапку повідомлення, щоб поставити закладку на їхньому моменті (де трек проходить кілька разів, виберіть прохід). Клацніть ще раз, щоб відкласти інструмент."
+
+msgid "Bookmarks"
+msgstr "Закладки"
+
+msgid "Click: each time in turn"
+msgstr "Клацання: кожен момент по черзі"
+
+msgid "Errors"
+msgstr "Помилки"
+
+msgid "Log tracks"
+msgstr "Треки логу"
+
+msgctxt "map layer: log messages"
+msgid "Messages"
+msgstr "Повідомлення"
+
+msgctxt "map layer: mission path"
+msgid "Mission"
+msgstr "Місія"
+
+msgid "No log open: LOG in the top bar opens one"
+msgstr "Лог не відкрито: його відкриває ЛОГ на верхній панелі"
+
+msgid "No positions in this log"
+msgstr "У цьому лозі немає позицій"
+
+msgid "Numbered markers at the mission's waypoints"
+msgstr "Позначки з номерами на точках маршруту місії"
+
+msgid "On this map"
+msgstr "На цій карті"
+
+msgid "Overlays"
+msgstr "Оверлеї"
+
+msgid "Terrain warnings"
+msgstr "Попередження про рельєф"
+
+msgid "The log's mission (as the vehicle stored it, or as last sent in a .tlog)"
+msgstr "Місія логу (як її зберіг апарат або, у .tlog, як її надіслано востаннє)"
+
+msgid "The mission's ground check: a yellow ! where its path comes within the terrain caution distance of the ground (SETTINGS > General), a red ! where it goes into it. Point at one for why."
+msgstr "Перевірка місії щодо землі: жовтий ! там, де її шлях наближається до землі менше ніж на відстань застереження щодо рельєфу (НАЛАШТУВАННЯ > Загальні), червоний ! там, де він входить у землю. Наведіть вказівник на позначку, щоб побачити причину."
+
+msgid "The overlay files loaded on the MISSION screen (Overlay)"
+msgstr "Файли оверлеїв, завантажені на екрані МІСІЯ («Оверлей»)"
+
+msgid "Warnings"
+msgstr "Попередження"
+
+msgid "Waypoints"
+msgstr "Точки маршруту"
+
+msgid "Waypoints reached"
+msgstr "Досягнуті точки маршруту"
+
+msgid "Waypoints started"
+msgstr "Розпочаті точки маршруту"
+
+msgid "Whether the messages of this level have a dot"
+msgstr "Чи мають повідомлення цього рівня крапку"
+
+msgid "and {more} more"
+msgstr "і ще {more}"
+
+msgid "{event} at {time}"
+msgstr "{event} о {time}"
+
+msgid "{name} (the mission as stored), reached at {timeList}"
+msgstr "{name} (місія в збереженому вигляді), досягнуто о {timeList}"
+
+msgid "{name} (the mission as stored), started at {timeList}"
+msgstr "{name} (місія в збереженому вигляді), почато о {timeList}"
+
+msgid "{points} points"
+msgstr "точок: {points}"

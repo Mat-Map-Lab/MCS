@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "255 by default, as Mission Planner. Give each ground station on the same vehicle its own id. ArduPilot only takes joystick / RC overrides and counts GCS failsafe heartbeats from the id in its SYSID_MYGCS parameter (MAV_GCS_SYSID in newer firmware): change that to match. A change applies to an open link straight away."
+msgstr "デフォルトはMission Plannerと同じ255です。同じ機体に接続する地上局には、それぞれ別のIDを割り当ててください。ArduPilotは、SYSID_MYGCSパラメータ(新しいファームウェアではMAV_GCS_SYSID)のIDからのジョイスティック / RCオーバーライドだけを受け付け、GCSフェイルセーフのハートビートもそのIDのものだけを数えます。一致するように変更してください。変更は開いているリンクにすぐ反映されます。"
+
+msgid "A whole number from 1 to 255"
+msgstr "1から255までの整数"
+
+msgid "Apply"
+msgstr "適用"
+
+msgid "Back to 255"
+msgstr "255に戻す"
+
+msgid "Change id?"
+msgstr "IDを変更しますか?"
+
+msgctxt "button: back to the default value"
+msgid "Default"
+msgstr "デフォルト"
+
+msgid "MAVLink system id MCS sends with"
+msgstr "MCSが送信に使うMAVLinkシステムID"
+
+msgid "Send with this id from now on"
+msgstr "今後はこのIDで送信します"
+
+msgid "Send with this id from now on: the open link switches at once"
+msgstr "今後はこのIDで送信します。開いているリンクはすぐに切り替わります"
+
+msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
+msgstr "機体{vehicle}: {param}は{id}ではなく{value}です。このGCSのRCオーバーライドを無視し、GCSフェイルセーフもこのGCSのハートビートを数えません。"
+
+msgid "Vehicle {vehicle}: {param} is {value}, the same."
+msgstr "機体{vehicle}: {param}は{value}で、一致しています。"
+
+msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "SYSID_ENFORCEがオンの間は、パラメータの書き込みを含め、このGCSが送るものをすべて無視します。変更するには、このIDを{value}に戻してください。"

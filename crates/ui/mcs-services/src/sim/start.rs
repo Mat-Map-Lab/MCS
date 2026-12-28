@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
 use mcs_sitl::{SitlEvent, SitlOptions, check_ports};
+use mcs_ui::tr;
 use mcs_vehicle::link::LinkConfig;
 
 use super::runner::Shared;
@@ -55,7 +56,7 @@ pub fn start_and_connect(me: &Arc<Shared>, turn: u64, options: &SitlOptions, por
     me.port.store(port, Ordering::SeqCst);
     me.sitl.start(options, &ground, &tell)?;
     let status = |message: String, progress| tell(SitlEvent::Status { message, progress });
-    status(format!("Waiting for the simulator to listen on TCP {port}"), None);
+    status(tr!("Waiting for the simulator to listen on TCP {port}", port), None);
     let link = LinkConfig::TcpOut {
         host: "127.0.0.1".into(),
         port,
@@ -79,7 +80,7 @@ pub fn start_and_connect(me: &Arc<Shared>, turn: u64, options: &SitlOptions, por
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    status("Connected to simulator".into(), Some(1.0));
+    status(tr!("Connected to simulator").into(), Some(1.0));
 
     // Say so when it ends by itself.
     let watched = Arc::downgrade(me);

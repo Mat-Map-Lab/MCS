@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A .tlog can be linked to a .bin log only"
+msgstr ".tlogを関連付けられるのは.binログだけです"
+
+msgid "None of the messages in {name} are in this .bin: is it the same flight?"
+msgstr "{name}のメッセージがこの.binに1つもありません: 同じ飛行ですか?"
+
+msgid "{name} is not a telemetry log"
+msgstr "{name}はテレメトリログではありません"

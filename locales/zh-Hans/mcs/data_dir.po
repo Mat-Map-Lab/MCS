@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Choose a folder. Until then the default folder is used."
+msgstr "请选择文件夹。在此之前使用默认文件夹。"
+
+msgid "Map tiles: {names}"
+msgstr "地图瓦片：{names}"
+
+msgid "No map tiles here (no gmapcache\\TileDBv3\\en folder)."
+msgstr "此处没有地图瓦片（无 gmapcache\\TileDBv3\\en 文件夹）。"
+
+msgid "No terrain here (no srtm folder)."
+msgstr "此处没有地形（无 srtm 文件夹）。"
+
+msgid "No terrain tiles (.hgt) in the srtm folder."
+msgstr "srtm 文件夹中没有地形瓦片（.hgt）。"
+
+msgid "Pick the folder that contains gmapcache and srtm, not one of them."
+msgstr "请选择包含 gmapcache 和 srtm 的文件夹，而不是其中之一。"
+
+msgid "Terrain Tiles (AWS): {n} tile"
+msgid_plural "Terrain Tiles (AWS): {n} tiles"
+msgstr[0] "地形瓦片 (AWS)：{n} 个瓦片"
+
+msgid "Terrain: {n} tile (.hgt)"
+msgid_plural "Terrain: {n} tiles (.hgt)"
+msgstr[0] "地形：{n} 个瓦片 (.hgt)"
+
+msgid "The map cache is empty."
+msgstr "地图缓存为空。"
+
+msgid "{dir} doesn't exist yet: it is created when map tiles are downloaded."
+msgstr "{dir} 尚不存在：下载地图瓦片时会创建。"
+
+msgid "{dir} doesn't exist."
+msgstr "{dir} 不存在。"

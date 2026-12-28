@@ -1,6 +1,7 @@
 //! When a part of the window that panicked is tried again: at once (from the next frame), after 2 s
 //! and after 5 s, then left off. Used by the app's `guard`, its panels and the pages.
 
+use crate::tr;
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
@@ -76,10 +77,19 @@ impl<K: Ord> Tries<K> {
 /// What to say when `name` failed; None as `wait`: it is left off, which its place says.
 pub fn restarted(name: &str, many: bool, wait: Duration) -> String {
     if wait.is_zero() {
-        let was = if many { "were" } else { "was" };
-        format!("{name} stopped working and {was} started again. If you just clicked something there, check whether it was done: it is not done again.")
+        if many {
+            tr!(
+                "{name} stopped working and were started again. If you just clicked something there, check whether it was done: it is not done again.",
+                name
+            )
+        } else {
+            tr!(
+                "{name} stopped working and was started again. If you just clicked something there, check whether it was done: it is not done again.",
+                name
+            )
+        }
     } else {
-        format!("{name} stopped working again. Next try in {} s.", wait.as_secs())
+        tr!("{name} stopped working again. Next try in {seconds} s.", name, seconds = wait.as_secs())
     }
 }
 
@@ -89,11 +99,11 @@ pub fn in_its_place(ui: &mut egui::Ui, name: &str, off: bool) -> bool {
     ui.vertical_centered(|ui| {
         ui.add_space((ui.available_height() / 2.0 - 30.0).max(0.0));
         if off {
-            ui.label(format!("{name} keeps failing and is off. The System Log says why."));
+            ui.label(tr!("{name} keeps failing and is off. The System Log says why.", name));
             ui.add_space(6.0);
-            again = ui.button("Start again").clicked();
+            again = ui.button(tr!("Start again")).clicked();
         } else {
-            ui.label(format!("{name} stopped working and starts again in a moment."));
+            ui.label(tr!("{name} stopped working and starts again in a moment.", name));
         }
     });
     again

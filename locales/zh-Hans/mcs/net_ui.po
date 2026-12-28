@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Allow"
+msgstr "允许"
+
+msgid "Allowed until MCS closes"
+msgstr "MCS 关闭前允许"
+
+msgid "Click to change."
+msgstr "点击以更改。"
+
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "其设置为“先询问”（设置 > 在线服务）。"
+
+msgid "Just this once"
+msgstr "仅此一次"
+
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "在按流量计费的连接上，大文件下载（模拟器、固件、雷达动图）前会先询问。"
+
+msgid "MCS wants to download from {label}."
+msgstr "MCS 想要从 {label} 下载。"
+
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "仅镜像"
+
+msgctxt "the network menu's heading"
+msgid "NETWORK"
+msgstr "网络"
+
+msgid "Network status not known yet."
+msgstr "网络状态尚未知。"
+
+msgid "Network: {label}."
+msgstr "网络：{label}。"
+
+msgid "No connection"
+msgstr "无连接"
+
+msgid "Not asked again until MCS closes"
+msgstr "MCS 关闭前不再询问"
+
+msgid "Not now"
+msgstr "暂不"
+
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "不向本机外发送任何内容：地图和地形仅来自本机已有的数据"
+
+msgctxt "network state"
+msgid "Offline"
+msgstr "离线"
+
+msgctxt "network state"
+msgid "Online"
+msgstr "在线"
+
+msgid "Online services…"
+msgstr "在线服务…"
+
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "仅限你或你的组织设定的镜像和瓦片服务器"
+
+msgid "Requests are failing: the network seems down."
+msgstr "请求失败：网络似乎已断开。"
+
+msgid "Set by your organization's policy."
+msgstr "由你所在组织的策略设置。"
+
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "当前连接按流量计费。是否通过它从 {label} 下载？"
+
+msgid "The connection is metered: large downloads ask first."
+msgstr "当前连接按流量计费：大文件下载前会先询问。"
+
+msgid "The outside services, each by its setting below"
+msgstr "外部服务，各按其下方的设置"
+
+msgid "Turn it On: not asked again"
+msgstr "设为“开启”：不再询问"
+
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "载具链路（串口、UDP、TCP、GCS 中继）始终不受影响。"
+
+msgid "Vehicle links are never affected."
+msgstr "载具链路不受影响。"
+
+msgid "metered"
+msgstr "按流量计费"

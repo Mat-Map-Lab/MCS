@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Any color"
+msgstr "כל צבע"
+
+msgid "Change color…"
+msgstr "שינוי צבע…"
+
+msgid "Choose readouts"
+msgstr "בחירת קריאות"
+
+msgid "Columns"
+msgstr "עמודות"
+
+msgctxt "color"
+msgid "Custom"
+msgstr "מותאם אישית"
+
+msgctxt "color"
+msgid "Default"
+msgstr "ברירת מחדל"
+
+msgid "Fewer columns"
+msgstr "פחות עמודות"
+
+msgid "Fewer rows"
+msgstr "פחות שורות"
+
+msgid "Larger text"
+msgstr "טקסט גדול יותר"
+
+msgid "More columns"
+msgstr "יותר עמודות"
+
+msgid "More rows"
+msgstr "יותר שורות"
+
+msgid "No vehicle connected."
+msgstr "אין כלי מחובר."
+
+msgid "Reset readouts"
+msgstr "איפוס קריאות"
+
+msgid "Rows"
+msgstr "שורות"
+
+msgid "Search"
+msgstr "חיפוש"
+
+msgid "Set view count…"
+msgstr "הגדרת מספר תצוגות…"
+
+msgid "Smaller text"
+msgstr "טקסט קטן יותר"
+
+msgid "Text size %"
+msgstr "גודל טקסט %"
+
+msgid "Text size…"
+msgstr "גודל טקסט…"

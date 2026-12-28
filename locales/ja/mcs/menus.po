@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Commands"
+msgstr "コマンド"
+
+msgctxt "button: export the plan"
+msgid "Export"
+msgstr "エクスポート"
+
+msgctxt "plan list: the geofence"
+msgid "Fence"
+msgstr "フェンス"
+
+msgid "For the mission: on MISSION, or where one of its panels is"
+msgstr "ミッション用: ミッション画面、またはミッションのパネルがある場所で使えます"
+
+msgid "Google Earth (.kml)…"
+msgstr "Google Earth (.kml)…"
+
+msgid "Import into mission…"
+msgstr "ミッションにインポート…"
+
+msgid "Mission Planner set (3 files)…"
+msgstr "Mission Plannerのセット(3ファイル)…"
+
+msgid "New mission"
+msgstr "新規ミッション"
+
+msgid "Not saved in a file yet"
+msgstr "まだファイルに保存されていません"
+
+msgid "Open mission…"
+msgstr "ミッションを開く…"
+
+msgid "QGroundControl plan (.plan)…"
+msgstr "QGroundControlのプラン(.plan)…"
+
+msgid "Rally points"
+msgstr "ラリーポイント"
+
+msgid "Read from vehicle…"
+msgstr "機体から読み込む…"
+
+msgid "Redo"
+msgstr "やり直す"
+
+msgid "Save mission"
+msgstr "ミッションを保存"
+
+msgid "Save mission as…"
+msgstr "ミッションに名前を付けて保存…"
+
+msgctxt "undo history: before the first step"
+msgid "Start"
+msgstr "開始"
+
+msgid "Write to vehicle…"
+msgstr "機体に書き込む…"
+
+msgctxt "a fence with nothing in it"
+msgid "empty"
+msgstr "空"
+
+msgid "unsaved changes"
+msgstr "未保存の変更"

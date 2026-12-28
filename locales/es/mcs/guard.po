@@ -1,0 +1,145 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A plain one is in its place."
+msgstr "En su lugar hay una sencilla."
+
+msgid "A window of its own"
+msgstr "Una ventana propia"
+
+msgid "About MCS"
+msgstr "Acerca de MCS"
+
+msgid "Actions (RTL…)"
+msgstr "Acciones (RTL…)"
+
+msgid "Asking before MCS closes"
+msgstr "La pregunta antes de cerrar MCS"
+
+msgid "Following the vehicle's parameters"
+msgstr "El seguimiento de los parámetros del vehículo"
+
+msgid "Go to the Actions panel"
+msgstr "Ir al panel Acciones"
+
+msgid "Keeping the mission for the next start"
+msgstr "La conservación de la misión para el próximo inicio"
+
+msgid "Keeping the window's layout"
+msgstr "La conservación de la disposición de la ventana"
+
+msgid "Loading a profile"
+msgstr "La carga de un perfil"
+
+msgid "Log playback"
+msgstr "La reproducción del registro"
+
+msgid "NO DATA"
+msgstr "SIN DATOS"
+
+msgid "No vehicle"
+msgstr "Sin vehículo"
+
+msgid "Questions about downloads"
+msgstr "Las preguntas sobre descargas"
+
+msgid "Questions about missions and files"
+msgstr "Las preguntas sobre misiones y archivos"
+
+msgid "Questions about parameters"
+msgstr "Las preguntas sobre parámetros"
+
+msgid "Questions of logic functions"
+msgstr "Las preguntas de las funciones lógicas"
+
+msgid "Reading and writing missions"
+msgstr "La lectura y escritura de misiones"
+
+msgid "Restart MCS to use it again."
+msgstr "Reinicia MCS para que vuelva a funcionar."
+
+msgid "Restart MCS to use them again."
+msgstr "Reinicia MCS para que vuelvan a funcionar."
+
+msgid "Save the mission to a file."
+msgstr "Guarda la misión en un archivo."
+
+msgid "Short messages like this one"
+msgstr "Los mensajes breves como este"
+
+msgid "The HUD's data"
+msgstr "Los datos del HUD"
+
+msgid "The colors and units"
+msgstr "Los colores y las unidades"
+
+msgid "The connection's messages"
+msgstr "Los mensajes de la conexión"
+
+msgid "The debug bar"
+msgstr "La barra de depuración"
+
+msgid "The layout of the {screen} screen"
+msgstr "El diseño de la pantalla {screen}"
+
+msgid "The list of messages"
+msgstr "La lista de mensajes"
+
+msgid "The mission's lines and checks"
+msgstr "Las líneas y comprobaciones de la misión"
+
+msgid "The other screens still work, and RESET SCREENS may bring it back."
+msgstr "Las demás pantallas siguen funcionando, y RESTABLECER PANTALLAS puede recuperarlo."
+
+msgid "The other screens still work."
+msgstr "Las demás pantallas siguen funcionando."
+
+msgid "The panels"
+msgstr "Los paneles"
+
+msgid "The planning keys (undo, delete)"
+msgstr "Las teclas de planificación (deshacer, eliminar)"
+
+msgid "The right-click menu of text fields"
+msgstr "El menú contextual de los campos de texto"
+
+msgid "The title bar"
+msgstr "La barra de título"
+
+msgid "The top bar"
+msgstr "La barra superior"
+
+msgid "The vehicle's data on screen"
+msgstr "Los datos del vehículo en pantalla"
+
+msgid "The vehicle's mission on the maps"
+msgstr "La misión del vehículo en los mapas"
+
+msgid "The window's part of logic functions, joystick, RTK and plugins"
+msgstr "La parte de la ventana de las funciones lógicas, el joystick, RTK y los complementos"
+
+msgid "The work of the VEHICLE pages"
+msgstr "El trabajo de las páginas de VEHÍCULO"
+
+msgid "The {screen} screen"
+msgstr "La pantalla {screen}"
+
+msgid "They go on by themselves; questions from the joystick are not shown."
+msgstr "Continúan por sí solos; las preguntas del joystick no se muestran."
+
+msgid "Vehicle {sysid}: {state}, {mode}"
+msgstr "Vehículo {sysid}: {state}, {mode}"
+
+msgid "What asks first can't be written."
+msgstr "Los parámetros que piden confirmación antes de escribirse no se pueden escribir ahora."
+
+msgid "What the panels show of the vehicle is OLD."
+msgstr "Lo que los paneles muestran del vehículo es ANTIGUO."
+
+msgid "{name} stopped working and are off."
+msgstr "{name} dejaron de funcionar y están fuera de servicio."
+
+msgid "{name} stopped working and is off."
+msgstr "{name} dejó de funcionar y está fuera de servicio."

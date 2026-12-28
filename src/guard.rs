@@ -6,6 +6,7 @@
 //! A part tried again starts from the next frame, which has none of this one's clicks and keys, and
 //! what a part takes to do is taken before it is done: so nothing is sent or written twice.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, Instant};
@@ -61,38 +62,38 @@ impl Part {
     /// In plain words, to start a sentence; one thing or several.
     fn name(self) -> (String, bool) {
         let (name, many) = match self {
-            Self::Look => ("The colors and units", true),
-            Self::Saved => ("Loading a profile", false),
-            Self::Telemetry => ("The vehicle's data on screen", false),
-            Self::Messages => ("The list of messages", false),
-            Self::Review => ("Log playback", false),
-            Self::Link => ("The connection's messages", true),
-            Self::Mission => ("Reading and writing missions", false),
-            Self::Params => ("Following the vehicle's parameters", false),
-            Self::Hud => ("The HUD's data", false),
-            Self::VehicleLists => ("The vehicle's mission on the maps", false),
-            Self::VehiclePages => ("The work of the VEHICLE pages", false),
-            Self::PlanChecks => ("The mission's lines and checks", true),
-            Self::PlanKept => ("Keeping the mission for the next start", false),
-            Self::Services => ("The window's part of logic functions, joystick, RTK and plugins", false),
-            Self::Keys => ("The planning keys (undo, delete)", true),
-            Self::TitleBar => ("The title bar", false),
-            Self::TopBar => ("The top bar", false),
-            Self::Pages(s) => return (format!("The {} screen", s.title()), false),
-            Self::Layout(s) => return (format!("The layout of the {} screen", s.title()), false),
-            Self::Panels => ("The panels", true),
-            Self::DebugBar => ("The debug bar", false),
-            Self::MissionQuestions => ("Questions about missions and files", true),
-            Self::ParamQuestions => ("Questions about parameters", true),
-            Self::ServiceQuestions => ("Questions of logic functions", true),
-            Self::Toasts => ("Short messages like this one", true),
-            Self::About => ("About MCS", false),
-            Self::Report => ("Report an issue", false),
-            Self::EditMenu => ("The right-click menu of text fields", false),
-            Self::NetQuestion => ("Questions about downloads", true),
-            Self::Closing => ("Asking before MCS closes", false),
-            Self::Window => ("A window of its own", false),
-            Self::WindowPlace => ("Keeping the window's layout", false),
+            Self::Look => (tr!("The colors and units"), true),
+            Self::Saved => (tr!("Loading a profile"), false),
+            Self::Telemetry => (tr!("The vehicle's data on screen"), false),
+            Self::Messages => (tr!("The list of messages"), false),
+            Self::Review => (tr!("Log playback"), false),
+            Self::Link => (tr!("The connection's messages"), true),
+            Self::Mission => (tr!("Reading and writing missions"), false),
+            Self::Params => (tr!("Following the vehicle's parameters"), false),
+            Self::Hud => (tr!("The HUD's data"), false),
+            Self::VehicleLists => (tr!("The vehicle's mission on the maps"), false),
+            Self::VehiclePages => (tr!("The work of the VEHICLE pages"), false),
+            Self::PlanChecks => (tr!("The mission's lines and checks"), true),
+            Self::PlanKept => (tr!("Keeping the mission for the next start"), false),
+            Self::Services => (tr!("The window's part of logic functions, joystick, RTK and plugins"), false),
+            Self::Keys => (tr!("The planning keys (undo, delete)"), true),
+            Self::TitleBar => (tr!("The title bar"), false),
+            Self::TopBar => (tr!("The top bar"), false),
+            Self::Pages(s) => return (tr!("The {screen} screen", screen = s.shown()), false),
+            Self::Layout(s) => return (tr!("The layout of the {screen} screen", screen = s.shown()), false),
+            Self::Panels => (tr!("The panels"), true),
+            Self::DebugBar => (tr!("The debug bar"), false),
+            Self::MissionQuestions => (tr!("Questions about missions and files"), true),
+            Self::ParamQuestions => (tr!("Questions about parameters"), true),
+            Self::ServiceQuestions => (tr!("Questions of logic functions"), true),
+            Self::Toasts => (tr!("Short messages like this one"), true),
+            Self::About => (tr!("About MCS"), false),
+            Self::Report => (tr!("Report an issue"), false),
+            Self::EditMenu => (tr!("The right-click menu of text fields"), false),
+            Self::NetQuestion => (tr!("Questions about downloads"), true),
+            Self::Closing => (tr!("Asking before MCS closes"), false),
+            Self::Window => (tr!("A window of its own"), false),
+            Self::WindowPlace => (tr!("Keeping the window's layout"), false),
         };
         (name.into(), many)
     }
@@ -100,13 +101,13 @@ impl Part {
     /// What it means while it is off, where that isn't plain.
     fn without(self) -> &'static str {
         match self {
-            Self::Telemetry => " What the panels show of the vehicle is OLD.",
-            Self::TopBar => " A plain one is in its place.",
-            Self::Layout(_) => " The other screens still work, and RESET SCREENS may bring it back.",
-            Self::Pages(_) => " The other screens still work.",
-            Self::PlanKept => " Save the mission to a file.",
-            Self::Services => " They go on by themselves; questions from the joystick are not shown.",
-            Self::ParamQuestions => " What asks first can't be written.",
+            Self::Telemetry => tr!("What the panels show of the vehicle is OLD."),
+            Self::TopBar => tr!("A plain one is in its place."),
+            Self::Layout(_) => tr!("The other screens still work, and RESET SCREENS may bring it back."),
+            Self::Pages(_) => tr!("The other screens still work."),
+            Self::PlanKept => tr!("Save the mission to a file."),
+            Self::Services => tr!("They go on by themselves; questions from the joystick are not shown."),
+            Self::ParamQuestions => tr!("What asks first can't be written."),
             _ => "",
         }
     }
@@ -165,7 +166,7 @@ impl Guards {
             frame.show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
-                    let hide = ui.button("Hide").clicked();
+                    let hide = ui.button(tr!("Hide")).clicked();
                     ui.label(RichText::new(off_text(part)).color(Color32::WHITE));
                     if hide {
                         self.read.insert(part);
@@ -178,8 +179,13 @@ impl Guards {
 
 fn off_text(part: Part) -> String {
     let (name, many) = part.name();
-    let (verb, it) = if many { ("are", "them") } else { ("is", "it") };
-    format!("{name} stopped working and {verb} off.{} Restart MCS to use {it} again.", part.without())
+    let (off, again) = if many {
+        (tr!("{name} stopped working and are off.", name), tr!("Restart MCS to use them again."))
+    } else {
+        (tr!("{name} stopped working and is off.", name), tr!("Restart MCS to use it again."))
+    };
+    let all = [&off, part.without(), again];
+    all.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// To try this out, in a debug build: `MCS_BREAK=top_bar`, or `=top_bar:2` for the first two times
@@ -264,18 +270,18 @@ impl App {
             let now = self.commands.hub.snapshot();
             let v = crate::selected(Some(&now), self.selected).or(now.vehicles.first());
             let Some(v) = v else {
-                ui.label("No vehicle");
+                ui.label(tr!("No vehicle"));
                 return;
             };
             let state = if !v.connected {
-                "NO DATA"
+                tr!("NO DATA")
             } else if v.armed {
-                "ARMED"
+                tr!("ARMED")
             } else {
-                "Disarmed"
+                tr!("spoken alert" => "Disarmed")
             };
-            ui.label(RichText::new(format!("Vehicle {}: {state}, {}", v.sysid, v.mode_name)).font(theme::bold(15.0)));
-            if ui.button("Actions (RTL…)").on_hover_text("Go to the Actions panel").clicked() {
+            ui.label(RichText::new(tr!("Vehicle {sysid}: {state}, {mode}", sysid = v.sysid, state, mode = v.mode_name)).font(theme::bold(15.0)));
+            if ui.button(tr!("Actions (RTL…)")).on_hover_text(tr!("Go to the Actions panel")).clicked() {
                 let flight = self.guards.off().all(|p| p != Part::Layout(Screen::Flight));
                 self.dock.screen = if flight { Screen::Flight } else { Screen::Simulate };
                 self.dock.show(Panel::Actions, &[Panel::Quick, Panel::Status], Panel::Hud);

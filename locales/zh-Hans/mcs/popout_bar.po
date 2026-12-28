@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Close (returns the panels to MCS)"
+msgstr "关闭（面板返回 MCS）"
+
+msgid "Keep this window on top of MCS (the newest window kept on top is the top one)"
+msgstr "将此窗口保持在 MCS 之上（多个置顶窗口中，最后置顶的在最上面）"
+
+msgid "Kept on top of MCS: click to let it go behind"
+msgstr "已置于 MCS 之上：点击以允许其退到后方"
+
+msgid "Maximize"
+msgstr "最大化"
+
+msgid "Minimize"
+msgstr "最小化"
+
+msgid "Restore"
+msgstr "还原"

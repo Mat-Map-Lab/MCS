@@ -46,7 +46,7 @@ impl<T: Send + 'static> Job<T> {
         let r = match self.0.as_ref()?.try_recv() {
             Ok(r) => r,
             Err(TryRecvError::Empty) => return None,
-            Err(TryRecvError::Disconnected) => Err("it stopped working: see the log".into()),
+            Err(TryRecvError::Disconnected) => Err(crate::tr!("it stopped working: see the log").into()),
         };
         self.0 = None;
         Some(r)

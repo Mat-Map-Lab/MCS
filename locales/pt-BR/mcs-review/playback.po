@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to the start of the log"
+msgstr "Voltar ao início do log"
+
+msgid "Back {n} second"
+msgid_plural "Back {n} seconds"
+msgstr[0] "Voltar {n} segundo"
+msgstr[1] "Voltar {n} segundos"
+
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "Marcador"
+
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "Marcar o momento mostrado, para voltar a ele (mantido enquanto este log está aberto em ANÁLISE ou em reprodução)"
+
+msgid "Bookmark {n}"
+msgstr "Marcador {n}"
+
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "Marcador {n} ({at}): reproduzir daqui"
+
+msgid "Drag to move in the log"
+msgstr "Arraste para navegar no log"
+
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "Fim do log. Reproduzir recomeça do início; arraste o controle deslizante para ver outro momento."
+
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "As funções lógicas não agem sobre o voo gravado (sem perguntas, nada enviado, sem sons nem textos no HUD vindos delas). Desmarque para vê-las rodar no log como rodariam ao vivo; comandos ao veículo continuam nunca sendo enviados."
+
+msgid "Pause logic functions"
+msgstr "Pausar funções lógicas"
+
+msgid "Play"
+msgstr "Reproduzir"
+
+msgid "Play again from the start"
+msgstr "Reproduzir de novo desde o início"
+
+msgid "Play from bookmark {n} ({at})"
+msgstr "Reproduzir do marcador {n} ({at})"
+
+msgid "Playback speed (1× = as recorded)"
+msgstr "Velocidade de reprodução (1× = como gravado)"
+
+msgid "Position / length of the log"
+msgstr "Posição / duração do log"
+
+msgid "Remove this bookmark"
+msgstr "Remover este marcador"
+
+msgid "Smooth playback"
+msgstr "Reprodução suave"
+
+msgid "Speed"
+msgstr "Velocidade"
+
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "Parar de reproduzir este log (como DESCONECTAR faz)"
+
+msgid "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged."
+msgstr "O HUD desliza entre os valores registrados da atitude (horizonte, proa), em vez de saltar em cada um. Desmarque para ver cada valor como registrado."
+
+msgid "recorded {when}"
+msgstr "gravado em {when}"

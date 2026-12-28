@@ -2,6 +2,7 @@
 //! kept as a preset on this PC or as a file, and brought back. The parts are chosen in one window
 //! whichever way it goes; before something is loaded it lists what this version can't take in.
 
+use mcs_ui::tr;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -99,18 +100,18 @@ impl Choosing {
 
     fn title(&self) -> String {
         match &self.what {
-            What::Export => "Export current setup".into(),
-            What::Save(None) => "Save as preset".into(),
-            What::Save(Some(p)) => format!("Save over \"{}\"", p.name),
-            What::Load(_, from) => format!("Load profile from {from}"),
+            What::Export => tr!("Export current setup").into(),
+            What::Save(None) => tr!("Save as preset").into(),
+            What::Save(Some(p)) => tr!("Save over \"{overName}\"", overName = p.name),
+            What::Load(_, from) => tr!("Load profile from {source}", source = from),
         }
     }
 
     fn action(&self) -> &'static str {
         match self.what {
-            What::Export => "Export…",
-            What::Save(_) => "Save preset",
-            What::Load(..) => "Apply",
+            What::Export => tr!("Export…"),
+            What::Save(_) => tr!("Save preset"),
+            What::Load(..) => tr!("Apply"),
         }
     }
 
@@ -134,17 +135,17 @@ impl Choosing {
                 }
             } else {
                 ui.horizontal(|ui| {
-                    ui.label("Name");
+                    ui.label(tr!("Name"));
                     ui.add(TextEdit::singleline(&mut self.name).char_limit(MAX_NAME).desired_width(f32::INFINITY));
                 });
             }
             ui.horizontal(|ui| {
                 let loads = matches!(self.what, What::Load(..));
-                ui.label(small(t, if loads { "Apply these parts:" } else { "Save these parts:" }));
-                if ui.small_button("All").clicked() {
+                ui.label(small(t, if loads { tr!("Apply these parts:") } else { tr!("Save these parts:") }));
+                if ui.small_button(tr!("select all parts" => "All")).clicked() {
                     self.chosen = self.parts.iter().map(|c| c.id.clone()).collect();
                 }
-                if ui.small_button("None").clicked() {
+                if ui.small_button(tr!("select no parts" => "None")).clicked() {
                     self.chosen.clear();
                 }
             });
@@ -157,7 +158,7 @@ impl Choosing {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let go = theme::colored(self.action(), t.accent_dim, t.accent).min_size(vec2(90.0, 26.0));
                 let go = ui.add_enabled(!self.chosen.is_empty(), go).clicked();
-                (go, ui.button("Cancel").clicked())
+                (go, ui.button(tr!("Cancel")).clicked())
             })
             .inner
         });
@@ -178,7 +179,7 @@ impl Choosing {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(g.title()).font(theme::bold(12.0)));
                 if g == Group::Computer {
-                    ui.label(small(t, "(off unless you tick them: they may not suit another PC)"));
+                    ui.label(small(t, tr!("(off unless you tick them: they may not suit another PC)")));
                 }
             });
             for c in parts {
@@ -194,9 +195,9 @@ impl Choosing {
         }
         if !self.unknown.is_empty() {
             ui.add_space(4.0);
-            ui.label(RichText::new("Not in this version of MCS").font(theme::bold(12.0)));
+            ui.label(RichText::new(tr!("Not in this version of MCS")).font(theme::bold(12.0)));
             for name in &self.unknown {
-                row(ui, t, &mut false, false, name, "can't be imported");
+                row(ui, t, &mut false, false, name, tr!("can't be imported"));
             }
         }
         if let Some(w) = self.plan.as_ref().map(|p| &p.warnings).filter(|w| !w.is_empty()) {
@@ -205,8 +206,9 @@ impl Choosing {
         }
         if matches!(self.what, What::Load(..)) {
             ui.add_space(6.0);
-            let text = "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in \
-                        the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here.";
+            let text = tr!(
+                "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+            );
             ui.label(small(t, text));
         }
     }
@@ -252,9 +254,8 @@ fn framed(ui: &mut Ui, t: Theme, warn: bool, body: impl FnOnce(&mut Ui)) {
 }
 
 fn warnings(ui: &mut Ui, all: &[String]) {
-    let n = all.len();
-    let what = if n == 1 { "1 thing" } else { &format!("{n} things") };
-    ui.label(RichText::new(format!("{what} could not be imported:")).font(theme::bold(12.0)));
+    let text = tr!("{n} thing could not be imported:" | "{n} things could not be imported:" % all.len());
+    ui.label(RichText::new(text).font(theme::bold(12.0)));
     for w in all {
         ui.add(egui::Label::new(RichText::new(format!("•  {w}")).size(12.0)).wrap());
     }
@@ -262,20 +263,16 @@ fn warnings(ui: &mut Ui, all: &[String]) {
 
 fn made_by(version: &str, at: &str) -> String {
     if at.is_empty() {
-        return format!("Made by MCS {version}.");
+        return tr!("Made by MCS {version}.", version);
     }
     // ISO 8601, UTC.
     let when = at.get(..16).unwrap_or(at).replace('T', ", ");
-    format!("Made by MCS {version} on {when} UTC.")
+    tr!("Made by MCS {version} on {when}.", version, when = format!("{when} UTC"))
 }
 
 fn when(ms: u64) -> String {
     let t = from_unix_local(ms / 1000);
     format!("{}/{}/{}, {:02}:{:02}", t.month, t.day, t.year, t.hour, t.minute)
-}
-
-fn plural(n: usize, what: &str) -> String {
-    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
 }
 
 /// A file's name from the user's.
@@ -285,7 +282,7 @@ fn safe(name: &str) -> String {
 }
 
 fn dialog() -> FileDialog {
-    FileDialog::new().add_filter("MCS UI profile", &[EXTENSION])
+    FileDialog::new().add_filter(mcs_ui::bidi::unmarked(tr!("MCS UI profile")), &[EXTENSION])
 }
 
 fn ask_where(name: &str) -> Ask {
@@ -293,7 +290,7 @@ fn ask_where(name: &str) -> Ask {
 }
 
 fn write(p: &Profile, path: &Path) -> Result<(), String> {
-    mcs_util::file::write_whole(path, p.text().as_bytes()).map_err(|e| format!("Export failed: {e}"))
+    mcs_util::file::write_whole(path, p.text().as_bytes()).map_err(|e| tr!("Export failed: {why}", why = e))
 }
 
 fn now_ms() -> u64 {
@@ -330,7 +327,7 @@ impl Profiles {
             let read = std::fs::read_to_string(&path).map_err(|e| e.to_string());
             match read.and_then(|t| Profile::parse(&t)) {
                 Ok(p) => Done::Read(Box::new(p), name),
-                Err(e) => Done::Failed(format!("Import failed: {e}")),
+                Err(e) => Done::Failed(tr!("Import failed: {why}", why = e)),
             }
         });
     }
@@ -347,8 +344,8 @@ impl Profiles {
         if let What::Save(over) = &c.what {
             let saved = profile::save_preset(&name, p, now_ms(), over.as_ref().map(|o| o.id.as_str()));
             match saved {
-                Ok(()) => toast::info(ctx, format!("Preset \"{name}\" saved")),
-                Err(e) => toast::bad(ctx, format!("Saving failed: {e}")),
+                Ok(()) => toast::info(ctx, tr!("Preset \"{saved}\" saved", saved = name)),
+                Err(e) => toast::bad(ctx, tr!("Saving failed: {why}", why = e)),
             }
             return;
         }
@@ -358,7 +355,10 @@ impl Profiles {
                 p.parts.push(profile::docs_part(&param_meta::export(&docs_folder())));
             }
             match write(&p, &path) {
-                Ok(()) => Done::Said(format!("Exported {} to {}", plural(p.parts.len(), "part"), shown(&path))),
+                Ok(()) => Done::Said(tr!(
+                    "Exported {n} part to {path}" | "Exported {n} parts to {path}" % p.parts.len(),
+                    path = shown(&path)
+                )),
                 Err(e) => Done::Failed(e),
             }
         });
@@ -366,12 +366,12 @@ impl Profiles {
 
     fn preset(&mut self, ui: &mut Ui, t: Theme, p: &Preset) -> Option<What> {
         let mut what = None;
-        let parts: Vec<&str> = p.profile.parts.iter().map(|x| x.label.as_str()).collect();
-        let about = format!("{} · {}", when(p.saved_at), plural(parts.len(), "part"));
+        let parts: Vec<String> = p.profile.parts.iter().map(profile::shown_label).collect();
+        let about = format!("{} · {}", when(p.saved_at), tr!("{n} part" | "{n} parts" % parts.len()));
         let name = |ui: &mut Ui| {
             let Some((_, text)) = self.renaming.as_mut().filter(|r| r.0 == p.id) else {
                 let l = egui::Label::new(RichText::new(&p.name).font(theme::semibold(t.font_size))).truncate();
-                let r = ui.add(l.sense(egui::Sense::click())).on_hover_text("Double-click to rename");
+                let r = ui.add(l.sense(egui::Sense::click())).on_hover_text(tr!("Double-click to rename"));
                 if r.double_clicked() {
                     self.renaming = Some((p.id.clone(), p.name.clone()));
                 }
@@ -401,21 +401,25 @@ impl Profiles {
         let (mut rename, mut export) = (false, false);
         listed(ui, t, name, &about, &parts.join(", "), |ui| {
             if ui
-                .add(theme::colored("Load…", t.accent_dim, t.accent))
-                .on_hover_text("Apply this preset (you choose which parts)")
+                .add(theme::colored(tr!("Load…"), t.accent_dim, t.accent))
+                .on_hover_text(tr!("Apply this preset (you choose which parts)"))
                 .clicked()
             {
-                what = Some(What::Load(Box::new(p.profile.clone()), format!("preset \"{}\"", p.name)));
+                what = Some(What::Load(Box::new(p.profile.clone()), tr!("preset \"{name}\"", name = p.name)));
             }
-            if ui.button("Save over…").on_hover_text("Replace this preset with the current setup").clicked() {
+            if ui
+                .button(tr!("Save over…"))
+                .on_hover_text(tr!("Replace this preset with the current setup"))
+                .clicked()
+            {
                 what = Some(What::Save(Some(p.clone())));
             }
-            export = ui.button("Export…").on_hover_text("Save this preset to a file").clicked();
-            rename = ui.button("Rename").clicked();
+            export = ui.button(tr!("Export…")).on_hover_text(tr!("Save this preset to a file")).clicked();
+            rename = ui.button(tr!("Rename")).clicked();
             let delete = Confirm {
                 id: Id::unique(("delete preset", &p.id)),
-                label: "Delete",
-                question: "Delete it?",
+                label: tr!("Delete"),
+                question: tr!("Delete it?"),
                 how: How::Twice,
                 fill: t.bg_raised,
                 border: t.danger_dim,
@@ -431,7 +435,7 @@ impl Profiles {
         if export {
             let p = p.clone();
             self.work(ui.ctx(), ask_where(&p.name), move |path| match write(&p.profile, &path) {
-                Ok(()) => Done::Said(format!("Preset \"{}\" exported to {}", p.name, shown(&path))),
+                Ok(()) => Done::Said(tr!("Preset \"{name}\" exported to {path}", name = p.name, path = shown(&path))),
                 Err(e) => Done::Failed(e),
             });
         }
@@ -468,15 +472,19 @@ fn listed(ui: &mut Ui, t: Theme, name: impl FnOnce(&mut Ui), about: &str, hint: 
 fn banner(ui: &mut Ui, t: Theme, n: &Note) {
     framed(ui, t, !n.warnings.is_empty(), |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("Profile \"{}\" applied", n.name)).font(theme::bold(t.font_size)));
+            ui.label(RichText::new(tr!("Profile \"{name}\" applied", name = n.name)).font(theme::bold(t.font_size)));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.small_button("✕").on_hover_text("Close").clicked() {
+                if ui.small_button("✕").on_hover_text(tr!("Close")).clicked() {
                     apply::close_note(ui.ctx());
                 }
             });
         });
-        let loaded = if n.applied.is_empty() { "nothing".into() } else { n.applied.join(", ") };
-        ui.add(egui::Label::new(RichText::new(format!("Loaded: {loaded}.")).size(12.0)).wrap());
+        let loaded = if n.applied.is_empty() {
+            tr!("no profile parts loaded" => "nothing").into()
+        } else {
+            n.applied.join(", ")
+        };
+        ui.add(egui::Label::new(RichText::new(tr!("Loaded: {loaded}.", loaded)).size(12.0)).wrap());
         if !n.warnings.is_empty() {
             warnings(ui, &n.warnings);
         }
@@ -491,9 +499,9 @@ impl Body<Lent> for Profiles {
         let link = logic::of(&ctx);
         let here = || cx.dock.map(|d| Here::now(d, link.as_ref())).unwrap_or_default();
         self.poll(&ctx, here);
-        let text = "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter \
-                    groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and \
-                    which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't.";
+        let text = tr!(
+            "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+        );
         ui.label(small(t, text));
         ui.add_space(10.0);
         if let Some(n) = apply::note(&ctx) {
@@ -501,21 +509,21 @@ impl Body<Lent> for Profiles {
         }
         let head = |s: &str| RichText::new(s).font(theme::bold(14.0));
         let mut what = None;
-        ui.label(head("Files"));
+        ui.label(head(tr!("Files")));
         ui.add_space(4.0);
         ui.add_enabled_ui(self.work.is_none(), |ui| {
             ui.horizontal(|ui| {
-                let export = theme::colored("Export current setup…", t.accent_dim, t.accent);
+                let export = theme::colored(tr!("Export current setup…"), t.accent_dim, t.accent);
                 if ui
                     .add(export)
-                    .on_hover_text("Save the current setup (the parts you choose) to a file")
+                    .on_hover_text(tr!("Save the current setup (the parts you choose) to a file"))
                     .clicked()
                 {
                     what = Some(What::Export);
                 }
                 if ui
-                    .button("Import from file…")
-                    .on_hover_text("Load a profile file (you choose which parts to apply)")
+                    .button(tr!("Import from file…"))
+                    .on_hover_text(tr!("Load a profile file (you choose which parts to apply)"))
                     .clicked()
                 {
                     self.import(&ctx);
@@ -525,34 +533,34 @@ impl Body<Lent> for Profiles {
         ui.add_space(16.0);
         let presets = profile::presets();
         ui.horizontal(|ui| {
-            ui.label(head("Presets on this computer"));
+            ui.label(head(tr!("Presets on this computer")));
             ui.label(small(t, &format!("({} / {MAX_PRESETS})", presets.len())));
         });
         ui.add_space(4.0);
         crate::setup_screen::rule(ui);
         let name = |ui: &mut Ui| {
-            ui.label(RichText::new("MCS defaults").font(theme::semibold(t.font_size)));
+            ui.label(RichText::new(tr!("MCS defaults")).font(theme::semibold(t.font_size)));
         };
-        listed(ui, t, name, "Built in · screens, layouts, HUD, theme, settings as MCS comes", "", |ui| {
-            let hint = "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map \
-                        and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are \
-                        not changed.";
-            if ui.add(theme::colored("Load…", t.accent_dim, t.accent)).on_hover_text(hint).clicked() {
-                what = Some(What::Load(Box::new(profile::defaults()), "MCS defaults".into()));
+        listed(ui, t, name, tr!("Built in · screens, layouts, HUD, theme, settings as MCS comes"), "", |ui| {
+            let hint = tr!(
+                "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+            );
+            if ui.add(theme::colored(tr!("Load…"), t.accent_dim, t.accent)).on_hover_text(hint).clicked() {
+                what = Some(What::Load(Box::new(profile::defaults()), tr!("MCS defaults").into()));
             }
         });
         if presets.is_empty() {
-            ui.label(small(t, "No presets yet."));
+            ui.label(small(t, tr!("No presets yet.")));
         }
         for p in &presets {
             what = ui.push_id(&p.id, |ui| self.preset(ui, t, p)).inner.or(what);
         }
         ui.add_space(6.0);
         let full = presets.len() >= MAX_PRESETS;
-        let save = ui.add_enabled(!full, Button::new("Save current setup as preset…"));
-        let why = format!("There are {MAX_PRESETS} presets: save over one or delete one");
+        let save = ui.add_enabled(!full, Button::new(tr!("Save current setup as preset…")));
+        let why = tr!("There are {most} presets: save over one or delete one", most = MAX_PRESETS);
         if save
-            .on_hover_text("Save the current setup as a new preset")
+            .on_hover_text(tr!("Save the current setup as a new preset"))
             .on_disabled_hover_text(why)
             .clicked()
         {

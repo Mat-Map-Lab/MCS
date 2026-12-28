@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "edit menu"
+msgid "Copy"
+msgstr "Копіювати"
+
+msgctxt "edit menu"
+msgid "Cut"
+msgstr "Вирізати"
+
+msgctxt "edit menu"
+msgid "Paste"
+msgstr "Вставити"
+
+msgctxt "edit menu"
+msgid "Select all"
+msgstr "Вибрати все"

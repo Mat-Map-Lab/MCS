@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "MCS 无权使用摄像头。请在此计算机的隐私设置中允许,然后重试。"
+
+msgid "The device can't be opened: another program may be using it."
+msgstr "无法打开设备:可能有其他程序正在使用它。"
+
+msgid "The device isn't connected."
+msgstr "设备未连接。"

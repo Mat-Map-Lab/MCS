@@ -3,6 +3,7 @@
 //! be dragged); Shift+drag: pan; wheel: zoom at the pointer; double-click: the whole log. While
 //! its log plays the graph is its timeline: a click plays from there.
 
+use mcs_ui::tr;
 use std::sync::Arc;
 
 use egui::text::{LayoutJob, TextFormat};
@@ -99,11 +100,11 @@ impl GraphPanel {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 10.0;
                 let small = |s: String| RichText::new(s).size(12.0);
-                let mut b = Button::new("Fields");
+                let mut b = Button::new(tr!("button: show the log's field list" => "Fields"));
                 if self.show_fields {
                     b = b.fill(t.accent_dim).stroke(Stroke::new(1.0, t.accent));
                 }
-                let hint = "Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis";
+                let hint = tr!("Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis");
                 if ui.add(b).on_hover_text(hint).clicked() {
                     self.show_fields = !self.show_fields;
                 }
@@ -112,16 +113,20 @@ impl GraphPanel {
                 ui.label(small(shown).color(t.text_muted));
                 // The ends first: what is pointed at gets the room left.
                 ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button("All").on_hover_text("Show the whole log").clicked() {
+                    if ui
+                        .button(tr!("button: show the whole log" => "All"))
+                        .on_hover_text(tr!("Show the whole log"))
+                        .clicked()
+                    {
                         g.show_all(r);
                     }
-                    if ui.button("Zoom out").on_hover_text("Show twice as much").clicked() {
+                    if ui.button(tr!("Zoom out")).on_hover_text(tr!("Show twice as much")).clicked() {
                         g.zoom_at(r, (v.from + v.to) / 2.0, 2.0);
                     }
                     let help = if r.playhead().is_some() {
-                        "Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+                        tr!("Click: go there · Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all")
                     } else {
-                        "Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all"
+                        tr!("Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all")
                     };
                     let width = ui.painter().layout_no_wrap(help.into(), FontId::proportional(12.0), t.text).size().x;
                     if ui.available_width() > width + 480.0 {
@@ -174,7 +179,7 @@ impl GraphPanel {
             scene.cursor(g, &axes, at);
         }
         if g.plotted.is_empty() {
-            let hint = "Click a field on the left to plot it on the left axis, right-click for the right axis.";
+            let hint = tr!("Click a field on the left to plot it on the left axis, right-click for the right axis.");
             let galley = painter.layout(hint.into(), FontId::proportional(t.font_size), t.text_muted, plot.width());
             painter.galley(plot.center() - galley.size() / 2.0, galley, t.text_muted);
         }
@@ -341,15 +346,19 @@ impl GraphPanel {
                     ui.add(Label::new(RichText::new(fmt_time(s.len(), 2)).size(12.0)).selectable(false));
                     let ends = format!("({} – {})", fmt_time(s.from, 2), fmt_time(s.to, 2));
                     ui.add(Label::new(RichText::new(ends).size(12.0).color(t.text_muted)).selectable(false));
-                    if ui.button("Zoom to selection").on_hover_text("Show only the stretch selected").clicked() {
+                    if ui
+                        .button(tr!("Zoom to selection"))
+                        .on_hover_text(tr!("Show only the stretch selected"))
+                        .clicked()
+                    {
                         g.show_span(r, s);
                     }
-                    let hint = "Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope";
-                    let fit = ui.add_enabled(!g.plotted.is_empty() && !g.fitted, Button::new("Fit line"));
+                    let hint = tr!("Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope");
+                    let fit = ui.add_enabled(!g.plotted.is_empty() && !g.fitted, Button::new(tr!("Fit line")));
                     if fit.on_hover_text(hint).clicked() {
                         g.fitted = true;
                     }
-                    if small_button(ui, "✕").on_hover_text("Clear the selection (or click the graph)").clicked() {
+                    if small_button(ui, "✕").on_hover_text(tr!("Clear the selection (or click the graph)")).clicked() {
                         g.select(None);
                     }
                 });
@@ -389,11 +398,16 @@ fn about_cursor(ui: &mut Ui, r: &Review, g: &Graph, t: Theme) {
         }
     };
     if events > 0 {
-        let hint = "The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph";
-        check(ui, g.mission(), format!("Waypoints ({events})"), hint);
+        let hint = tr!("The mission items as they started (.bin) or were reached (.ulg, .tlog), on this graph");
+        check(ui, g.mission(), tr!("Waypoints ({eventCount})", eventCount = events), hint);
     }
     if texts > 0 {
-        check(ui, g.messages(), "Messages".into(), "The vehicle's messages on this graph");
+        check(
+            ui,
+            g.messages(),
+            tr!("log graph: show the vehicle's messages" => "Messages").into(),
+            tr!("The vehicle's messages on this graph"),
+        );
         let menu = ui.menu_button(small("▾".into()), |ui| {
             let mut levels = g.levels().get();
             for l in Level::ALL {
@@ -401,7 +415,7 @@ fn about_cursor(ui: &mut Ui, r: &Review, g: &Graph, t: Theme) {
             }
             g.levels().set(&levels);
         });
-        menu.response.on_hover_text("Which messages this graph shows");
+        menu.response.on_hover_text(tr!("Which messages this graph shows"));
     }
 }
 
@@ -447,8 +461,8 @@ fn legend(ui: &mut Ui, r: &Review, g: &mut Graph, t: Theme) {
                 let swatch = Rect::from_center_size(swatch.center(), vec2(10.0, 10.0));
                 ui.painter().rect_filled(swatch, 2.0, line_color(&t, p.color));
                 let (tag, hint) = match p.axis {
-                    Axis::Left => ("L", "On the left axis: click for the right"),
-                    Axis::Right => ("R", "On the right axis: click for the left"),
+                    Axis::Left => ("L", tr!("On the left axis: click for the right")),
+                    Axis::Right => ("R", tr!("On the right axis: click for the left")),
                 };
                 if small_button(ui, tag).on_hover_text(hint).clicked() {
                     toggled = Some(i);
@@ -457,7 +471,7 @@ fn legend(ui: &mut Ui, r: &Review, g: &mut Graph, t: Theme) {
                     let (rect, _) = ui.allocate_exact_size(vec2(width, 24.0), Sense::hover());
                     ui.painter().galley(rect.left_center() - vec2(0.0, galley.size().y / 2.0), galley, t.text);
                 }
-                if small_button(ui, "✕").on_hover_text("Take it off the graph").clicked() {
+                if small_button(ui, "✕").on_hover_text(tr!("Take it off the graph")).clicked() {
                     removed = Some(p.id.clone());
                 }
             }
@@ -478,11 +492,19 @@ fn fit_table(ui: &mut Ui, r: &Review, g: &Graph, t: Theme) {
     };
     let small = |s: String| RichText::new(s).size(12.0);
     egui::Grid::new("fit").spacing(vec2(10.0, 3.0)).show(ui, |ui| {
-        for h in ["Field", "Samples", "Min", "Max", "Mean", "Slope (/s)", "At start"] {
+        for h in [
+            tr!("table column: a log field" => "Field"),
+            tr!("table column" => "Samples"),
+            tr!("table column: minimum" => "Min"),
+            tr!("table column: maximum" => "Max"),
+            tr!("table column: average" => "Mean"),
+            tr!("table column: fitted line's slope per second" => "Slope (/s)"),
+            tr!("table column: fitted line's value at the selection's start" => "At start"),
+        ] {
             ui.label(small(h.into()).color(t.text_muted));
         }
         let r2 = ui.label(small("R²".into()).color(t.text_muted));
-        r2.on_hover_text("How well the line fits: 1 is every sample on it");
+        r2.on_hover_text(tr!("How well the line fits: 1 is every sample on it"));
         ui.end_row();
         for (f, p) in fits.iter().zip(&g.plotted) {
             ui.horizontal(|ui| {
@@ -794,17 +816,21 @@ impl Scene<'_> {
         let mut rule = None;
         if let Some(s) = g.selection().filter(|s| s.has(at)) {
             rule = Some(rows.len());
-            rows.push(plain(format!("Selection ({})", fmt_time(s.len(), 2))));
+            rows.push(plain(tr!("Selection ({selLength})", selLength = fmt_time(s.len(), 2))));
             match g.stats() {
                 None => rows.push(plain("…".into())),
                 Some(fits) => rows.extend(fits.iter().zip(&g.plotted).map(|(f, p)| {
-                    let parts = [("min ", f.min), (" · max ", f.max), (" · mean ", f.mean)];
+                    let parts = [
+                        (format!("{} ", tr!("lowest value" => "min")), f.min),
+                        (format!(" · {} ", tr!("highest value" => "max")), f.max),
+                        (format!(" · {} ", tr!("average" => "mean")), f.mean),
+                    ];
                     let parts = if f.count == 0 {
-                        vec![("no samples".to_string(), false, t.text_muted)]
+                        vec![(tr!("no samples").to_string(), false, t.text_muted)]
                     } else {
                         parts
                             .into_iter()
-                            .flat_map(|(n, v)| [(n.into(), false, t.text), (fmt_value(v), true, t.text)])
+                            .flat_map(|(n, v)| [(n, false, t.text), (fmt_value(v), true, t.text)])
                             .collect()
                     };
                     (Some(line_color(&t, p.color)), parts)

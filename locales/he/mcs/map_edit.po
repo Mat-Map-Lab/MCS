@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Antenna {height} above the ground"
+msgstr "אנטנה {height} מעל הקרקע"
+
+msgid "Frame {frameId}"
+msgstr "מסגרת {frameId}"
+
+msgid "Radius {radius}"
+msgstr "רדיוס {radius}"

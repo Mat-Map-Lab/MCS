@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Video needs the MCS desktop app."
+msgstr "וידאו דורש את אפליקציית שולחן העבודה של MCS."

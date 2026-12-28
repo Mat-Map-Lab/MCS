@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Any color"
+msgstr "Будь-який колір"
+
+msgid "Change color…"
+msgstr "Змінити колір…"
+
+msgid "Choose readouts"
+msgstr "Вибрати показники"
+
+msgid "Columns"
+msgstr "Стовпці"
+
+msgctxt "color"
+msgid "Custom"
+msgstr "Власний"
+
+msgctxt "color"
+msgid "Default"
+msgstr "Типовий"
+
+msgid "Fewer columns"
+msgstr "Менше стовпців"
+
+msgid "Fewer rows"
+msgstr "Менше рядків"
+
+msgid "Larger text"
+msgstr "Більший текст"
+
+msgid "More columns"
+msgstr "Більше стовпців"
+
+msgid "More rows"
+msgstr "Більше рядків"
+
+msgid "No vehicle connected."
+msgstr "Немає під’єднаного апарата."
+
+msgid "Reset readouts"
+msgstr "Скинути показники"
+
+msgid "Rows"
+msgstr "Рядки"
+
+msgid "Search"
+msgstr "Пошук"
+
+msgid "Set view count…"
+msgstr "Задати кількість показників…"
+
+msgid "Smaller text"
+msgstr "Менший текст"
+
+msgid "Text size %"
+msgstr "Розмір тексту %"
+
+msgid "Text size…"
+msgstr "Розмір тексту…"

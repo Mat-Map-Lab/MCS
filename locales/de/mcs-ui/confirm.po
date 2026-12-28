@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Confirm"
+msgstr "Bestätigen"
+
+msgid "Confirm {labelText}?"
+msgstr "{labelText} bestätigen?"
+
+msgid "Hold {holdSecs} s"
+msgstr "{holdSecs} s halten"
+
+msgid "Press and hold for {holdSecs} s (letting go cancels)"
+msgstr "{holdSecs} s gedrückt halten (Loslassen bricht ab)"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Confirmations)"
+msgstr "Funktioniert nur, solange das Fahrzeug entschärft ist (EINSTELLUNGEN › Bestätigungen)"

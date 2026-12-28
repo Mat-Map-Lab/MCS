@@ -1,0 +1,7 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Click to close"
+msgstr "Zum Schließen klicken"

@@ -7,6 +7,8 @@ pub(crate) mod presets;
 mod sample;
 mod snap;
 
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::sync::LazyLock;
 use std::time::Instant;
 
@@ -31,11 +33,11 @@ const GRID: Key<u32> = Key::new("layout.hud.grid", || 0);
 
 /// As large as the HUD on FLIGHT, zoomed to fit.
 const MATCH: &str = "match";
-const SHAPES: [(&str, &str, f32); 4] = [
-    ("4:3", "4:3", 4.0 / 3.0),
-    ("16:9", "16:9", 16.0 / 9.0),
-    ("1:1", "Square", 1.0),
-    ("3:4", "Tall", 0.75),
+const SHAPES: [(&str, Option<Msg>, f32); 4] = [
+    ("4:3", None, 4.0 / 3.0),
+    ("16:9", None, 16.0 / 9.0),
+    ("1:1", Some(msg!("HUD preview shape" => "Square")), 1.0),
+    ("3:4", Some(msg!("HUD preview shape" => "Tall")), 0.75),
 ];
 const GRIDS: [u32; 6] = [0, 4, 8, 12, 16, 24];
 
@@ -45,7 +47,7 @@ const COLUMN: f32 = 266.0;
 const WIDE: f32 = 1000.0;
 /// How near (px on screen) an edge must come to a line to snap to it.
 const REACH: f32 = 6.0;
-const LOCKED: &str = "Screens and panels are locked (🔓 in the top bar unlocks them)";
+const LOCKED: Msg = msg!("Screens and panels are locked (🔓 in the top bar unlocks them)");
 
 fn muted(ui: &Ui, text: &str) -> RichText {
     RichText::new(text).size(12.0).color(theme::of(ui.ctx()).text_muted)
@@ -203,12 +205,12 @@ impl Editor {
                     }
                 });
                 section(ui, 1, |ui| self.elements(ui, cx, side));
-                fold(ui, 2, "Speed tape", |ui| fields::speed_tape(ui, cx.p));
+                fold(ui, 2, tr!("Speed tape"), |ui| fields::speed_tape(ui, cx.p));
             } else {
                 section(ui, 0, |ui| self.elements(ui, cx, side));
-                fold(ui, 1, "Altitude tape", fields::altitude_tape);
-                fold(ui, 2, "Angle of attack gauge", |ui| self.angles.ui(ui));
-                fold(ui, 3, "Horizon (AHI)", |ui| self.horizon.ui(ui));
+                fold(ui, 1, tr!("Altitude tape"), fields::altitude_tape);
+                fold(ui, 2, tr!("Angle of attack gauge"), |ui| self.angles.ui(ui));
+                fold(ui, 3, tr!("Horizon (AHI)"), |ui| self.horizon.ui(ui));
             }
         });
     }
@@ -216,8 +218,8 @@ impl Editor {
     /// One side's elements, and the settings of the one chosen.
     fn elements(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, side: Side) {
         let (title, about) = match side {
-            Side::Left => ("Left side", "left third of the HUD"),
-            _ => ("Right side", "right third of the HUD"),
+            Side::Left => (tr!("Left side"), tr!("left third of the HUD")),
+            _ => (tr!("Right side"), tr!("right third of the HUD")),
         };
         head(ui, title, |ui| {
             ui.label(muted(ui, about));
@@ -225,7 +227,7 @@ impl Editor {
         let (now, widgets) = (LAYOUT.get(), layout::widgets());
         ui.spacing_mut().item_spacing.y = 1.0;
         if !self.rows(ui, &now, &widgets, side) {
-            ui.label(muted(ui, "Nothing here: drag an element over."));
+            ui.label(muted(ui, tr!("Nothing here: drag an element over.")));
         }
         ui.spacing_mut().item_spacing.y = 5.0;
         let chosen = widgets.iter().find(|w| self.selected.as_deref() == Some(&w.id));
@@ -273,19 +275,19 @@ impl Editor {
             self.item.ui(ui, id, &cx.commands.hub, cx.vehicle.map(|v| v.sysid));
         }
         let own = w.own_width();
-        if let Some(n) = scale_row(ui, if own { "Height" } else { "Size" }, p.scale, MAX_SCALE) {
+        if let Some(n) = scale_row(ui, if own { tr!("Height") } else { tr!("Size") }, p.scale, MAX_SCALE) {
             // A width that still follows the height is kept, so only the height changes.
             let width = own.then(|| p.width());
             layout::change(id, |p| (p.scale, p.width_scale) = (n, width.or(p.width_scale)));
         }
-        if own && let Some(n) = scale_row(ui, "Width", p.width(), MAX_WIDTH_SCALE) {
+        if own && let Some(n) = scale_row(ui, tr!("Width"), p.width(), MAX_WIDTH_SCALE) {
             layout::change(id, |p| p.width_scale = Some(n));
         }
         ui.horizontal(|ui| {
-            ui.label("Position");
+            ui.label(tr!("Position"));
             for (name, hint, share, across) in [
-                ("X", "Center left-right, as % of the HUD (50 = center)", p.x, true),
-                ("Y", "Center up-down, as % of the HUD (50 = center)", p.y, false),
+                ("X", tr!("Center left-right, as % of the HUD (50 = center)"), p.x, true),
+                ("Y", tr!("Center up-down, as % of the HUD (50 = center)"), p.y, false),
             ] {
                 ui.label(name);
                 let mut n = share * 100.0;
@@ -297,21 +299,26 @@ impl Editor {
             }
         });
         ui.horizontal(|ui| {
-            let hint = "Center on the HUD's vertical center line (left-right)";
-            if ui.button("Center ↔").on_hover_text(hint).clicked() {
+            let center = tr!("button: center an element" => "Center");
+            let hint = tr!("Center on the HUD's vertical center line (left-right)");
+            if ui.button(format!("{center} ↔")).on_hover_text(hint).clicked() {
                 layout::change(id, |p| p.x = 0.5);
             }
-            if ui.button("Center ↕").on_hover_text("Center on the horizon line (up-down)").clicked() {
+            if ui
+                .button(format!("{center} ↕"))
+                .on_hover_text(tr!("Center on the horizon line (up-down)"))
+                .clicked()
+            {
                 layout::change(id, |p| p.y = 0.5);
             }
         });
         ui.horizontal(|ui| {
-            let text = egui::Button::new(if p.visible { "Hide" } else { "Show" }).min_size(vec2(48.0, 0.0));
+            let text = egui::Button::new(if p.visible { tr!("Hide") } else { tr!("Show") }).min_size(vec2(48.0, 0.0));
             if ui.add(text).clicked() {
                 layout::change(id, |p| p.visible = !p.visible);
             }
             if !w.is_item() {
-                if ui.button("Reset element").clicked() {
+                if ui.button(tr!("Reset element")).clicked() {
                     let mut l = LAYOUT.get();
                     l.reset(id);
                     LAYOUT.set(&l);
@@ -319,9 +326,13 @@ impl Editor {
                 return;
             }
             let locked = self.locked;
-            let hint = if locked { LOCKED } else { "Delete this item (Hide keeps it for later)" };
+            let hint = if locked {
+                LOCKED.tr()
+            } else {
+                tr!("Delete this item (Hide keeps it for later)")
+            };
             let deleted = ui.add_enabled_ui(!locked, |ui| {
-                let b = Risky::new("delete", ("hud item", id), "Delete item").question("Delete it?");
+                let b = Risky::new("delete", ("hud item", id), tr!("Delete item")).question(tr!("Delete it?"));
                 b.ui(ui, hint)
             });
             if deleted.inner {
@@ -360,8 +371,8 @@ impl Editor {
 
     fn middle(&mut self, ui: &mut Ui) {
         ui.horizontal_top(|ui| {
-            let title = RichText::new("Center").font(theme::bold(theme::of(ui.ctx()).font_size));
-            let hint = "Elements in the middle third of the HUD; their settings show in the right column";
+            let title = RichText::new(tr!("the middle of the HUD" => "Center")).font(theme::bold(theme::of(ui.ctx()).font_size));
+            let hint = tr!("Elements in the middle third of the HUD; their settings show in the right column");
             ui.label(title).on_hover_text(hint);
             const ADD: f32 = 120.0;
             let list = vec2(ui.available_width() - ADD, ui.available_height());
@@ -375,11 +386,11 @@ impl Editor {
             });
             let locked = self.locked;
             let hint = if locked {
-                LOCKED
+                LOCKED.tr()
             } else {
-                "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"
+                tr!("Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…")
             };
-            let r = ui.add_enabled(!locked, egui::Button::new("Add user item"));
+            let r = ui.add_enabled(!locked, egui::Button::new(tr!("Add user item")));
             if r.on_hover_text(hint).on_disabled_hover_text(hint).clicked() {
                 // In the middle under the horizon, each a line lower than the last.
                 let line = layout::widgets().iter().filter(|w| w.is_item()).count() % 6;
@@ -646,49 +657,51 @@ fn fold(ui: &mut Ui, n: usize, title: &str, body: impl FnOnce(&mut Ui)) {
     });
 }
 
+fn shape_name((id, name, _): &(&'static str, Option<Msg>, f32)) -> &'static str {
+    name.map_or(id, Msg::tr)
+}
+
 fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
     ui.set_width(ui.available_width());
     ui.spacing_mut().item_spacing.y = 6.0;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
-        ui.label(muted(ui, "Preview"));
+        ui.label(muted(ui, tr!("Preview")));
         let live = PREVIEW.get() == "live";
-        for (on, id, name) in [(!live, "demo", "Sample data"), (live, "live", "Live vehicle")] {
+        for (on, id, name) in [(!live, "demo", tr!("Sample data")), (live, "live", tr!("Live vehicle"))] {
             if ui.radio(on, name).clicked() {
                 PREVIEW.set(&id.into());
             }
         }
         ui.separator();
-        ui.label(muted(ui, "Shape"));
+        ui.label(muted(ui, tr!("Shape")));
         let mut shape = SHAPE.get();
         let match_name = match_size.map_or_else(
-            || "Match FLIGHT HUD (open FLIGHT once)".into(),
-            |s| format!("Match FLIGHT HUD ({:.0}×{:.0})", s.x, s.y),
+            || tr!("Match FLIGHT HUD (open FLIGHT once)").into(),
+            |s| tr!("Match FLIGHT HUD ({hudW}×{hudH})", hudW = format!("{:.0}", s.x), hudH = format!("{:.0}", s.y)),
         );
-        let name = SHAPES.iter().find(|s| s.0 == shape).map_or(match_name.as_str(), |s| s.1);
+        let name = SHAPES.iter().find(|s| s.0 == shape).map_or(match_name.as_str(), |s| shape_name(s));
         let r = ComboBox::from_id_salt("hud shape").selected_text(name).width(220.0).show_ui(ui, |ui| {
             let mut changed = ui.selectable_value(&mut shape, MATCH.into(), &match_name).changed();
-            for (id, name, _) in SHAPES {
-                changed |= ui.selectable_value(&mut shape, id.into(), name).changed();
+            for s in &SHAPES {
+                changed |= ui.selectable_value(&mut shape, s.0.into(), shape_name(s)).changed();
             }
             if changed {
                 SHAPE.set(&shape);
             }
         });
         r.response.on_hover_text(
-            "Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the \
-             layout adapts",
+            tr!("Match FLIGHT HUD previews at the exact size of the HUD on the FLIGHT screen (what you see is what you get); the other shapes check how the layout adapts"),
         );
         ui.separator();
         let mut snap = SNAP.get();
-        let hint = "While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. \
-                    Hold Alt to drag freely.";
-        if ui.checkbox(&mut snap, "Snap").on_hover_text(hint).changed() {
+        let hint = tr!("While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely.");
+        if ui.checkbox(&mut snap, tr!("Snap")).on_hover_text(hint).changed() {
             SNAP.set(&snap);
         }
-        ui.label(muted(ui, "Grid"));
+        ui.label(muted(ui, tr!("Grid")));
         let mut grid = GRID.get();
-        let name = |n: u32| if n == 0 { "Off".into() } else { format!("{n} × {n}") };
+        let name = |n: u32| if n == 0 { tr!("no grid" => "Off").into() } else { format!("{n} × {n}") };
         let r = ComboBox::from_id_salt("hud grid").selected_text(name(grid)).width(80.0).show_ui(ui, |ui| {
             for n in GRIDS {
                 if ui.selectable_value(&mut grid, n, name(n)).changed() {
@@ -697,9 +710,9 @@ fn tools(ui: &mut Ui, match_size: Option<Vec2>) {
             }
         });
         r.response
-            .on_hover_text("Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it.");
+            .on_hover_text(tr!("Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."));
         ui.separator();
-        let text = muted(ui, "Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)");
+        let text = muted(ui, tr!("Drag to move (Alt: no snap) · scroll to resize · arrows nudge (Shift ×10)"));
         ui.add(egui::Label::new(text).extend());
     });
 }

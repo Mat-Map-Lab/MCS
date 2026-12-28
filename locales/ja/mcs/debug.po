@@ -1,0 +1,168 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "1. Connect to …\n2. Click …"
+msgstr "1. …に接続\n2. …をクリック"
+
+msgid "Bandwidth"
+msgstr "帯域"
+
+msgctxt "hide the log lines shown"
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Close every open message"
+msgstr "開いているメッセージをすべて閉じます"
+
+msgid "Comp {compid}"
+msgstr "Comp {compid}"
+
+msgid "Copied {n} line"
+msgid_plural "Copied {n} lines"
+msgstr[0] "{n}行をコピーしました"
+
+msgid "Copy report"
+msgstr "レポートをコピー"
+
+msgid "Could not open the folder"
+msgstr "フォルダーを開けませんでした"
+
+msgctxt "log level"
+msgid "Debug"
+msgstr "デバッグ"
+
+msgid "End of the last run's log, if it crashed (none)"
+msgstr "前回クラッシュした場合の、前回実行時のログの末尾(なし)"
+
+msgid "End of the last run's log, which crashed"
+msgstr "クラッシュした前回実行時のログの末尾"
+
+msgctxt "log level"
+msgid "Error"
+msgstr "エラー"
+
+msgid "Filter by name or id…"
+msgstr "名前またはIDで絞り込み…"
+
+msgid "Filter…"
+msgstr "絞り込み…"
+
+msgid "GCS traffic"
+msgstr "GCSの通信"
+
+msgid "GitHub opens in your browser: check the report there and submit it."
+msgstr "ブラウザーでGitHubが開きます。レポートを確認して送信してください。"
+
+msgid "GitHub opens in your browser; the full report is on the clipboard: paste it in the description."
+msgstr "ブラウザーでGitHubが開きます。レポート全文はクリップボードにあります。説明欄に貼り付けてください。"
+
+msgid "Hide the lines shown now (they stay in the log file)"
+msgstr "表示中の行を隠します(ログファイルには残ります)"
+
+msgctxt "message id column"
+msgid "ID"
+msgstr "ID"
+
+msgctxt "log level"
+msgid "Info"
+msgstr "情報"
+
+msgid "Last {REPORT_LINES} system log lines"
+msgstr "システムログの最後の{REPORT_LINES}行"
+
+msgid "Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"
+msgstr "表示中 / 保持中の行数(最新2000行。MCS_LOG=debugで詳細を記録)"
+
+msgid "Lowest level shown: it and everything more serious"
+msgstr "表示する最低レベル: これより重大なものもすべて表示します"
+
+msgid "MCS (sent)"
+msgstr "MCS(送信)"
+
+msgid "Messages from ground stations: what MCS sends, and any other GCS on the link"
+msgstr "地上局からのメッセージ: MCSが送るものと、リンク上のほかのGCSが送るもの"
+
+msgid "New issue on {repo}"
+msgstr "{repo}の新しいIssue"
+
+msgid "No MAVLink messages yet. Connect to a vehicle: every message type it sends is listed here with its rate; click one to see its values."
+msgstr "MAVLinkメッセージはまだありません。機体に接続すると、送られてくるすべてのメッセージの種類がレートとともに一覧表示されます。クリックすると値が見られます。"
+
+msgid "No fields"
+msgstr "フィールドなし"
+
+msgid "No lines match."
+msgstr "一致する行はありません。"
+
+msgid "No messages match."
+msgstr "一致するメッセージはありません。"
+
+msgid "Nothing logged yet."
+msgstr "ログはまだありません。"
+
+msgid "One line: what went wrong"
+msgstr "1行で: 何が問題だったか"
+
+msgid "Open on GitHub"
+msgstr "GitHubで開く"
+
+msgid "Read the report before you send it. MCS leaves file paths, user names, addresses and logins out of what it adds, but not out of what you write. Nothing is sent until you submit it on GitHub."
+msgstr "送信する前にレポートを読んでください。MCSが追加する内容からは、ファイルパス、ユーザー名、アドレス、ログイン情報が除かれますが、自分で書いた内容からは除かれません。GitHubで送信するまで何も送られません。"
+
+msgctxt "issue report"
+msgid "Report"
+msgstr "レポート"
+
+msgid "Report an issue"
+msgstr "問題を報告"
+
+msgid "Report copied."
+msgstr "レポートをコピーしました。"
+
+msgid "Steps to reproduce"
+msgstr "再現手順"
+
+msgid "Summary"
+msgstr "概要"
+
+msgid "System {sysid}"
+msgstr "システム{sysid}"
+
+msgctxt "log level"
+msgid "Trace"
+msgstr "トレース"
+
+msgctxt "log level"
+msgid "Warning"
+msgstr "警告"
+
+msgid "What happened"
+msgstr "起きたこと"
+
+msgid "What you expected, and what MCS did instead"
+msgstr "期待した動作と、実際のMCSの動作"
+
+msgid "Write a summary first"
+msgstr "先に概要を書いてください"
+
+msgid "{component} (comp {compid})"
+msgstr "{component}(comp {compid})"
+
+msgid "{count} received · last {age}"
+msgstr "{count}件受信 · 最終{age}"
+
+msgid "{hours} h ago"
+msgstr "{hours}時間前"
+
+msgid "{mins} min ago"
+msgstr "{mins}分前"
+
+msgid "{n} ground station component hidden"
+msgid_plural "{n} ground station components hidden"
+msgstr[0] "地上局コンポーネント{n}個を非表示中"
+
+msgid "{n} type"
+msgid_plural "{n} types"
+msgstr[0] "{n}種類"

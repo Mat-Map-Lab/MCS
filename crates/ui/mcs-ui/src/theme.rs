@@ -8,24 +8,28 @@ use std::sync::Arc;
 use egui::{Color32, Context, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Shadow, Stroke, TextStyle, Visuals, vec2};
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::Msg;
+use crate::{msg, tr};
 use mcs_platform::settings::Key;
 
 const fn hex(v: u32) -> Color32 {
     Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
+const NOTHING: Msg = Msg::as_is("");
+
 /// A color the user can change.
 pub struct Var {
     /// The app's name for it, as saved.
     pub key: &'static str,
-    pub group: &'static str,
-    pub label: &'static str,
-    pub hint: &'static str,
+    pub group: Msg,
+    pub label: Msg,
+    pub hint: Msg,
     pub of: fn(&mut Theme) -> &mut Color32,
 }
 
 macro_rules! theme {
-    ($($field:ident, $key:literal, $group:literal, $label:literal, $hint:literal, $dark:literal, $sun:literal;)*) => {
+    ($($field:ident, $key:literal, $group:expr, $label:expr, $hint:expr, $dark:literal, $sun:literal;)*) => {
         #[derive(Debug, Clone, Copy, PartialEq)]
         pub struct Theme {
             pub light: bool,
@@ -49,32 +53,32 @@ macro_rules! theme {
 
 #[rustfmt::skip]
 theme! {
-    bg, "bg", "Backgrounds", "Window background", "", 0x1e2022, 0xd9d9d9;
-    bg_panel, "bg-panel", "Backgrounds", "Panels", "", 0x26292c, 0xffffff;
-    bg_raised, "bg-raised", "Backgrounds", "Buttons and controls", "", 0x30343a, 0xececec;
-    bg_input, "bg-input", "Backgrounds", "Text boxes", "", 0x1a1c1e, 0xffffff;
-    bg_bar, "bg-bar", "Backgrounds", "Tab bars, table headers", "", 0x1b1d20, 0xc4c4c4;
-    topbar_top, "topbar-top", "Backgrounds", "Top menu (top)", "", 0x2c3034, 0xffffff;
-    topbar_bottom, "topbar-bottom", "Backgrounds", "Top menu (bottom)", "", 0x212427, 0xd0d0d0;
-    text, "text", "Text and lines", "Text", "", 0xe4e6e8, 0x000000;
-    text_muted, "text-muted", "Text and lines", "Secondary text", "", 0x9aa0a6, 0x2a2a2a;
-    border, "border", "Text and lines", "Borders", "", 0x3c4148, 0x1a1a1a;
-    row_line, "row-line", "Text and lines", "Row separators", "", 0x2c3034, 0x8c8c8c;
-    accent, "accent", "Highlights", "Accent", "Selected tabs, focused borders, OK / good states", 0x8cc63f, 0x006b00;
-    accent_dim, "accent-dim", "Highlights", "Accent background", "Primary and active buttons", 0x5d8a26, 0x9fe39a;
-    danger, "danger", "Highlights", "Danger", "Errors, confirm-to-click buttons", 0xe04040, 0xc00000;
-    danger_dim, "danger-dim", "Highlights", "Danger background", "Disarm and other danger buttons", 0x6a2020, 0xffb0b0;
-    danger_text, "danger-text", "Highlights", "Danger text", "Red text on a control, e.g. a service set to Off", 0xff8080, 0xc00000;
-    warn, "warn", "Highlights", "Warning", "", 0xf0b030, 0x8f5300;
-    mcs_accent, "mcs-accent", "Highlights", "SETTINGS screen", "Its color, apart from VEHICLE's (the accent)", 0x5fb0f0, 0x00529b;
-    jump, "jump", "Highlights", "Mission jumps", "DO_JUMP legs on the Mission Graph", 0xff9f43, 0xb34d00;
-    loiter, "loiter", "Highlights", "Mission loiters", "Loiter circles on the Mission Graph", 0xe879f9, 0xa21caf;
-    survey, "survey", "Highlights", "Survey areas", "Surveys in the Elements panel, the mission table and on the maps", 0xff9f43, 0xb34d00;
-    los_overlap, "los-overlap", "Highlights", "Antenna LOS overlap", "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)", 0x9b5cff, 0x6d28d9;
-    chip, "chip", "Highlights", "Badges", "Small status badges", 0x34383e, 0xc8c8c8;
-    led_off, "led-off", "Highlights", "Lights off", "Indicator lights that are off", 0x4a4f56, 0x7a7a7a;
-    connect_bg, "connect-bg", "Highlights", "Connect button", "The CONNECT button (not connected)", 0x3a2020, 0xffcccc;
-    disconnect_bg, "disconnect-bg", "Highlights", "Disconnect button", "The DISCONNECT button (connected)", 0x2b3a1c, 0xc4ecbf;
+    bg, "bg", msg!("Backgrounds"), msg!("Window background"), NOTHING, 0x1e2022, 0xd9d9d9;
+    bg_panel, "bg-panel", msg!("Backgrounds"), msg!("Panels"), NOTHING, 0x26292c, 0xffffff;
+    bg_raised, "bg-raised", msg!("Backgrounds"), msg!("Buttons and controls"), NOTHING, 0x30343a, 0xececec;
+    bg_input, "bg-input", msg!("Backgrounds"), msg!("Text boxes"), NOTHING, 0x1a1c1e, 0xffffff;
+    bg_bar, "bg-bar", msg!("Backgrounds"), msg!("Tab bars, table headers"), NOTHING, 0x1b1d20, 0xc4c4c4;
+    topbar_top, "topbar-top", msg!("Backgrounds"), msg!("Top menu (top)"), NOTHING, 0x2c3034, 0xffffff;
+    topbar_bottom, "topbar-bottom", msg!("Backgrounds"), msg!("Top menu (bottom)"), NOTHING, 0x212427, 0xd0d0d0;
+    text, "text", msg!("Text and lines"), msg!("Text"), NOTHING, 0xe4e6e8, 0x000000;
+    text_muted, "text-muted", msg!("Text and lines"), msg!("Secondary text"), NOTHING, 0x9aa0a6, 0x2a2a2a;
+    border, "border", msg!("Text and lines"), msg!("Borders"), NOTHING, 0x3c4148, 0x1a1a1a;
+    row_line, "row-line", msg!("Text and lines"), msg!("Row separators"), NOTHING, 0x2c3034, 0x8c8c8c;
+    accent, "accent", msg!("Highlights"), msg!("Accent"), msg!("Selected tabs, focused borders, OK / good states"), 0x8cc63f, 0x006b00;
+    accent_dim, "accent-dim", msg!("Highlights"), msg!("Accent background"), msg!("Primary and active buttons"), 0x5d8a26, 0x9fe39a;
+    danger, "danger", msg!("Highlights"), msg!("Danger"), msg!("Errors, confirm-to-click buttons"), 0xe04040, 0xc00000;
+    danger_dim, "danger-dim", msg!("Highlights"), msg!("Danger background"), msg!("Disarm and other danger buttons"), 0x6a2020, 0xffb0b0;
+    danger_text, "danger-text", msg!("Highlights"), msg!("Danger text"), msg!("Red text on a control, e.g. a service set to Off"), 0xff8080, 0xc00000;
+    warn, "warn", msg!("Highlights"), msg!("Warning"), NOTHING, 0xf0b030, 0x8f5300;
+    mcs_accent, "mcs-accent", msg!("Highlights"), msg!("SETTINGS screen"), msg!("Its color, apart from VEHICLE's (the accent)"), 0x5fb0f0, 0x00529b;
+    jump, "jump", msg!("Highlights"), msg!("Mission jumps"), msg!("DO_JUMP legs on the Mission Graph"), 0xff9f43, 0xb34d00;
+    loiter, "loiter", msg!("Highlights"), msg!("Mission loiters"), msg!("Loiter circles on the Mission Graph"), 0xe879f9, 0xa21caf;
+    survey, "survey", msg!("Highlights"), msg!("Survey areas"), msg!("Surveys in the Elements panel, the mission table and on the maps"), 0xff9f43, 0xb34d00;
+    los_overlap, "los-overlap", msg!("Highlights"), msg!("Antenna LOS overlap"), msg!("The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"), 0x9b5cff, 0x6d28d9;
+    chip, "chip", msg!("Highlights"), msg!("Badges"), msg!("Small status badges"), 0x34383e, 0xc8c8c8;
+    led_off, "led-off", msg!("Highlights"), msg!("Lights off"), msg!("Indicator lights that are off"), 0x4a4f56, 0x7a7a7a;
+    connect_bg, "connect-bg", msg!("Highlights"), msg!("Connect button"), msg!("The CONNECT button (not connected)"), 0x3a2020, 0xffcccc;
+    disconnect_bg, "disconnect-bg", msg!("Highlights"), msg!("Disconnect button"), msg!("The DISCONNECT button (connected)"), 0x2b3a1c, 0xc4ecbf;
 }
 
 /// A theme with its name, as the app saves and shares it.
@@ -92,6 +96,15 @@ pub const BUILTIN: [(&str, Theme); 2] = [("MCS Default", DEFAULT), ("High Contra
 
 pub fn is_builtin(name: &str) -> bool {
     BUILTIN.iter().any(|b| b.0.eq_ignore_ascii_case(name.trim()))
+}
+
+/// A theme's name as shown: the built-in ones are saved in English.
+pub fn shown_name(name: &str) -> &str {
+    match name {
+        "MCS Default" => tr!("MCS Default"),
+        "High Contrast (Sunlight)" => tr!("High Contrast (Sunlight)"),
+        own => own,
+    }
 }
 
 fn builtin() -> Named {
@@ -214,8 +227,54 @@ fn linux_symbols() -> Option<FontData> {
     font
 }
 
-/// Segoe UI, as the app's `--font`: read from Windows, not bundled. Else egui's own font.
+/// The system's font for a language whose signs the UI's own fonts lack, and the font's place in
+/// its file. In a page the browser draws them.
+fn font_of(language: &str) -> Option<FontData> {
+    #[cfg(windows)]
+    let files: &[(&str, u32)] = match language {
+        "ja" => &[("YuGothM.ttc", 0), ("meiryo.ttc", 0), ("msgothic.ttc", 0)],
+        "zh-Hans" => &[("msyh.ttc", 0), ("simsun.ttc", 0)],
+        _ => &[],
+    };
+    // Noto Sans CJK as Debian, Fedora and Arch install it; in the one file Japanese is 0, Simplified
+    // Chinese 2. DejaVu Sans has Hebrew.
+    #[cfg(not(windows))]
+    let files: &[(&str, u32)] = {
+        const PLACES: [&str; 3] = [
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+        ];
+        match language {
+            "ja" => &PLACES.map(|p| (p, 0)),
+            "zh-Hans" => &PLACES.map(|p| (p, 2)),
+            _ => &[],
+        }
+    };
+    #[cfg(windows)]
+    let dir = std::path::PathBuf::from(std::env::var_os("WINDIR")?).join("Fonts");
+    #[cfg(not(windows))]
+    let dir = std::path::PathBuf::new();
+    let read = |(file, index): &(&str, u32)| {
+        let mut font = FontData::from_owned(std::fs::read(dir.join(file)).ok()?);
+        font.index = *index;
+        Some(font)
+    };
+    let font = files.iter().find_map(read);
+    if font.is_none() && !files.is_empty() {
+        log::warn!("no font for {language}: its signs show as boxes (on Linux, install Noto Sans CJK)");
+    }
+    font
+}
+
+/// Segoe UI, as the app's `--font`: read from Windows, not bundled. Else egui's own font. With what
+/// the language shown needs.
 pub fn set_fonts(ctx: &Context) {
+    set_fonts_for(ctx, &[crate::i18n::code()]);
+}
+
+/// The same with what several languages need: for the list of their names. Reads files.
+pub fn set_fonts_for(ctx: &Context, languages: &[&str]) {
     let mut f = FontDefinitions::default();
     let dir = std::env::var_os("WINDIR").map(|d| std::path::PathBuf::from(d).join("Fonts"));
     let mut fallback = f.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
@@ -258,7 +317,15 @@ pub fn set_fonts(ctx: &Context) {
     f.families.insert(FontFamily::Proportional, fallback);
     f.families.insert(FontFamily::Name("bold".into()), strong);
     let mono = f.families.get(&FontFamily::Monospace).cloned().unwrap_or_default();
+    // Consolas has no Hebrew.
+    let mono = with(&f, "segoe", &mono);
     f.families.insert(FontFamily::Monospace, with(&f, "consolas", &mono));
+    for language in languages {
+        if let Some(font) = font_of(language) {
+            f.font_data.insert((*language).into(), Arc::new(font));
+            f.families.values_mut().for_each(|fonts| fonts.push((*language).into()));
+        }
+    }
     ctx.set_fonts(f);
 }
 

@@ -1,0 +1,1174 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"Armed\", \"Disarmed\""
+msgstr "«Заармлено», «Дизармлено»"
+
+msgid "\"Mode Loiter\""
+msgstr "«Режим Loiter»"
+
+msgid "\"Waypoint 3\""
+msgstr "«Точка маршруту 3»"
+
+msgid "\"{n}\" is a built-in theme: choose another name."
+msgstr "«{n}» — вбудована тема: виберіть іншу назву."
+
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "(вимкнено, доки ви їх не позначите: вони можуть не підійти іншому ПК)"
+
+msgid "(over satellite)"
+msgstr "(поверх супутника)"
+
+msgid "({frames} frames, {step} min apart, {delay} min delay)"
+msgstr "(кадрів: {frames}, крок {step} min, затримка {delay} min)"
+
+msgid "({n} now)"
+msgstr "(зараз {n})"
+
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = приблизно розмір значка самого апарата"
+
+msgid "1 is normal"
+msgstr "1 — звичайна"
+
+msgid "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+msgstr "Квадрати 1° з terrain.ardupilot.org, як у Mission Planner (зберігаються в {folder}). Радарна поверхня: будівлі й дерева входять до неї."
+
+msgid "3D Flight Map"
+msgstr "3D-карта польоту"
+
+msgid "3D terrain radius"
+msgstr "Радіус рельєфу в 3D"
+
+msgid "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain has no towers or wires. 0: only legs into it. Up to {max}."
+msgstr "Відрізок, який проходить ближче до рельєфу, ніж ця відстань, позначено в таблиці місії жовтим, а той, що входить у рельєф, — червоним; також лінія запасу на «Графіку місії». У даних рельєфу немає веж чи дротів. 0: лише відрізки, що входять у рельєф. Не більше ніж {max}."
+
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "Профіль — це ваші налаштування MCS: екрани та їхні панелі, HUD, вкладка «Дії», підтвердження, тема, одиниці, логічні функції, групи параметрів тощо. Збережіть його як пресет на цьому комп’ютері або експортуйте у файл, щоб використати на іншому. Ви вибираєте, які частини зберігати і які завантажувати. З профілю, створеного новішою чи старішою MCS, завантажується те, що є в цій версії, а решту буде перелічено."
+
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "Приймач перестає повідомляти про судно, якого більше не чує; через 10 s воно тьмяніє"
+
+msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
+msgstr "Прозорий шар (підписи, навігаційні карти), що малюється поверх відкритих супутникових знімків"
+
+msgid "AHRS / HUD"
+msgstr "AHRS / HUD"
+
+msgid "Add a release"
+msgstr "Додати випуск"
+
+msgid "Add a tile server…"
+msgstr "Додати сервер тайлів…"
+
+msgid "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+msgstr "Додати словники, яких немає на цьому ПК, з файлу (або профілю інтерфейсу, що їх містить): виберіть, які саме"
+
+msgid "Add server"
+msgstr "Додати сервер"
+
+msgid "Add these to this PC:"
+msgstr "Додати на цей ПК:"
+
+msgid "Air and ground speed, wind, mission speed changes"
+msgstr "Повітряна й шляхова швидкість, вітер, зміни швидкості в місії"
+
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "Повітряні судна, які чує ADS-B-приймач апарата (ArduPilot: задано ADSB_TYPE, надсилання з частотою MAVn_ADSB, або SRn_ADSB у прошивці 4.6 і старіших), показані на карті польоту й повернуті за курсом. Наведіть вказівник, щоб побачити подробиці."
+
+msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
+msgstr "Повітряні судна на карті польоту: увімкнення / вимкнення, значки, дальність, висота, типи"
+
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "Судна, які не повідомляють висоту, показано завжди."
+
+msgid "Airliner"
+msgstr "Авіалайнер"
+
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "Літак"
+
+msgid "Alert"
+msgstr "Сповіщення"
+
+msgid "Alert color"
+msgstr "Колір сповіщення"
+
+msgid "Alerts"
+msgstr "Сповіщення"
+
+msgctxt "select all parts"
+msgid "All"
+msgstr "Усі"
+
+msgid "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+msgstr "Висота над домашньою точкою, коли заармлено («Висота 400 футів»); порожньо або 0: вимкнено"
+
+msgid "Altitude callout every"
+msgstr "Повідомляти висоту кожні"
+
+msgid "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+msgstr "Висоти на HUD, у показниках, висоти місії / точок збору, рівень землі SITL"
+
+msgctxt "any altitude"
+msgid "Any"
+msgstr "Будь-яка"
+
+msgid "Apply these parts:"
+msgstr "Застосувати ці частини:"
+
+msgid "Apply this preset (you choose which parts)"
+msgstr "Застосувати цей пресет (частини вибираєте ви)"
+
+msgid "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+msgstr "Не вдалося зв’язатися із сервером ArduPilot: показано лише словники на цьому ПК."
+
+msgid "Armed / disarmed"
+msgstr "Заармлено / дизармлено"
+
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "Стрілка"
+
+msgid "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+msgstr "«Спершу питати»: питає першого разу, коли потрібен сервіс (дозволити його або лише до закриття MCS). Дзеркало — це ваша власна копія сервісу: запити йдуть туди з тими самими шляхами, у режимах «Онлайн» і «Лише дзеркала». Лічильники рахують від запуску MCS."
+
+msgid "Asks first on a metered connection"
+msgstr "Спершу питає на лімітованому з’єднанні"
+
+msgid "Attribution"
+msgstr "Зазначення джерела"
+
+msgid "Back to Documents\\MCS\\logs"
+msgstr "Повернути Documents\\MCS\\logs"
+
+msgid "Back to the colors of \"{presetName}\""
+msgstr "Повернути кольори «{presetName}»"
+
+msgid "Back to the default caution distance"
+msgstr "Повернути типову відстань застереження"
+
+msgid "Back to the default radius"
+msgstr "Повернути типовий радіус"
+
+msgid "Balloon"
+msgstr "Аеростат"
+
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "Між"
+
+msgid "Bing Hybrid"
+msgstr "Гібрид Bing"
+
+msgid "Bing Satellite"
+msgstr "Супутник Bing"
+
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "Вбудований · екрани, макети, HUD, тема, налаштування, з якими постачається MCS"
+
+msgid "Built-in"
+msgstr "Вбудовані"
+
+msgid "Buttons & Switches"
+msgstr "Кнопки й перемикачі"
+
+msgid "By aircraft type"
+msgstr "За типом судна"
+
+msgid "Callsign"
+msgstr "Позивний"
+
+msgid "Callsign and altitude"
+msgstr "Позивний і висота"
+
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "Камери, веб- та UDP-потоки й пристрої захоплення для панелі «Відео» і HUD"
+
+msgid "Checking the folder…"
+msgstr "Перевірка папки…"
+
+msgid "Checking which releases are available…"
+msgstr "Перевірка доступних випусків…"
+
+msgid "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+msgstr "Вибрана під час встановлення MCS; інакше папка Mission Planner, якщо його встановлено, або %ProgramData%\\MCS."
+
+msgid "Climb / descent rate"
+msgstr "Швидкість набору / зниження"
+
+msgid "Closer than"
+msgstr "Ближче ніж"
+
+msgid "Connections"
+msgstr "З’єднання"
+
+msgid "Controls"
+msgstr "Керування"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Copter and Heli"
+msgstr "Copter і Heli"
+
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "Поправки для RTK GPS апарата: базовий GPS (survey-in), NTRIP-кастер, TCP або UDP"
+
+msgid "Could not remove {what}: {error}"
+msgstr "Не вдалося видалити {what}: {error}"
+
+msgid "Critical and worse"
+msgstr "Критичні й серйозніші"
+
+msgid "Custom folder"
+msgstr "Власна папка"
+
+msgctxt "color scheme"
+msgid "Dark"
+msgstr "Темна"
+
+msgid "Default ({fallback})"
+msgstr "Типовий ({fallback})"
+
+msgid "Default folder"
+msgstr "Типова папка"
+
+msgctxt "tile server: minutes until a frame is there"
+msgid "Delay"
+msgstr "Затримка"
+
+msgid "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+msgstr "Видалено пресет «{name}» (його кольори використовуються, доки ви не виберете іншу тему)."
+
+msgid "Display"
+msgstr "Відображення"
+
+msgid "Display on Flight Map"
+msgstr "Показ на карті польоту"
+
+msgid "Distance callout every"
+msgstr "Повідомляти відстань кожні"
+
+msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+msgstr "Відстань від домашньої точки, коли заармлено («Відстань 500 метрів»); порожньо або 0: вимкнено"
+
+msgid "Distance to waypoint / home, mission legs and length, map measuring"
+msgstr "Відстань до точки маршруту / домашньої точки, відрізки й довжина місії, вимірювання на карті"
+
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "Крапка"
+
+msgid "Download ArduPilot's current (master) parameter dictionary"
+msgstr "Завантажити поточний (master) словник параметрів ArduPilot"
+
+msgid "Downloaded on this date"
+msgstr "Завантажено цієї дати"
+
+msgid "Downloads from {service}"
+msgstr "Завантаження: {service}"
+
+msgid "Downloads off: {blocked} Export… and Import… still work."
+msgstr "Завантаження вимкнено: {blocked} «Експортувати…» та «Імпортувати…» працюють і далі."
+
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "Кольором сповіщення показано судна в межах обох відстаней від вибраного апарата, а також будь-які судна з кодом відповідача 7500, 7600 або 7700."
+
+msgid "Drone"
+msgstr "Дрон"
+
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "Кожен квадрат 1° займає до 25 MB. Понад ліміт квадрати, які не використовувалися найдовше, вилучаються й за потреби знову читаються з папки даних. Збільште його, якщо місії або польоти перетинають багато квадратів."
+
+msgid "Error and worse"
+msgstr "Помилки й серйозніші"
+
+msgctxt "tile server: minutes between frames"
+msgid "Every"
+msgstr "Кожні"
+
+msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. QUADROTOR\\1\\) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on REVIEW > Log Playback. Applies from the next connection."
+msgstr "Кожне повідомлення MAVLink до апарата й від нього, як їх записує Mission Planner (кожна з програм відтворює логи іншої). Кожне з’єднання отримує власний файл, названий за часом початку, який після закриття з’єднання потрапляє до папки за типом апарата й системним ID (напр. QUADROTOR\\1\\); з’єднання, на якому не чули апарата, не лишає файлу. Відтворити їх можна на АНАЛІЗ > Відтворення логу. Діє з наступного з’єднання."
+
+msgid "Every choice on this page back to its default"
+msgstr "Повернути всі параметри цієї сторінки до типових"
+
+msgid "Export current setup"
+msgstr "Експортувати поточні налаштування"
+
+msgid "Export current setup…"
+msgstr "Експортувати поточні налаштування…"
+
+msgid "Export parameter dictionaries"
+msgstr "Експорт словників параметрів"
+
+msgid "Exported {n} dictionary to {path}"
+msgid_plural "Exported {n} dictionaries to {path}"
+msgstr[0] "Експортовано {n} словник до {path}"
+msgstr[1] "Експортовано {n} словники до {path}"
+msgstr[2] "Експортовано {n} словників до {path}"
+
+msgid "Exported {n} part to {path}"
+msgid_plural "Exported {n} parts to {path}"
+msgstr[0] "Експортовано {n} частину до {path}"
+msgstr[1] "Експортовано {n} частини до {path}"
+msgstr[2] "Експортовано {n} частин до {path}"
+
+msgid "Export…"
+msgstr "Експортувати…"
+
+msgid "Files"
+msgstr "Файли"
+
+msgid "Flight mode changes"
+msgstr "Зміни режиму польоту"
+
+msgid "Folder for telemetry logs (empty: the default, Documents\\MCS\\logs)"
+msgstr "Папка для логів телеметрії (порожньо: типова, Documents\\MCS\\logs)"
+
+msgid "Folder that holds gmapcache and srtm"
+msgstr "Папка, яка містить gmapcache і srtm"
+
+msgid "Frame rate"
+msgstr "Частота кадрів"
+
+msgctxt "tile server: how many frames"
+msgid "Frames"
+msgstr "Кадри"
+
+msgid "GCS Relay"
+msgstr "Ретрансляція GCS"
+
+msgid "General"
+msgstr "Загальні"
+
+msgid "Give the server a name."
+msgstr "Дайте серверу назву."
+
+msgid "Google Hybrid labels"
+msgstr "Підписи гібрида Google"
+
+msgid "Google Map"
+msgstr "Карта Google"
+
+msgid "Google Satellite"
+msgstr "Супутник Google"
+
+msgid "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that."
+msgstr "Google і Microsoft надають свої картографічні знімки іншим програмам лише через власні платні API з ключем. MCS завантажувала б їх із серверів тайлів, якими користуються їхні власні карти, як це робить Mission Planner; їхні умови використання цього не дозволяють."
+
+msgid "Ground heights for the mission, home altitude"
+msgstr "Висоти землі для місії, висота домашньої точки"
+
+msgid "Heartbeats from a vehicle stop or come back"
+msgstr "Heartbeat від апарата припиняються або відновлюються"
+
+msgid "Heights sent to the autopilot's terrain database (terrain following)"
+msgstr "Висоти, що надсилаються до бази даних рельєфу автопілота (огинання рельєфу)"
+
+msgid "Hide after"
+msgstr "Ховати через"
+
+msgid "How every risky button asks: click twice, hold, window…"
+msgstr "Як питає кожна ризикована кнопка: клацнути двічі, утримувати, вікно…"
+
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "Наскільки далеко навколо апарата (або домашньої точки) 3D-види показують рельєф, від {min} до {max}; далі земля пласка. За більшого радіуса читається і, в режимі «Онлайн», завантажується більше рельєфу, а заповнення триває довше."
+
+msgid "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+msgstr "Через скільки часу після моменту кадру він з’являється на сервері: найновіший запитуваний кадр щонайменше такий старий"
+
+msgid "How many frames the loop shows (2 to 48)"
+msgstr "Скільки кадрів показує анімація (від 2 до 48)"
+
+msgid "How the server writes a frame's time where {time} is in the address (UTC)"
+msgstr "Як сервер записує час кадру там, де в адресі стоїть {time} (UTC)"
+
+msgid "I understand, turn on"
+msgstr "Я розумію, увімкнути"
+
+msgid "Icon"
+msgstr "Значок"
+
+msgid "Icons"
+msgstr "Значки"
+
+msgid "Import from file…"
+msgstr "Імпортувати з файлу…"
+
+msgid "Import parameter dictionaries from {source}"
+msgstr "Імпорт словників параметрів, джерело: {source}"
+
+msgid "Imported {n} dictionary."
+msgid_plural "Imported {n} dictionaries."
+msgstr[0] "Імпортовано {n} словник."
+msgstr[1] "Імпортовано {n} словники."
+msgstr[2] "Імпортовано {n} словників."
+
+msgid "Info and worse"
+msgstr "Інформаційні й серйозніші"
+
+msgid "Its requests show the provider where the map or vehicle is"
+msgstr "Його запити показують постачальнику, де розташована карта чи апарат"
+
+msgid "Joystick off by itself"
+msgstr "Джойстик вимкнувся сам"
+
+msgid "Keep these colors under a name, to pick them again later"
+msgstr "Зберегти ці кольори під назвою, щоб вибрати їх знову пізніше"
+
+msgid "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+msgstr "Не дає екрану вимкнутися, а ПК заснути чи заблокуватися через бездіяльність під час польоту (симулятор теж вважається апаратом). Windows повертається до звичайного часу сну й блокування, коли від’єднується останній апарат або закривається MCS. Заблокувати ПК самостійно (Windows+L) можна й надалі, а час блокування, встановлений політикою вашої організації, усе одно діє."
+
+msgid "Kept in this browser"
+msgstr "Зберігається в цьому браузері"
+
+msgctxt "kind of map"
+msgid "Kind"
+msgstr "Вид"
+
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "Підпис"
+
+msgid "Language"
+msgstr "Мова"
+
+msgctxt "color scheme"
+msgid "Light"
+msgstr "Світла"
+
+msgid "Limit the frame rate to the display's refresh rate"
+msgstr "Обмежити частоту кадрів частотою оновлення дисплея"
+
+msgid "Link lost / regained"
+msgstr "Зв’язок втрачено / відновлено"
+
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "Завантажити файл профілю (ви вибираєте, які частини застосувати)"
+
+msgid "Load a theme from an .mcstheme file (it is also added to your presets)"
+msgstr "Завантажити тему з файлу .mcstheme (її також буде додано до ваших пресетів)"
+
+msgid "Load profile from {source}"
+msgstr "Завантажити профіль: {source}"
+
+msgid "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."
+msgstr "Завантажено «{name}» як «{imported}» (вбудована тема вже має таку назву)."
+
+msgid "Loaded the theme \"{name}\" and added it to your presets."
+msgstr "Завантажено тему «{name}» і додано до ваших пресетів."
+
+msgid "Loaded: {loaded}."
+msgstr "Завантажено: {loaded}."
+
+msgid "Loading…"
+msgstr "Завантаження…"
+
+msgid "Load…"
+msgstr "Завантажити…"
+
+msgid "Logic Functions"
+msgstr "Логічні функції"
+
+msgid "Logs go to {folder}"
+msgstr "Логи зберігаються в {folder}"
+
+msgid "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+msgstr "Радіуси барражування, зарахування точки й геозони, бічне відхилення від маршруту, радіус точки (WP Radius)"
+
+msgid "Low battery"
+msgstr "Низький заряд"
+
+msgid "Low battery at"
+msgstr "Низький заряд акумулятора при"
+
+msgid "MCS UI profile"
+msgstr "Профіль інтерфейсу MCS"
+
+msgid "MCS UI profile (with a parameter dictionary)"
+msgstr "Профіль інтерфейсу MCS (зі словником параметрів)"
+
+msgid "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something moves: less delay, but more GPU load, heat and battery use, and the picture may tear."
+msgstr "MCS малює не більше кадрів за секунду, ніж показує дисплей (vsync). Зніміть позначку, щоб під час руху малювати так швидко, як може ПК: затримка менша, але більше навантаження на GPU, нагрівання й витрата заряду, а зображення може розриватися."
+
+msgid "MCS is offline (the network button at the top)."
+msgstr "MCS працює офлайн (кнопка мережі вгорі)."
+
+msgid "MCS parameter dictionary"
+msgstr "Словник параметрів MCS"
+
+msgid "MCS theme"
+msgstr "Тема MCS"
+
+msgid "Made by MCS {version} on {when}."
+msgstr "Створено в MCS {version}, {when}."
+
+msgid "Made by MCS {version}."
+msgstr "Створено в MCS {version}."
+
+msgid "Map and terrain data"
+msgstr "Дані карти й рельєфу"
+
+msgid "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+msgstr "Картографічні знімки з будь-якого сервера тайлів, яким ви маєте право користуватися (вашої організації або у вашій мережі): джерело карти вибраного вами виду на кожній карті, що кешується для роботи офлайн, як і інші, або оверлей. Переконайтеся, що умови сервера дозволяють таке використання."
+
+msgid "Maps"
+msgstr "Карти"
+
+msgid "Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})"
+msgstr "Карти, таблиця місії, «Летіти сюди», старт на екрані СИМУЛЯЦІЯ (напр. {example})"
+
+msgid "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+msgstr "Terrain Tiles від Mapzen на AWS Open Data (зберігаються в {folder}): SRTM у поєднанні з національними моделями висот, у деяких місцях, як-от США, — гола земля (~10 m там)."
+
+msgid "Max level"
+msgstr "Макс. рівень"
+
+msgid "Measured from the selected vehicle"
+msgstr "Відлік від вибраного апарата"
+
+msgid "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+msgstr "Повідомлення автопілота (як на вкладці «Повідомлення») цього рівня серйозності або вищого; те саме повідомлення — не частіше ніж раз на хвилину"
+
+msgid "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+msgstr "Лімітоване з’єднання: MCS питає перед великими завантаженнями (симулятори, прошивки, анімації радара)."
+
+msgid "Meters and meters per second everywhere"
+msgstr "Метри й метри на секунду всюди"
+
+msgid "Minutes between frames (frames fall on this step from midnight UTC)"
+msgstr "Хвилини між кадрами (кадри припадають на цей крок від півночі UTC)"
+
+msgid "Mirror (optional): https://…"
+msgstr "Дзеркало (необов’язково): https://…"
+
+msgid "Mirror hosts allowed: {mirrorHosts}"
+msgstr "Дозволені хости дзеркал: {mirrorHosts}"
+
+msgid "Mirrors only, and {service} has no mirror (above)."
+msgstr "Лише дзеркала, а для {service} дзеркала немає (вище)."
+
+msgid "Mirror…"
+msgstr "Дзеркало…"
+
+msgid "Mission checks"
+msgstr "Перевірки місії"
+
+msgid "Mode Loiter. Battery low, 20 percent"
+msgstr "Режим Loiter. Низький заряд акумулятора, 20 відсотків"
+
+msgid "Motion smoothing"
+msgstr "Згладжування руху"
+
+msgid "Move, resize, show or hide the HUD's elements"
+msgstr "Переміщення, зміна розміру, показ і приховування елементів HUD"
+
+msgid "No aircraft heard now."
+msgstr "Зараз не чути жодного повітряного судна."
+
+msgid "No connection: requests are failing (the network seems down)."
+msgstr "Немає з’єднання: запити не проходять (схоже, мережа не працює)."
+
+msgid "No connection: the network seems down."
+msgstr "Немає з’єднання: схоже, мережа не працює."
+
+msgid "No presets yet."
+msgstr "Пресетів ще немає."
+
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "Немає"
+
+msgctxt "select no parts"
+msgid "None"
+msgstr "Жодної"
+
+msgctxt "vehicle messages spoken"
+msgid "None"
+msgstr "Жодні"
+
+msgid "Not in this version of MCS"
+msgstr "Немає в цій версії MCS"
+
+msgid "Not loaded: {error}"
+msgstr "Не завантажено: {error}"
+
+msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+msgstr "Не надаються іншим програмам: їхні кешовані тайли (з Mission Planner або MPDataFetcher) показуються завжди, а в меню карт вони є, лише коли вони є в кеші або ввімкнено завантаження. Під час увімкнення MCS попросить вас прийняти їхні умови."
+
+msgid "Not recording."
+msgstr "Не записується."
+
+msgid "Not saved: {error}"
+msgstr "Не збережено: {error}"
+
+msgid "Nothing on this PC is removed or replaced by an older copy."
+msgstr "Нічого на цьому ПК не видаляється й не замінюється старішою копією."
+
+msgid "Notice and worse"
+msgstr "Сповіщення й серйозніші"
+
+msgctxt "a service's downloads"
+msgid "Off"
+msgstr "Вимк."
+
+msgctxt "callout turned off"
+msgid "Off"
+msgstr "Вимк."
+
+msgctxt "a service's downloads"
+msgid "On"
+msgstr "Увімк."
+
+msgid "On now: a vehicle is connected"
+msgstr "Зараз діє: апарат під’єднано"
+
+msgid "On now: {n} vehicle is connected"
+msgid_plural "On now: {n} vehicles are connected"
+msgstr[0] "Зараз діє: під’єднано {n} апарат"
+msgstr[1] "Зараз діє: під’єднано {n} апарати"
+msgstr[2] "Зараз діє: під’єднано {n} апаратів"
+
+msgid "Online services"
+msgstr "Онлайн-сервіси"
+
+msgid "Only within"
+msgstr "Лише в межах"
+
+msgid "OpenStreetMap"
+msgstr "OpenStreetMap"
+
+msgid "Over satellite"
+msgstr "Поверх супутника"
+
+msgid "Parameter dictionaries"
+msgstr "Словники параметрів"
+
+msgid "Percent left and / or volts; 0 turns that one off"
+msgstr "Залишок у відсотках і / або вольти; 0 вимикає відповідний поріг"
+
+msgid "Plugins"
+msgstr "Плагіни"
+
+msgid "Policy: {policy}"
+msgstr "Політика: {policy}"
+
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "Пресет «{name}» експортовано до {path}"
+
+msgid "Preset \"{saved}\" saved"
+msgstr "Пресет «{saved}» збережено"
+
+msgid "Preset name"
+msgstr "Назва пресета"
+
+msgid "Presets on this computer"
+msgstr "Пресети на цьому комп’ютері"
+
+msgid "Prevent Windows from sleeping/locking while a vehicle is connected"
+msgstr "Не давати Windows засинати / блокуватися, коли під’єднано апарат"
+
+msgid "Profile \"{name}\" applied"
+msgstr "Профіль «{name}» застосовано"
+
+msgid "Profiles"
+msgstr "Профілі"
+
+msgid "Programs that add to MCS: add their folder, set them up, run them"
+msgstr "Програми, що доповнюють MCS: додайте їхню папку, налаштуйте й запустіть їх"
+
+msgid "Proxy: none"
+msgstr "Проксі: немає"
+
+msgid "Proxy: {proxy} from {from}"
+msgstr "Проксі: {proxy}, джерело: {from}"
+
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "Повернути вибрані частини до початкового стану MCS: вбудовані екрани та їхні макети, HUD, вкладку «Дії», підтвердження, тему, одиниці, карту й інші налаштування. Ваші власні екрани, логічні функції, збережені пресети, сервери тайлів, групи параметрів і налаштування «Цей комп’ютер» не зміняться."
+
+msgid "Put these in the file:"
+msgstr "Записати у файл:"
+
+msgid "RTK / GPS Inject"
+msgstr "RTK / GPS Inject"
+
+msgid "Radius / short distance"
+msgstr "Радіус / коротка відстань"
+
+msgid "Read out vehicle alerts"
+msgstr "Озвучувати сповіщення апарата"
+
+msgid "Reconnect automatically after a USB / serial link drops"
+msgstr "Автоматично відновлювати з’єднання після обриву USB / послідовного зв’язку"
+
+msgid "Record a telemetry log (.tlog) while connected"
+msgstr "Записувати лог телеметрії (.tlog), поки є з’єднання"
+
+msgid "Recording now: {recording}"
+msgstr "Зараз записується: {recording}"
+
+msgid "Releases on this PC"
+msgstr "Випуски на цьому ПК"
+
+msgid "Remove the {what} parameter dictionary from this PC"
+msgstr "Видалити словник параметрів {what} з цього ПК"
+
+msgid "Remove the {what} parameter dictionary from this PC?"
+msgstr "Видалити словник параметрів {what} з цього ПК?"
+
+msgid "Replace this preset with the current setup"
+msgstr "Замінити цей пресет поточними налаштуваннями"
+
+msgid "Reset to metric"
+msgstr "Скинути до метричних"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Rover and Boat"
+msgstr "Rover і Boat"
+
+msgid "SRTM squares kept in memory"
+msgstr "Квадрати SRTM у пам'яті"
+
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "Озвучуються в момент події для кожного під’єднаного апарата («Апарат 2, Заармлено», коли їх кілька). Не під час відтворення логу телеметрії. Дія «Speak» логічних функцій озвучується в будь-якому разі."
+
+msgid "Same as Windows"
+msgstr "Як у Windows"
+
+msgid "Same as the system"
+msgstr "Як у системі"
+
+msgid "Save as preset"
+msgstr "Зберегти як пресет"
+
+msgid "Save as preset…"
+msgstr "Зберегти як пресет…"
+
+msgid "Save current setup as preset…"
+msgstr "Зберегти поточні налаштування як пресет…"
+
+msgid "Save dictionaries from this PC to one file, for another PC: choose which"
+msgstr "Зберегти словники з цього ПК в один файл для іншого ПК: виберіть, які саме"
+
+msgid "Save over \"{overName}\""
+msgstr "Перезаписати «{overName}»"
+
+msgid "Save over…"
+msgstr "Перезаписати…"
+
+msgid "Save preset"
+msgstr "Зберегти пресет"
+
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "Зберегти поточні налаштування (вибрані частини) у файл"
+
+msgid "Save the current setup as a new preset"
+msgstr "Зберегти поточні налаштування як новий пресет"
+
+msgid "Save the whole setup or parts of it, load one, MCS defaults"
+msgstr "Зберегти всі налаштування або їх частину, завантажити інші, типові налаштування MCS"
+
+msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr "Зберегти ці кольори у файл .mcstheme, напр. щоб використати на іншому ПК"
+
+msgid "Save these parts:"
+msgstr "Зберегти ці частини:"
+
+msgid "Save this preset to a file"
+msgstr "Зберегти цей пресет у файл"
+
+msgid "Saved the preset \"{name}\"."
+msgstr "Збережено пресет «{name}»."
+
+msgid "Saved to {file}."
+msgstr "Збережено до {file}."
+
+msgid "Saving failed: {why}"
+msgstr "Не вдалося зберегти: {why}"
+
+msgid "Say a sample line in the chosen voice"
+msgstr "Сказати зразок фрази вибраним голосом"
+
+msgid "Send this service's requests to your own copy of it"
+msgstr "Надсилати запити цього сервісу до вашої власної копії"
+
+msgid "Sent · failed · held back by MCS"
+msgstr "Надіслано · не вдалося · затримано MCS"
+
+msgid "Sentinel-2 satellite"
+msgstr "Супутник Sentinel-2"
+
+msgid "Services"
+msgstr "Сервіси"
+
+msgid "Set by your organization's policy"
+msgstr "Встановлено політикою вашої організації"
+
+msgid "Share the vehicle link with other ground stations, with or without control"
+msgstr "Ділитися зв’язком з апаратом з іншими наземними станціями, з керуванням або без нього"
+
+msgid "Show ADS-B aircraft on every Flight Map"
+msgstr "Показувати літаки з ADS-B на кожній «Карті польоту»"
+
+msgid "Shown on the map, e.g. © Example Imagery"
+msgstr "Показується на карті, напр. © Example Imagery"
+
+msgid "Simulator home"
+msgstr "Домашня точка симулятора"
+
+msgid "Sleep and screen lock"
+msgstr "Сон і блокування екрана"
+
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "Згладжувати рух апарата між повідомленнями телеметрії"
+
+msgid "Speaking rate"
+msgstr "Швидкість мовлення"
+
+msgid "Spoken alerts"
+msgstr "Голосові сповіщення"
+
+msgid "Takes effect when a vehicle connects."
+msgstr "Набуває чинності, коли під’єднується апарат."
+
+msgid "Telemetry logs"
+msgstr "Логи телеметрії"
+
+msgid "Terrain caution distance"
+msgstr "Відстань застереження щодо рельєфу"
+
+msgid "Terrain heights"
+msgstr "Висоти рельєфу"
+
+msgid "Terrain memory"
+msgstr "Пам’ять для рельєфу"
+
+msgid "Test voice"
+msgstr "Перевірити голос"
+
+msgid "Text size"
+msgstr "Розмір тексту"
+
+msgid "Texts without a translation are in English, as are the log and MCS's own messages."
+msgstr "Тексти без перекладу показано англійською, як і журнал та власні повідомлення MCS."
+
+msgid "That file has no dictionaries."
+msgstr "У цьому файлі немає словників."
+
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "3D-вид кожної вкладки «Карта» (її кнопка 3D)"
+
+msgid "The Ground readout under the mouse and the 3D view"
+msgstr "Показник висоти землі під вказівником миші та 3D-вид"
+
+msgid "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+msgstr "Перехід автопілота у фейлсейф (критичний або аварійний стан), порушення геозони й будь-яке повідомлення апарата про фейлсейф"
+
+msgid "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors."
+msgstr "Кольори вікон, меню й панелей MCS. Зміни видно одразу, і вони зберігаються. HUD і карти мають власні кольори."
+
+msgid "The colors were changed: save them as a preset to keep them under a name"
+msgstr "Кольори змінено: збережіть їх як пресет, щоб зберегти під назвою"
+
+msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+msgstr "Описи, варіанти й діапазони кожного параметра від ArduPilot, один словник на кожен випуск прошивки. Коли апарат під’єднується, MCS використовує словник для його випуску, завантажуючи його першого разу. Для ПК без інтернету завантажте тут випуски, які працюють на ваших апаратах, потім «Експортувати…» їх у файл і «Імпортувати…» на іншому ПК (профіль інтерфейсу, експортований із позначкою «Словник параметрів», теж їх містить). Видалений словник завантажується знову, коли під’єднується апарат із цим випуском, а MCS онлайн."
+
+msgid "The folder doesn't exist yet (it is made with the first log)"
+msgstr "Папки ще немає (її буде створено з першим логом)"
+
+msgid "The ground height the simulator starts at"
+msgstr "Висота землі, на якій стартує симулятор"
+
+msgid "The highest tile level the server has; maps enlarge it beyond"
+msgstr "Найвищий рівень тайлів, який має сервер; далі карти збільшують його"
+
+msgid "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+msgstr "Джойстик від’єднали, зв’язок зник або його вимкнула одна з його кнопок (панель «Джойстик»)"
+
+msgid "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "Профіль застосовується одразу; під’єднаний апарат лишається під’єднаним. Непозначені частини лишаються без змін; екрани, яких немає в профілі, зберігаються. Налаштування, новіші за профіль (створений старішою MCS), зберігають тут свої значення."
+
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "Вибраний апарат не має позиції: фільтри відстані та відносної висоти не діють, доки вона не з’явиться."
+
+msgid "The tab's button grid (lockable); how its buttons confirm"
+msgstr "Сітка кнопок вкладки (її можна заблокувати); як її кнопки питають підтвердження"
+
+msgid "The voices installed in Windows"
+msgstr "Голоси, встановлені у Windows"
+
+msgid "There are no dictionaries on this PC to export."
+msgstr "На цьому ПК немає словників для експорту."
+
+msgid "There are {most} presets: save over one or delete one"
+msgstr "Кількість пресетів уже найбільша ({most}): перезапишіть або видаліть якийсь із них"
+
+msgid "These downloads may also stop working at any time."
+msgstr "Крім того, ці завантаження можуть будь-коли перестати працювати."
+
+msgid "This GCS ID: it changes when MCS is started again, not while a vehicle is connected."
+msgstr "ID цієї GCS: змінюється після перезапуску MCS, а не поки апарат під’єднано."
+
+msgid "This program on this PC, not the vehicle"
+msgstr "Ця програма на цьому ПК, а не апарат"
+
+msgctxt "tile server: how a frame's time is written"
+msgid "Time"
+msgstr "Час"
+
+msgid "Types"
+msgstr "Типи"
+
+msgid "USGS Topo"
+msgstr "USGS Topo"
+
+msgid "USGS imagery"
+msgstr "Знімки USGS"
+
+msgid "Units, mission planning, 3D terrain, theme"
+msgstr "Одиниці, планування місії, 3D-рельєф, тема"
+
+msgid "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+msgstr "Одиниці, планування місії, з’єднання, голосові сповіщення, логи телеметрії, дані карти й рельєфу, тема"
+
+msgid "Unix milliseconds (1796442000000)"
+msgstr "Мілісекунди Unix (1796442000000)"
+
+msgid "Unix seconds (1796442000)"
+msgstr "Секунди Unix (1796442000)"
+
+msgid "Updated the preset \"{name}\"."
+msgstr "Оновлено пресет «{name}»."
+
+msgid "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+msgstr "Діє всюди, де MCS показує або приймає значення: ПОЛІТ, МІСІЯ, HUD і карти. Те, що надсилається на апарат (місії, геозони, точки збору, команди), завжди у власних одиницях апарата, метрах і m/s, а параметри ніколи не перетворюються."
+
+msgid "Vehicle messages"
+msgstr "Повідомлення апарата"
+
+msgid "Vehicle terrain data"
+msgstr "Дані рельєфу для апарата"
+
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps."
+msgstr "Апарати на картах (2D і 3D) і маркер траєкторії польоту на HUD рухаються плавно: позиція між повідомленнями оцінюється за останньою швидкістю й кутовою швидкістю повороту. Зніміть позначку, щоб бачити кожне значення таким, яким його передано, стрибками."
+
+msgid "Vertical speed"
+msgstr "Вертикальна швидкість"
+
+msgid "Video streams"
+msgstr "Відеопотоки"
+
+msgid "Voice"
+msgstr "Голос"
+
+msgid "Warning and worse"
+msgstr "Попередження й серйозніші"
+
+msgid "Waypoint reached"
+msgstr "Досягнуто точки маршруту"
+
+msgid "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service"
+msgstr "До чого MCS може звертатися за межами цього ПК: «Онлайн», «Лише дзеркала» або «Офлайн», і кожен сервіс"
+
+msgid "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+msgstr "До чого MCS може звертатися за межами цього ПК: тайли карт, метеорадар, рельєф, документація параметрів ArduPilot, симулятори й прошивки. В офлайні карти й рельєф беруться з того, що вже є на цьому ПК."
+
+msgid "What the address may hold"
+msgstr "Що може містити адреса"
+
+msgid "When it falls to the levels below; again every minute while armed"
+msgstr "Коли він падає до рівнів нижче; знову щохвилини, коли заармлено"
+
+msgid "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+msgstr "Коли автопілот перезавантажується або від’єднано його кабель, MCS до хвилини чекає, доки повернеться той самий COM-порт, і під’єднується знову. Після натискання ВІД’ЄДНАТИ з’єднання ніколи не відновлюється. Мережевих з’єднань (UDP, TCP) це не стосується."
+
+msgid "When … then …: HUD text, speech, sounds, commands"
+msgstr "Коли … тоді …: текст на HUD, мовлення, звуки, команди"
+
+msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: gmapcache\\TileDBv3\\… for map tiles and srtm\\*.hgt for terrain (MCS keeps the AWS Terrain Tiles in terrarium\\ beside them)."
+msgstr "Звідки читаються тайли карт і висоти рельєфу та куди зберігаються тайли, завантажені в режимі «Онлайн». Власна папка повинна мати таку саму структуру, як у Mission Planner і як її пакує MPDataFetcher: gmapcache\\TileDBv3\\… для тайлів карт і srtm\\*.hgt для рельєфу (AWS Terrain Tiles MCS зберігає поруч, у terrarium\\)."
+
+msgid "Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home."
+msgstr "Звідки беруться висоти землі: показник висоти землі, перевірки місії щодо землі, рельєф, який запитує апарат, і домашня точка симулятора."
+
+msgid "Where {chosen} has no data, use {other} for:"
+msgstr "Де {chosen} не має даних, використовувати {other} для:"
+
+msgid "Which aircraft"
+msgstr "Які судна"
+
+msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+msgstr "У якому меню карт його показано (його назва — джерело), або оверлей: у меню оверлеїв карт"
+
+msgid "Windows (Settings > Network & internet > Proxy)"
+msgstr "Windows (Параметри > Мережа й Інтернет > Проксі-сервер)"
+
+msgid "Within ± of the vehicle"
+msgstr "У межах ± від апарата"
+
+msgid "You are responsible for complying with Google's and Microsoft's terms."
+msgstr "Ви відповідаєте за дотримання умов Google і Microsoft."
+
+msgid "Your own buttons and switches: modes, commands, reboot…"
+msgstr "Ваші власні кнопки й перемикачі: режими, команди, перезавантаження…"
+
+msgid "Your themes"
+msgstr "Ваші теми"
+
+msgid "above sea level"
+msgstr "над рівнем моря"
+
+msgid "all on this PC"
+msgstr "усі є на цьому ПК"
+
+msgid "already on this PC"
+msgstr "вже є на цьому ПК"
+
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "і"
+
+msgid "and within ±"
+msgstr "і в межах ±"
+
+msgid "can't be imported"
+msgstr "неможливо імпортувати"
+
+msgid "downloaded {date}"
+msgstr "завантажено {date}"
+
+msgctxt "theme colors changed"
+msgid "edited"
+msgstr "змінено"
+
+msgid "from {date}; newer than this PC's ({mine})"
+msgstr "від {date}; новіший, ніж на цьому ПК ({mine})"
+
+msgid "from {date}; not on this PC"
+msgstr "від {date}; немає на цьому ПК"
+
+msgid "from {date}; this PC's is as new ({mine})"
+msgstr "від {date}; на цьому ПК не старіший ({mine})"
+
+msgid "horizontally"
+msgstr "по горизонталі"
+
+msgctxt "tag: large downloads"
+msgid "large"
+msgstr "великі"
+
+msgctxt "tag: the service learns the location"
+msgid "location"
+msgstr "місце"
+
+msgctxt "no releases"
+msgid "none"
+msgstr "немає"
+
+msgid "none (direct)"
+msgstr "немає (напряму)"
+
+msgid "not heard"
+msgstr "не чути"
+
+msgid "not on this PC"
+msgstr "немає на цьому ПК"
+
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "нічого"
+
+msgid "of its altitude"
+msgstr "від його висоти"
+
+msgid "of the selected vehicle's altitude"
+msgstr "від висоти вибраного апарата"
+
+msgid "of the vehicle"
+msgstr "від апарата"
+
+msgctxt "no distance limit"
+msgid "off"
+msgstr "вимк."
+
+msgid "offline"
+msgstr "офлайн"
+
+msgid "preset \"{name}\""
+msgstr "пресет «{name}»"
+
+msgid "the HTTPS_PROXY / HTTP_PROXY variables"
+msgstr "змінні HTTPS_PROXY / HTTP_PROXY"
+
+msgid "the lower one is higher: nothing is shown"
+msgstr "нижня межа вища за верхню: нічого не показано"
+
+msgid "this UI profile has no parameter dictionary (it was exported without one)"
+msgstr "цей профіль інтерфейсу не містить словника параметрів (його експортовано без словника)"
+
+msgid "this isn't a parameter dictionary file (not JSON)"
+msgstr "це не файл словників параметрів (не JSON)"
+
+msgid "this isn't a parameter dictionary file or a UI profile"
+msgstr "це не файл словників параметрів і не профіль інтерфейсу"
+
+msgid "this isn't an MCS theme file"
+msgstr "це не файл теми MCS"
+
+msgid "to level {level}"
+msgstr "до рівня {level}"
+
+msgid "your organization's policy"
+msgstr "політика вашої організації"
+
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (типово)"
+
+msgid "{n} aircraft heard now, {shownNow} shown with these choices."
+msgid_plural "{n} aircraft heard now, {shownNow} shown with these choices."
+msgstr[0] "Зараз чути {n} повітряне судно, з цими параметрами показано {shownNow}."
+msgstr[1] "Зараз чути {n} повітряні судна, з цими параметрами показано {shownNow}."
+msgstr[2] "Зараз чути {n} повітряних суден, з цими параметрами показано {shownNow}."
+
+msgctxt "requests to a service"
+msgid "{n} failed"
+msgstr "невдалих: {n}"
+
+msgctxt "requests to a service"
+msgid "{n} held back"
+msgstr "затримано: {n}"
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} частина"
+msgstr[1] "{n} частини"
+msgstr[2] "{n} частин"
+
+msgid "{n} px (default)"
+msgstr "{n} px (типово)"
+
+msgctxt "requests to a service"
+msgid "{n} sent"
+msgstr "надіслано: {n}"
+
+msgid "{n} thing could not be imported:"
+msgid_plural "{n} things could not be imported:"
+msgstr[0] "Не вдалося імпортувати {n} елемент:"
+msgstr[1] "Не вдалося імпортувати {n} елементи:"
+msgstr[2] "Не вдалося імпортувати {n} елементів:"
+
+msgid "{service} is off (above)."
+msgstr "{service}: вимкнено (вище)."
+
+msgid "{service} is off by your organization's policy."
+msgstr "{service}: вимкнено політикою вашої організації."
+
+msgctxt "a firmware's parameter dictionary"
+msgid "{vehicle} latest"
+msgstr "{vehicle}, найновіший"
+
+msgid "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An Overlay (loop) server has time-stamped frames: its address holds {time}, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+msgstr "{z}, {x} та {y} (або {quadkey}, або {bbox}: межі тайла у web mercator, для серверів типу WMS); замість {s} підставляється a, b або c. Сервер «Оверлей (анімація)» має кадри з позначкою часу: його адреса містить {time}, а карти повторюють останні кадри, як у радара (лише в пам’яті, ніколи не кешуються)."

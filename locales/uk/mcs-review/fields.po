@@ -1,0 +1,19 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Click for the left axis, right-click for the right"
+msgstr "Клацніть для лівої осі, правою кнопкою — для правої"
+
+msgid "Click: left axis · right-click: right axis"
+msgstr "Клацання: ліва вісь · права кнопка: права вісь"
+
+msgid "Names, units and what each field is; typos and abbreviations are fine"
+msgstr "Назви, одиниці й призначення кожного поля; помилки й скорочення допустимі"
+
+msgid "No field matches."
+msgstr "Немає відповідних полів."
+
+msgid "Search (GPS.Alt, altitude, elevator…)"
+msgstr "Пошук (GPS.Alt, altitude, elevator…)"

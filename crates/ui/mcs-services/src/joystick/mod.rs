@@ -7,6 +7,7 @@ mod engine;
 mod panel;
 mod setups;
 
+use mcs_ui::tr;
 use std::sync::Arc;
 
 use mcs_joystick::pad::SystemPads;
@@ -78,8 +79,8 @@ impl Joystick {
             ui.label(&ask.action.question);
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                let yes = ui.add(theme::colored(&ask.action.label, t.danger_dim, t.danger)).clicked();
-                (yes, ui.button("Cancel").clicked())
+                let yes = ui.add(theme::colored(&ask.action.label.shown, t.danger_dim, t.danger)).clicked();
+                (yes, ui.button(tr!("Cancel")).clicked())
             })
             .inner
         });
@@ -111,20 +112,20 @@ impl Handle {
     pub fn tile(&self, ui: &mut egui::Ui, v: &VehicleState, size: egui::Vec2) {
         let t = theme::of(ui.ctx());
         if self.is_on() {
-            let b = theme::colored("Joystick Off", t.danger_dim, t.danger).truncate();
-            if ui.add_sized(size, b).on_hover_text("Hand the sticks back to the RC radio").clicked() {
+            let b = theme::colored(tr!("Joystick Off"), t.danger_dim, t.danger).truncate();
+            if ui.add_sized(size, b).on_hover_text(tr!("Hand the sticks back to the RC radio")).clicked() {
                 self.turn_off();
             }
             return;
         }
         let ok = Self::can_drive(v);
         let hint = if ok {
-            "The joystick drives the vehicle (set it up in the Joystick panel)".into()
+            tr!("The joystick drives the vehicle (set it up in the Joystick panel)").into()
         } else {
-            format!("No joystick for {:?}", v.firmware)
+            tr!("No joystick for {firmware}", firmware = format!("{:?}", v.firmware))
         };
         let r = ui.add_enabled_ui(ok, |ui| {
-            if panel::turn_on_button(ui, v.sysid, "Joystick On", &hint, (t.bg_raised, t.border), size) {
+            if panel::turn_on_button(ui, v.sysid, tr!("Joystick On"), &hint, (t.bg_raised, t.border), size) {
                 self.turn_on(v.sysid);
             }
         });

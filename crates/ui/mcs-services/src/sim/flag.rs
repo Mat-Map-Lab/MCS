@@ -2,6 +2,7 @@
 //! simulator start here" on the right-click menu.
 
 use egui::{self, Color32, Pos2, Shape, Stroke, pos2, vec2};
+use mcs_ui::tr;
 
 use super::options::SimOptions;
 use mcs_pages::screen::Screen;
@@ -53,8 +54,8 @@ impl StartFlag {
         if mcs_platform::edition() == mcs_platform::Edition::Remote {
             return; // SIMULATE is on the PC
         }
-        let hint = "Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)";
-        if ui.button("Set simulator start here").on_hover_text(hint).clicked() {
+        let hint = tr!("Start the simulated vehicle here (SIMULATE; a running simulator uses it the next time it starts)");
+        if ui.button(tr!("Set simulator start here")).on_hover_text(hint).clicked() {
             self.set = Some((lat, lon));
             ui.close();
         }

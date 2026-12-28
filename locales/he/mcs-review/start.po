@@ -1,0 +1,105 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "A log is recorded while a vehicle is connected"
+msgstr "יומן מוקלט כל עוד כלי מחובר"
+
+msgid "Close log"
+msgstr "סגירת יומן"
+
+msgid "Close the log (every log panel shows the one open)"
+msgstr "סגירת היומן (כל חלוניות היומן מציגות את היומן הפתוח)"
+
+msgid "Connected to a vehicle: a log opens to graph, and plays back once you disconnect."
+msgstr "מחובר לכלי: יומן נפתח להצגה בגרף, ומתנגן לאחר שתתנתק."
+
+msgid "Could not open the logs folder (no log recorded there yet?)"
+msgstr "לא ניתן לפתוח את תיקיית היומנים (עדיין לא הוקלט שם יומן?)"
+
+msgid "Damaged or cut-off data in the file was skipped"
+msgstr "נתונים פגומים או קטועים בקובץ דולגו"
+
+msgid "DataFlash log"
+msgstr "יומן DataFlash"
+
+msgid "Flight log"
+msgstr "יומן טיסה"
+
+msgctxt "top bar: the flight log open"
+msgid "LOG"
+msgstr "יומן"
+
+msgid "Logs folder"
+msgstr "תיקיית יומנים"
+
+msgid "No log"
+msgstr "אין יומן"
+
+msgid "No log open."
+msgstr "אין יומן פתוח."
+
+msgid "Not recording logs (SETTINGS > General)"
+msgstr "לא מקליט יומנים (הגדרות > כללי)"
+
+msgid "Not recording this connection"
+msgstr "לא מקליט חיבור זה"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS or Mission Planner recorded): graph it and play it back; every panel shows the recorded flight"
+msgstr "פתיחת .bin או .ulg (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS או Mission Planner הקליטו): הצגה בגרף וניגון; כל חלונית מציגה את הטיסה המוקלטת"
+
+msgid "Open a .bin or .ulg (the onboard log) or a .tlog (the telemetry log MCS recorded)"
+msgstr "פתח .bin או .ulg (היומן המובנה) או .tlog (יומן הטלמטריה ש-MCS הקליט)"
+
+msgid "Open a flight log (.bin, .ulg or .tlog) for the log panels"
+msgstr "פתח יומן טיסה (.bin, .ulg או .tlog) לחלוניות היומן"
+
+msgid "Open a flight log to graph it, play it back, and see its flight path, parameters and messages. The HUD, maps and other panels show the flight as it was; nothing is sent to any vehicle."
+msgstr "פתח יומן טיסה כדי להציג אותו בגרף, לנגן אותו ולראות את מסלול הטיסה, הפרמטרים וההודעות שלו. ה-HUD, המפות ושאר החלוניות מציגים את הטיסה כפי שהייתה; דבר אינו נשלח לאף כלי."
+
+msgid "Open log…"
+msgstr "פתיחת יומן…"
+
+msgid "Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it."
+msgstr "פתחת .bin? קשר את ה-.tlog של אותה טיסה כדי לתת להודעות שלו את החומרות שלהן: MCS מחפש אותו."
+
+msgid "Opening {opening}…"
+msgstr "פותח את {opening}…"
+
+msgid "PX4 log"
+msgstr "יומן PX4"
+
+msgid "Reading…"
+msgstr "קורא…"
+
+msgctxt "recently opened logs"
+msgid "Recent"
+msgstr "אחרונים"
+
+msgid "Recording {name}"
+msgstr "מקליט את {name}"
+
+msgid "Show the logs folder: {dir}"
+msgstr "הצגת תיקיית היומנים: {dir}"
+
+msgid "Take it off this list (the file stays)"
+msgstr "הסר מרשימה זו (הקובץ נשאר)"
+
+msgid "Telemetry log"
+msgstr "יומן טלמטריה"
+
+msgid "The log every log panel shows: open another, or close it"
+msgstr "היומן שכל חלוניות היומן מציגות: פתח אחר, או סגור אותו"
+
+msgid "When the log started (from GPS time), this PC's time zone"
+msgstr "מתי התחיל היומן (לפי זמן GPS), באזור הזמן של מחשב זה"
+
+msgid "{bin} (ArduPilot) or {ulg} (PX4): the onboard log the vehicle writes to its SD card (get it with Download via MAVLink), or from a simulator. Every field, at full rate."
+msgstr "{bin} (ArduPilot) או {ulg} (PX4): היומן המובנה שהכלי כותב לכרטיס ה-SD שלו (ניתן להשיג אותו עם הורדה דרך MAVLink), או מסימולטור. כל השדות, בקצב מלא."
+
+msgid "{skipped} bytes skipped"
+msgstr "{skipped} בתים דולגו"
+
+msgid "{tlog}: the telemetry log MCS records of every connection, in {dir}. What the ground station received, with each message's severity."
+msgstr "{tlog}: יומן הטלמטריה ש-MCS מקליט מכל חיבור, ב-{dir}. מה שתחנת הקרקע קיבלה, עם החומרה של כל הודעה."

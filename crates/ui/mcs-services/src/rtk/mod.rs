@@ -9,6 +9,7 @@ mod settings;
 mod show;
 mod track;
 
+use mcs_ui::tr;
 use std::sync::Arc;
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
@@ -31,7 +32,7 @@ const POLL: Duration = Duration::from_secs(1);
 const STOP_WAIT: Duration = Duration::from_millis(800);
 
 /// What failed, in words, and how it went.
-type Done = (&'static str, Result<RtkStatus, String>);
+type Done = (fn(String) -> String, Result<RtkStatus, String>);
 
 pub struct RtkInject {
     rtk: Arc<Rtk>,
@@ -128,7 +129,7 @@ impl RtkInject {
         if let Some(Ok((failed, result))) = self.work.take() {
             match result {
                 Ok(status) => self.set_status(status),
-                Err(e) => toast::say(ctx, Toast::Bad, format!("{failed}: {e}")),
+                Err(e) => toast::say(ctx, Toast::Bad, failed(e)),
             }
             self.asked = None;
         }
@@ -138,11 +139,11 @@ impl RtkInject {
         match self.mounts.asking.take() {
             Some(Ok(list)) => {
                 if list.is_empty() {
-                    toast::say(ctx, Toast::Warn, "The caster listed no streams");
+                    toast::say(ctx, Toast::Warn, tr!("The caster listed no streams"));
                 }
                 self.mounts = Mounts { list, ..Mounts::default() };
             }
-            Some(Err(e)) => toast::say(ctx, Toast::Bad, format!("Couldn't get the mountpoints: {e}")),
+            Some(Err(e)) => toast::say(ctx, Toast::Bad, tr!("Couldn't get the mountpoints: {error}", error = e)),
             None => {}
         }
         if self.asked.is_none_or(|t| t.elapsed() >= POLL) {
@@ -213,7 +214,7 @@ impl RtkInject {
     }
 
     /// Off the UI thread: closing the old source waits for its thread.
-    fn run(&mut self, ctx: &egui::Context, failed: &'static str, work: impl FnOnce(&Rtk) -> Result<RtkStatus, String> + Send + 'static) {
+    fn run(&mut self, ctx: &egui::Context, failed: fn(String) -> String, work: impl FnOnce(&Rtk) -> Result<RtkStatus, String> + Send + 'static) {
         if !self.work.busy() {
             let rtk = self.rtk.clone();
             self.work.start(ctx, "RTK", move || Ok((failed, work(&rtk))));
@@ -222,14 +223,18 @@ impl RtkInject {
 
     pub fn connect(&mut self, ctx: &egui::Context) {
         let (config, inject) = (self.settings.connect(), self.settings.inject);
-        self.run(ctx, "Couldn't connect", move |rtk| {
-            rtk.set_inject(inject);
-            rtk.connect(config)
-        });
+        self.run(
+            ctx,
+            |error| tr!("Couldn't connect: {error}", error),
+            move |rtk| {
+                rtk.set_inject(inject);
+                rtk.connect(config)
+            },
+        );
     }
 
     fn disconnect(&mut self, ctx: &egui::Context) {
-        self.run(ctx, "Couldn't disconnect", |rtk| Ok(rtk.disconnect()));
+        self.run(ctx, |error| tr!("Couldn't disconnect: {error}", error), |rtk| Ok(rtk.disconnect()));
     }
 
     /// Send corrections to the vehicle, or only show them.
@@ -241,11 +246,15 @@ impl RtkInject {
 
     fn restart_survey_in(&mut self, ctx: &egui::Context) {
         let limits = self.settings.survey_in.limits();
-        self.run(ctx, "Couldn't start the survey-in", move |rtk| rtk.restart_survey_in(limits));
+        self.run(
+            ctx,
+            |error| tr!("Couldn't start the survey-in: {error}", error),
+            move |rtk| rtk.restart_survey_in(limits),
+        );
     }
 
     fn use_position(&mut self, ctx: &egui::Context, p: BasePosition) {
-        self.run(ctx, "Couldn't set the base", move |rtk| rtk.use_position(p));
+        self.run(ctx, |error| tr!("Couldn't set the base: {error}", error), move |rtk| rtk.use_position(p));
     }
 
     fn save_position(&mut self, position: BasePosition) {

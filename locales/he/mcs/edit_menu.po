@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "edit menu"
+msgid "Copy"
+msgstr "העתקה"
+
+msgctxt "edit menu"
+msgid "Cut"
+msgstr "גזור"
+
+msgctxt "edit menu"
+msgid "Paste"
+msgstr "הדבקה"
+
+msgctxt "edit menu"
+msgid "Select all"
+msgstr "בחירת הכול"

@@ -3,6 +3,7 @@
 //! AP_Compass_Backend.h, AP_InertialSensor_Backend.h, AP_Baro_Backend.h, AP_Airspeed_Backend.h).
 
 use egui::{self, RichText, Ui};
+use mcs_ui::tr;
 
 use super::kit::{self, Writes};
 use super::status::Get;
@@ -156,9 +157,9 @@ fn bus_name(kind: u8) -> &'static str {
         3 => "DroneCAN",
         4 => "SITL",
         5 => "MSP",
-        6 => "Serial",
+        6 => tr!("sensor bus type" => "Serial"),
         7 => "QSPI",
-        _ => "Unknown",
+        _ => tr!("sensor bus type" => "Unknown"),
     }
 }
 
@@ -174,7 +175,11 @@ pub enum Sensor {
 fn chip(kind: Sensor, d: &Device) -> String {
     // A DroneCAN compass's type is its number on the node, not a chip.
     if d.bus_type == DRONECAN && kind == Sensor::Compass {
-        return if d.kind == 0 { String::new() } else { format!("sensor {}", d.kind) };
+        return if d.kind == 0 {
+            String::new()
+        } else {
+            tr!("sensor {sensor}", sensor = d.kind)
+        };
     }
     let table = match kind {
         Sensor::Compass => COMPASS,
@@ -183,23 +188,23 @@ fn chip(kind: Sensor, d: &Device) -> String {
         Sensor::Airspeed => AIRSPEED,
     };
     let known = table.iter().find(|c| c.0 == d.kind);
-    known.map_or_else(|| format!("type 0x{:02X}", d.kind), |c| c.1.into())
+    known.map_or_else(|| tr!("type {id}", id = format!("0x{:02X}", d.kind)), |c| c.1.into())
 }
 
 /// "IST8310 on I2C bus 1, address 0x0E", "DroneCAN node 125".
 #[allow(dead_code, reason = "for the Compass page")]
 pub fn describe(kind: Sensor, id: u32) -> String {
     if id == 0 {
-        return "none".into();
+        return tr!("no sensor" => "none").into();
     }
     let d = decode(id);
     let chip = chip(kind, &d);
-    let bus = format!("{chip} on {} bus {}", bus_name(d.bus_type), d.bus);
+    let bus = tr!("{chip} on {bus} bus {busNumber}", chip, bus = bus_name(d.bus_type), busNumber = d.bus);
     match d.bus_type {
-        SITL => "SITL (simulated)".into(),
-        DRONECAN if chip.is_empty() || chip == "DroneCAN" => format!("DroneCAN node {}", d.address),
-        DRONECAN => format!("DroneCAN node {}, {chip}", d.address),
-        I2C => format!("{bus}, address 0x{:02X}", d.address),
+        SITL => tr!("SITL (simulated)").into(),
+        DRONECAN if chip.is_empty() || chip == "DroneCAN" => tr!("DroneCAN node {node}", node = d.address),
+        DRONECAN => tr!("DroneCAN node {node}, {chip}", node = d.address, chip),
+        I2C => tr!("{sensor}, address {address}", sensor = bus, address = format!("0x{:02X}", d.address)),
         _ => bus,
     }
 }
@@ -222,11 +227,11 @@ struct Row {
 fn row(kind: Sensor, n: usize, param: &str, id: u32) -> Row {
     let d = decode(id);
     let name = match kind {
-        Sensor::Compass => "Compass",
-        Sensor::Accelerometer => "Accelerometer",
-        Sensor::Gyro => "Gyro",
-        Sensor::Barometer => "Barometer",
-        Sensor::Airspeed => "Airspeed",
+        Sensor::Compass => tr!("Compass"),
+        Sensor::Accelerometer => tr!("Accelerometer"),
+        Sensor::Gyro => tr!("Gyro"),
+        Sensor::Barometer => tr!("Barometer"),
+        Sensor::Airspeed => tr!("Airspeed"),
     };
     Row {
         sensor: format!("{name} {n}"),
@@ -265,7 +270,7 @@ fn rows(get: Get) -> Vec<Row> {
             found.push(x);
             let mut r = row(kind, found.len(), param, x);
             if let Some(i) = priority.iter().position(|p| *p == x).filter(|_| kind == Sensor::Compass) {
-                r.note = format!("Priority {}", i + 1);
+                r.note = tr!("Priority {priority}", priority = i + 1);
             }
             out.push(r);
         }
@@ -275,7 +280,7 @@ fn rows(get: Get) -> Vec<Row> {
             .filter(|(_, x)| kind == Sensor::Compass && **x != 0 && !found.contains(x));
         for (more, (i, x)) in lost.enumerate() {
             let mut r = row(kind, found.len() + more + 1, &format!("COMPASS_PRIO{}_ID", i + 1), *x);
-            r.note = format!("Priority {}: not found at the last boot", i + 1);
+            r.note = tr!("Priority {priority}: not found at the last boot", priority = i + 1);
             r.missing = true;
             out.push(r);
         }
@@ -314,31 +319,31 @@ impl Body for HardwareId {
     }
 
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
-        if kit::px4_note(ui, cx, "Hardware ID") {
+        if kit::px4_note(ui, cx, tr!("Hardware ID")) {
             return;
         }
         let rows = rows(&|n| cx.p.param(n).map(|p| p.value));
-        kit::bar(ui, cx, "sensors", Writes::Never, |ui| {
-            let r = ui.add_enabled(!rows.is_empty(), egui::Button::new("Copy table"));
-            let hint = "Copy the table as tab-separated text, for a forum post or a spreadsheet";
+        kit::bar(ui, cx, tr!("sensors"), Writes::Never, |ui| {
+            let r = ui.add_enabled(!rows.is_empty(), egui::Button::new(tr!("Copy table")));
+            let hint = tr!("Copy the table as tab-separated text, for a forum post or a spreadsheet");
             if r.on_hover_text(hint).clicked() {
                 ui.ctx().copy_text(text(&rows));
-                toast::info(ui.ctx(), "Hardware ids copied (tab-separated)");
+                toast::info(ui.ctx(), tr!("Hardware ids copied (tab-separated)"));
             }
         });
         kit::scroll(ui, |ui| {
             if rows.is_empty() {
                 ui.weak(if cx.p.list.params.is_empty() {
-                    "Read the parameters to see the sensors."
+                    tr!("Read the parameters to see the sensors.")
                 } else {
-                    "No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…)."
+                    tr!("No sensor ids in the parameters (COMPASS_DEV_ID, INS_ACC_ID, BARO1_DEVID…).")
                 });
                 return;
             }
-            kit::section(ui, "Sensors found at the last boot", |ui| {
+            kit::section(ui, tr!("Sensors found at the last boot"), |ui| {
                 kit::help(
                     ui,
-                    "From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN.",
+                    tr!("From the autopilot's device id parameters (read-only). Address is the I2C address, or the node id on DroneCAN."),
                 );
                 table(ui, &rows);
             });
@@ -351,7 +356,16 @@ fn table(ui: &mut Ui, rows: &[Row]) {
     ui.style_mut().override_font_id = Some(egui::FontId::proportional(12.0));
     egui::ScrollArea::horizontal().show(ui, |ui| {
         egui::Grid::new("sensors").num_columns(8).spacing([20.0, 8.0]).show(ui, |ui| {
-            for name in ["Sensor", "Chip", "Protocol", "Bus", "Address", "Device ID", "Parameter", ""] {
+            for name in [
+                tr!("Sensor"),
+                tr!("Chip"),
+                tr!("Protocol"),
+                tr!("sensor bus" => "Bus"),
+                tr!("Address"),
+                tr!("Device ID"),
+                tr!("Parameter"),
+                "",
+            ] {
                 ui.label(RichText::new(name).font(theme::semibold(12.0)).color(t.text_muted));
             }
             ui.end_row();
@@ -364,7 +378,7 @@ fn table(ui: &mut Ui, rows: &[Row]) {
                 ui.label(r.bus.to_string());
                 match r.address {
                     None => ui.weak("–"),
-                    Some(a) if r.protocol == "DroneCAN" => ui.label(format!("node {a}")),
+                    Some(a) if r.protocol == "DroneCAN" => ui.label(tr!("node {node}", node = a)),
                     Some(a) => ui.label(format!("0x{a:02X}")),
                 };
                 ui.label(format!("{} (0x{:06X})", r.id, r.id));

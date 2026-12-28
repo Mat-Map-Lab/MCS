@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Allow"
+msgstr "許可"
+
+msgid "Allowed until MCS closes"
+msgstr "MCSを閉じるまで許可"
+
+msgid "Click to change."
+msgstr "クリックで変更します。"
+
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "設定は「先に確認」です(設定 > オンラインサービス)。"
+
+msgid "Just this once"
+msgstr "今回だけ"
+
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "従量制課金接続では、大きなダウンロード(シミュレーター、ファームウェア、レーダーループ)は先に確認します。"
+
+msgid "MCS wants to download from {label}."
+msgstr "MCSが{label}からダウンロードしようとしています。"
+
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "ミラーのみ"
+
+msgctxt "the network menu's heading"
+msgid "NETWORK"
+msgstr "ネットワーク"
+
+msgid "Network status not known yet."
+msgstr "ネットワークの状態はまだ分かりません。"
+
+msgid "Network: {label}."
+msgstr "ネットワーク: {label}。"
+
+msgid "No connection"
+msgstr "接続なし"
+
+msgid "Not asked again until MCS closes"
+msgstr "MCSを閉じるまで再度確認しません"
+
+msgid "Not now"
+msgstr "今はしない"
+
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "このPCから外部には何も送信しません。マップと地形はPC上にあるものを使います"
+
+msgctxt "network state"
+msgid "Offline"
+msgstr "オフライン"
+
+msgctxt "network state"
+msgid "Online"
+msgstr "オンライン"
+
+msgid "Online services…"
+msgstr "オンラインサービス…"
+
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "自分または組織が設定したミラーとタイルサーバーのみ"
+
+msgid "Requests are failing: the network seems down."
+msgstr "リクエストが失敗しています。ネットワークが切れているようです。"
+
+msgid "Set by your organization's policy."
+msgstr "組織のポリシーで設定されています。"
+
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "従量制課金接続です。この接続で{label}からダウンロードしますか?"
+
+msgid "The connection is metered: large downloads ask first."
+msgstr "従量制課金接続です。大きなダウンロードは先に確認します。"
+
+msgid "The outside services, each by its setting below"
+msgstr "外部サービスを、それぞれ下の設定に従って使います"
+
+msgid "Turn it On: not asked again"
+msgstr "オンにする: 再度確認しません"
+
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "機体とのリンク(シリアル、UDP、TCP、GCS中継)には影響しません。"
+
+msgid "Vehicle links are never affected."
+msgstr "機体とのリンクには影響しません。"
+
+msgid "metered"
+msgstr "従量制"

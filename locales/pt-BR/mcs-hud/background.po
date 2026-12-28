@@ -1,0 +1,29 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add a video stream…"
+msgstr "Adicionar uma transmissão de vídeo…"
+
+msgctxt "what the HUD is drawn over"
+msgid "Background"
+msgstr "Fundo"
+
+msgid "Crop to fill"
+msgstr "Cortar para preencher"
+
+msgid "Crop to fill: the video fills the HUD, its edges cut off. Off: the whole picture."
+msgstr "Cortar para preencher: o vídeo preenche o HUD, com as bordas cortadas. Desligado: a imagem inteira."
+
+msgid "Edit video streams…"
+msgstr "Editar transmissões de vídeo…"
+
+msgid "Horizon"
+msgstr "Horizonte"
+
+msgid "Synthetic Vision"
+msgstr "Visão sintética"
+
+msgid "Try again now"
+msgstr "Tentar de novo agora"

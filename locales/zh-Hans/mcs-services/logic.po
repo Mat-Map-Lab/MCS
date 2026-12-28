@@ -1,0 +1,1091 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "color"
+msgid "(default)"
+msgstr "（默认）"
+
+msgid "(missing input)"
+msgstr "（缺少输入）"
+
+msgid "(no position set)"
+msgstr "（未设置位置）"
+
+msgid "(the conditions must stay true that long; 0 = at once)"
+msgstr "（条件必须持续为真这么长时间；0 = 立即）"
+
+msgid "+ Add a condition…"
+msgstr "+ 添加条件…"
+
+msgid "+ Add an action…"
+msgstr "+ 添加动作…"
+
+msgid "+ Button"
+msgstr "+ 按钮"
+
+msgid "+ New"
+msgstr "+ 新建"
+
+msgid "+ New logic function"
+msgstr "+ 新建逻辑功能"
+
+msgid "+ Switch"
+msgstr "+ 开关"
+
+msgid "A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS › Actions tab, button bank)."
+msgstr "按钮可以更改飞行模式、前往航点、设置舵机或继电器、更改参数、重启飞控或发送任意 MAVLink 命令。开关在开启时执行一件事，关闭时执行另一件事。可在“逻辑控制”标签页中按下它们，或将它们放到“动作”标签页上（设置 › 动作标签页，按钮库）。"
+
+msgid "A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one."
+msgstr "逻辑功能会监视飞行模式、正在执行的任务命令或电池等情况，当条件为真时，在 HUD 上显示文字、语音播报、播放声音或向载具发送命令。可以从示例开始修改，也可以新建一个。"
+
+msgid "A window asks: Confirm or Cancel"
+msgstr "弹出窗口询问：确认或取消"
+
+msgid "ADS-B out: ident"
+msgstr "ADS-B 发射：识别（ident）"
+
+msgid "ARM the vehicle"
+msgstr "解锁载具"
+
+msgid "Above 400 ft: red text on the HUD and an alert sound"
+msgstr "高于 400 ft：HUD 上显示红色文字并发出警报声"
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the button and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "动作按顺序执行，每个最多等待 1.5 s 以获得载具的回应（显示在按钮上和“消息”标签页中），发送到连接栏中所选的载具。"
+
+msgid "Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the switch and in the Messages tab), sent to the vehicle selected in the connection bar."
+msgstr "动作按顺序执行，每个最多等待 1.5 s 以获得载具的回应（显示在开关上和“消息”标签页中），发送到连接栏中所选的载具。"
+
+msgid "Active now"
+msgstr "当前活动"
+
+msgid "Add a switch first (SETTINGS › Buttons & Switches)"
+msgstr "请先添加开关（设置 › 按钮和开关）"
+
+msgid "Add logic functions (and their buttons / switches) from a file, e.g. from another PC"
+msgstr "从文件添加逻辑功能（及其按钮 / 开关），例如来自另一台电脑"
+
+msgid "Added {functions}"
+msgstr "已添加 {functions}"
+
+msgid "Added {functions} and {buttons}"
+msgstr "已添加 {functions} 和 {buttons}"
+
+msgid "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)"
+msgstr "添加“保持”开关：打开时切换到 Loiter，关闭时返回 Auto（每次都会先询问）"
+
+msgid "Adds a \"Release\" button (Logic Controls tab on FLIGHT): pressing it sets servo 9 to 1900 µs, after asking"
+msgstr "添加“释放”按钮（飞行屏幕上的“逻辑控制”标签页）：按下后先询问，再将舵机 9 设为 1900 µs"
+
+msgid "Airspeed sensor failure: turn on airspeed auto-calibration"
+msgstr "空速传感器故障：开启空速自动校准"
+
+msgid "Also accept another value"
+msgstr "再接受一个值"
+
+msgid "Also match another phrase"
+msgstr "再匹配一个短语"
+
+msgid "Altitude limit (400 ft)"
+msgstr "高度限制（400 ft）"
+
+msgid "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts"
+msgstr "迎角达到 9° 或以上：持续期间在 HUD 上显示黄色“迎角过大”"
+
+msgid "Another logic function is active"
+msgstr "另一个逻辑功能处于激活状态"
+
+msgid "Any vehicle"
+msgstr "任意载具"
+
+msgid "Armed with less than 15 % battery for 5 seconds: asks whether to send RTL"
+msgstr "已解锁且电量低于 15 % 持续 5 秒：询问是否发送 RTL"
+
+msgid "Armed, in Auto and doing a takeoff command: \"Auto Takeoff\" on the HUD until the takeoff is done"
+msgstr "已解锁、处于 Auto 模式且正在执行起飞命令：在 HUD 上显示“自动起飞”直至起飞完成"
+
+msgid "Arming and disarming always ask first"
+msgstr "解锁和上锁始终会先询问"
+
+msgid "Ask first"
+msgstr "先询问"
+
+msgid "Asks Send / Don't send first (Prompt for confirmation is on)"
+msgstr "先询问“发送 / 不发送”（“提示确认”已开启）"
+
+msgid "Asks only when it sends something to the vehicle."
+msgstr "仅在向载具发送内容时询问。"
+
+msgid "Auto Landing on the HUD and spoken"
+msgstr "在 HUD 上显示“自动降落”并语音提示"
+
+msgid "Auto Takeoff on the HUD"
+msgstr "在 HUD 上显示“自动起飞”"
+
+msgid "Auxiliary function (RCx_OPTION)"
+msgstr "辅助功能（RCx_OPTION）"
+
+msgid "BATTERY_RESET, P1 = battery mask (1 = first), P2 = 100 %"
+msgstr "BATTERY_RESET，P1 = 电池掩码（1 = 第一块），P2 = 100 %"
+
+msgid "Battery 1: reset to full"
+msgstr "电池 1：重置为满电"
+
+msgid "Battery below 25 % for 5 seconds: red BATTERY LOW on the HUD, spoken once"
+msgstr "电量低于 25 % 持续 5 秒：HUD 上显示红色“电量低”，语音提示一次"
+
+msgid "Black (input boxes)"
+msgstr "黑色（输入框）"
+
+msgid "Bright red (asking to confirm)"
+msgstr "亮红色（请求确认）"
+
+msgid "Brown (fence tools)"
+msgstr "棕色（围栏工具）"
+
+msgid "Button \"{name}\""
+msgstr "按钮“{name}”"
+
+msgid "Button color"
+msgstr "按钮颜色"
+
+msgid "Buttons & switches"
+msgstr "按钮和开关"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 0"
+msgstr "CONTROL_HIGH_LATENCY，P1 = 0"
+
+msgid "CONTROL_HIGH_LATENCY, P1 = 1"
+msgstr "CONTROL_HIGH_LATENCY，P1 = 1"
+
+msgid "Calibrate airspeed"
+msgstr "校准空速"
+
+msgid "Calibrate barometer (ground pressure)"
+msgstr "校准气压计（地面气压）"
+
+msgid "Calibrate gyros"
+msgstr "校准陀螺仪"
+
+msgid "Choose a switch…"
+msgstr "选择开关…"
+
+msgid "Click twice"
+msgstr "点击两次"
+
+msgid "Click, then click again within 3 s"
+msgstr "点击，然后在 3 s 内再次点击"
+
+msgid "Click, then hold"
+msgstr "点击并按住"
+
+msgid "Click, then press and hold for the set time (letting go cancels); a double click can't trigger it"
+msgstr "点击，然后按住设定的时间（松开即取消）；双击无法触发"
+
+msgid "Common command…"
+msgstr "常用命令…"
+
+msgid "Conditions met, waiting {hold} s"
+msgstr "条件已满足，等待 {hold} s"
+
+msgid "Confirm window"
+msgstr "确认窗口"
+
+msgid "Continue"
+msgstr "继续"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Copter"
+msgstr "Copter"
+
+msgid "Critical battery: offer RTL"
+msgstr "电池严重不足：建议 RTL"
+
+msgid "Custom command"
+msgstr "自定义命令"
+
+msgid "Cyan (Overlay)"
+msgstr "青色（叠加层）"
+
+msgid "DISARM the vehicle"
+msgstr "上锁载具"
+
+msgid "DO_ADSB_OUT_IDENT. Only when air traffic control asks for it."
+msgstr "DO_ADSB_OUT_IDENT。仅在空中交通管制要求时使用。"
+
+msgid "DO_AUX_FUNCTION (ArduPilot): P1 = the function's RCx_OPTION number, P2 = 0 low / 1 middle / 2 high"
+msgstr "DO_AUX_FUNCTION（ArduPilot）：P1 = 该功能的 RCx_OPTION 编号，P2 = 0 低 / 1 中 / 2 高"
+
+msgid "DO_DIGICAM_CONTROL, P5 = 1 (shoot)"
+msgstr "DO_DIGICAM_CONTROL，P5 = 1（拍摄）"
+
+msgid "DO_ENGINE_CONTROL, P1 = 0"
+msgstr "DO_ENGINE_CONTROL，P1 = 0"
+
+msgid "DO_ENGINE_CONTROL, P1 = 1"
+msgstr "DO_ENGINE_CONTROL，P1 = 1"
+
+msgid "DO_FENCE_ENABLE, P1 = 0"
+msgstr "DO_FENCE_ENABLE，P1 = 0"
+
+msgid "DO_FENCE_ENABLE, P1 = 1"
+msgstr "DO_FENCE_ENABLE，P1 = 1"
+
+msgid "DO_FLIGHTTERMINATION, P1 = 1. Stops the motors in flight: the vehicle falls."
+msgstr "DO_FLIGHTTERMINATION，P1 = 1。在飞行中停止电机：载具将坠落。"
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 0 (release)"
+msgstr "DO_GRIPPER，P1 = 夹持器 1，P2 = 0（释放）"
+
+msgid "DO_GRIPPER, P1 = gripper 1, P2 = 1 (grab)"
+msgstr "DO_GRIPPER，P1 = 夹持器 1，P2 = 1（抓取）"
+
+msgid "DO_LAND_START: jumps to the mission's DO_LAND_START item"
+msgstr "DO_LAND_START：跳转到任务中的 DO_LAND_START 项"
+
+msgid "DO_PARACHUTE, P1 = 2 (release)"
+msgstr "DO_PARACHUTE，P1 = 2（释放）"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 0"
+msgstr "DO_PAUSE_CONTINUE，P1 = 0"
+
+msgid "DO_PAUSE_CONTINUE, P1 = 1"
+msgstr "DO_PAUSE_CONTINUE，P1 = 1"
+
+msgid "DO_SET_HOME, P1 = 1 (the vehicle's current position)"
+msgstr "DO_SET_HOME，P1 = 1（载具的当前位置）"
+
+msgid "DO_VTOL_TRANSITION, P1 = 3 (multicopter state)"
+msgstr "DO_VTOL_TRANSITION，P1 = 3（多旋翼状态）"
+
+msgid "DO_VTOL_TRANSITION, P1 = 4 (fixed-wing state)"
+msgstr "DO_VTOL_TRANSITION，P1 = 4（固定翼状态）"
+
+msgid "Dark green (Servos Active)"
+msgstr "深绿色（舵机已激活）"
+
+msgid "Dark red (Arm)"
+msgstr "深红色（解锁）"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete this button"
+msgstr "删除此按钮"
+
+msgid "Delete this logic function"
+msgstr "删除此逻辑功能"
+
+msgid "Delete this switch"
+msgstr "删除此开关"
+
+msgid "Doesn't apply now"
+msgstr "当前不适用"
+
+msgid "Doesn't apply: no fixed-wing vehicle connected"
+msgstr "不适用：未连接固定翼载具"
+
+msgid "Doesn't apply: no multirotor vehicle connected"
+msgstr "不适用：未连接多旋翼载具"
+
+msgid "Doesn't apply: no vehicle connected"
+msgstr "不适用：未连接载具"
+
+msgid "Doesn't apply: vehicle {id} is not a fixed-wing vehicle"
+msgstr "不适用：载具 {id} 不是固定翼载具"
+
+msgid "Doesn't apply: vehicle {id} is not a multirotor vehicle"
+msgstr "不适用：载具 {id} 不是多旋翼载具"
+
+msgid "Doesn't apply: vehicle {id} is not connected"
+msgstr "不适用：载具 {id} 未连接"
+
+msgid "Don't send ({left})"
+msgstr "不发送（{left}）"
+
+msgid "Duplicate"
+msgstr "复制"
+
+msgid "Edit buttons and switches…"
+msgstr "编辑按钮和开关…"
+
+msgid "Edit logic functions…"
+msgstr "编辑逻辑功能…"
+
+msgid "Edit on Buttons & Switches…"
+msgstr "在“按钮和开关”中编辑…"
+
+msgid "Engine start"
+msgstr "启动发动机"
+
+msgid "Engine stop"
+msgstr "停止发动机"
+
+msgid "Examples…"
+msgstr "示例…"
+
+msgid "Executing a land command in Auto: \"Auto Land\" on the HUD, and say \"Landing\" once"
+msgstr "在 Auto 模式下执行降落命令：HUD 上显示“自动降落”，并朗读一次“正在降落”"
+
+msgid "Export all…"
+msgstr "全部导出…"
+
+msgid "Export failed: {why}"
+msgstr "导出失败：{why}"
+
+msgid "Export this…"
+msgstr "导出此项…"
+
+msgid "Failsafe alarm"
+msgstr "失控保护警报"
+
+msgid "Fence breach"
+msgstr "围栏越界"
+
+msgctxt "import / export"
+msgid "File"
+msgstr "文件"
+
+msgid "Fixed wing (incl. VTOL)"
+msgstr "固定翼（含 VTOL）"
+
+msgid "Flight mode button"
+msgstr "飞行模式按钮"
+
+msgid "Flight termination"
+msgstr "飞行终止"
+
+msgctxt "for which kind of vehicle"
+msgid "For {kindSelect}"
+msgstr "适用于 {kindSelect}"
+
+msgid "Format the SD card"
+msgstr "格式化 SD 卡"
+
+msgid "Further than 2 km from a position you set (Meigs Field to start with): warning on the HUD, spoken"
+msgstr "距你设定的位置（初始为 Meigs Field）超过 2 km：HUD 上显示警告并语音提示"
+
+msgid "Geofence off"
+msgstr "关闭电子围栏"
+
+msgid "Geofence on"
+msgstr "开启电子围栏"
+
+msgid "Go back if the vehicle refuses"
+msgstr "载具拒绝时恢复"
+
+msgid "Go to a waypoint"
+msgstr "前往航点"
+
+msgid "Go to the landing sequence"
+msgstr "转到降落序列"
+
+msgid "Gray (ordinary buttons)"
+msgstr "灰色（普通按钮）"
+
+msgid "Green (Execute, Disarm)"
+msgstr "绿色（执行、上锁）"
+
+msgid "Gripper: grab"
+msgstr "夹持器：抓取"
+
+msgid "Gripper: release"
+msgstr "夹持器：释放"
+
+msgid "High angle of attack"
+msgstr "迎角过大"
+
+msgid "High latency telemetry off"
+msgstr "关闭高延迟遥测"
+
+msgid "High latency telemetry on"
+msgstr "开启高延迟遥测"
+
+msgid "Import failed: {why}"
+msgstr "导入失败：{why}"
+
+msgid "Import…"
+msgstr "导入…"
+
+msgid "Light green (Fence)"
+msgstr "浅绿色（围栏）"
+
+msgid "Link quality below 60 % for 3 seconds: yellow text on the HUD"
+msgstr "链路质量低于 60 % 持续 3 秒：HUD 上显示黄色文字"
+
+msgid "Logic Functions…"
+msgstr "逻辑功能…"
+
+msgid "Logic function \"{rule}\" wants to:"
+msgstr "逻辑功能“{rule}”要执行："
+
+msgid "Loiter here"
+msgstr "在此盘旋"
+
+msgid "Loiter hold switch"
+msgstr "盘旋保持开关"
+
+msgid "Low battery warning"
+msgstr "低电量警告"
+
+msgid "MCS logic functions"
+msgstr "MCS 逻辑功能"
+
+msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
+msgstr "MISSION_START：从第一项开始（Copter / Rover 处于 Auto 模式，解锁后）"
+
+msgid "Make MCS react to what the vehicle is doing"
+msgstr "让 MCS 对载具的行为作出反应"
+
+msgid "Make buttons and switches, and what they do (a function can watch them too)"
+msgstr "创建按钮和开关及其作用（逻辑功能也可以监视它们）"
+
+msgctxt "group of inputs"
+msgid "Mission"
+msgstr "任务"
+
+msgid "Multirotor / heli"
+msgstr "多旋翼 / 直升机"
+
+msgid "NAV_LOITER_UNLIM: loiter at the current position (ArduPilot: switches to Loiter)"
+msgstr "NAV_LOITER_UNLIM：在当前位置盘旋（ArduPilot：切换到 Loiter）"
+
+msgid "NAV_RETURN_TO_LAUNCH"
+msgstr "NAV_RETURN_TO_LAUNCH"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "No buttons or switches yet."
+msgstr "尚无按钮或开关。"
+
+msgid "No conditions yet: add one below."
+msgstr "尚无条件：请在下方添加。"
+
+msgid "No confirmation"
+msgstr "无需确认"
+
+msgid "No logic function watches it (a function can: \"{name}\" is one of its conditions)."
+msgstr "没有逻辑功能监视它（逻辑功能可以监视：“{name}”是其条件之一）。"
+
+msgid "No vehicle position"
+msgstr "无载具位置"
+
+msgid "Not active"
+msgstr "未活动"
+
+msgid "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."
+msgstr "不在“动作”标签页上：请从“设置 › 动作标签页”的按钮库中添加。"
+
+msgid "Not true now"
+msgstr "当前不为真"
+
+msgid "Nothing happens yet: add an action below."
+msgstr "尚无任何操作：请在下方添加动作。"
+
+msgid "Nothing yet (a logic function can still watch it): add an action below."
+msgstr "尚无动作（逻辑功能仍可监视它）：请在下方添加动作。"
+
+msgid "Nothing yet: add an action below."
+msgstr "尚无动作：请在下方添加动作。"
+
+msgctxt "a logic switch's state"
+msgid "OFF"
+msgstr "关"
+
+msgctxt "a logic switch's state"
+msgid "ON"
+msgstr "开"
+
+msgctxt "logic function turned on"
+msgid "On"
+msgstr "开"
+
+msgid "On {vehicle}, when {when} for {hold} s: {actions}"
+msgstr "在 {vehicle} 上，当 {when} 持续 {hold} s 时：{actions}"
+
+msgid "On {vehicle}, when {when}: {actions}"
+msgstr "在 {vehicle} 上，当 {when} 时：{actions}"
+
+msgid "Outside the geofence: red FENCE BREACH on the HUD and an alarm"
+msgstr "在电子围栏外：HUD 上显示红色“围栏越界” 并发出警报"
+
+msgid "PREFLIGHT_CALIBRATION, P1 = 1. Keep the vehicle still."
+msgstr "PREFLIGHT_CALIBRATION，P1 = 1。保持载具静止。"
+
+msgid "PREFLIGHT_CALIBRATION, P3 = 1. On the ground only."
+msgstr "PREFLIGHT_CALIBRATION，P3 = 1。仅限地面。"
+
+msgid "PREFLIGHT_CALIBRATION, P6 = 2 (ArduPilot)"
+msgstr "PREFLIGHT_CALIBRATION，P6 = 2（ArduPilot）"
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 1 (reboot). ArduPilot refuses while armed."
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN，P1 = 1（重启）。ArduPilot 在已解锁时拒绝执行。"
+
+msgid "PREFLIGHT_REBOOT_SHUTDOWN, P1 = 3 (bootloader, for firmware loading)"
+msgstr "PREFLIGHT_REBOOT_SHUTDOWN，P1 = 3（引导程序，用于加载固件）"
+
+msgid "Parachute: release"
+msgstr "降落伞：释放"
+
+msgid "Pause (hold position)"
+msgstr "暂停（保持位置）"
+
+msgid "Payload release button"
+msgstr "载荷释放按钮"
+
+msgid "Pick a common command to fill in the number and parameters"
+msgstr "选择一个常用命令以填入编号和参数"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Plane"
+msgstr "Plane"
+
+msgid "Plugin \"{rule}\" wants to:"
+msgstr "插件“{rule}”要执行："
+
+msgid "Prompt for confirmation"
+msgstr "提示确认"
+
+msgid "Purple (Reboot Vehicle, Rally)"
+msgstr "紫色（重启载具、集结点）"
+
+msgid "RC & servos"
+msgstr "RC 和舵机"
+
+msgid "Reading the logic functions…"
+msgstr "正在读取逻辑功能…"
+
+msgctxt "group of inputs"
+msgid "Readouts"
+msgstr "读数"
+
+msgid "Reboot autopilot"
+msgstr "重启飞控"
+
+msgid "Reboot autopilot to bootloader"
+msgstr "重启飞控进入引导程序"
+
+msgid "Red (Servos Safed)"
+msgstr "红色（舵机已保护）"
+
+msgid "Relay switch"
+msgstr "继电器开关"
+
+msgid "Remove this action"
+msgstr "移除此动作"
+
+msgid "Remove this choice"
+msgstr "移除此选项"
+
+msgid "Remove this condition"
+msgstr "移除此条件"
+
+msgid "Remove this phrase"
+msgstr "移除此短语"
+
+msgid "Return to launch"
+msgstr "返航"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Rover"
+msgstr "Rover"
+
+msgid "Runs its actions each time it is pressed"
+msgstr "每次按下时执行其动作"
+
+msgid "Runs on the first click"
+msgstr "第一次点击即执行"
+
+msgid "SCRIPTING (ArduPilot), P1 = 2: stops the Lua scripts"
+msgstr "SCRIPTING（ArduPilot），P1 = 2：停止 Lua 脚本"
+
+msgid "SCRIPTING (ArduPilot), P1 = 3: stops the Lua scripts and starts them again"
+msgstr "SCRIPTING（ArduPilot），P1 = 3：停止 Lua 脚本并重新启动"
+
+msgid "STORAGE_FORMAT, P1 = 1 (first card), P2 = 1. Erases everything on it, the logs included."
+msgstr "STORAGE_FORMAT，P1 = 1（第一张卡），P2 = 1。擦除卡上的所有内容，包括日志。"
+
+msgid "Save every logic function and button / switch to a file"
+msgstr "将所有逻辑功能和按钮 / 开关保存到文件"
+
+msgid "Save only \"{ruleName}\" (and the buttons / switches it uses)"
+msgstr "仅保存“{ruleName}”（及其使用的按钮 / 开关）"
+
+msgid "Saved to {file}"
+msgstr "已保存到 {file}"
+
+msgid "Scripting: stop"
+msgstr "脚本：停止"
+
+msgid "Scripting: stop and restart"
+msgstr "脚本：停止并重启"
+
+msgid "Selected vehicle"
+msgstr "所选载具"
+
+msgctxt "logic function question: send the command to the vehicle"
+msgid "Send"
+msgstr "发送"
+
+msgid "Sent straight away (Prompt for confirmation is off for this function)"
+msgstr "立即发送（此功能的“提示确认”已关闭）"
+
+msgid "Set home here"
+msgstr "将家设在此处"
+
+msgctxt "group of actions: show text"
+msgid "Show"
+msgstr "显示"
+
+msgid "Shown here ▾"
+msgstr "此处显示 ▾"
+
+msgctxt "group of actions"
+msgid "Sound"
+msgstr "声音"
+
+msgid "Start from an example…"
+msgstr "从示例开始…"
+
+msgid "Start mission"
+msgstr "开始任务"
+
+msgid "Stay within 2 km of a point"
+msgstr "保持在某点 2 km 范围内"
+
+msgid "Stays on or off: actions for turning on, and for turning off"
+msgstr "保持开或关：开启时的动作和关闭时的动作"
+
+msgctxt "ArduPilot vehicle type"
+msgid "Sub"
+msgstr "Sub"
+
+msgid "Switch"
+msgstr "开关"
+
+msgid "Switch \"{name}\""
+msgstr "开关“{name}”"
+
+msgid "Switch: off"
+msgstr "开关：关"
+
+msgid "Switch: on"
+msgstr "开关：开"
+
+msgid "Take a picture"
+msgstr "拍照"
+
+msgid "The Actions tab: {presetList}."
+msgstr "“动作”标签页：{presetList}。"
+
+msgid "The Logic Controls tab (right-click a tab bar, Settings column)."
+msgstr "逻辑控制标签页（右键点击标签栏，设置列）。"
+
+msgid "The autopilot reports a failsafe: red FAILSAFE on the HUD, alarm sound and spoken"
+msgstr "飞控报告失控保护：HUD 上显示红色“失控保护”，发出警报声并语音提示"
+
+msgid "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so"
+msgstr "飞控报告空速传感器 1 故障 / 不健康：将 ARSPD_AUTOCAL 设为 1（先询问）并语音提示"
+
+msgid "The position, as latitude, longitude in degrees (e.g. 41.8594, -87.6085)"
+msgstr "位置，以纬度、经度表示，单位为度（例如 41.8594, -87.6085）"
+
+msgctxt "when … then …"
+msgid "Then"
+msgstr "则"
+
+msgid "This input no longer exists"
+msgstr "此输入已不存在"
+
+msgid "This is the real button: it sends to the vehicle."
+msgstr "这是真实的按钮：它会向载具发送命令。"
+
+msgid "This is the real switch: it sends to the vehicle."
+msgstr "这是真实的开关：它会向载具发送命令。"
+
+msgid "Ticked: vehicle commands from this function ask Send / Don't send first (recommended).\nUnticked: they are sent straight away. Arm and disarm always ask."
+msgstr "勾选：此功能发出的载具命令会先询问“发送 / 不发送”（推荐）。\n未勾选：立即发送。解锁和上锁始终会询问。"
+
+msgid "True for a moment each time the button is pressed"
+msgstr "每次按下按钮时短暂为真"
+
+msgid "True now"
+msgstr "当前为真"
+
+msgid "Turn off"
+msgstr "关闭"
+
+msgid "Turn off?"
+msgstr "关闭？"
+
+msgid "Turn on"
+msgstr "开启"
+
+msgid "Turn this logic function on or off"
+msgstr "开启或关闭此逻辑功能"
+
+msgid "Turned off"
+msgstr "已关闭"
+
+msgid "Use it"
+msgstr "使用"
+
+msgid "Use the vehicle's position now"
+msgstr "使用载具当前位置"
+
+msgid "VTOL: transition to forward flight"
+msgstr "VTOL：过渡到前飞"
+
+msgid "VTOL: transition to hover"
+msgstr "VTOL：过渡到悬停"
+
+msgctxt "group of actions"
+msgid "Vehicle"
+msgstr "载具"
+
+msgctxt "group of inputs"
+msgid "Vehicle"
+msgstr "载具"
+
+msgid "Vehicle (sent once each time it becomes active)"
+msgstr "载具（每次变为激活时发送一次）"
+
+msgid "Vehicle commands are sent without asking."
+msgstr "载具命令不经询问直接发送。"
+
+msgid "Vehicle here"
+msgstr "此处的载具"
+
+msgid "Vehicle {vehicleSelect}"
+msgstr "载具 {vehicleSelect}"
+
+msgid "Wait {field} seconds before it becomes active"
+msgstr "等待 {field} 秒后才变为激活"
+
+msgid "Waiting for the vehicle's answer"
+msgstr "正在等待载具应答"
+
+msgid "Watched by {watcherList}."
+msgstr "被 {watcherList} 监视。"
+
+msgid "Watching vehicle {watching}"
+msgstr "正在监视载具 {watching}"
+
+msgid "Weak link"
+msgstr "链路弱"
+
+msgid "When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it."
+msgstr "启用后，如果飞控拒绝（或未回应）开启时发送的内容，此开关会恢复为关；如果拒绝关闭，则恢复为开。禁用后，开关保持在你设置的位置；拒绝信息仍会显示在开关上。"
+
+msgid "When pressed"
+msgstr "按下时"
+
+msgid "When turned off"
+msgstr "关闭时"
+
+msgid "When turned on"
+msgstr "开启时"
+
+msgid "When {matchSelect} of these are true"
+msgstr "当以下条件中{matchSelect}为真时"
+
+msgid "When {when} for {hold} s: {actions}"
+msgstr "当 {when} 持续 {hold} s 时：{actions}"
+
+msgid "When {when}: {actions}"
+msgstr "当 {when} 时：{actions}"
+
+msgid "Where it is"
+msgstr "所在位置"
+
+msgid "Which buttons, switches and lights this panel shows"
+msgstr "此面板显示哪些按钮、开关和指示灯"
+
+msgid "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\nit stays off, as if turned off, so one set of functions serves a plane and a copter."
+msgstr "此功能适用于哪种载具。未连接该类载具时不适用：\n它保持关闭，如同被关闭一样，因此一套功能可同时用于固定翼和多旋翼。"
+
+msgid "Which vehicle this function watches, and sends its commands to"
+msgstr "此功能监视哪个载具，并向其发送命令"
+
+msgid "Works only while the vehicle is disarmed (SETTINGS › Buttons & Switches)"
+msgstr "仅在载具已上锁时可用（设置 › 按钮和开关）"
+
+msgid "Yellow (Mission)"
+msgstr "黄色（任务）"
+
+msgid "Your own buttons and switches"
+msgstr "你自己的按钮和开关"
+
+msgid "action \"{kind}\""
+msgstr "动作“{kind}”"
+
+msgctxt "when all of these are true"
+msgid "all"
+msgstr "全部"
+
+msgctxt "between two values"
+msgid "and"
+msgstr "和"
+
+msgctxt "joins conditions"
+msgid "and"
+msgstr "且"
+
+msgctxt "when any of these are true"
+msgid "any"
+msgstr "任一"
+
+msgid "asks first"
+msgstr "先询问"
+
+msgid "change mode to {mode}"
+msgstr "切换模式为 {mode}"
+
+msgctxt "logic condition operator"
+msgid "contains"
+msgstr "包含"
+
+msgctxt "a logic button's actions all succeeded"
+msgid "done"
+msgstr "完成"
+
+msgid "go to waypoint {seq}"
+msgstr "前往航点 {seq}"
+
+msgid "input \"{input}\""
+msgstr "输入“{input}”"
+
+msgctxt "condition: input is value"
+msgid "is"
+msgstr "为"
+
+msgctxt "logic condition operator"
+msgid "is"
+msgstr "等于"
+
+msgctxt "logic condition operator"
+msgid "is (=)"
+msgstr "等于 (=)"
+
+msgctxt "logic condition operator"
+msgid "is above"
+msgstr "高于"
+
+msgctxt "logic condition operator"
+msgid "is above (>)"
+msgstr "高于 (>)"
+
+msgctxt "logic condition operator"
+msgid "is at least"
+msgstr "不小于"
+
+msgctxt "logic condition operator"
+msgid "is at least (≥)"
+msgstr "不小于 (≥)"
+
+msgctxt "logic condition operator"
+msgid "is at most"
+msgstr "不大于"
+
+msgctxt "logic condition operator"
+msgid "is at most (≤)"
+msgstr "不大于 (≤)"
+
+msgctxt "logic condition operator"
+msgid "is below"
+msgstr "低于"
+
+msgctxt "logic condition operator"
+msgid "is below (<)"
+msgstr "低于 (<)"
+
+msgctxt "logic condition operator"
+msgid "is between"
+msgstr "介于"
+
+msgctxt "logic condition operator"
+msgid "is between (≤ x ≤)"
+msgstr "介于 (≤ x ≤)"
+
+msgctxt "logic condition operator"
+msgid "is not"
+msgstr "不等于"
+
+msgctxt "logic condition operator"
+msgid "is not (≠)"
+msgstr "不等于 (≠)"
+
+msgid "lat, lon (degrees)"
+msgstr "纬度, 经度（度）"
+
+msgid "no message just now"
+msgstr "当前无消息"
+
+msgctxt "a logic button's state"
+msgid "not pressed"
+msgstr "未按下"
+
+msgctxt "no actions"
+msgid "nothing"
+msgstr "无"
+
+msgctxt "the live value"
+msgid "now: {nowValue}"
+msgstr "当前：{nowValue}"
+
+msgctxt "a logic switch's state"
+msgid "off"
+msgstr "关"
+
+msgctxt "logic function turned off"
+msgid "off"
+msgstr "关"
+
+msgctxt "a logic switch's state"
+msgid "on"
+msgstr "开"
+
+msgid "operator \"{op}\""
+msgstr "运算符“{op}”"
+
+msgctxt "either value"
+msgid "or"
+msgstr "或"
+
+msgctxt "joins conditions"
+msgid "or"
+msgstr "或"
+
+msgid "play the {sound} sound"
+msgstr "播放 {sound} 声音"
+
+msgctxt "a logic button's state"
+msgid "pressed"
+msgstr "已按下"
+
+msgid "read the mission from the vehicle"
+msgstr "从载具读取任务"
+
+msgid "return to launch (RTL)"
+msgstr "返航（RTL）"
+
+msgid "say \"{text}\""
+msgstr "朗读“{text}”"
+
+msgid "send MAV_CMD {command} ({params})"
+msgstr "发送 MAV_CMD {command}（{params}）"
+
+msgid "sent without asking"
+msgstr "不经询问发送"
+
+msgid "set parameter {name} to {value}"
+msgstr "将参数 {name} 设为 {value}"
+
+msgid "set servo {servo} to {pwm} µs"
+msgstr "将舵机 {servo} 设为 {pwm} µs"
+
+msgid "show \"{text}\" on the HUD"
+msgstr "在 HUD 上显示“{text}”"
+
+msgid "show the message \"{text}\""
+msgstr "显示消息“{text}”"
+
+msgid "switch to {screen}"
+msgstr "切换到{screen}"
+
+msgid "the fixed-wing vehicle"
+msgstr "固定翼载具"
+
+msgid "the multirotor vehicle"
+msgstr "多旋翼载具"
+
+msgid "the selected vehicle"
+msgstr "所选载具"
+
+msgid "this isn't an MCS logic functions file"
+msgstr "这不是 MCS 逻辑功能文件"
+
+msgid "toggle the switch \"{name}\""
+msgstr "切换开关“{name}”"
+
+msgid "turn off the switch \"{name}\""
+msgstr "关闭开关“{name}”"
+
+msgid "turn on the switch \"{name}\""
+msgstr "打开开关“{name}”"
+
+msgid "turn relay {relay} off"
+msgstr "关闭继电器 {relay}"
+
+msgid "turn relay {relay} on"
+msgstr "打开继电器 {relay}"
+
+msgid "turn relay {relay} {state}"
+msgstr "将继电器 {relay} 设为{state}"
+
+msgid "turn {state} the switch \"{name}\""
+msgstr "将开关“{name}”切换为{state}"
+
+msgctxt "live value"
+msgid "unknown"
+msgstr "未知"
+
+msgid "vehicle {sysid}"
+msgstr "载具 {sysid}"
+
+msgid "vehicle {sysid} (if fixed-wing)"
+msgstr "载具 {sysid}（如为固定翼）"
+
+msgid "vehicle {sysid} (if multirotor)"
+msgstr "载具 {sysid}（如为多旋翼）"
+
+msgid "when it becomes active"
+msgstr "变为激活时"
+
+msgid "when it stops"
+msgstr "停止时"
+
+msgid "while active"
+msgstr "激活期间"
+
+msgid "words in the message"
+msgstr "消息中的文字"
+
+msgid "write the mission to the vehicle"
+msgstr "将任务写入载具"
+
+msgid "{added}. Made by a newer MCS, switched off or without a part: {parts}"
+msgstr "{added}。由较新的 MCS 创建，已关闭或缺少某一部分：{parts}"
+
+msgctxt "between two values"
+msgid "{low} and {high}"
+msgstr "{low} 和 {high}"
+
+msgid "{main}."
+msgstr "{main}。"
+
+msgid "{main}; when it stops: {stops}."
+msgstr "{main}；停止时：{stops}。"
+
+msgid "{name}: OFF, click to turn on"
+msgstr "{name}：关，点击打开"
+
+msgid "{name}: ON, click to turn off"
+msgstr "{name}：开，点击关闭"
+
+msgid "{n} button / switch"
+msgid_plural "{n} buttons / switches"
+msgstr[0] "{n} 个按钮 / 开关"
+
+msgid "{n} function"
+msgid_plural "{n} functions"
+msgstr[0] "{n} 个功能"
+
+msgid "{subject} {op} {values}"
+msgstr "{subject} {op} {values}"
+
+msgid "… sending"
+msgstr "… 发送中"

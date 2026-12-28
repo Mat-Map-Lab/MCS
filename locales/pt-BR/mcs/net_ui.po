@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Allow"
+msgstr "Permitir"
+
+msgid "Allowed until MCS closes"
+msgstr "Permitido até o MCS fechar"
+
+msgid "Click to change."
+msgstr "Clique para mudar."
+
+msgid "Its setting is Ask first (SETTINGS > Online services)."
+msgstr "A configuração dele é Perguntar antes (CONFIGURAÇÕES > Serviços online)."
+
+msgid "Just this once"
+msgstr "Só desta vez"
+
+msgid "Large downloads (simulators, firmware, radar loops) ask first on a metered connection."
+msgstr "Downloads grandes (simuladores, firmware, animações de radar) perguntam antes em uma conexão limitada."
+
+msgid "MCS wants to download from {label}."
+msgstr "O MCS quer baixar de {label}."
+
+msgctxt "network state"
+msgid "Mirrors only"
+msgstr "Só espelhos"
+
+msgctxt "the network menu's heading"
+msgid "NETWORK"
+msgstr "REDE"
+
+msgid "Network status not known yet."
+msgstr "Estado da rede ainda desconhecido."
+
+msgid "Network: {label}."
+msgstr "Rede: {label}."
+
+msgid "No connection"
+msgstr "Sem conexão"
+
+msgid "Not asked again until MCS closes"
+msgstr "Não pergunta de novo até o MCS fechar"
+
+msgid "Not now"
+msgstr "Agora não"
+
+msgid "Nothing leaves this PC: maps and terrain from what is already on it"
+msgstr "Nada sai deste PC: mapas e terreno vêm do que já está nele"
+
+msgctxt "network state"
+msgid "Offline"
+msgstr "Offline"
+
+msgctxt "network state"
+msgid "Online"
+msgstr "Online"
+
+msgid "Online services…"
+msgstr "Serviços online…"
+
+msgid "Only the mirrors and tile servers you or your organization set"
+msgstr "Só os espelhos e servidores de tiles que você ou sua organização definiram"
+
+msgid "Requests are failing: the network seems down."
+msgstr "As solicitações estão falhando: a rede parece estar fora do ar."
+
+msgid "Set by your organization's policy."
+msgstr "Definido pela política da sua organização."
+
+msgid "The connection is metered. Download from {label} on it?"
+msgstr "A conexão é limitada. Baixar de {label} por ela?"
+
+msgid "The connection is metered: large downloads ask first."
+msgstr "A conexão é limitada: downloads grandes perguntam antes."
+
+msgid "The outside services, each by its setting below"
+msgstr "Os serviços externos, cada um conforme a configuração abaixo"
+
+msgid "Turn it On: not asked again"
+msgstr "Mudar para Ligado: não pergunta de novo"
+
+msgid "Vehicle links (serial, UDP, TCP, the GCS relay) are never affected."
+msgstr "Os links com veículos (serial, UDP, TCP, a retransmissão GCS) nunca são afetados."
+
+msgid "Vehicle links are never affected."
+msgstr "Os links com veículos nunca são afetados."
+
+msgid "metered"
+msgstr "limitada"

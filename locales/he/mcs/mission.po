@@ -1,0 +1,1844 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "% of F1"
+msgstr "% מ-F1"
+
+msgid "(jump, item {item})"
+msgstr "(קפיצה, פריט {item})"
+
+msgid "(loiter circle)"
+msgstr "(מעגל שיוט)"
+
+msgid "+ Add ▾"
+msgstr "+ הוספה ▾"
+
+msgctxt "aim point: a third of the way down the runway"
+msgid "1/3 down"
+msgstr "אחרי 1/3"
+
+msgctxt "aim point: a quarter of the way down the runway"
+msgid "1/4 down"
+msgstr "אחרי 1/4"
+
+msgid "2.4 GHz, 60% of the first Fresnel zone"
+msgstr "2.4 GHz, 60% מאזור פרנל הראשון"
+
+msgid "900 MHz, 30% of the first Fresnel zone"
+msgstr "900 MHz, 30% מאזור פרנל הראשון"
+
+msgid "A half-turn loiter at each end of the line, joined by legs that follow the line the turn radius to either side (a waypoint at each bend): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "שיוט של חצי סיבוב בכל קצה של הקו, מחוברים בקטעים שעוקבים אחרי הקו במרחק רדיוס הפנייה מכל צד (נקודת ציון בכל עיקול): לכל שיוט נכנסים על המעגל שלו ויוצאים במשיק, והקפות חוזרות עם DO_JUMP"
+
+msgid "A line needs at least 2 points"
+msgstr "קו צריך לפחות 2 נקודות"
+
+msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
+msgstr "שיוט בכל קצה של הקו, בכיוונים מנוגדים, מחוברים בקטעים שמצטלבים ביניהם (מקצה אחד של הקו לשני: העיקולים אינם נלקחים בחשבון): לכל שיוט נכנסים על המעגל שלו ויוצאים במשיק, והקפות חוזרות עם DO_JUMP"
+
+msgctxt "altitude frame: above mean sea level, abbreviated"
+msgid "Abs"
+msgstr "מוחלט"
+
+msgctxt "altitude frame: above mean sea level"
+msgid "Absolute (AMSL)"
+msgstr "מוחלט (AMSL)"
+
+msgid "Add corner here"
+msgstr "הוספת פינה כאן"
+
+msgid "Add corners"
+msgstr "הוספת פינות"
+
+msgid "Add corners to this area"
+msgstr "הוספת פינות לאזור זה"
+
+msgid "Add corners to this polygon"
+msgstr "הוספת פינות למצולע זה"
+
+msgid "Add point here"
+msgstr "הוספת נקודה כאן"
+
+msgid "Add points"
+msgstr "הוספת נקודות"
+
+msgid "Add points to this line"
+msgstr "הוספת נקודות לקו הזה"
+
+msgid "Add rally point here"
+msgstr "הוספת נקודת התכנסות כאן"
+
+msgid "Add waypoint here"
+msgstr "הוספת נקודת ציון כאן"
+
+msgid "Add waypoints to the mission to draw it."
+msgstr "הוסף נקודות ציון למשימה כדי לצייר אותה."
+
+msgctxt "runway: where on it the approach angle leads to"
+msgid "Aim point"
+msgstr "נקודת כיוון"
+
+msgid "All runways"
+msgstr "כל המסלולים"
+
+msgid "Along longest edge"
+msgstr "לאורך הצלע הארוכה"
+
+msgctxt "mission table column: altitude"
+msgid "Alt ({altUnit})"
+msgstr "גובה ({altUnit})"
+
+msgid "Altitude ({altUnit})"
+msgstr "גובה ({altUnit})"
+
+msgid "Altitude frame of every survey waypoint"
+msgstr "מסגרת הגובה של כל נקודות הציון בסקר"
+
+msgid "Altitude frame of the survey's waypoints"
+msgstr "מסגרת הגובה של נקודות הציון בסקר"
+
+msgid "Altitude of every survey waypoint"
+msgstr "הגובה של כל נקודת ציון בסקר"
+
+msgid "Altitude of every survey waypoint, in the frame next to it"
+msgstr "הגובה של כל נקודת ציון בסקר, במסגרת שלצדו"
+
+msgid "Altitude {alt} AMSL"
+msgstr "גובה {alt} AMSL"
+
+msgid "An area needs at least 3 corners"
+msgstr "אזור דורש לפחות 3 פינות"
+
+msgid "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance."
+msgstr "הערכה של מה שכלי הטיס יטוס מהמשימה, לפי הפרמטרים שלו: מהירות אוויר, פניות (ניווט L1, מגבלת הטיה), טיפוסים וירידות (TECS). ביצועים היפותטיים, לא תחזית שאפשר לסמוך עליה: אוויר שקט, וכלי טיס שמשיג את מה שהפרמטרים שלו מבקשים. טיפוס בפניות חדות עשוי להימשך מעט יותר מהמוצג. אין להשתמש בזה להערכת מרווח מפני שטח או ממכשולים."
+
+msgctxt "direction of the survey lines"
+msgid "Angle (°)"
+msgstr "זווית (°)"
+
+msgctxt "mission table column: leg climb angle"
+msgid "Angle (°)"
+msgstr "זווית (°)"
+
+msgid "Antenna LOS"
+msgstr "קו ראייה לאנטנה"
+
+msgid "Antenna LOS · all ground stations"
+msgstr "קו ראייה לאנטנה · כל תחנות הקרקע"
+
+msgctxt "runway: its approach angle"
+msgid "Approach angle (°)"
+msgstr "זווית גישה (°)"
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction (counter-clockwise: it is negative). Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane מתעלם מרדיוס LOITER_TIME: הוא תמיד טס ב-WP_LOITER_RAD ({loiterRad}). רק הסימן משמש: שלילי = נגד כיוון השעון, 0 או חיובי = הכיוון של WP_LOITER_RAD (נגד כיוון השעון: הוא שלילי). הזן 0 או את הערך של WP_LOITER_RAD, שלילי לנגד כיוון השעון."
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD ({loiterRad}). Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane מתעלם מרדיוס LOITER_TIME: הוא תמיד טס ב-WP_LOITER_RAD ({loiterRad}). רק הסימן משמש: שלילי = נגד כיוון השעון, 0 או חיובי = הכיוון של WP_LOITER_RAD. הזן 0 או את הערך של WP_LOITER_RAD, שלילי לנגד כיוון השעון."
+
+msgid "ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise."
+msgstr "ArduPlane מתעלם מרדיוס LOITER_TIME: הוא תמיד טס ב-WP_LOITER_RAD. רק הסימן משמש: שלילי = נגד כיוון השעון, 0 או חיובי = הכיוון של WP_LOITER_RAD. הזן 0 או את הערך של WP_LOITER_RAD, שלילי לנגד כיוון השעון."
+
+msgctxt "survey area"
+msgid "Area"
+msgstr "אזור"
+
+msgctxt "mission table column: leg bearing"
+msgid "Bearing (°)"
+msgstr "כיוון (°)"
+
+msgid "Bearing from the previous waypoint (° true)"
+msgstr "כיוון מנקודת הציון הקודמת (° אמיתי)"
+
+msgctxt "line of sight"
+msgid "Blocked"
+msgstr "חסום"
+
+msgctxt "map tool: box select"
+msgid "Box"
+msgstr "מלבן"
+
+msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
+msgstr "בחירת מלבן: גרור מלבן כדי לבחור את הנקודות שבתוכו, מכל רשימה מוצגת (החזק Ctrl כדי להוסיף לבחירה). Shift+גרירה עושה זאת בלי לבחור בכלי."
+
+msgid "Camera every ({shortUnit})"
+msgstr "מצלמה כל ({shortUnit})"
+
+msgid "Can't compare these altitude frames"
+msgstr "לא ניתן להשוות בין מסגרות גובה אלה"
+
+msgctxt "survey area"
+msgid "Center"
+msgstr "מרכז"
+
+msgid "Change the altitude frame of every mission item"
+msgstr "שינוי מסגרת הגובה של כל פריטי המשימה"
+
+msgid "Change the altitude frame of every rally point"
+msgstr "שינוי מסגרת הגובה של כל נקודות ההתכנסות"
+
+msgid "Checked for line of sight. Off: it stays in the mission, not checked"
+msgstr "נבדקת לקו ראייה. כבוי: היא נשארת במשימה, ללא בדיקה"
+
+msgctxt "survey area shape"
+msgid "Circle"
+msgstr "מעגל"
+
+msgid "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)"
+msgstr "עיגול שהכלי חייב להישאר בתוכו: לחץ על המרכז (הרדיוס מברירת המחדל של רדיוס העיגול; גרור את הידית לשינוי)"
+
+msgid "Circle the vehicle must stay out of: click the center"
+msgstr "עיגול שהכלי חייב להישאר מחוצה לו: לחץ על המרכז"
+
+msgid "Circles across the strip, one after the other along the line, to look at each stretch from all sides"
+msgstr "מעגלים לרוחב הרצועה, זה אחר זה לאורך הקו, כדי לראות כל קטע מכל הצדדים"
+
+msgctxt "line of sight: nothing in the way"
+msgid "Clear"
+msgstr "פנוי"
+
+msgid "Click a map to place it (Esc cancels)"
+msgstr "לחץ על מפה כדי למקם (Esc מבטל)"
+
+msgid "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Shift / Ctrl+click in Command, a parameter, Alt or Frame also marks that column's cells in the selected rows: a value typed or picked in one goes to all of them. Drag a row's number to move it (with the other selected rows)."
+msgstr "לחץ על שורה כדי לבחור אותה, Ctrl+לחיצה כדי להוסיף או להסיר אחת, Shift+לחיצה לטווח, Ctrl+A לכולן. Shift / Ctrl+לחיצה בפקודה, בפרמטר, ב-Alt או במסגרת מסמנת גם את תאי העמודה בשורות הנבחרות: ערך שמוקלד או נבחר באחד עובר לכולם. גרור את מספר השורה כדי להזיז אותה (עם השורות הנבחרות האחרות)."
+
+msgid "Click again, press Esc or click off the map to put it down."
+msgstr "לחץ שוב, הקש Esc או לחץ מחוץ למפה כדי להפסיק להשתמש בכלי המפה."
+
+msgid "Click its center on the map, then drag its edge or type the radius"
+msgstr "לחץ על מרכזו במפה, ואז גרור את שפתו או הקלד את הרדיוס"
+
+msgid "Click its landing threshold on the map, then its far end"
+msgstr "לחץ על סף הנחיתה שלו במפה, ואז על הקצה הרחוק"
+
+msgid "Click the map along a road, river or shore, then Finish (or Esc)"
+msgstr "לחץ על המפה לאורך כביש, נהר או חוף, ואז סיום (או Esc)"
+
+msgid "Click the map for each corner, then Finish (or Esc)"
+msgstr "לחץ על המפה לכל פינה, ואז סיום (או Esc)"
+
+msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
+msgstr "לחץ על המפה כדי להוסיף פינות בסוף אזור זה (גרור פינה להזזה; ⊕ על צלע מוסיף פינה; לחיצה ימנית על פינה מוחקת אותה)"
+
+msgid "Click the map to add points at the end of this line (drag a point to move it; ⊕ on the line inserts one; right-click a point to delete it)"
+msgstr "לחץ על המפה כדי להוסיף נקודות בסוף הקו הזה (גרור נקודה להזזה; ⊕ על הקו מוסיף נקודה; לחיצה ימנית על נקודה למחיקתה)"
+
+msgid "Click the map where another crew's antenna is, for Antenna LOS"
+msgstr "לחץ על המפה היכן שנמצאת האנטנה של צוות אחר, עבור קו ראייה לאנטנה"
+
+msgid "Click the runway's far end"
+msgstr "לחצו על הקצה הרחוק של המסלול"
+
+msgid "Climb angle from the previous waypoint (negative = descending)"
+msgstr "זווית טיפוס מנקודת הציון הקודמת (שלילית = ירידה)"
+
+msgid "Clockwise"
+msgstr "עם כיוון השעון"
+
+msgctxt "plan list: the mission (its commands)"
+msgid "Command"
+msgstr "פקודה"
+
+msgid "Command not in MCS's list; parameters shown raw"
+msgstr "הפקודה לא ברשימה של MCS; הפרמטרים מוצגים גולמיים"
+
+msgctxt "survey pattern"
+msgid "Concentric"
+msgstr "קונצנטרי"
+
+msgid "Concentric rings"
+msgstr "טבעות קונצנטריות"
+
+msgid "Contents"
+msgstr "תוכן"
+
+msgctxt "copy a position"
+msgid "Copy {format}: {text}"
+msgstr "העתקת {format}: {text}"
+
+msgid "Counterclockwise"
+msgstr "נגד כיוון השעון"
+
+msgid "Criterion"
+msgstr "קריטריון"
+
+msgctxt "survey pattern"
+msgid "Crosshatch"
+msgstr "רשת מוצלבת"
+
+msgctxt "cruise speed, with its unit"
+msgid "Cruise ({speedUnit})"
+msgstr "שיוט ({speedUnit})"
+
+msgctxt "Earth curvature"
+msgid "Curvature"
+msgstr "עקמומיות"
+
+msgid "Custom Fresnel zone"
+msgstr "אזור פרנל מותאם אישית"
+
+msgid "DO_JUMP (item {jumpItem}): from home back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (פריט {jumpItem}): מהבית חזרה לפריט {target}. הלולאה מצוירת פעם נוספת אחריו."
+
+msgid "DO_JUMP (item {jumpItem}): from item {fromItem} back to item {target}. The loop is drawn once more after it."
+msgstr "DO_JUMP (פריט {jumpItem}): מפריט {fromItem} חזרה לפריט {target}. הלולאה מצוירת פעם נוספת אחריו."
+
+msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
+msgstr "DO_SET_CAM_TRIGG_DIST: המצלמה מופעלת בכל מרחק כזה, מנקודת הציון הראשונה עד האחרונה (ואז מוחזרת ל-0). 0 = ללא פקודות מצלמה"
+
+msgctxt "button: turn a survey into plain rows"
+msgid "Decompose"
+msgstr "פירוק"
+
+msgctxt "button: delete this row"
+msgid "Delete"
+msgstr "מחיקה"
+
+msgid "Delete circle"
+msgstr "מחיקת עיגול"
+
+msgid "Delete every selected item, of every list"
+msgstr "מחיקת כל הפריטים הנבחרים, מכל הרשימות"
+
+msgid "Delete it (Undo brings it back)"
+msgstr "מחיקה (ביטול פעולה מחזיר)"
+
+msgid "Delete item {itemNumber}"
+msgstr "מחיקת פריט {itemNumber}"
+
+msgid "Delete polygon"
+msgstr "מחיקת מצולע"
+
+msgid "Delete rally point R{itemNumber}"
+msgstr "מחיקת נקודת התכנסות R{itemNumber}"
+
+msgid "Delete return point"
+msgstr "מחיקת נקודת החזרה"
+
+msgid "Delete selected"
+msgstr "מחיקת הנבחרים"
+
+msgid "Delete the survey and its waypoints (Undo brings them back)"
+msgstr "מחיקת הסקר ונקודות הציון שלו (ביטול פעולה מחזיר אותם)"
+
+msgid "Delete this corner"
+msgstr "מחיקת פינה זו"
+
+msgid "Delete this point"
+msgstr "מחיקת הנקודה הזו"
+
+msgid "Delete this runway: the waypoints held on it stay where they are, unlocked (Undo brings it back)"
+msgstr "מחיקת המסלול הזה: נקודות הציון המוחזקות עליו נשארות במקומן, ללא נעילה (ביטול פעולה מחזיר אותו)"
+
+msgid "Delete {name}"
+msgstr "מחיקת {name}"
+
+msgid "Diagonal legs from side to side, with one waypoint per turn"
+msgstr "מקטעים אלכסוניים מצד לצד, עם נקודת ציון אחת בכל פנייה"
+
+msgctxt "runway: a landing direction, as 09 or 27"
+msgid "Direction"
+msgstr "כיוון"
+
+msgid "Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"
+msgstr "הכיוון סביב שני השיוטים, כפי שנראה במפה: הוא קובע באיזה צד של הקו נמצא כל קטע ישר"
+
+msgid "Direction around each ring, as seen on the map"
+msgstr "הכיוון סביב כל טבעת, כפי שנראה במפה"
+
+msgid "Direction around the center, as seen on the map (clockwise = right turns, the standard)"
+msgstr "הכיוון סביב המרכז, כפי שנראה במפה (עם כיוון השעון = פניות ימינה, התקן)"
+
+msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
+msgstr "הכיוון סביב השיוט הראשון, כפי שנראה במפה; השני פונה בכיוון ההפוך"
+
+msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
+msgstr "הכיוון שאליו הוא נסחף, במעלות אמיתיות (90 = מזרחה). גלגלת העכבר בזמן מיקוד: משנה בצעדים"
+
+msgid "Direction of the first leg out from the center, degrees true. Mouse wheel while focused: steps it"
+msgstr "כיוון המקטע הראשון מהמרכז, במעלות אמיתיות. גלגלת העכבר בזמן מיקוד: משנה בצעדים"
+
+msgid "Direction of the first leg out from the center, degrees true; for a second search over the same area, turn it by 30°. Mouse wheel while focused: steps it"
+msgstr "כיוון המקטע הראשון מהמרכז, במעלות אמיתיות; לחיפוש שני מעל אותו אזור, סובב אותו ב-30°. גלגלת העכבר בזמן מיקוד: משנה בצעדים"
+
+msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
+msgstr "כיוון הקווים, במעלות אמיתיות (0 = טיסה צפון / דרום, 90 = מזרח / מערב). גלגלת העכבר בזמן מיקוד: משנה בצעדים"
+
+msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
+msgstr "הכיוון שבו המקטעים חוצים את האזור, במעלות אמיתיות (0 = צפון / דרום, 90 = מזרח / מערב); כל מקטע נוטה ממנו כדי להגיע לפנייה הבאה. גלגלת העכבר בזמן מיקוד: משנה בצעדים"
+
+msgctxt "mission table column: leg distance"
+msgid "Dist ({distUnit})"
+msgstr "מרחק ({distUnit})"
+
+msgid "Distance along the line from one loop to the next (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "המרחק לאורך הקו מלולאה אחת לבאה (לפחות {MIN_SPACING} m). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance between lines (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "המרחק בין הקווים (לפחות {MIN_SPACING} m). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance between rings (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "המרחק בין הטבעות (לפחות {MIN_SPACING} m). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance between turns on the same side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "המרחק בין פניות באותו צד (לפחות {MIN_SPACING} m). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance from the center to the edge (or drag the handle on the circle's east edge). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "המרחק מהמרכז לקצה (או גרור את הידית שבקצה המזרחי של המעגל). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgid "Distance from the previous waypoint"
+msgstr "מרחק מנקודת הציון הקודמת"
+
+msgid "Drag to change the radius"
+msgstr "גרור כדי לשנות את הרדיוס"
+
+msgid "Drag to give the list more or less room; double-click: as it was"
+msgstr "גרור כדי לתת לרשימה יותר או פחות מקום; לחיצה כפולה: כפי שהיה"
+
+msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
+msgstr "ציור על המפות של המרחק מכל נקודת ציון המוחזקת על גישה אל הקצה הקרוב של המסלול"
+
+msgid "Drift ({speedUnit})"
+msgstr "סחיפה ({speedUnit})"
+
+msgid "Drifts {driftText}"
+msgstr "סחיפה {driftText}"
+
+msgid "Drop this runway (Esc)"
+msgstr "ביטול המסלול הזה (Esc)"
+
+msgid "Each leg ends this far inside the boundary (0 = on it)"
+msgstr "כל מקטע מסתיים במרחק זה בתוך הגבול (0 = עליו)"
+
+msgid "Each line goes on past the area's edge by this much, so the turn is made outside the area"
+msgstr "כל קו ממשיך מעבר לשולי האזור במרחק זה, כך שהפנייה מתבצעת מחוץ לאזור"
+
+msgid "Edge margin ({shortUnit})"
+msgstr "שוליים ({shortUnit})"
+
+msgid "Effective Earth radius factor k"
+msgstr "מקדם רדיוס כדור הארץ האפקטיבי k"
+
+msgctxt "runway: its aim point's elevation, with the unit"
+msgid "Elevation ({altUnit})"
+msgstr "גובה ({altUnit})"
+
+msgctxt "mission table column"
+msgid "Entry tangent"
+msgstr "משיק כניסה"
+
+msgid "Every leg stays at least this far inside the boundary (0 = up to it)"
+msgstr "כל מקטע נשאר לפחות במרחק זה בתוך הגבול (0 = עד אליו)"
+
+msgctxt "fence tool: exclusion circle, abbreviated"
+msgid "Excl. circle"
+msgstr "עיגול החרגה"
+
+msgctxt "fence tool: exclusion polygon"
+msgid "Exclusion"
+msgstr "החרגה"
+
+msgid "Exclusion circle (drag to move)"
+msgstr "מעגל החרגה (גרור כדי להזיז)"
+
+msgid "Exclusion circle here"
+msgstr "עיגול החרגה כאן"
+
+msgid "Exclusion polygon {polygon}, corner {corner}"
+msgstr "פוליגון החרגה {polygon}, פינה {corner}"
+
+msgctxt "survey pattern"
+msgid "Expanding square"
+msgstr "ריבוע מתרחב"
+
+msgid "Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"
+msgstr "חיפוש בריבוע מתרחב: ממרכז האזור החוצה במקטעים של 1, 1, 2, 2, 3, 3… מרווחים עם פניות של 90°, עד שמקטע היה יוצא מהאזור"
+
+msgid "Expected path"
+msgstr "מסלול צפוי"
+
+msgctxt "runway: the end away from the threshold"
+msgid "Far end"
+msgstr "קצה רחוק"
+
+msgctxt "map layer: geofence"
+msgid "Fence"
+msgstr "גדר"
+
+msgid "Fence return point"
+msgstr "נקודת חזרה של הגדר"
+
+msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
+msgstr "נקודת החזרה של הגדר: לחץ כדי למקם או להזיז אותה. ArduPlane טס לכאן לאחר חריגה רק אם FENCE_ACTION הוא 6 או 7 (Guided) ו-FENCE_RET_RALLY הוא 0"
+
+msgctxt "survey pattern"
+msgid "Figure 8"
+msgstr "ספרה 8"
+
+msgid "File > Import"
+msgstr "קובץ > ייבוא"
+
+msgid "File > Open mission"
+msgstr "קובץ > פתיחת משימה"
+
+msgid "Find"
+msgstr "חיפוש"
+
+msgid "Finish area"
+msgstr "סיום אזור"
+
+msgid "Finish corners"
+msgstr "סיום פינות"
+
+msgid "Finish line"
+msgstr "סיום קו"
+
+msgid "Finish points"
+msgstr "סיום נקודות"
+
+msgid "Finish polygon"
+msgstr "סיום מצולע"
+
+msgid "Finish this polygon (Esc); the next click starts a new one"
+msgstr "סיום המצולע הזה (Esc); הלחיצה הבאה מתחילה חדש"
+
+msgid "Finish this survey area (Esc); drag its corners to change it"
+msgstr "סיום אזור הסקר הזה (Esc); גרור את פינותיו כדי לשנות אותו"
+
+msgid "Finish this survey line (Esc); drag its points to change it"
+msgstr "סיום קו הסקר הזה (Esc); גרור את נקודותיו כדי לשנות אותו"
+
+msgid "First point"
+msgstr "נקודה ראשונה"
+
+msgid "First point, left side"
+msgstr "נקודה ראשונה, צד שמאל"
+
+msgid "First point, right side"
+msgstr "נקודה ראשונה, צד ימין"
+
+msgid "Fit all columns"
+msgstr "התאמת כל העמודות"
+
+msgid "Fit this column"
+msgstr "התאמת עמודה זו"
+
+msgid "Flown straight from the previous waypoint's height above the ground"
+msgstr "טיסה ישרה מהגובה מעל הקרקע של נקודת הציון הקודמת"
+
+msgid "Fly in along the first loiter's circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way, and that loiter turns only as far as where it is left"
+msgstr "כניסה לאורך המעגל של השיוט הראשון: נקודת הציון הראשונה ממוקמת היכן שהקטע מנקודת הציון הקודמת משיק למעגל, בכיוון הפנייה, והשיוט הזה פונה רק עד לנקודת היציאה ממנו"
+
+msgid "Fly into the first loiter along its circle: its first waypoint goes where the leg from the waypoint before touches the circle, going the turn's way"
+msgstr "כניסה לשיוט הראשון לאורך המעגל שלו: נקודת הציון הראשונה ממוקמת היכן שהקטע מנקודת הציון הקודמת משיק למעגל, בכיוון הפנייה"
+
+msgid "Fly into the loiter along its circle: MCS adds a waypoint before it, on the circle where the leg from the point before touches it going the loiter's way round, and moves it with the loiter, its radius and direction"
+msgstr "כניסה לשיוט לאורך המעגל שלו: MCS מוסיף לפניו נקודת ציון, על המעגל היכן שהקטע מהנקודה הקודמת משיק לו בכיוון השיוט, ומזיז אותה עם השיוט, הרדיוס והכיוון שלו"
+
+msgid "Fly the circles as LOITER_TURNS. Off: rings of waypoints"
+msgstr "הטסת המעגלים כ-LOITER_TURNS. כבוי: טבעות של נקודות ציון"
+
+msgid "Fly the rings from the boundary in, or from the middle out"
+msgstr "טיסת הטבעות מהגבול פנימה, או מהאמצע החוצה"
+
+msgid "Follows the ground (with terrain data on board)"
+msgstr "עוקב אחר הקרקע (עם נתוני פני שטח על הכלי)"
+
+msgctxt "mission table column: altitude frame"
+msgid "Frame"
+msgstr "מסגרת"
+
+msgid "Frequency (MHz)"
+msgstr "תדר (MHz)"
+
+msgid "Fresnel"
+msgstr "פרנל"
+
+msgid "Fresnel zone clearance (% of its radius)"
+msgstr "מרווח אזור פרנל (% מהרדיוס שלו)"
+
+msgid "Fresnel zone obstructed"
+msgstr "אזור פרנל חסום"
+
+msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
+msgstr "ממצולע של גדר, או ממצולע או קו של שכבת-על (נוצר עותק: שינוי של אחד אינו משנה את האחר)"
+
+msgctxt "map tool: ground station"
+msgid "GCS"
+msgstr "GCS"
+
+msgid "Geometric line of sight"
+msgstr "קו ראייה גאומטרי"
+
+msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
+msgstr "כלי תחנת קרקע: לחיצה על המפה מוסיפה תחנת קרקע של צוות נוסף (קו ראייה לאנטנה); גרור אחת כדי להזיז אותה"
+
+msgid "Ground stations"
+msgstr "תחנות קרקע"
+
+msgctxt "tag on home's row in the mission table"
+msgid "HOME"
+msgstr "בית"
+
+msgid "Height ({altUnit})"
+msgstr "גובה ({altUnit})"
+
+msgid "Hide it on the maps: what it does in the mission stays"
+msgstr "הסתרה במפות: מה שהוא עושה במשימה נשאר"
+
+msgid "Hide {name}"
+msgstr "הסתרת {name}"
+
+msgid "Hold on {runwayName}'s approach"
+msgstr "החזקה על הגישה ל-{runwayName}"
+
+msgid "Holds the waypoint on this runway's approach: it stays on the extended centerline, and goes with the runway"
+msgstr "מחזיק את נקודת הציון על הגישה למסלול הזה: היא נשארת על המשך קו האמצע וזזה עם המסלול"
+
+msgctxt "ground station at the home position"
+msgid "Home"
+msgstr "בית"
+
+msgctxt "map tool: the plan's home"
+msgid "Home"
+msgstr "בית"
+
+msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
+msgstr "גובה הבית מעל פני הים: גובה הקרקע שם כשהבית מוזז (מוגדר במפה, נגרר או שמיקומו מוקלד)"
+
+msgid "Home matches"
+msgstr "נקודת הבית תואמת"
+
+msgid "Home tool: a click on the map puts the mission's home there, on the ground"
+msgstr "כלי בית: לחיצה על המפה ממקמת שם את הבית של המשימה, על הקרקע"
+
+msgid "Home: the vehicle's, else the mission's"
+msgstr "בית: של הכלי, אחרת של המשימה"
+
+msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
+msgstr "באיזו מהירות נסחף מה שמחפשים (0 = אינו נסחף): כל נקודת ציון מוזזת למקום שבו יהיה אז מקומה בתבנית, מתחילת החיפוש. דורש את מהירות החיפוש"
+
+msgid "How fast what is searched for drifts along the line, from its first point (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, and the search is repeated to the end of the line. Needs the search speed"
+msgstr "באיזו מהירות נסחף מה שמחפשים לאורך הקו, מהנקודה הראשונה שלו (0 = אינו נסחף): כל נקודת ציון מוזזת למקום שבו יהיה אז מקומה בתבנית, והחיפוש חוזר עד סוף הקו. דורש את מהירות החיפוש"
+
+msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
+msgstr "באיזה גובה זווית הגישה עוברת בנקודת הכיוון, בייחוס שלידו. 0 מעל פני השטח: היא פוגשת שם את הקרקע; 15: היא עוברת 15 מעליה"
+
+msgid "In MCS"
+msgstr "ב-MCS"
+
+msgid "In any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "בכל תבנית ש-MCS קורא (מעלות עשרוניות, מעלות-דקות-שניות, UTM,‏ MGRS); ‏Enter מחיל"
+
+msgid "In line of sight: {names}"
+msgstr "בקו ראייה: {names}"
+
+msgid "In the mission: one row, items {items}"
+msgstr "במשימה: שורה אחת, פריטים {items}"
+
+msgctxt "fence tool: inclusion circle, abbreviated"
+msgid "Incl. circle"
+msgstr "עיגול הכללה"
+
+msgctxt "fence tool: inclusion polygon"
+msgid "Inclusion"
+msgstr "הכללה"
+
+msgid "Inclusion circle (drag to move)"
+msgstr "מעגל הכללה (גרור כדי להזיז)"
+
+msgid "Inclusion circle here"
+msgstr "עיגול הכללה כאן"
+
+msgid "Inclusion polygon {polygon}, corner {corner}"
+msgstr "פוליגון הכללה {polygon}, פינה {corner}"
+
+msgid "Insert waypoint after selected"
+msgstr "הוספת נקודת ציון אחרי הנבחרת"
+
+msgid "Inside to outside"
+msgstr "מבפנים החוצה"
+
+msgid "It has no polygons or lines to start from"
+msgstr "אין לה מצולעים או קווים להתחיל מהם"
+
+msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
+msgstr "פריט {item}: עיגול ברדיוס {radius} הדוק יותר מיכולת הפנייה של כלי טיס זה: כ-{least} במהירות {speed} ובמגבלת הטיה של {bank}°, באוויר שקט. הוא עלול להמשיך להקיף לצדו ולעולם לא להמשיך במשימה, לא משנה מה המסלול הצפוי מראה אחריו."
+
+msgid "Item {item}: {text}"
+msgstr "פריט {item}: {text}"
+
+msgid "Items {entryItem}–{loiterItem}: the waypoint MCS keeps for the tangent entry, then the loiter"
+msgstr "פריטים {entryItem}–{loiterItem}: נקודת הציון ש-MCS מתחזק עבור הכניסה במשיק, ואחריה השיוט"
+
+msgid "Items {firstItem}–{lastItem} (as sent to the vehicle). Drag to move the survey."
+msgstr "פריטים {firstItem}–{lastItem} (כפי שנשלחים לכלי). גרור כדי להזיז את הסקר."
+
+msgid "Its area and corners on the maps; its track is always shown"
+msgstr "האזור והפינות שלו במפות; המסלול שלו תמיד מוצג"
+
+msgid "Its lines on the maps"
+msgstr "הקווים שלה במפות"
+
+msgid "Its marker on the maps, and its name where the path is hovered"
+msgstr "הסמן שלה במפות, והשם שלה היכן שמרחפים מעל המסלול"
+
+msgid "Its marker on the maps; Antenna LOS still uses it"
+msgstr "הסמן שלה במפות; קו ראייה לאנטנה עדיין משתמש בה"
+
+msgid "Jump (item {jumpItem}) to {target}"
+msgstr "קפיצה (פריט {jumpItem}) אל {target}"
+
+msgid "Jump {target}"
+msgstr "קפיצה {target}"
+
+msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
+msgstr "נחיתה בכיוון ההפוך: נקודות הציון המוחזקות על גישה אחת עוברות לשנייה. כל קצה שומר על זווית הגישה שלו"
+
+msgid "Lap length {lengthText}"
+msgstr "אורך הקפה {lengthText}"
+
+msgctxt "racetrack: times round"
+msgid "Laps"
+msgstr "הקפות"
+
+msgid "Laps {forever}"
+msgstr "הקפות {forever}"
+
+msgctxt "map tool: lasso select"
+msgid "Lasso"
+msgstr "לאסו"
+
+msgid "Lasso select: draw a loop around the points to select, of every list shown (hold Ctrl to add to the selection)."
+msgstr "בחירת לאסו: צייר לולאה סביב הנקודות לבחירה, מכל רשימה מוצגת (החזק Ctrl כדי להוסיף לבחירה)."
+
+msgid "Last point"
+msgstr "נקודה אחרונה"
+
+msgid "Last point, left side"
+msgstr "נקודה אחרונה, צד שמאל"
+
+msgid "Last point, right side"
+msgstr "נקודה אחרונה, צד ימין"
+
+msgctxt "mission table column: latitude"
+msgid "Lat"
+msgstr "קו רוחב"
+
+msgctxt "mission table column: a leg between two waypoints"
+msgid "Leg"
+msgstr "קטע"
+
+msgid "Leg {legName}"
+msgstr "קטע {legName}"
+
+msgctxt "runway: its length, with the unit"
+msgid "Length ({lengthUnit})"
+msgstr "אורך ({lengthUnit})"
+
+msgid "Length of the first leg and distance between legs side by side (at least {MIN_SPACING} m). Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "אורך המקטע הראשון והמרחק בין מקטעים סמוכים (לפחות {MIN_SPACING} m). גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgid "Length {lengthText}"
+msgstr "אורך {lengthText}"
+
+msgid "Line color"
+msgstr "צבע קו"
+
+msgid "Line of sight from the mission's ground stations (MISSION, the Elements panel), by the best line any of them has: the mission path purple where two or more see it clearly (a window to hand the link over in), green where one does, yellow where the Fresnel zone is obstructed, red where terrain blocks it, gray where the terrain isn't known. Where paths cover each other, red is on top. Hover the path to see each ground station's line there."
+msgstr "קו ראייה מתחנות הקרקע של המשימה (משימה, חלונית הרכיבים), לפי הקו הטוב ביותר שיש לאחת מהן: מסלול המשימה סגול היכן ששתיים או יותר רואות אותו בבירור (חלון להעברת הקישור), ירוק היכן שאחת רואה, צהוב היכן שאזור פרנל חסום, אדום היכן שפני השטח חוסמים אותו, אפור היכן שפני השטח אינם ידועים. היכן שמסלולים מכסים זה את זה, אדום נמצא למעלה. רחף מעל המסלול כדי לראות את הקו של כל תחנת קרקע שם."
+
+msgid "Line of sight not known here"
+msgstr "קו הראייה אינו ידוע כאן"
+
+msgctxt "survey pattern"
+msgid "Lines"
+msgstr "קווים"
+
+msgid "Lines along the area's longest edge: usually the fewest turns"
+msgstr "קווים לאורך הצלע הארוכה ביותר של האזור: בדרך כלל הכי מעט פניות"
+
+msgid "Lines for reference: never sent to the vehicle"
+msgstr "קווים לעיון: לעולם לא נשלחים לכלי"
+
+msgid "Lines from KML files, for reference"
+msgstr "קווים מקובצי KML, לעיון"
+
+msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
+msgstr "קווים מקובץ .kml / .kmz של Google Earth, לעיון (מרחב אווירי, גבולות, כבישים)"
+
+msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
+msgstr "מספר הקווים שמדלגים עליהם בין מעבר למעבר, לפניות רחבות יותר; הם נטוסים מאוחר יותר (0 = לפי הסדר, עד {MAX_SKIP}). באזור עם מעט קווים מדלגים על כמה שאפשר"
+
+msgctxt "lock a column's cells"
+msgid "Lock all"
+msgstr "נעילת הכול"
+
+msgid "Lock altitude"
+msgstr "נעילת גובה"
+
+msgid "Lock bearing"
+msgstr "נעילת כיוון"
+
+msgid "Lock climb angle"
+msgstr "נעילת זווית טיפוס"
+
+msgid "Lock distance"
+msgstr "נעילת מרחק"
+
+msgid "Lock position"
+msgstr "נעילת מיקום"
+
+msgid "Lock the altitude"
+msgstr "נעילת הגובה"
+
+msgid "Lock the altitude on every row"
+msgstr "נעילת הגובה בכל השורות"
+
+msgid "Lock the bearing from the previous waypoint"
+msgstr "נעילת הכיוון מנקודת הציון הקודמת"
+
+msgid "Lock the bearing from the previous waypoint on every row"
+msgstr "נעילת הכיוון מנקודת הציון הקודמת בכל השורות"
+
+msgid "Lock the climb angle from the previous waypoint"
+msgstr "נעילת זווית הטיפוס מנקודת הציון הקודמת"
+
+msgid "Lock the climb angle from the previous waypoint on every row"
+msgstr "נעילת זווית הטיפוס מנקודת הציון הקודמת בכל השורות"
+
+msgid "Lock the distance from the previous waypoint"
+msgstr "נעילת המרחק מנקודת הציון הקודמת"
+
+msgid "Lock the distance from the previous waypoint on every row"
+msgstr "נעילת המרחק מנקודת הציון הקודמת בכל השורות"
+
+msgid "Lock the position"
+msgstr "נעילת המיקום"
+
+msgid "Lock the position on every row"
+msgstr "נעילת המיקום בכל השורות"
+
+msgid "Locked: the altitude"
+msgstr "נעול: הגובה"
+
+msgid "Locked: the bearing from the previous waypoint"
+msgstr "נעול: הכיוון מנקודת הציון הקודמת"
+
+msgid "Locked: the climb angle from the previous waypoint"
+msgstr "נעול: זווית הטיפוס מנקודת הציון הקודמת"
+
+msgid "Locked: the distance from the previous waypoint"
+msgstr "נעול: המרחק מנקודת הציון הקודמת"
+
+msgid "Locked: the position"
+msgstr "נעול: המיקום"
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it on to where it leaves on the exit tangent."
+msgstr "שיוט במעגל (פריט {item}): המעגל שלו נטס סיבוב אחד, מהמקום שבו הקטע הנכנס מגיע אליו ועד המקום שבו הוא יוצא במשיק היציאה."
+
+msgid "Loiter (item {item}): its circle flown once round, from where the leg in reaches it."
+msgstr "שיוט במעגל (פריט {item}): המעגל שלו נטס סיבוב אחד, מהמקום שבו הקטע הנכנס מגיע אליו."
+
+msgctxt "survey: a plane's turns flown as loiters"
+msgid "Loiter turns"
+msgstr "פניות בשיוט"
+
+msgid "Loiter {item}"
+msgstr "שיוט {item}"
+
+msgid "Loiter {item}, once round"
+msgstr "שיוט {item}, סיבוב אחד"
+
+msgctxt "mission table column: longitude"
+msgid "Lon"
+msgstr "קו אורך"
+
+msgid "Looking up terrain…"
+msgstr "מחפש נתוני פני שטח…"
+
+msgctxt "survey pattern"
+msgid "Loops"
+msgstr "לולאות"
+
+msgid "MCS mission"
+msgstr "משימת MCS"
+
+msgid "Make it an exclusion circle"
+msgstr "הפיכה לעיגול החרגה"
+
+msgid "Make it an exclusion polygon"
+msgstr "הפיכה למצולע החרגה"
+
+msgid "Make it an inclusion circle"
+msgstr "הפיכה לעיגול הכללה"
+
+msgid "Make it an inclusion polygon"
+msgstr "הפיכה למצולע הכללה"
+
+msgctxt "aim point: halfway down the runway"
+msgid "Midpoint"
+msgstr "אמצע המסלול"
+
+msgid "Min turn radius ({shortUnit})"
+msgstr "רדיוס פנייה מזערי ({shortUnit})"
+
+msgid "Mission"
+msgstr "משימה"
+
+msgid "Mission differs from vehicle"
+msgstr "המשימה שונה מזו שבכלי"
+
+msgid "Mission matches vehicle"
+msgstr "המשימה תואמת לכלי"
+
+msgid "Mission waypoints held on its approach (the Command list's Runway column)"
+msgstr "נקודות ציון במשימה המוחזקות על הגישה (העמודה 'מסלול' ברשימת הפקודות)"
+
+msgctxt "altitude frames that differ"
+msgid "Mixed"
+msgstr "מעורב"
+
+msgid "Move down"
+msgstr "הזזה למטה"
+
+msgid "Move up"
+msgstr "הזזה למעלה"
+
+msgid "Nearest the waypoint before it (or home)"
+msgstr "הקרובה ביותר לנקודת הציון שלפניו (או לבית)"
+
+msgid "New survey from it…"
+msgstr "סקר חדש ממנה…"
+
+msgid "No fence polygons, overlay polygons or lines to start from"
+msgstr "אין מצולעי גדר, מצולעי שכבת-על או קווים להתחיל מהם"
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {open} / {import}."
+msgstr "אין גדר. בחר צורה בסרגל הכלים של מפת המשימה ולחץ על המפה (מצולע מקבל פינה בכל לחיצה), או השתמש ב: {open} / {import}."
+
+msgid "No fence. Pick a shape in the MISSION map's toolbar and click the map (a polygon gets a corner per click), or use {read} / {open} / {import}."
+msgstr "אין גדר. בחר צורה בסרגל הכלים של מפת המשימה ולחץ על המפה (מצולע מקבל פינה בכל לחיצה), או השתמש ב: {read} / {open} / {import}."
+
+msgid "No ground station in clear line of sight"
+msgstr "אין תחנת קרקע בקו ראייה פנוי"
+
+msgid "No ground station sees the vehicle clearly:"
+msgstr "אף תחנת קרקע לא רואה את הכלי בבירור:"
+
+msgid "No home yet"
+msgstr "אין עדיין בית"
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {open}."
+msgstr "אין נקודות התכנסות. בחר נקודת התכנסות בכלי המפה ולחץ על המפה, או השתמש ב: {open}."
+
+msgid "No rally points. Pick Rally point in the map's tools and click the map, or use {read} / {open}."
+msgstr "אין נקודות התכנסות. בחר נקודת התכנסות בכלי המפה ולחץ על המפה, או השתמש ב: {read} / {open}."
+
+msgid "No terrain data for part of the route (offline?)"
+msgstr "אין נתוני פני שטח לחלק מהמסלול (לא מקוון?)"
+
+msgid "No turns: the route needs a waypoint between two others."
+msgstr "אין פניות: המסלול צריך נקודת ציון בין שתיים אחרות."
+
+msgid "No vehicle home yet"
+msgstr "לכלי עדיין אין נקודת בית"
+
+msgid "No vehicle home yet: heights from the mission's home"
+msgstr "לכלי עדיין אין נקודת בית: הגבהים לפי הבית של המשימה"
+
+msgid "None found, altitude or terrain not known for part of the path"
+msgstr "לא נמצא, הגובה או פני השטח לא ידועים עבור חלק מהמסלול"
+
+msgid "None found, terrain not known for {percent}% of the path"
+msgstr "לא נמצא, פני השטח לא ידועים עבור {percent}% מהמסלול"
+
+msgid "Not checked yet"
+msgstr "עדיין לא נבדק"
+
+msgid "Not checked: turn Antenna LOS on in the Layers of a map"
+msgstr "לא נבדק: הפעל את קו ראייה לאנטנה בשכבות של מפה"
+
+msgid "Not known"
+msgstr "לא ידוע"
+
+msgid "Nowhere along the path"
+msgstr "בשום מקום לאורך המסלול"
+
+msgid "Numbered markers at the waypoints, each on a line down to the ground"
+msgstr "סמנים ממוספרים בנקודות הציון, כל אחד על קו עד הקרקע"
+
+msgid "Obstructed"
+msgstr "חסום"
+
+msgctxt "runway: the waypoints held on its approach"
+msgid "On approach"
+msgstr "על הגישה"
+
+msgid "On vehicle"
+msgstr "בכלי"
+
+msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
+msgstr "מסלול רציף אחד שמתפתל פנימה מהגבול (או החוצה אליו), בלי לסגור כל טבעת"
+
+msgid "Outside to inside"
+msgstr "מבחוץ פנימה"
+
+msgid "Overlap"
+msgstr "חפיפה"
+
+msgid "Overlay from a file…"
+msgstr "שכבת-על מקובץ…"
+
+msgctxt "map layer: KML overlays"
+msgid "Overlays"
+msgstr "שכבות-על"
+
+msgid "Overshoot ({shortUnit})"
+msgstr "חריגה ({shortUnit})"
+
+msgid "Parallel lines across the area, flown back and forth (lawnmower)"
+msgstr "קווים מקבילים לרוחב האזור, נטוסים הלוך ושוב (מכסחת דשא)"
+
+msgctxt "survey sector search"
+msgid "Passes"
+msgstr "מעברים"
+
+msgid "Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)"
+msgstr "מעברים דרך המרכז (3 = חיפוש הסקטור התקני: תשעה מקטעים עם פניות של 120° מעל אזור עגול)"
+
+msgctxt "the mission's flight path"
+msgid "Path"
+msgstr "מסלול"
+
+msgctxt "survey pattern"
+msgid "Pattern"
+msgstr "תבנית"
+
+msgctxt "button: pick a position on the map"
+msgid "Pick"
+msgstr "בחירה"
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {open}."
+msgstr "בחר נקודת ציון בכלי המפה ולחץ על המפה, או השתמש ב: {open}."
+
+msgid "Pick Waypoint in the map's tools and click the map, or use {read} / {open}."
+msgstr "בחר נקודת ציון בכלי המפה ולחץ על המפה, או השתמש ב: {read} / {open}."
+
+msgid "Place it with a click on a map"
+msgstr "מיקום בלחיצה על מפה"
+
+msgid "Place the center with a click on a map"
+msgstr "מיקום המרכז בלחיצה על מפה"
+
+msgid "Plugin drawings"
+msgstr "ציורי תוספים"
+
+msgctxt "mission table column: fence polygon number"
+msgid "Polygon"
+msgstr "מצולע"
+
+msgid "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)"
+msgstr "מצולע שהכלי חייב להישאר בתוכו: לחץ על המפה לכל פינה, ואז סיום (או Esc)"
+
+msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
+msgstr "מצולע שהכלי חייב להישאר מחוצה לו: לחץ על המפה לכל פינה, ואז סיום (או Esc)"
+
+msgctxt "a waypoint's position"
+msgid "Position"
+msgstr "מיקום"
+
+msgid "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format."
+msgstr "מיקום כ-{posLabel} (הגדרות > כללי > מיקום). לחיצה ימנית על תא כדי להזין או להעתיק אותו בפורמט אחר."
+
+msgid "P{s} = {v} (not used by this command on this vehicle; kept as-is)"
+msgstr "P{s} = {v} (לא בשימוש בפקודה זו בכלי זה; נשמר כמו שהוא)"
+
+msgid "QGroundControl plan"
+msgstr "תוכנית QGroundControl"
+
+msgctxt "map tool: draw a runway, abbreviated"
+msgid "RWY"
+msgstr "RWY"
+
+msgctxt "survey pattern"
+msgid "Racetrack"
+msgstr "מסלול מרוצים"
+
+msgid "Radius ({shortUnit})"
+msgstr "רדיוס ({shortUnit})"
+
+msgid "Radius of the loiter at each end of the line (the strip's half width); ArduPlane rounds one over 255 m down to a multiple of 10 m, 2550 m at most. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "רדיוס השיוט בכל קצה של הקו (חצי מרוחב הרצועה); מעל 255 מ', ArduPlane מעגל כלפי מטה לכפולה של 10 מ', ולכל היותר 2550 מ'. גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgctxt "plan list: the rally points"
+msgid "Rally"
+msgstr "התכנסות"
+
+msgctxt "map tool"
+msgid "Rally point"
+msgstr "נקודת התכנסות"
+
+msgid "Rally point tool: a click on the map adds a rally point"
+msgstr "כלי נקודת התכנסות: לחיצה על המפה מוסיפה נקודת התכנסות"
+
+msgid "Rally point {n}"
+msgstr "נקודת התכנסות {n}"
+
+msgid "Rally points and surveys"
+msgstr "נקודות התכנסות וסקרים"
+
+msgid "Raw MAVLink parameter"
+msgstr "פרמטר MAVLink גולמי"
+
+msgctxt "button: read from the vehicle"
+msgid "Read"
+msgstr "קריאה"
+
+msgctxt "altitude frame: above home, abbreviated"
+msgid "Rel"
+msgstr "יחסי"
+
+msgctxt "altitude frame: above home"
+msgid "Relative"
+msgstr "יחסי"
+
+msgid "Relative altitudes are measured from the vehicle's home, which it sets again as it arms. Use vehicle home (MISSION, the Mission panel) puts the plan's there."
+msgstr "גבהים יחסיים נמדדים מנקודת הבית של הכלי, שנקבעת מחדש בעת החימוש. \"שימוש בבית של הכלי\" (מסך משימה, חלונית המשימה) מעביר לשם את הבית של התוכנית."
+
+msgid "Remove the locks of the selected rows, and let them go from their runway"
+msgstr "הסרת הנעילות של השורות הנבחרות, ושחרורן מהמסלול שלהן"
+
+msgctxt "fence tool: the fence return point"
+msgid "Return"
+msgstr "חזרה"
+
+msgid "Reverse landing direction"
+msgstr "היפוך כיוון הנחיתה"
+
+msgid "Reverse selected"
+msgstr "היפוך הנבחרים"
+
+msgid "Reverse the order of the selected rows"
+msgstr "היפוך סדר השורות הנבחרות"
+
+msgid "Right-click a column for its menu"
+msgstr "לחיצה ימנית על עמודה לתפריט שלה"
+
+msgid "Right-click to enter or copy the position as DMS, UTM or MGRS"
+msgstr "לחיצה ימנית להזנה או העתקה של המיקום כ-DMS, UTM או MGRS"
+
+msgctxt "survey rings"
+msgid "Rings"
+msgstr "טבעות"
+
+msgid "Rings inside the boundary, each `spacing` inside the last"
+msgstr "טבעות בתוך הגבול, כל אחת `spacing` פנימה מהקודמת"
+
+msgctxt "mission table column: the runway whose approach the waypoint is held on"
+msgid "Runway"
+msgstr "מסלול"
+
+msgctxt "aim point: the end of the runway away from the one landed over"
+msgid "Runway end"
+msgstr "סוף המסלול"
+
+msgctxt "aim point: the runway end landed over"
+msgid "Runway start"
+msgstr "תחילת המסלול"
+
+msgid "Runway tool: click the landing threshold, then the far end; waypoints can then be held on its approach"
+msgstr "כלי מסלול: לחצו על סף הנחיתה ואז על הקצה הרחוק; לאחר מכן אפשר להחזיק נקודות ציון על הגישה שלו"
+
+msgid "Runways"
+msgstr "מסלולים"
+
+msgctxt "tag on a survey's row in the mission table"
+msgid "SURVEY"
+msgstr "סקר"
+
+msgid "Search speed ({speedUnit})"
+msgstr "מהירות חיפוש ({speedUnit})"
+
+msgctxt "survey pattern"
+msgid "Sector"
+msgstr "סקטור"
+
+msgid "Sector search: passes through the area's center at even angles, starting and ending there"
+msgstr "חיפוש סקטור: מעברים דרך מרכז האזור בזוויות שוות, שמתחילים ומסתיימים בו"
+
+msgid "Select an element here or on the map to change it."
+msgstr "בחר רכיב כאן או במפה כדי לשנות אותו."
+
+msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach."
+msgstr "נקבע לפי {runwayName}: שתי נקודות הציון מוחזקות בזווית הגישה שלו. שנה את הזווית בחלונית הרכיבים, או הסר אחת מהן מהגישה."
+
+msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
+msgstr "נקבע לפי {runwayName}: שתי נקודות הציון מוחזקות על הגישה אליו. כדי לשנות, סובב את המסלול או הסר אחת מהן מהגישה."
+
+msgid "Set home to draw the mission along its route."
+msgstr "הגדר בית כדי לצייר את המשימה לאורך המסלול שלה."
+
+msgid "Set home to work out its slope."
+msgstr "הגדר את הבית (Home) כדי לחשב את השיפוע."
+
+msgid "Set return point here"
+msgstr "הגדרת נקודת חזרה כאן"
+
+msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
+msgstr "המסלול הקצר ביותר דרך השורות שנבחרו (סקר נחשב לעצירה אחת, ומוטס מהפינה הטובה ביותר שלו)"
+
+msgid "Shortest route"
+msgstr "המסלול הקצר ביותר"
+
+msgid "Show distances"
+msgstr "הצגת מרחקים"
+
+msgid "Show it on the maps"
+msgstr "הצגה במפות"
+
+msgid "Show the selected fence items in the Mission panel"
+msgstr "הצגת פריטי הגדר הנבחרים בחלונית המשימה"
+
+msgid "Show the selected rally points in the Mission panel"
+msgstr "הצגת נקודות ההתכנסות הנבחרות בחלונית המשימה"
+
+msgid "Show the selected waypoints in the Mission panel"
+msgstr "הצגת נקודות הציון הנבחרות בחלונית המשימה"
+
+msgid "Show {name}"
+msgstr "הצגת {name}"
+
+msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
+msgstr "מוצג בחלונית המשימה: הצג שם רשימה אחרת (פקודה, גדר, התכנסות) כדי להסתיר את זו"
+
+msgctxt "survey lines skipped between passes"
+msgid "Skip lines"
+msgstr "דילוג על קווים"
+
+msgid "Spacing ({shortUnit})"
+msgstr "מרווח ({shortUnit})"
+
+msgid "Speed the search is flown at, set on the vehicle (DO_CHANGE_SPEED) at its first waypoint and kept after the search (0 = left as it is). A plane's is its airspeed: in wind, the drift is matched less closely"
+msgstr "המהירות שבה נטוס החיפוש, נקבעת בכלי (DO_CHANGE_SPEED) בנקודת הציון הראשונה ונשמרת אחרי החיפוש (0 = נשארת כפי שהיא). במטוס זו מהירות האוויר: ברוח, ההתאמה לסחיפה פחות מדויקת"
+
+msgctxt "survey pattern"
+msgid "Spiral"
+msgstr "ספירלה"
+
+msgctxt "where a survey starts"
+msgid "Start"
+msgstr "התחלה"
+
+msgid "Start a runway here"
+msgstr "התחלת מסלול כאן"
+
+msgid "Start a survey area here"
+msgstr "התחלת אזור סקר כאן"
+
+msgid "Start a survey from one of its polygons or lines (it is copied)"
+msgstr "התחלת סקר מאחד המצולעים או הקווים שלה (נוצר עותק)"
+
+msgid "Start a survey line here"
+msgstr "התחלת קו סקר כאן"
+
+msgid "Start exclusion polygon here"
+msgstr "התחלת מצולע החרגה כאן"
+
+msgid "Start inclusion polygon here"
+msgstr "התחלת מצולע הכללה כאן"
+
+msgid "Stop adding corners (Esc)"
+msgstr "הפסקת הוספת פינות (Esc)"
+
+msgid "Stop adding points (Esc)"
+msgstr "הפסק להוסיף נקודות (Esc)"
+
+msgid "Survey"
+msgstr "סקר"
+
+msgid "Survey center: drag to move"
+msgstr "מרכז הסקר: גרור להזזה"
+
+msgid "Survey circle"
+msgstr "עיגול סקר"
+
+msgctxt "map tool"
+msgid "Survey circle"
+msgstr "עיגול סקר"
+
+msgid "Survey circle here"
+msgstr "עיגול סקר כאן"
+
+msgid "Survey circle: click its center, then drag its edge or type the radius; a click on an area selects it"
+msgstr "עיגול סקר: לחץ על מרכזו, ואז גרור את שפתו או הקלד את הרדיוס; לחיצה על אזור בוחרת אותו"
+
+msgid "Survey corner {corner}: drag to move, right-click for the menu"
+msgstr "פינת סקר {corner}: גרור להזזה, לחיצה ימנית לתפריט"
+
+msgid "Survey from a shape…"
+msgstr "סקר מצורה…"
+
+msgid "Survey line"
+msgstr "קו סקר"
+
+msgctxt "map tool"
+msgid "Survey line"
+msgstr "קו סקר"
+
+msgid "Survey line point {corner}: drag to move, right-click for the menu"
+msgstr "נקודה {corner} של קו הסקר: גרור להזזה, לחץ לחיצה ימנית לתפריט"
+
+msgid "Survey line: click the map along a road, river or shore, then Finish; a click on an area selects it"
+msgstr "קו סקר: לחץ על המפה לאורך כביש, נהר או חוף, ואז סיום; לחיצה על אזור בוחרת אותו"
+
+msgid "Survey polygon"
+msgstr "מצולע סקר"
+
+msgctxt "map tool"
+msgid "Survey polygon"
+msgstr "מצולע סקר"
+
+msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
+msgstr "מצולע סקר: לחץ על המפה לכל פינה, ואז סיום; לחיצה על אזור בוחרת אותו"
+
+msgid "Surveys"
+msgstr "סקרים"
+
+msgid "Swap selected"
+msgstr "החלפת הנבחרים"
+
+msgid "Swap the two selected rows"
+msgstr "החלפת שתי השורות הנבחרות"
+
+msgid "Take these out of the selection"
+msgstr "הוצאת אלה מהבחירה"
+
+msgctxt "altitude frame: above the ground, abbreviated"
+msgid "Ter"
+msgstr "קרקע"
+
+msgid "Terrain blocked"
+msgstr "חסום על ידי פני השטח"
+
+msgid "Terrain blocks the line of sight for {part} (no cruise speed known for a time)"
+msgstr "פני השטח חוסמים את קו הראייה לאורך {part} (אין מהירות שיוט ידועה לחישוב זמן)"
+
+msgid "Terrain blocks the line of sight for {part}: about {time} at {speed}"
+msgstr "פני השטח חוסמים את קו הראייה לאורך {part}: בערך {time} במהירות {speed}"
+
+msgid "Terrain not known"
+msgstr "פני השטח לא ידועים"
+
+msgid "The Earth's bulge between the antenna and the vehicle, with the effective Earth radius factor k (4/3 in a standard atmosphere)"
+msgstr "בליטת כדור הארץ בין האנטנה לכלי, עם מקדם רדיוס כדור הארץ האפקטיבי k (4/3 באטמוספרה תקנית)"
+
+msgid "The Fresnel zone is obstructed for {part} (no cruise speed known for a time)"
+msgstr "אזור פרנל חסום לאורך {part} (אין מהירות שיוט ידועה לחישוב זמן)"
+
+msgid "The Fresnel zone is obstructed for {part}: about {time} at {speed}"
+msgstr "אזור פרנל חסום לאורך {part}: בערך {time} במהירות {speed}"
+
+msgid "The antenna's height above the ground"
+msgstr "גובה האנטנה מעל הקרקע"
+
+msgid "The antenna's position, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "מיקום האנטנה, בכל פורמט ש-MCS קורא (מעלות עשרוניות, מעלות-דקות-שניות, UTM, MGRS); Enter מגדיר אותו"
+
+msgid "The approach angle above horizontal: waypoints held on the approach get their altitude from it, down to the elevation at the aim point. Empty: their altitudes are free"
+msgstr "זווית הגישה מעל האופק: נקודות ציון המוחזקות על הגישה מקבלות ממנה את גובהן, עד הגובה בנקודת הכיוון. ריק: הגבהים שלהן חופשיים"
+
+msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "המרכז, בכל פורמט ש-MCS קורא (מעלות עשרוניות, מעלות-דקות-שניות, UTM, MGRS); Enter מגדיר אותו"
+
+msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
+msgstr "ה-Copter עוצר כאן: מסגרת הגובה משתנה בין פני שטח לבין אחרת, ו-ArduCopter אינו יכול לטוס spline דרך שינוי זה. כדי לטוס דרכו, השתמש בפני שטח משני הצדדים, או במוחלט / יחסי משני הצדדים."
+
+msgid "The end landed over"
+msgstr "הקצה שמעליו נוחתים"
+
+msgid "The first line is this far inside the boundary (0 = on it)"
+msgstr "הקו הראשון נמצא במרחק זה בתוך הגבול (0 = עליו)"
+
+msgid "The first ring is this far inside the boundary (0 = on it)"
+msgstr "הטבעת הראשונה נמצאת במרחק זה בתוך הגבול (0 = עליו)"
+
+msgid "The geofence on the ground: inclusion areas green, exclusion areas red"
+msgstr "הגדר הגאוגרפית על הקרקע: אזורי הכללה בירוק, אזורי החרגה באדום"
+
+msgid "The ground stations for Antenna LOS; home's is home"
+msgstr "תחנות הקרקע עבור קו ראייה לאנטנה; זו של הבית היא הבית"
+
+msgid "The landing direction, true: typed, the runway turns about its threshold"
+msgstr "כיוון הנחיתה, אמיתי: בהקלדה, המסלול מסתובב סביב הסף שלו"
+
+msgid "The leg's two waypoints"
+msgstr "שתי נקודות הציון של הקטע"
+
+msgid "The line of sight to the vehicle now"
+msgstr "קו הראייה לכלי כעת"
+
+msgid "The lines, then a second set at 90° to them"
+msgstr "הקווים, ואז סט שני בזווית 90° אליהם"
+
+msgid "The mission being edited (MISSION, the Mission panel); Write sends it to the vehicle"
+msgstr "המשימה הנערכת (משימה, חלונית המשימה); כתיבה שולחת אותה לכלי"
+
+msgid "The mission's geofence (MISSION, the Mission panel)"
+msgstr "הגדר הגאוגרפית של המשימה (משימה, חלונית המשימה)"
+
+msgid "The mission's ground check, as on the 2D maps and in the mission table: a yellow ! where a leg or loiter comes within the terrain caution distance of the ground, a red ! where it goes into it. Point at one for why."
+msgstr "בדיקת הקרקע של המשימה, כמו במפות הדו-ממדיות ובטבלת המשימה: ! צהוב היכן שקטע או שיוט מתקרב לקרקע עד מרחק הזהירות מפני השטח, ! אדום היכן שהוא נכנס בה. הצבע על סימן כדי לראות מדוע."
+
+msgid "The mission's rally points (MISSION, the Mission panel)"
+msgstr "נקודות ההתכנסות של המשימה (משימה, חלונית המשימה)"
+
+msgid "The mission, geofence and rally points as read from the selected vehicle"
+msgstr "המשימה, הגדר הגאוגרפית ונקודות ההתכנסות כפי שנקראו מהכלי הנבחר"
+
+msgid "The missions' paths at their altitudes: the selected vehicle's, and the one being edited where it differs"
+msgstr "מסלולי המשימות בגבהים שלהם: של הכלי הנבחר, ושל המשימה הנערכת היכן שהיא שונה"
+
+msgid "The path of the mission being edited (MISSION, the Mission panel)"
+msgstr "מסלול המשימה הנערכת (משימה, חלונית המשימה)"
+
+msgid "The rally points"
+msgstr "נקודות ההתכנסות"
+
+msgid "The runway and its approaches on the maps; waypoints stay held on it"
+msgstr "המסלול והגישות שלו במפות; נקודות ציון נשארות מוחזקות עליו"
+
+msgid "The runway's two landing directions, each with its own approach"
+msgstr "שני כיווני הנחיתה של המסלול, לכל אחד גישה משלו"
+
+msgid "The runways and their approaches"
+msgstr "המסלולים והגישות שלהם"
+
+msgid "The selected vehicle's geofence, as read from it"
+msgstr "הגדר הגאוגרפית של הכלי הנבחר, כפי שנקראה ממנו"
+
+msgid "The selected vehicle's mission, as read from it"
+msgstr "המשימה של הכלי הנבחר, כפי שנקראה ממנו"
+
+msgid "The selected vehicle's rally points, as read from it"
+msgstr "נקודות ההתכנסות של הכלי הנבחר, כפי שנקראו ממנו"
+
+msgid "The speed the obstructed stretches are timed at"
+msgstr "המהירות שלפיה מחושב זמן הקטעים החסומים"
+
+msgid "The surveys' areas; their tracks are part of the mission"
+msgstr "אזורי הסקרים; המסלולים שלהם הם חלק מהמשימה"
+
+msgid "The tightest circle flown as a loiter (0 = the plane's WP_LOITER_RAD); tighter ones are waypoints. Don't go under what the plane can turn: it may circle for good"
+msgstr "המעגל ההדוק ביותר שנטס כשיוט (0 = WP_LOITER_RAD של המטוס); הדוקים יותר הם נקודות ציון. אין לרדת מתחת למה שהמטוס מסוגל לפנות: הוא עלול להסתובב בלי סוף"
+
+msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
+msgstr "הפנייה ההדוקה ביותר בין קווים (0 = WP_LOITER_RAD של המטוס): קווים קרובים יותר מקבלים פנייה בצורת טיפה ברדיוס הזה. אין לרדת מתחת למה שהמטוס מסוגל לפנות: הוא עלול להסתובב בלי סוף"
+
+msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+msgstr "קטע זה עוקב אחר הקרקע (קצה Terrain): לא ניתן לנעול את זווית הטיפוס שלו"
+
+msgctxt "runway: the end landed over"
+msgid "Threshold"
+msgstr "סף"
+
+msgctxt "how long a search takes"
+msgid "Time {time}"
+msgstr "זמן {time}"
+
+msgid "Times round before the mission goes on. As for a DO_JUMP's repeat: -1 = forever, 0 = no DO_JUMP (once round)"
+msgstr "מספר ההקפות לפני שהמשימה ממשיכה. כמו החזרה של DO_JUMP: ‎-1 = ללא סוף, 0 = ללא DO_JUMP (הקפה אחת)"
+
+msgid "Too tight: min ~{least}"
+msgstr "הדוק מדי: מינימום ~{least}"
+
+msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
+msgstr "פנייה מקו אחד לבא עם LOITER_TURNS מחוץ לאזור, וחזרה לקו הבא לפני שהוא מתחיל. כבוי: נקודת ציון בכל קצה של קו"
+
+msgid "Turn it into plain waypoints; the survey is gone"
+msgstr "הפיכה לנקודות ציון רגילות; הסקר נעלם"
+
+msgid "Turn radius ({shortUnit})"
+msgstr "רדיוס פנייה ({shortUnit})"
+
+msgid "Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
+msgstr "הפיכת הסקר לנקודות ציון ופקודות רגילות, שנערכות אחת אחת כמו כל שורה אחרת. הסקר עצמו מוסר (ביטול פעולה מחזיר אותו)"
+
+msgctxt "survey sector search: which way round"
+msgid "Turns"
+msgstr "פניות"
+
+msgid "Two or more ground stations see the vehicle clearly for {part} (no cruise speed known for a time)"
+msgstr "שתי תחנות קרקע או יותר רואות את הכלי בבירור לאורך {part} (אין מהירות שיוט ידועה לחישוב זמן)"
+
+msgid "Two or more ground stations see the vehicle clearly for {part}: about {time} at {speed} to hand the link over"
+msgstr "שתי תחנות קרקע או יותר רואות את הכלי בבירור לאורך {part}: בערך {time} במהירות {speed} להעברת הקישור"
+
+msgid "Typed, the far end moves"
+msgstr "בהקלדה, הקצה הרחוק זז"
+
+msgctxt "lock a column's cells"
+msgid "Unlock all"
+msgstr "ביטול כל הנעילות"
+
+msgid "Unlock selected"
+msgstr "ביטול נעילת הנבחרים"
+
+msgid "Unlock the altitude on every row"
+msgstr "ביטול נעילת הגובה בכל השורות"
+
+msgid "Unlock the bearing from the previous waypoint on every row"
+msgstr "ביטול נעילת הכיוון מנקודת הציון הקודמת בכל השורות"
+
+msgid "Unlock the climb angle from the previous waypoint on every row"
+msgstr "ביטול נעילת זווית הטיפוס מנקודת הציון הקודמת בכל השורות"
+
+msgid "Unlock the distance from the previous waypoint on every row"
+msgstr "ביטול נעילת המרחק מנקודת הציון הקודמת בכל השורות"
+
+msgid "Unlock the position on every row"
+msgstr "ביטול נעילת המיקום בכל השורות"
+
+msgid "Use for Antenna LOS"
+msgstr "שימוש עבור קו ראייה לאנטנה"
+
+msgid "Values not shown in the current columns:"
+msgstr "ערכים שאינם מוצגים בעמודות הנוכחיות:"
+
+msgid "Vehicle home {distance} away, {height} higher"
+msgstr "נקודת הבית של הכלי במרחק {distance}, גבוהה ב-{height}"
+
+msgid "Vehicle home {distance} away, {height} lower"
+msgstr "נקודת הבית של הכלי במרחק {distance}, נמוכה ב-{height}"
+
+msgid "Vehicle now"
+msgstr "הכלי כעת"
+
+msgid "WP {n} [{distance}]"
+msgstr "WP {n} [{distance}]"
+
+msgctxt "map tool"
+msgid "Waypoint"
+msgstr "נקודת ציון"
+
+msgid "Waypoint tool: a click on the map adds a waypoint at the end of the mission"
+msgstr "כלי נקודת ציון: לחיצה על המפה מוסיפה נקודת ציון בסוף המשימה"
+
+msgid "Waypoint {n}"
+msgstr "נקודת ציון {n}"
+
+msgid "What must be clear of the terrain: the straight line only, or also part of the radio's first Fresnel zone"
+msgstr "מה חייב להיות פנוי מפני השטח: הקו הישר בלבד, או גם חלק מאזור פרנל הראשון של הרדיו"
+
+msgid "What plugins with the map permission draw (SETTINGS > Plugins)"
+msgstr "מה שתוספים עם הרשאת מפה מציירים (הגדרות > תוספים)"
+
+msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
+msgstr "ממה נמדד הגובה: הבית (Rel), פני הים (Abs) או הקרקע בנקודת הכיוון (פני השטח). שינוי משאיר את הגישה במקומה"
+
+msgid "Where no ground station sees the path clearly"
+msgstr "היכן שאף תחנת קרקע לא רואה את המסלול בבירור"
+
+msgid "Where on the runway the approach angle leads to, counted from the end landed over"
+msgstr "לאן על המסלול זווית הגישה מובילה, נמדד מהקצה שמעליו נוחתים"
+
+msgid "Where the first line starts"
+msgstr "היכן שהקו הראשון מתחיל"
+
+msgid "Where two or more ground stations see the path clearly: the windows to hand the link over in"
+msgstr "היכן ששתי תחנות קרקע או יותר רואות את המסלול בבירור: החלונות להעברת הקישור"
+
+msgid "Which end of the line is flown first, and on which side of it (as seen from its first point)"
+msgstr "איזה קצה של הקו נטוס ראשון, ובאיזה צד שלו (במבט מהנקודה הראשונה)"
+
+msgid "Which fence polygon this corner belongs to"
+msgstr "לאיזה מצולע גדר שייכת פינה זו"
+
+msgid "Width ({shortUnit})"
+msgstr "רוחב ({shortUnit})"
+
+msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "רוחב הרצועה לאורך הקו, חצי בכל צד; הלולאות והחיפושים רחבים כמוה. גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgctxt "survey pattern"
+msgid "Zigzag"
+msgstr "זיגזג"
+
+msgctxt "button: zoom the maps to it"
+msgid "Zoom"
+msgstr "זום"
+
+msgid "Zoom the maps to this overlay"
+msgstr "זום המפות לשכבת-על זו"
+
+msgid "along the line"
+msgstr "לאורך הקו"
+
+msgid "flight log"
+msgstr "יומן טיסה"
+
+msgctxt "laps of a racetrack: without end"
+msgid "forever"
+msgstr "ללא הגבלה"
+
+msgctxt "a runway's waypoints, by number"
+msgid "holds {waypoints}"
+msgstr "מחזיק את {waypoints}"
+
+msgctxt "a turn's direction, after its angle"
+msgid "left"
+msgstr "שמאלה"
+
+msgid "not in the mission yet"
+msgstr "עדיין לא במשימה"
+
+msgctxt "a file with no shapes in it"
+msgid "nothing"
+msgstr "כלום"
+
+msgctxt "a turn's direction, after its angle"
+msgid "right"
+msgstr "ימינה"
+
+msgctxt "a turn's direction, after its angle"
+msgid "straight on"
+msgstr "ישר"
+
+msgctxt "drift: toward this direction"
+msgid "toward"
+msgstr "לכיוון"
+
+msgctxt "x axis label of the turn graph"
+msgid "waypoint"
+msgstr "נקודת ציון"
+
+msgid "waypoint file (Mission Planner)"
+msgstr "קובץ נקודות ציון (Mission Planner)"
+
+msgid "{acres} acres"
+msgstr "{acres} אקר"
+
+msgid "{commandLabel} (not for this vehicle)"
+msgstr "{commandLabel} (לא לכלי זה)"
+
+msgid "{hint} (P{slot}). 0: shows {source}"
+msgstr "{hint} (P{slot}). 0: מציג {source}"
+
+msgid "{how}: climbs {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: מטפס {angle}° מנקודת הציון הקודמת. לא ניתן להגדיר או לנעול."
+
+msgid "{how}: climbs {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: מטפס {angle}° מנקודת הציון הקודמת; התלול ביותר לאורך {stretch}: {up}° למעלה, {down}° למטה. לא ניתן להגדיר או לנעול."
+
+msgid "{how}: descends {angle}° from the previous waypoint. Can't be set or locked."
+msgstr "{how}: יורד {angle}° מנקודת הציון הקודמת. לא ניתן להגדיר או לנעול."
+
+msgid "{how}: descends {angle}° from the previous waypoint; steepest over {stretch}: {up}° up, {down}° down. Can't be set or locked."
+msgstr "{how}: יורד {angle}° מנקודת הציון הקודמת; התלול ביותר לאורך {stretch}: {up}° למעלה, {down}° למטה. לא ניתן להגדיר או לנעול."
+
+msgid "{how}: looking up the terrain…"
+msgstr "{how}: מחפש את פני השטח…"
+
+msgid "{how}: no terrain data here, so its slope is unknown."
+msgstr "{how}: אין כאן נתוני פני שטח, לכן השיפוע אינו ידוע."
+
+msgid "{label} ({count} selected)"
+msgstr "{label} ({count} נבחרו)"
+
+msgid "{legIn} in, {legOut} out"
+msgstr "{legIn} נכנס, {legOut} יוצא"
+
+msgid "{length} of the path"
+msgstr "{length} מהמסלול"
+
+msgid "{length} of the path in {n} stretch"
+msgid_plural "{length} of the path in {n} stretches"
+msgstr[0] "{length} מהמסלול בקטע אחד"
+msgstr[1] "{length} מהמסלול בשני קטעים"
+msgstr[2] "{length} מהמסלול ב-{n} קטעים"
+
+msgid "{name} corner"
+msgstr "פינת {name}"
+
+msgid "{name} corner, along the other way"
+msgstr "פינת {name}, בכיוון ההפוך"
+
+msgid "{name}, corner {n}"
+msgstr "{name}, פינה {n}"
+
+msgid "{name}, far end: drag to move, right-click for the menu"
+msgstr "{name}, הקצה הרחוק: גררו להזזה, לחצו לחיצה ימנית לתפריט"
+
+msgid "{name}, landing threshold: drag to move, right-click for the menu"
+msgstr "{name}, סף הנחיתה: גררו להזזה, לחצו לחיצה ימנית לתפריט"
+
+msgid "{name}, point {n}"
+msgstr "{name}, נקודה {n}"
+
+msgid "{name}: a ground station (Antenna LOS); drag to move it, right-click for the menu"
+msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה); גרור להזזה, לחיצה ימנית לתפריט"
+
+msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
+msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה, לא נבדקת); גרור להזזה, לחיצה ימנית לתפריט"
+
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
+msgstr "{name}: אנטנה של תחנת קרקע (קו ראייה לאנטנה; משימה > GCS)"
+
+msgid "{name}: items {first}–{last}"
+msgstr "{name}: פריטים {first}–{last}"
+
+msgid "{n} camera command"
+msgid_plural "{n} camera commands"
+msgstr[0] "{n} פקודת מצלמה"
+msgstr[1] "{n} פקודות מצלמה"
+msgstr[2] "{n} פקודות מצלמה"
+
+msgid "{n} corner"
+msgid_plural "{n} corners"
+msgstr[0] "פינה אחת"
+msgstr[1] "{n} פינות"
+msgstr[2] "{n} פינות"
+
+msgid "{n} corner (needs {least}+)"
+msgid_plural "{n} corners (needs {least}+)"
+msgstr[0] "{n} פינה (נדרשות {least}+)"
+msgstr[1] "{n} פינות (נדרשות {least}+)"
+msgstr[2] "{n} פינות (נדרשות {least}+)"
+
+msgid "{n} fence zone"
+msgid_plural "{n} fence zones"
+msgstr[0] "{n} אזור גדר"
+msgstr[1] "{n} אזורי גדר"
+msgstr[2] "{n} אזורי גדר"
+
+msgid "{n} hole made an exclusion zone"
+msgid_plural "{n} holes made exclusion zones"
+msgstr[0] "חור {n} הפך לאזור החרגה"
+msgstr[1] "{n} חורים הפכו לאזורי החרגה"
+msgstr[2] "{n} חורים הפכו לאזורי החרגה"
+
+msgid "{n} lap"
+msgid_plural "{n} laps"
+msgstr[0] "{n} הקפה"
+msgstr[1] "{n} הקפות"
+msgstr[2] "{n} הקפות"
+
+msgid "{n} leg"
+msgid_plural "{n} legs"
+msgstr[0] "{n} קטע"
+msgstr[1] "{n} קטעים"
+msgstr[2] "{n} קטעים"
+
+msgid "{n} line"
+msgid_plural "{n} lines"
+msgstr[0] "קו {n}"
+msgstr[1] "{n} קווים"
+msgstr[2] "{n} קווים"
+
+msgid "{n} loop"
+msgid_plural "{n} loops"
+msgstr[0] "{n} לולאה"
+msgstr[1] "{n} לולאות"
+msgstr[2] "{n} לולאות"
+
+msgid "{n} of {of} rows are locked. Click: lock the altitude on the rest"
+msgstr "{n} מתוך {of} שורות נעולות. לחיצה: נעילת הגובה בשאר"
+
+msgid "{n} of {of} rows are locked. Click: lock the bearing from the previous waypoint on the rest"
+msgstr "{n} מתוך {of} שורות נעולות. לחיצה: נעילת הכיוון מנקודת הציון הקודמת בשאר"
+
+msgid "{n} of {of} rows are locked. Click: lock the climb angle from the previous waypoint on the rest"
+msgstr "{n} מתוך {of} שורות נעולות. לחיצה: נעילת זווית הטיפוס מנקודת הציון הקודמת בשאר"
+
+msgid "{n} of {of} rows are locked. Click: lock the distance from the previous waypoint on the rest"
+msgstr "{n} מתוך {of} שורות נעולות. לחיצה: נעילת המרחק מנקודת הציון הקודמת בשאר"
+
+msgid "{n} of {of} rows are locked. Click: lock the position on the rest"
+msgstr "{n} מתוך {of} שורות נעולות. לחיצה: נעילת המיקום בשאר"
+
+msgid "{n} pass"
+msgid_plural "{n} passes"
+msgstr[0] "{n} מעבר"
+msgstr[1] "{n} מעברים"
+msgstr[2] "{n} מעברים"
+
+msgid "{n} point"
+msgid_plural "{n} points"
+msgstr[0] "נקודה {n}"
+msgstr[1] "{n} נקודות"
+msgstr[2] "{n} נקודות"
+
+msgid "{n} point (needs {least}+)"
+msgid_plural "{n} points (needs {least}+)"
+msgstr[0] "{n} נקודה (נדרשות {least}+)"
+msgstr[1] "{n} נקודות (נדרשות {least}+)"
+msgstr[2] "{n} נקודות (נדרשות {least}+)"
+
+msgid "{n} polygon"
+msgid_plural "{n} polygons"
+msgstr[0] "מצולע {n}"
+msgstr[1] "{n} מצולעים"
+msgstr[2] "{n} מצולעים"
+
+msgid "{n} ring"
+msgid_plural "{n} rings"
+msgstr[0] "{n} טבעת"
+msgstr[1] "{n} טבעות"
+msgstr[2] "{n} טבעות"
+
+msgid "{n} shape in an overlay"
+msgid_plural "{n} shapes in an overlay"
+msgstr[0] "{n} צורה בשכבת-על"
+msgstr[1] "{n} צורות בשכבת-על"
+msgstr[2] "{n} צורות בשכבת-על"
+
+msgid "{n} shape left out"
+msgid_plural "{n} shapes left out"
+msgstr[0] "{n} צורה הושמטה"
+msgstr[1] "{n} צורות הושמטו"
+msgstr[2] "{n} צורות הושמטו"
+
+msgid "{n} stretch, {distance} (no cruise speed for a time)"
+msgid_plural "{n} stretches, {distance} (no cruise speed for a time)"
+msgstr[0] "קטע אחד, {distance} (אין מהירות שיוט לחישוב זמן)"
+msgstr[1] "{n} קטעים, {distance} (אין מהירות שיוט לחישוב זמן)"
+msgstr[2] "{n} קטעים, {distance} (אין מהירות שיוט לחישוב זמן)"
+
+msgid "{n} stretch, {handover}"
+msgid_plural "{n} stretches, shortest {handover}"
+msgstr[0] "קטע אחד, {handover}"
+msgstr[1] "{n} קטעים, הקצר ביותר {handover}"
+msgstr[2] "{n} קטעים, הקצר ביותר {handover}"
+
+msgid "{n} stretch, ~{time} in all"
+msgid_plural "{n} stretches, ~{time} in all"
+msgstr[0] "קטע אחד, ~{time} בסך הכול"
+msgstr[1] "{n} קטעים, ~{time} בסך הכול"
+msgstr[2] "{n} קטעים, ~{time} בסך הכול"
+
+msgid "{n} waypoint"
+msgid_plural "{n} waypoints"
+msgstr[0] "{n} נקודת ציון"
+msgstr[1] "{n} נקודות ציון"
+msgstr[2] "{n} נקודות ציון"
+
+msgid "{n} waypoint + {cam} camera commands"
+msgid_plural "{n} waypoints + {cam} camera commands"
+msgstr[0] "{n} נקודת ציון + {cam} פקודות מצלמה"
+msgstr[1] "{n} נקודות ציון + {cam} פקודות מצלמה"
+msgstr[2] "{n} נקודות ציון + {cam} פקודות מצלמה"
+
+msgid "{text}; altitude or terrain not known for part of the path"
+msgstr "{text}; הגובה או פני השטח לא ידועים עבור חלק מהמסלול"
+
+msgid "{text}; terrain not known for {percent}% of the path"
+msgstr "{text}; פני השטח לא ידועים עבור {percent}% מהמסלול"
+
+msgid "{value} (unknown)"
+msgstr "{value} (לא ידוע)"
+
+msgid "…and {more} more"
+msgstr "…ועוד {more}"

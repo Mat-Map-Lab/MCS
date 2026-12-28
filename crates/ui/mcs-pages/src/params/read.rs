@@ -1,5 +1,6 @@
 //! Reading: the whole list when it was asked for, or a few parameters by name.
 
+use mcs_ui::tr;
 use std::collections::{BTreeSet, HashMap};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::pin::pin;
@@ -13,7 +14,7 @@ use mcs_vehicle::params::{self, ParamSet, ParamSource};
 
 use mcs_platform as platform;
 
-use super::{Component, LOG_SOURCE, List, Params, Shown, State};
+use super::{Component, List, Params, Shown, State};
 
 /// After the mission, which is read first.
 const SETTLE: Duration = Duration::from_secs(3);
@@ -26,7 +27,11 @@ impl Params {
     /// Refresh Params: asks first while armed.
     pub fn ask_refresh(&self) {
         if self.view().armed() {
-            self.ask("Refresh Params", "The vehicle is ARMED. Re-read all parameters anyway?", Params::refresh_picked);
+            self.ask(
+                tr!("Refresh Params"),
+                tr!("The vehicle is ARMED. Re-read all parameters anyway?"),
+                Params::refresh_picked,
+            );
         } else {
             self.refresh_picked();
         }
@@ -42,10 +47,10 @@ impl Params {
                 },
                 None,
             ),
-            None => p.problem("No vehicle connected"),
+            None => p.problem(tr!("No vehicle connected")),
         };
         if self.view().armed() {
-            self.ask("Refresh Params", "The vehicle is ARMED. Read all parameters anyway?", read);
+            self.ask(tr!("Refresh Params"), tr!("The vehicle is ARMED. Read all parameters anyway?"), read);
         } else {
             read(self);
         }
@@ -62,7 +67,7 @@ impl Params {
                 },
                 None,
             ),
-            _ => self.problem("No vehicle connected"),
+            _ => self.problem(tr!("No vehicle connected")),
         }
     }
 
@@ -107,10 +112,11 @@ impl Params {
                         link,
                         firmware,
                         has_defaults: set.has_defaults,
+                        from_log: matches!(set.via, ParamSource::Log),
                         source: match set.via {
                             ParamSource::Ftp => "MAVFTP",
-                            ParamSource::List => "parameter list",
-                            ParamSource::Log => LOG_SOURCE,
+                            ParamSource::List => tr!("parameter list"),
+                            ParamSource::Log => tr!("telemetry log"),
                         }
                         .into(),
                         generation: s.generation,
@@ -121,7 +127,7 @@ impl Params {
                     }
                     s.view.list = Arc::new(list.with(set.params));
                 }
-                Ok(None) => s.view.error = Some("Reading cancelled".into()),
+                Ok(None) => s.view.error = Some(tr!("Reading cancelled").into()),
                 Err(_) if me.0.hub.link_id() != link => {} // no news of a vehicle that is gone
                 Err(e) => {
                     s.view.error = Some(e.clone());
@@ -165,7 +171,7 @@ impl Params {
             Ok(_) if self.0.cancel.load(Ordering::Relaxed) => Ok(None),
             Ok(r) => r.map(Some),
             Err(e) if e.is::<Cancelled>() => Ok(None),
-            Err(_) => Err("reading them stopped unexpectedly".into()),
+            Err(_) => Err(tr!("reading them stopped unexpectedly").into()),
         }
     }
 
@@ -312,7 +318,7 @@ impl Params {
         // The log went past another reading of them, or jumped, since the last read began; while one
         // runs, this waits for its end.
         let passed = playback.is_some() && s.read_playback != playback && s.view.loading.is_none();
-        if passed && s.view.list.source == LOG_SOURCE && s.view.on_this_link() {
+        if passed && s.view.list.from_log && s.view.on_this_link() {
             let list = &s.view.list;
             read = read.or(list.of.map(|c| (c, list.component.clone())));
         }

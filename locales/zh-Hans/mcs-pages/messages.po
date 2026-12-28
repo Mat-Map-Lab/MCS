@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "clear the message list"
+msgid "Clear"
+msgstr "清除"
+
+msgid "Copy all messages"
+msgstr "复制所有消息"
+
+msgid "Copy message"
+msgstr "复制消息"
+
+msgid "Empty this panel's list"
+msgstr "清空此面板的列表"
+
+msgid "Errors only"
+msgstr "仅错误"
+
+msgid "Everything"
+msgstr "全部"
+
+msgid "Info and above"
+msgstr "信息及以上"
+
+msgid "No messages."
+msgstr "无消息。"
+
+msgctxt "messages filter: which severities to show"
+msgid "Show"
+msgstr "显示"
+
+msgid "Warnings and errors"
+msgstr "警告和错误"

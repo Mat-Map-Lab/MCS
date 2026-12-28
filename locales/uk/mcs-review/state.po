@@ -1,0 +1,61 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All files"
+msgstr "Усі файли"
+
+msgid "Could not play {name}: {error}"
+msgstr "Не вдалося відтворити {name}: {error}"
+
+msgid "DataFlash logs (.bin)"
+msgstr "Логи DataFlash (.bin)"
+
+msgctxt "message level"
+msgid "Error"
+msgstr "Помилка"
+
+msgid "Flight logs (.bin, .ulg, .tlog)"
+msgstr "Логи польоту (.bin, .ulg, .tlog)"
+
+msgctxt "message level"
+msgid "Info"
+msgstr "Інформація"
+
+msgid "Link the telemetry log (.tlog) of the same flight"
+msgstr "Прив’язати лог телеметрії (.tlog) того самого польоту"
+
+msgid "Open a flight log"
+msgstr "Відкрити лог польоту"
+
+msgid "PX4 logs (.ulg)"
+msgstr "Логи PX4 (.ulg)"
+
+msgid "Telemetry logs (.tlog)"
+msgstr "Логи телеметрії (.tlog)"
+
+msgid "WP {seq}"
+msgstr "WP {seq}"
+
+msgid "WP {seq} {name}"
+msgstr "WP {seq} {name}"
+
+msgctxt "message level"
+msgid "Warning"
+msgstr "Попередження"
+
+msgid "{item} reached"
+msgstr "{item}: досягнуто"
+
+msgid "{item} started"
+msgstr "{item}: почато"
+
+msgid "{n} message"
+msgid_plural "{n} messages"
+msgstr[0] "{n} повідомлення"
+msgstr[1] "{n} повідомлення"
+msgstr[2] "{n} повідомлень"
+
+msgid "{path}: the log could not be read"
+msgstr "{path}: не вдалося прочитати лог"

@@ -1,5 +1,6 @@
 //! The System Log panel (src/panels/debug/SystemLogPanel.tsx): what MCS logged, live.
 
+use mcs_ui::tr;
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
 use std::sync::Arc;
@@ -48,11 +49,11 @@ struct Layout {
 
 fn level_name(l: Level) -> &'static str {
     match l {
-        Level::Error => "Error",
-        Level::Warn => "Warning",
-        Level::Info => "Info",
-        Level::Debug => "Debug",
-        Level::Trace => "Trace",
+        Level::Error => tr!("log level" => "Error"),
+        Level::Warn => tr!("log level" => "Warning"),
+        Level::Info => tr!("log level" => "Info"),
+        Level::Debug => tr!("log level" => "Debug"),
+        Level::Trace => tr!("log level" => "Trace"),
     }
 }
 
@@ -73,7 +74,7 @@ fn passes(l: &Line, cleared: u64, least: Level, filter: &str) -> bool {
 }
 
 fn copied(n: usize) -> String {
-    format!("Copied {n} line{}", if n == 1 { "" } else { "s" })
+    tr!("Copied {n} line" | "Copied {n} lines" % n)
 }
 
 impl LogPanel {
@@ -87,7 +88,7 @@ impl LogPanel {
         self.filter(kept.get());
         if self.shown.is_empty() {
             let none = self.lines.is_empty();
-            empty(ui, t, if none { "Nothing logged yet." } else { "No lines match." });
+            empty(ui, t, if none { tr!("Nothing logged yet.") } else { tr!("No lines match.") });
         } else {
             let mono = Mono::of(ui.ctx());
             let (shown, layout) = (&self.shown, &mut self.layout);
@@ -146,25 +147,27 @@ impl LogPanel {
                 }
             });
             kept.set(&level);
-            levels.response.on_hover_text("Lowest level shown: it and everything more serious");
+            levels.response.on_hover_text(tr!("Lowest level shown: it and everything more serious"));
             let width = (ui.available_width() - 290.0).clamp(60.0, 160.0);
-            ui.add_sized([width, 24.0], egui::TextEdit::singleline(&mut self.filter).hint_text("Filter…"));
-            if ui.add_enabled(!self.shown.is_empty(), egui::Button::new("Copy")).clicked() {
+            ui.add_sized([width, 24.0], egui::TextEdit::singleline(&mut self.filter).hint_text(tr!("Filter…")));
+            if ui.add_enabled(!self.shown.is_empty(), egui::Button::new(tr!("Copy"))).clicked() {
                 let text: Vec<String> = self.shown.iter().map(|l| line_text(l)).collect();
                 ui.copy_text(text.join("\n"));
                 toast::info(ui.ctx(), copied(text.len()));
             }
-            let clear = ui.button("Clear").on_hover_text("Hide the lines shown now (they stay in the log file)");
+            let clear = ui
+                .button(tr!("hide the log lines shown" => "Clear"))
+                .on_hover_text(tr!("Hide the lines shown now (they stay in the log file)"));
             if clear.clicked() {
                 self.cleared = self.lines.back().map_or(0, |l| l.seq);
             }
             if let Some(file) = syslog::file()
-                && ui.button("Show file").on_hover_text(file.display().to_string()).clicked()
+                && ui.button(tr!("Show file")).on_hover_text(file.display().to_string()).clicked()
             {
                 self.failed = Some(show_file(file, ui.ctx()));
             }
             at_end(ui, t, format!("{} / {}", self.shown.len(), self.lines.len()))
-                .on_hover_text("Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)");
+                .on_hover_text(tr!("Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)"));
         });
     }
 }
@@ -235,7 +238,7 @@ fn show_file(file: &Path, ctx: &egui::Context) -> Receiver<String> {
     let show = move || {
         if let Err(e) = crate::platform::reveal(&file) {
             log::warn!("the log's folder didn't open: {e}");
-            let _ = tx.send("Could not open the folder".into());
+            let _ = tx.send(tr!("Could not open the folder").into());
             ctx.request_repaint();
         }
     };

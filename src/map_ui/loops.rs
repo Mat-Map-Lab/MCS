@@ -1,6 +1,7 @@
 //! The loops laid over the maps (src/panels/map/loopOverlay.ts): weather radar and the users' own
 //! loop servers. Each has its frames and one playback, shared by every map that shows it.
 
+use mcs_ui::tr;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -167,47 +168,55 @@ pub fn advice(o: &Overlay, feed: &Feed, now_ms: i64, online: bool) -> Advice {
     let radar = matches!(&o.what, What::Loop(l) if l.radar);
     let (name, about) = (&o.label, &o.about);
     let say = |caution, text: String, detail: String| Advice { text, detail, caution };
-    let mark = if radar { "⚠ " } else { "" };
+
     if let Some(until) = feed.refused_until_ms.filter(|u| online && *u > now_ms) {
         let min = ((until - now_ms + 59_999) / 60_000).max(1);
-        let who = if radar { "service" } else { "server" };
-        return say(
-            radar,
-            format!("{mark}{name}: the {who} is refusing requests, trying again in {min} min"),
-            format!("It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show. {about}"),
-        );
+        let text = if radar {
+            tr!("⚠ {name}: the service is refusing requests, trying again in {min} min", name, min)
+        } else {
+            tr!("{name}: the server is refusing requests, trying again in {min} min", name, min)
+        };
+        let why = tr!("It answered \"too many requests\": MCS leaves it alone for a few minutes. Frames already loaded still show.");
+        return say(radar, text, format!("{why} {about}"));
     }
-    let what = if radar { "Radar" } else { name };
     let Some(&latest) = feed.frames.last() else {
         return if online {
-            say(false, format!("{what}: looking for the latest frame…"), about.to_string())
+            let text = if radar {
+                tr!("Radar: looking for the latest frame…").into()
+            } else {
+                tr!("{name}: looking for the latest frame…", name)
+            };
+            say(false, text, about.to_string())
         } else {
-            say(
-                radar,
-                format!("{mark}{what}: offline, no frames loaded"),
-                format!("Go online to load it. {about}"),
-            )
+            let text = if radar {
+                tr!("⚠ Radar: offline, no frames loaded").into()
+            } else {
+                tr!("{name}: offline, no frames loaded", name)
+            };
+            say(radar, text, format!("{} {about}", tr!("Go online to load it.")))
         };
     };
     let min = ((now_ms / 1000 - latest) / 60).max(0);
     let local = from_unix_local(latest.max(0) as u64);
-    let as_of = if radar { "radar" } else { name };
-    let offline = if online { "" } else { "Offline: go online for newer frames. " };
-    let detail = format!(
-        "Latest frame: {as_of} as of {} ({:02}:{:02} local). {offline}{about}",
-        zulu(latest),
-        local.hour,
-        local.minute
-    );
+    let (time, local) = (zulu(latest), format!("{:02}:{:02}", local.hour, local.minute));
+    let as_of = if radar {
+        tr!("Latest frame: radar as of {time} ({local} local).", time, local)
+    } else {
+        tr!("Latest frame: {name} as of {time} ({local} local).", name, time, local)
+    };
+    let detail = if online {
+        format!("{as_of} {about}")
+    } else {
+        format!("{as_of} {} {about}", tr!("Offline: go online for newer frames."))
+    };
     let age = match min {
-        1 => "1 minute".into(),
-        0..120 => format!("{min} minutes"),
-        _ => format!("{} hours", min / 60),
+        0..120 => tr!("{n} minute" | "{n} minutes" % min),
+        _ => tr!("{n} hour" | "{n} hours" % min / 60),
     };
     match radar {
-        false => say(false, format!("{name}: latest frame is {age} old"), detail),
-        true if min >= CAUTION_MIN => say(true, format!("⚠ Caution: latest radar frame is {age} old"), detail),
-        true => say(false, format!("Latest radar frame is {age} old"), detail),
+        false => say(false, tr!("{name}: latest frame is {age} old", name, age), detail),
+        true if min >= CAUTION_MIN => say(true, tr!("⚠ Caution: latest radar frame is {age} old", age), detail),
+        true => say(false, tr!("Latest radar frame is {age} old", age), detail),
     }
 }
 

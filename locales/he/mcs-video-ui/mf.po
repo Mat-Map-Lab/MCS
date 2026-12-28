@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS may not use the camera. Allow it in this computer's privacy settings, then try again."
+msgstr "ל-MCS אין הרשאה להשתמש במצלמה. אפשרו זאת בהגדרות הפרטיות של המחשב ונסו שוב."
+
+msgid "The device can't be opened: another program may be using it."
+msgstr "לא ניתן לפתוח את ההתקן: ייתכן שתוכנה אחרת משתמשת בו."
+
+msgid "The device isn't connected."
+msgstr "ההתקן אינו מחובר."

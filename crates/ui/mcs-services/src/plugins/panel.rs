@@ -19,6 +19,7 @@ use crate::{Page, open_page, widgets};
 use mcs_platform::settings::Key;
 use mcs_ui::draw;
 use mcs_ui::theme::{self, Theme};
+use mcs_ui::tr;
 use mcs_util::sync::lock;
 
 /// The plugin a copy shows (its id).
@@ -66,15 +67,15 @@ impl Plugins {
         });
         let Some((p, m)) = shown else {
             let text = if all.is_empty() {
-                "No plugin that shows something is turned on. Add one, or turn one on, in SETTINGS › Plugins.".into()
+                tr!("No plugin that shows something is turned on. Add one, or turn one on, in SETTINGS › Plugins.").into()
             } else if chosen.is_empty() {
-                "Choose a plugin.".into()
+                tr!("Choose a plugin.").into()
             } else {
                 let name = lock(&NAMES).get(&chosen).cloned().unwrap_or(chosen);
-                format!("{name} isn't there, is turned off or has a problem: see SETTINGS › Plugins.")
+                tr!("{name} isn't there, is turned off or has a problem: see SETTINGS › Plugins.", name)
             };
             draw::empty(ui, t, &text);
-            if ui.button("Open SETTINGS › Plugins").clicked() {
+            if ui.button(tr!("Open SETTINGS › Plugins")).clicked() {
                 open_page(ui.ctx(), Page::Plugins);
             }
             return;
@@ -110,16 +111,16 @@ impl Plugins {
         } else if m.service.is_some() {
             let running = lock(&host.shown).get(&m.id).is_some_and(|s| s.state == State::Running);
             let text = if running {
-                "It hasn't sent anything to show yet."
+                tr!("It hasn't sent anything to show yet.")
             } else {
-                "Its service isn't running: press Start."
+                tr!("Its service isn't running: press Start.")
             };
             draw::empty(ui, t, text);
         }
         if let Some(result) = &result {
             if m.service.is_some() {
                 ui.separator();
-                widgets::heading(ui, "Last run");
+                widgets::heading(ui, tr!("Last run"));
             }
             ui.push_id("result", |ui| view_ui::show(ui, result, &mut view_ui::Pending::new()));
         }
@@ -131,8 +132,8 @@ impl Plugins {
         let id = m.id.clone();
         match &m.ui {
             Some(PluginUi::Window {}) => {
-                let hint = "Its own window, outside MCS. Starts its service if it isn't running.";
-                if ui.add_enabled(usable, Button::new("Open window")).on_hover_text(hint).clicked() {
+                let hint = tr!("Its own window, outside MCS. Starts its service if it isn't running.");
+                if ui.add_enabled(usable, Button::new(tr!("Open window"))).on_hover_text(hint).clicked() {
                     self.act(move |h| {
                         service::start(h, &id)?;
                         service::tell(h, &id, &json!({ "type": "show" }));
@@ -146,15 +147,15 @@ impl Plugins {
                     self.act(move |h| pages::open(h, &id, which, colors));
                 };
                 if page.is_some() {
-                    let hint = "In your browser, from this PC only. Starts its service if it has one.";
-                    if ui.add_enabled(usable, Button::new("Open page")).on_hover_text(hint).clicked() {
+                    let hint = tr!("In your browser, from this PC only. Starts its service if it has one.");
+                    if ui.add_enabled(usable, Button::new(tr!("Open page"))).on_hover_text(hint).clicked() {
                         open(Which::Page);
                     }
                 }
                 if m.result.is_some() {
                     let ready = matches!(lock(&host.runs).get(&m.id).and_then(|r| r.result.as_ref()), Some(Outcome::Page));
-                    let hint = "What the last run wrote, in your browser";
-                    if ui.add_enabled(usable && ready, Button::new("Open result")).on_hover_text(hint).clicked() {
+                    let hint = tr!("What the last run wrote, in your browser");
+                    if ui.add_enabled(usable && ready, Button::new(tr!("Open result"))).on_hover_text(hint).clicked() {
                         open(Which::Result);
                     }
                 }

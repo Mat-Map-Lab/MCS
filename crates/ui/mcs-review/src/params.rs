@@ -2,6 +2,7 @@
 //! (src/vehicle/paramTree.ts), with the firmware's documentation when there is some. Read only:
 //! the vehicle's values when it flew, not now; never converted.
 
+use mcs_ui::tr;
 use std::collections::{HashMap, HashSet};
 
 use egui::{self, Color32, CursorIcon, FontId, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
@@ -108,7 +109,7 @@ impl ParamsPanel {
         let t = theme::of(ui.ctx());
         let Some(s) = r.summary() else { return };
         if s.params.is_empty() {
-            empty(ui, t, "This log recorded no parameters.");
+            empty(ui, t, tr!("This log recorded no parameters."));
             return;
         }
         if self.all.is_none() || self.all_of != r.doc_id {
@@ -164,7 +165,11 @@ impl ParamsPanel {
                         folded = Some(g.prefix.clone());
                     }
                 }
-                let name = if g.prefix.is_empty() { "All" } else { g.prefix.trim_end_matches('_') };
+                let name = if g.prefix.is_empty() {
+                    tr!("all parameters" => "All")
+                } else {
+                    g.prefix.trim_end_matches('_')
+                };
                 let x = x + 16.0;
                 let name = line(ui, name, FontId::proportional(t.font_size), t.text, rect.right() - x);
                 let after = x + name.size().x + 6.0;
@@ -193,8 +198,8 @@ impl ParamsPanel {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 12.0;
                 let width = (ui.available_width() - 300.0).clamp(60.0, 170.0);
-                search_box(ui, &mut self.filter, "Filter", width);
-                ui.checkbox(&mut self.changed_only, "Not default or changed in flight");
+                search_box(ui, &mut self.filter, tr!("placeholder: filter parameters by name" => "Filter"), width);
+                ui.checkbox(&mut self.changed_only, tr!("Not default or changed in flight"));
                 let asked = Asked {
                     log,
                     docs: docs.is_some(),
@@ -209,7 +214,7 @@ impl ParamsPanel {
                     self.rows_of = Some((asked, width, t.font_size));
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let count = format!("{} of {}", self.rows.len(), params.len());
+                    let count = tr!("{shownCount} of {totalCount}", shownCount = self.rows.len(), totalCount = params.len());
                     ui.add(egui::Label::new(RichText::new(count).color(t.text_muted)).truncate());
                 });
             });
@@ -225,14 +230,22 @@ impl ParamsPanel {
         let mut shown: Vec<_> = params.iter().enumerate().filter(|(_, p)| passes(p)).collect();
         shown.sort_by(|a, b| natural(&a.1.name, &b.1.name));
         let b = Breaker::new(ui, FontId::proportional(t.font_size));
-        self.widths = ["Name", "Value", "Default", "Units"].map(|s| b.width(s));
+        self.widths = [
+            tr!("table column: parameter name" => "Name"),
+            tr!("table column" => "Value"),
+            tr!("table column: default value" => "Default"),
+            tr!("table column" => "Units"),
+        ]
+        .map(|s| b.width(s));
         self.rows.clear();
         for (param, p) in shown {
             let meta = docs.and_then(|d| d.params.get(&p.name));
             let row = Row {
                 param,
                 value: described(p.value, meta.map_or(&[], |m| &m.values)),
-                was: p.first.map_or(String::new(), |v| format!(" (was {})", fmt_value(Some(v)))),
+                was: p
+                    .first
+                    .map_or(String::new(), |v| format!(" {}", tr!("(was {first})", first = fmt_value(Some(v))))),
                 default: p.default.map_or(String::new(), |v| fmt_value(Some(v))),
                 description: String::new(),
                 top: 0.0,
@@ -288,7 +301,13 @@ impl ParamsPanel {
         };
         let head = span(at, width, 4.0, self.head(t) - 4.0);
         rule(head);
-        for (x, name) in x.into_iter().zip(["Name", "Value", "Default", "Units", "Description"]) {
+        for (x, name) in x.into_iter().zip([
+            tr!("table column: parameter name" => "Name"),
+            tr!("table column" => "Value"),
+            tr!("table column: default value" => "Default"),
+            tr!("table column" => "Units"),
+            tr!("table column" => "Description"),
+        ]) {
             cell(head, x, name, t.text_muted);
         }
         let from = self.rows.partition_point(|r| r.top + r.height < view.top());
@@ -309,7 +328,7 @@ impl ParamsPanel {
                 let was = r.with_min_x(end).with_max_x(end + g.size().x);
                 put(ui, r.translate(vec2(0.0, -0.5)), end, g);
                 ui.interact(was, ui.scope_id().with((row.param, "was")), Sense::hover())
-                    .on_hover_text("Changed during the log");
+                    .on_hover_text(tr!("Changed during the log"));
             }
             cell(r, x[2], &row.default, t.text);
             cell(r, x[3], meta.map_or("", |m| &m.units), t.text);

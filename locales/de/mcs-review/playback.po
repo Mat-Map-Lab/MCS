@@ -1,0 +1,74 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Back to the start of the log"
+msgstr "Zurück zum Anfang des Logs"
+
+msgid "Back {n} second"
+msgid_plural "Back {n} seconds"
+msgstr[0] "{n} Sekunde zurück"
+msgstr[1] "{n} Sekunden zurück"
+
+msgctxt "add a bookmark"
+msgid "Bookmark"
+msgstr "Lesezeichen"
+
+msgid "Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)"
+msgstr "Ein Lesezeichen für den angezeigten Moment setzen, um dorthin zurückzukehren (bleibt, solange dieses Log auf ANALYSE geöffnet ist oder abgespielt wird)"
+
+msgid "Bookmark {n}"
+msgstr "Lesezeichen {n}"
+
+msgid "Bookmark {n} ({at}): play from here"
+msgstr "Lesezeichen {n} ({at}): ab hier abspielen"
+
+msgid "Drag to move in the log"
+msgstr "Ziehen, um sich im Log zu bewegen"
+
+msgid "End of the log. Play starts it over; drag the slider to see another moment."
+msgstr "Ende des Logs. „Abspielen“ beginnt von vorn; ziehen Sie den Schieberegler, um einen anderen Moment zu sehen."
+
+msgid "Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
+msgstr "Logikfunktionen reagieren nicht auf den aufgezeichneten Flug (keine Fragen, nichts wird gesendet, keine Töne oder HUD-Texte von ihnen). Entfernen Sie das Häkchen, um sie auf dem Log so laufen zu sehen, wie sie es live würden; Fahrzeugbefehle werden auch dann nie gesendet."
+
+msgid "Pause logic functions"
+msgstr "Logikfunktionen pausieren"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Play again from the start"
+msgstr "Noch einmal von Anfang an abspielen"
+
+msgid "Play from bookmark {n} ({at})"
+msgstr "Ab Lesezeichen {n} ({at}) abspielen"
+
+msgid "Playback speed (1× = as recorded)"
+msgstr "Wiedergabetempo (1× = wie aufgezeichnet)"
+
+msgid "Position / length of the log"
+msgstr "Position / Länge des Logs"
+
+msgid "Remove this bookmark"
+msgstr "Dieses Lesezeichen entfernen"
+
+msgid "Smooth playback"
+msgstr "Flüssige Wiedergabe"
+
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
+msgctxt "stop playing the log"
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Stop playing this log (as DISCONNECT does)"
+msgstr "Die Wiedergabe dieses Logs stoppen (wie TRENNEN)"
+
+msgid "The HUD glides between the logged values of the attitude (horizon, heading), instead of stepping at each one. Untick to see each value as logged."
+msgstr "Das HUD gleitet zwischen den aufgezeichneten Werten der Fluglage (Horizont, Steuerkurs), statt bei jedem zu springen. Häkchen entfernen, um jeden Wert wie aufgezeichnet zu sehen."
+
+msgid "recorded {when}"
+msgstr "aufgezeichnet {when}"

@@ -1,0 +1,1174 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "\"Armed\", \"Disarmed\""
+msgstr "\"חמוש\", \"לא חמוש\""
+
+msgid "\"Mode Loiter\""
+msgstr "\"מצב Loiter\""
+
+msgid "\"Waypoint 3\""
+msgstr "\"נקודת ציון 3\""
+
+msgid "\"{n}\" is a built-in theme: choose another name."
+msgstr "\"{n}\" היא ערכת נושא מובנית: בחר שם אחר."
+
+msgid "(off unless you tick them: they may not suit another PC)"
+msgstr "(כבויים אלא אם תסמן אותם: ייתכן שלא יתאימו למחשב אחר)"
+
+msgid "(over satellite)"
+msgstr "(מעל לוויין)"
+
+msgid "({frames} frames, {step} min apart, {delay} min delay)"
+msgstr "({frames} פריימים, {step} דק' ביניהם, השהיה של {delay} דק')"
+
+msgid "({n} now)"
+msgstr "({n} כעת)"
+
+msgid "1 = about the size of the vehicle's own icon"
+msgstr "1 = בערך בגודל הסמל של הכלי עצמו"
+
+msgid "1 is normal"
+msgstr "1 הוא רגיל"
+
+msgid "1° squares from terrain.ardupilot.org, as Mission Planner uses (kept in {folder}). A radar surface: buildings and trees are in it."
+msgstr "ריבועים של 1° מ-terrain.ardupilot.org, כמו ש-Mission Planner משתמש (נשמרים ב-{folder}). משטח מכ\"ם: בניינים ועצים כלולים בו."
+
+msgid "3D Flight Map"
+msgstr "מפת טיסה תלת-ממדית"
+
+msgid "3D terrain radius"
+msgstr "רדיוס פני שטח בתלת-ממד"
+
+msgid "A leg closer to the terrain than this is marked yellow in the mission table, one into it red; the Mission Graph's clearance line. Terrain has no towers or wires. 0: only legs into it. Up to {max}."
+msgstr "קטע קרוב יותר לפני השטח מהמרחק הזה מסומן בצהוב בטבלת המשימה, וקטע שנכנס בהם באדום; קו המרווח בגרף המשימה. נתוני פני השטח אינם כוללים מגדלים או כבלים. 0: רק קטעים שנכנסים בפני השטח. עד {max}."
+
+msgid "A profile is your MCS setup: screens and their panels, the HUD, the Actions tab, confirmations, theme, units, logic functions, parameter groups and more. Save it as a preset on this computer, or export it to a file to use on another one. You choose which parts to save and which to load. A profile made by a newer or older MCS loads what this version has and lists what it couldn't."
+msgstr "פרופיל הוא תצורת ה-MCS שלך: מסכים והחלוניות שלהם, ה-HUD, לשונית הפעולות, אישורים, ערכת נושא, יחידות, פונקציות לוגיות, קבוצות פרמטרים ועוד. שמור אותו כתבנית במחשב זה, או ייצא אותו לקובץ לשימוש במחשב אחר. אתה בוחר אילו חלקים לשמור ואילו לטעון. פרופיל שנוצר ב-MCS חדש או ישן יותר טוען את מה שיש בגרסה זו ומפרט את מה שלא הצליח."
+
+msgid "A receiver stops reporting an aircraft it no longer hears; it is drawn faded after 10 s"
+msgstr "מקלט מפסיק לדווח על כלי טיס שהוא כבר לא קולט; הוא מצויר דהוי לאחר 10 s"
+
+msgid "A see-through layer (labels, charts) drawn over the open satellite imagery"
+msgstr "שכבה שקופה (תוויות, מפות תעופה) המצוירת מעל תצלומי הלוויין הפתוחים"
+
+msgid "AHRS / HUD"
+msgstr "AHRS / HUD"
+
+msgid "Add a release"
+msgstr "הוספת גרסה"
+
+msgid "Add a tile server…"
+msgstr "הוספת שרת אריחים…"
+
+msgid "Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which"
+msgstr "הוספת מילונים מקובץ (או מפרופיל UI שמכיל אותם) שחסרים במחשב הזה: בחר אילו"
+
+msgid "Add server"
+msgstr "הוספת שרת"
+
+msgid "Add these to this PC:"
+msgstr "הוספת אלה למחשב הזה:"
+
+msgid "Air and ground speed, wind, mission speed changes"
+msgstr "מהירות אוויר ומהירות קרקע, רוח, שינויי מהירות במשימה"
+
+msgid "Aircraft heard by the vehicle's ADS-B receiver (ArduPilot: ADSB_TYPE set, sent at the MAVn_ADSB rate, or SRn_ADSB in firmware 4.6 and earlier), drawn on the Flight Map and turned to their heading. Hover over one for its details."
+msgstr "כלי טיס שנקלטו במקלט ה-ADS-B של הכלי (ArduPilot: ADSB_TYPE מוגדר, נשלח בקצב MAVn_ADSB, או SRn_ADSB בקושחה 4.6 ומטה), מצוירים במפת הטיסה ומסובבים לכיוון שלהם. רחף מעל אחד מהם לפרטים."
+
+msgid "Aircraft on the Flight Map: on / off, icons, range, altitude, types"
+msgstr "כלי טיס במפת הטיסה: הפעלה / כיבוי, סמלים, טווח, גובה, סוגים"
+
+msgid "Aircraft that don't report an altitude are always shown."
+msgstr "כלי טיס שאינם מדווחים על גובה מוצגים תמיד."
+
+msgid "Airliner"
+msgstr "מטוס נוסעים"
+
+msgctxt "ADS-B icon style"
+msgid "Airplane"
+msgstr "מטוס"
+
+msgid "Alert"
+msgstr "התראה"
+
+msgid "Alert color"
+msgstr "צבע התראה"
+
+msgid "Alerts"
+msgstr "התראות"
+
+msgctxt "select all parts"
+msgid "All"
+msgstr "הכול"
+
+msgid "Altitude above home while armed (\"Altitude 400 feet\"); empty or 0: off"
+msgstr "גובה מעל הבית כשהכלי חמוש (\"גובה 400 רגל\"); ריק או 0: כבוי"
+
+msgid "Altitude callout every"
+msgstr "הכרזת גובה כל"
+
+msgid "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground"
+msgstr "גבהים ב-HUD, בקריאות, גובהי משימה / התכנסות, קרקע SITL"
+
+msgctxt "any altitude"
+msgid "Any"
+msgstr "כלשהו"
+
+msgid "Apply these parts:"
+msgstr "החל את החלקים האלה:"
+
+msgid "Apply this preset (you choose which parts)"
+msgstr "החלת תבנית זו (אתה בוחר אילו חלקים)"
+
+msgid "ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed."
+msgstr "לא ניתן היה להגיע לשרת של ArduPilot: מוצגים רק המילונים שבמחשב הזה."
+
+msgid "Armed / disarmed"
+msgstr "חמוש / לא חמוש"
+
+msgctxt "ADS-B icon style"
+msgid "Arrow"
+msgstr "חץ"
+
+msgid "Ask first asks the first time a service is needed (allow it, or just until MCS closes). A mirror is your own copy of a service: its requests go there instead, with the same paths, Online and in Mirrors only. Counts are since MCS started."
+msgstr "לשאול קודם שואל בפעם הראשונה ששירות נדרש (לאפשר אותו, או רק עד ש-MCS נסגר). שרת מראה הוא עותק משלך של שירות: הבקשות שלו עוברות לשם במקום, עם אותם נתיבים, גם במקוון וגם בשרתי מראה בלבד. הספירות הן מאז הפעלת MCS."
+
+msgid "Asks first on a metered connection"
+msgstr "שואל קודם בחיבור מוגבל נפח"
+
+msgid "Attribution"
+msgstr "ייחוס"
+
+msgid "Back to Documents\\MCS\\logs"
+msgstr "חזרה אל Documents\\MCS\\logs"
+
+msgid "Back to the colors of \"{presetName}\""
+msgstr "חזרה לצבעים של \"{presetName}\""
+
+msgid "Back to the default caution distance"
+msgstr "חזרה למרחק הזהירות המוגדר כברירת מחדל"
+
+msgid "Back to the default radius"
+msgstr "חזרה לרדיוס ברירת המחדל"
+
+msgid "Balloon"
+msgstr "כדור פורח"
+
+msgctxt "altitude between two values"
+msgid "Between"
+msgstr "בין"
+
+msgid "Bing Hybrid"
+msgstr "Bing Hybrid"
+
+msgid "Bing Satellite"
+msgstr "Bing Satellite"
+
+msgid "Built in · screens, layouts, HUD, theme, settings as MCS comes"
+msgstr "מובנה · מסכים, פריסות, HUD, ערכת נושא, הגדרות כפי ש-MCS מגיע"
+
+msgid "Built-in"
+msgstr "מובנית"
+
+msgid "Buttons & Switches"
+msgstr "לחצנים ומתגים"
+
+msgid "By aircraft type"
+msgstr "לפי סוג כלי הטיס"
+
+msgid "Callsign"
+msgstr "אות קריאה"
+
+msgid "Callsign and altitude"
+msgstr "אות קריאה וגובה"
+
+msgid "Cameras, web and UDP streams and capture devices for the Video panel and the HUD"
+msgstr "מצלמות, שידורי רשת ו-UDP והתקני לכידה לחלונית הווידאו ול-HUD"
+
+msgid "Checking the folder…"
+msgstr "בודק את התיקייה…"
+
+msgid "Checking which releases are available…"
+msgstr "בודק אילו גרסאות זמינות…"
+
+msgid "Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS."
+msgstr "נבחרה כש-MCS הותקן; אחרת התיקייה של Mission Planner אם הוא מותקן, ואם לא, %ProgramData%\\MCS."
+
+msgid "Climb / descent rate"
+msgstr "קצב טיפוס / ירידה"
+
+msgid "Closer than"
+msgstr "קרוב מ-"
+
+msgid "Connections"
+msgstr "חיבורים"
+
+msgid "Controls"
+msgstr "פקדים"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Copter and Heli"
+msgstr "Copter ומסוק"
+
+msgid "Corrections for the vehicle's RTK GPS: a base GPS (survey-in), an NTRIP caster, TCP or UDP"
+msgstr "תיקונים ל-GPS ה-RTK של הכלי: GPS בסיס (survey-in), caster של NTRIP, TCP או UDP"
+
+msgid "Could not remove {what}: {error}"
+msgstr "לא ניתן להסיר את {what}: {error}"
+
+msgid "Critical and worse"
+msgstr "קריטי וחמור יותר"
+
+msgid "Custom folder"
+msgstr "תיקייה מותאמת אישית"
+
+msgctxt "color scheme"
+msgid "Dark"
+msgstr "כהה"
+
+msgid "Default ({fallback})"
+msgstr "ברירת מחדל ({fallback})"
+
+msgid "Default folder"
+msgstr "תיקיית ברירת מחדל"
+
+msgctxt "tile server: minutes until a frame is there"
+msgid "Delay"
+msgstr "השהיה"
+
+msgid "Deleted the preset \"{name}\" (its colors stay in use until you pick another theme)."
+msgstr "התבנית \"{name}\" נמחקה (הצבעים שלה נשארים בשימוש עד שתבחר ערכת נושא אחרת)."
+
+msgid "Display"
+msgstr "תצוגה"
+
+msgid "Display on Flight Map"
+msgstr "הצגה במפת הטיסה"
+
+msgid "Distance callout every"
+msgstr "הכרזת מרחק כל"
+
+msgid "Distance from home while armed (\"Distance 500 meters\"); empty or 0: off"
+msgstr "מרחק מהבית כשהכלי חמוש (\"מרחק 500 מטר\"); ריק או 0: כבוי"
+
+msgid "Distance to waypoint / home, mission legs and length, map measuring"
+msgstr "מרחק לנקודת ציון / לבית, מקטעי משימה ואורכה, מדידה במפה"
+
+msgctxt "ADS-B icon style"
+msgid "Dot"
+msgstr "נקודה"
+
+msgid "Download ArduPilot's current (master) parameter dictionary"
+msgstr "הורדת מילון הפרמטרים הנוכחי (master) של ArduPilot"
+
+msgid "Downloaded on this date"
+msgstr "הורד בתאריך זה"
+
+msgid "Downloads from {service}"
+msgstr "הורדות מ-{service}"
+
+msgid "Downloads off: {blocked} Export… and Import… still work."
+msgstr "ההורדות כבויות: {blocked} ייצוא… וייבוא… עדיין עובדים."
+
+msgid "Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking 7500, 7600 or 7700."
+msgstr "מצוירים בצבע ההתראה: כלי טיס בתוך שני המרחקים מהכלי הנבחר, וכל כלי טיס המשדר סקווק 7500, 7600 או 7700."
+
+msgid "Drone"
+msgstr "רחפן"
+
+msgid "Each 1° square takes up to 25 MB. Over the limit, the least recently used are dropped and read from the data folder again when needed. Raise it if missions or flights cross many squares."
+msgstr "כל ריבוע של 1° תופס עד 25 MB. מעבר למגבלה, הריבועים שלא היו בשימוש הזמן הרב ביותר מוסרים ונקראים שוב מתיקיית הנתונים בעת הצורך. כדאי להגדיל אם משימות או טיסות חוצות ריבועים רבים."
+
+msgid "Error and worse"
+msgstr "שגיאה וחמור יותר"
+
+msgctxt "tile server: minutes between frames"
+msgid "Every"
+msgstr "כל"
+
+msgid "Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle type and system id (e.g. QUADROTOR\\1\\) when the connection closes; a connection that heard no vehicle leaves no file. Play them back on REVIEW > Log Playback. Applies from the next connection."
+msgstr "כל הודעת MAVLink אל הכלי וממנו, כפי ש-Mission Planner מקליט אותן (כל אחת מהתוכנות מנגנת את היומנים של האחרת). כל חיבור מקבל קובץ משלו, הנקרא לפי שעת ההתחלה, ומתויק תחת סוג הכלי ומזהה המערכת (למשל QUADROTOR\\1\\) כשהחיבור נסגר; חיבור שלא שמע שום כלי אינו משאיר קובץ. ניתן לנגן אותם בסקירה > ניגון יומן. חל מהחיבור הבא."
+
+msgid "Every choice on this page back to its default"
+msgstr "כל בחירה בעמוד זה חוזרת לברירת המחדל שלה"
+
+msgid "Export current setup"
+msgstr "ייצוא התצורה הנוכחית"
+
+msgid "Export current setup…"
+msgstr "ייצוא התצורה הנוכחית…"
+
+msgid "Export parameter dictionaries"
+msgstr "ייצוא מילוני פרמטרים"
+
+msgid "Exported {n} dictionary to {path}"
+msgid_plural "Exported {n} dictionaries to {path}"
+msgstr[0] "יוצא מילון אחד אל {path}"
+msgstr[1] "יוצאו שני מילונים אל {path}"
+msgstr[2] "יוצאו {n} מילונים אל {path}"
+
+msgid "Exported {n} part to {path}"
+msgid_plural "Exported {n} parts to {path}"
+msgstr[0] "חלק אחד יוצא אל {path}"
+msgstr[1] "{n} חלקים יוצאו אל {path}"
+msgstr[2] "{n} חלקים יוצאו אל {path}"
+
+msgid "Export…"
+msgstr "ייצוא…"
+
+msgid "Files"
+msgstr "קבצים"
+
+msgid "Flight mode changes"
+msgstr "שינויי מצב טיסה"
+
+msgid "Folder for telemetry logs (empty: the default, Documents\\MCS\\logs)"
+msgstr "תיקייה ליומני טלמטריה (ריק: ברירת המחדל, Documents\\MCS\\logs)"
+
+msgid "Folder that holds gmapcache and srtm"
+msgstr "התיקייה שמכילה את gmapcache ואת srtm"
+
+msgid "Frame rate"
+msgstr "קצב פריימים"
+
+msgctxt "tile server: how many frames"
+msgid "Frames"
+msgstr "תמונות"
+
+msgid "GCS Relay"
+msgstr "ממסר GCS"
+
+msgid "General"
+msgstr "כללי"
+
+msgid "Give the server a name."
+msgstr "תן שם לשרת."
+
+msgid "Google Hybrid labels"
+msgstr "תוויות Google Hybrid"
+
+msgid "Google Map"
+msgstr "Google Map"
+
+msgid "Google Satellite"
+msgstr "Google Satellite"
+
+msgid "Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of service do not allow that."
+msgstr "Google ו-Microsoft מציעות את צילומי המפה שלהן לתוכנות אחרות רק דרך ממשקי ה-API שלהן, בתשלום ועם מפתח. MCS יוריד משרתי האריחים שבהם משתמשות המפות שלהן עצמן, כפי ש-Mission Planner עושה; תנאי השירות שלהן אינם מתירים זאת."
+
+msgid "Ground heights for the mission, home altitude"
+msgstr "גובהי קרקע למשימה, גובה הבית"
+
+msgid "Heartbeats from a vehicle stop or come back"
+msgstr "פעימות לב מכלי נפסקות או חוזרות"
+
+msgid "Heights sent to the autopilot's terrain database (terrain following)"
+msgstr "גבהים שנשלחים למסד נתוני פני השטח של הטייס האוטומטי (מעקב פני שטח)"
+
+msgid "Hide after"
+msgstr "הסתרה לאחר"
+
+msgid "How every risky button asks: click twice, hold, window…"
+msgstr "איך כל לחצן מסוכן מבקש אישור: לחיצה כפולה, החזקה, חלון…"
+
+msgid "How far around the vehicle (or home) the 3D views show terrain, from {min} to {max}; beyond it the ground is flat. A larger radius reads and, while Online, downloads more terrain, and takes longer to fill in."
+msgstr "עד כמה רחוק סביב הכלי (או הבית) תצוגות התלת-ממד מציגות פני שטח, מ-{min} עד {max}; מעבר לכך הקרקע שטוחה. רדיוס גדול יותר קורא, ובמצב מקוון גם מוריד, יותר נתוני פני שטח, ולוקח יותר זמן להתמלא."
+
+msgid "How long after a frame's time the server has it: the newest frame asked for is at least this old"
+msgstr "כמה זמן אחרי זמן הפריים השרת מחזיק בו: הפריים החדש ביותר שמתבקש הוא לפחות בגיל הזה"
+
+msgid "How many frames the loop shows (2 to 48)"
+msgstr "כמה פריימים הלולאה מציגה (2 עד 48)"
+
+msgid "How the server writes a frame's time where {time} is in the address (UTC)"
+msgstr "כיצד השרת כותב את הזמן של תמונה במקום שבו {time} מופיע בכתובת (UTC)"
+
+msgid "I understand, turn on"
+msgstr "הבנתי, הפעל"
+
+msgid "Icon"
+msgstr "סמל"
+
+msgid "Icons"
+msgstr "סמלים"
+
+msgid "Import from file…"
+msgstr "ייבוא מקובץ…"
+
+msgid "Import parameter dictionaries from {source}"
+msgstr "ייבוא מילוני פרמטרים מ-{source}"
+
+msgid "Imported {n} dictionary."
+msgid_plural "Imported {n} dictionaries."
+msgstr[0] "יובא מילון אחד."
+msgstr[1] "יובאו שני מילונים."
+msgstr[2] "יובאו {n} מילונים."
+
+msgid "Info and worse"
+msgstr "מידע וחמור יותר"
+
+msgid "Its requests show the provider where the map or vehicle is"
+msgstr "הבקשות שלו מראות לספק היכן נמצאים המפה או הכלי"
+
+msgid "Joystick off by itself"
+msgstr "הג'ויסטיק כבה מעצמו"
+
+msgid "Keep these colors under a name, to pick them again later"
+msgstr "שמירת הצבעים האלה תחת שם, כדי לבחור בהם שוב מאוחר יותר"
+
+msgid "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."
+msgstr "משאיר את המסך דולק ואת המחשב ער, כך שלא ייכנס לשינה ולא יינעל בגלל חוסר פעילות במהלך טיסה (גם סימולטור נחשב כלי). Windows חוזר לזמני השינה והנעילה הרגילים שלו כשהכלי האחרון מתנתק או כש-MCS נסגר. נעילה ידנית (Windows+L) עדיין עובדת, וזמן נעילה שנקבע במדיניות הארגון שלך עדיין חל."
+
+msgid "Kept in this browser"
+msgstr "נשמר בדפדפן הזה"
+
+msgctxt "kind of map"
+msgid "Kind"
+msgstr "סוג"
+
+msgctxt "the text next to an aircraft"
+msgid "Label"
+msgstr "תווית"
+
+msgid "Language"
+msgstr "שפה"
+
+msgctxt "color scheme"
+msgid "Light"
+msgstr "בהירה"
+
+msgid "Limit the frame rate to the display's refresh rate"
+msgstr "הגבלת קצב הפריימים לקצב הרענון של המסך"
+
+msgid "Link lost / regained"
+msgstr "קישור אבד / חזר"
+
+msgid "Load a profile file (you choose which parts to apply)"
+msgstr "טעינת קובץ פרופיל (אתה בוחר אילו חלקים להחיל)"
+
+msgid "Load a theme from an .mcstheme file (it is also added to your presets)"
+msgstr "טעינת ערכת נושא מקובץ .mcstheme (היא גם מתווספת לתבניות שלך)"
+
+msgid "Load profile from {source}"
+msgstr "טעינת פרופיל מ-{source}"
+
+msgid "Loaded \"{name}\" as \"{imported}\" (a built-in theme has that name)."
+msgstr "\"{name}\" נטענה בשם \"{imported}\" (לערכת נושא מובנית יש את השם הזה)."
+
+msgid "Loaded the theme \"{name}\" and added it to your presets."
+msgstr "ערכת הנושא \"{name}\" נטענה ונוספה לתבניות שלך."
+
+msgid "Loaded: {loaded}."
+msgstr "נטען: {loaded}."
+
+msgid "Loading…"
+msgstr "טוען…"
+
+msgid "Load…"
+msgstr "טעינה…"
+
+msgid "Logic Functions"
+msgstr "פונקציות לוגיות"
+
+msgid "Logs go to {folder}"
+msgstr "היומנים נשמרים ב-{folder}"
+
+msgid "Loiter, acceptance and fence radii, crosstrack error, WP Radius"
+msgstr "רדיוסי Loiter, קבלה וגדר, שגיאת סטייה מהמסלול, WP Radius"
+
+msgid "Low battery"
+msgstr "סוללה חלשה"
+
+msgid "Low battery at"
+msgstr "סוללה חלשה ב-"
+
+msgid "MCS UI profile"
+msgstr "פרופיל ממשק MCS"
+
+msgid "MCS UI profile (with a parameter dictionary)"
+msgstr "פרופיל UI של MCS (עם מילון פרמטרים)"
+
+msgid "MCS draws no more frames per second than the display shows (vsync). Untick to draw as fast as the PC can while something moves: less delay, but more GPU load, heat and battery use, and the picture may tear."
+msgstr "MCS אינו מצייר יותר פריימים בשנייה ממה שהמסך מציג (vsync). בטל את הסימון כדי לצייר מהר ככל שהמחשב מסוגל כל עוד משהו זז: פחות השהיה, אך יותר עומס על כרטיס המסך, חום וצריכת סוללה, והתמונה עלולה להיקרע."
+
+msgid "MCS is offline (the network button at the top)."
+msgstr "MCS לא מקוון (לחצן הרשת למעלה)."
+
+msgid "MCS parameter dictionary"
+msgstr "מילון פרמטרים של MCS"
+
+msgid "MCS theme"
+msgstr "ערכת נושא של MCS"
+
+msgid "Made by MCS {version} on {when}."
+msgstr "נוצר על ידי MCS {version} ב-{when}."
+
+msgid "Made by MCS {version}."
+msgstr "נוצר על ידי MCS {version}."
+
+msgid "Map and terrain data"
+msgstr "נתוני מפה ופני שטח"
+
+msgid "Map imagery from any tile server you may use (your organization's, or one on your own network): a source of the kind of map you choose on every map, cached for offline use like the others, or an overlay. Make sure the server's terms allow this use."
+msgstr "צילומי מפה מכל שרת אריחים שמותר לך להשתמש בו (של הארגון שלך, או אחד ברשת שלך): מקור לסוג המפה שאתה בוחר בכל מפה, נשמר במטמון לשימוש לא מקוון כמו האחרים, או שכבת-על. ודא שתנאי השרת מתירים שימוש זה."
+
+msgid "Maps"
+msgstr "מפות"
+
+msgid "Maps, mission table, Fly To Here, SIMULATE start (e.g. {example})"
+msgstr "מפות, טבלת המשימה, טוס לכאן, התחלת הדמיה (למשל {example})"
+
+msgid "Mapzen's Terrain Tiles on AWS Open Data (kept in {folder}): SRTM mixed with national elevation models, bare ground in places such as the US (~10 m there)."
+msgstr "אריחי פני השטח של Mapzen ב-AWS Open Data (נשמרים ב-{folder}): SRTM בשילוב מודלי גובה לאומיים, קרקע חשופה במקומות כמו ארה\"ב (~10 m שם)."
+
+msgid "Max level"
+msgstr "רמה מרבית"
+
+msgid "Measured from the selected vehicle"
+msgstr "נמדד מהכלי הנבחר"
+
+msgid "Messages from the autopilot (as on the Messages tab) this severe or more; the same one at most once a minute"
+msgstr "הודעות מהטייס האוטומטי (כמו בלשונית ההודעות) בחומרה הזו ומעלה; אותה הודעה לכל היותר פעם בדקה"
+
+msgid "Metered connection: large downloads (simulators, firmware, radar loops) ask first."
+msgstr "חיבור מוגבל נפח: הורדות גדולות (סימולטורים, קושחה, לולאות מכ\"ם) שואלות קודם."
+
+msgid "Meters and meters per second everywhere"
+msgstr "מטרים ומטרים לשנייה בכל מקום"
+
+msgid "Minutes between frames (frames fall on this step from midnight UTC)"
+msgstr "דקות בין פריימים (הפריימים נופלים על צעד זה מחצות UTC)"
+
+msgid "Mirror (optional): https://…"
+msgstr "שרת מראה (אופציונלי): https://…"
+
+msgid "Mirror hosts allowed: {mirrorHosts}"
+msgstr "מארחי שרתי מראה מותרים: {mirrorHosts}"
+
+msgid "Mirrors only, and {service} has no mirror (above)."
+msgstr "שרתי מראה בלבד, ול-{service} אין שרת מראה (למעלה)."
+
+msgid "Mirror…"
+msgstr "שרת מראה…"
+
+msgid "Mission checks"
+msgstr "בדיקות משימה"
+
+msgid "Mode Loiter. Battery low, 20 percent"
+msgstr "מצב Loiter. סוללה חלשה, 20 אחוז"
+
+msgid "Motion smoothing"
+msgstr "החלקת תנועה"
+
+msgid "Move, resize, show or hide the HUD's elements"
+msgstr "הזזה, שינוי גודל, הצגה או הסתרה של רכיבי ה-HUD"
+
+msgid "No aircraft heard now."
+msgstr "אין כלי טיס שנקלטים כעת."
+
+msgid "No connection: requests are failing (the network seems down)."
+msgstr "אין חיבור: הבקשות נכשלות (נראה שהרשת מנותקת)."
+
+msgid "No connection: the network seems down."
+msgstr "אין חיבור: נראה שהרשת מנותקת."
+
+msgid "No presets yet."
+msgstr "אין עדיין תבניות."
+
+msgctxt "ADS-B label: no label"
+msgid "None"
+msgstr "ללא"
+
+msgctxt "select no parts"
+msgid "None"
+msgstr "ללא"
+
+msgctxt "vehicle messages spoken"
+msgid "None"
+msgstr "ללא"
+
+msgid "Not in this version of MCS"
+msgstr "לא קיים בגרסה זו של MCS"
+
+msgid "Not loaded: {error}"
+msgstr "לא נטען: {error}"
+
+msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
+msgstr "לא מוצע לתוכנות אחרות: האריחים השמורים שלהם במטמון (מ-Mission Planner או MPDataFetcher) תמיד מוצגים, והם מופיעים בתפריטי המפה רק כשהם במטמון או כשההורדה מופעלת. ההפעלה תבקש ממך לקבל את התנאים שלהם."
+
+msgid "Not recording."
+msgstr "לא מקליט."
+
+msgid "Not saved: {error}"
+msgstr "לא נשמר: {error}"
+
+msgid "Nothing on this PC is removed or replaced by an older copy."
+msgstr "שום דבר במחשב הזה לא מוסר או מוחלף בעותק ישן יותר."
+
+msgid "Notice and worse"
+msgstr "הודעה וחמור יותר"
+
+msgctxt "a service's downloads"
+msgid "Off"
+msgstr "כבוי"
+
+msgctxt "callout turned off"
+msgid "Off"
+msgstr "כבוי"
+
+msgctxt "a service's downloads"
+msgid "On"
+msgstr "מופעל"
+
+msgid "On now: a vehicle is connected"
+msgstr "פעיל כעת: כלי מחובר"
+
+msgid "On now: {n} vehicle is connected"
+msgid_plural "On now: {n} vehicles are connected"
+msgstr[0] "פעיל כעת: כלי אחד מחובר"
+msgstr[1] "פעיל כעת: {n} כלים מחוברים"
+msgstr[2] "פעיל כעת: {n} כלים מחוברים"
+
+msgid "Online services"
+msgstr "שירותים מקוונים"
+
+msgid "Only within"
+msgstr "רק בטווח"
+
+msgid "OpenStreetMap"
+msgstr "OpenStreetMap"
+
+msgid "Over satellite"
+msgstr "מעל לוויין"
+
+msgid "Parameter dictionaries"
+msgstr "מילוני פרמטרים"
+
+msgid "Percent left and / or volts; 0 turns that one off"
+msgstr "אחוזים שנותרו ו / או וולט; 0 מכבה את אותו ערך"
+
+msgid "Plugins"
+msgstr "תוספים"
+
+msgid "Policy: {policy}"
+msgstr "מדיניות: {policy}"
+
+msgid "Preset \"{name}\" exported to {path}"
+msgstr "התבנית \"{name}\" יוצאה אל {path}"
+
+msgid "Preset \"{saved}\" saved"
+msgstr "התבנית \"{saved}\" נשמרה"
+
+msgid "Preset name"
+msgstr "שם התבנית"
+
+msgid "Presets on this computer"
+msgstr "תבניות במחשב זה"
+
+msgid "Prevent Windows from sleeping/locking while a vehicle is connected"
+msgstr "מניעת שינה/נעילה של Windows כל עוד כלי מחובר"
+
+msgid "Profile \"{name}\" applied"
+msgstr "הפרופיל \"{name}\" הוחל"
+
+msgid "Profiles"
+msgstr "פרופילים"
+
+msgid "Programs that add to MCS: add their folder, set them up, run them"
+msgstr "תוכנות שמוסיפות ל-MCS: הוסף את התיקייה שלהן, הגדר אותן, הפעל אותן"
+
+msgid "Proxy: none"
+msgstr "פרוקסי: ללא"
+
+msgid "Proxy: {proxy} from {from}"
+msgstr "פרוקסי: {proxy} מתוך {from}"
+
+msgid "Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+msgstr "החזרת החלקים שתבחר למצבם כפי ש-MCS מגיע: מסכים מובנים והפריסות שלהם, HUD, לשונית הפעולות, אישורים, ערכת נושא, יחידות, מפה והגדרות אחרות. המסכים שלך, פונקציות לוגיות, תבניות שמורות, שרתי אריחים, קבוצות פרמטרים והגדרות 'מחשב זה' אינם משתנים."
+
+msgid "Put these in the file:"
+msgstr "הכנסת אלה לקובץ:"
+
+msgid "RTK / GPS Inject"
+msgstr "RTK / הזרקת GPS"
+
+msgid "Radius / short distance"
+msgstr "רדיוס / מרחק קצר"
+
+msgid "Read out vehicle alerts"
+msgstr "הקראת התראות הכלי"
+
+msgid "Reconnect automatically after a USB / serial link drops"
+msgstr "התחברות מחדש אוטומטית לאחר נפילת קישור USB / טורי"
+
+msgid "Record a telemetry log (.tlog) while connected"
+msgstr "הקלט יומן טלמטריה (.tlog) בזמן חיבור"
+
+msgid "Recording now: {recording}"
+msgstr "מקליט כעת: {recording}"
+
+msgid "Releases on this PC"
+msgstr "גרסאות במחשב הזה"
+
+msgid "Remove the {what} parameter dictionary from this PC"
+msgstr "הסרת מילון הפרמטרים {what} מהמחשב הזה"
+
+msgid "Remove the {what} parameter dictionary from this PC?"
+msgstr "להסיר את מילון הפרמטרים {what} מהמחשב הזה?"
+
+msgid "Replace this preset with the current setup"
+msgstr "החלפת תבנית זו בתצורה הנוכחית"
+
+msgid "Reset to metric"
+msgstr "איפוס למטרי"
+
+msgctxt "ArduPilot vehicle types"
+msgid "Rover and Boat"
+msgstr "Rover וסירה"
+
+msgid "SRTM squares kept in memory"
+msgstr "ריבועי SRTM שנשמרים בזיכרון"
+
+msgid "Said as they happen, for every connected vehicle (\"Vehicle 2, Armed\" when there is more than one). Not while a telemetry log is played back. Logic functions' \"Speak\" action is spoken either way."
+msgstr "נאמרות כשהן קורות, לכל כלי מחובר (\"כלי 2, חמוש\" כשיש יותר מאחד). לא בזמן השמעת יומן טלמטריה. פעולת \"Speak\" של פונקציות לוגיות נאמרת בכל מקרה."
+
+msgid "Same as Windows"
+msgstr "כמו Windows"
+
+msgid "Same as the system"
+msgstr "כמו המערכת"
+
+msgid "Save as preset"
+msgstr "שמירה כתבנית"
+
+msgid "Save as preset…"
+msgstr "שמירה כתבנית…"
+
+msgid "Save current setup as preset…"
+msgstr "שמירת התצורה הנוכחית כתבנית…"
+
+msgid "Save dictionaries from this PC to one file, for another PC: choose which"
+msgstr "שמירת מילונים מהמחשב הזה בקובץ אחד, עבור מחשב אחר: בחר אילו"
+
+msgid "Save over \"{overName}\""
+msgstr "שמירה מעל \"{overName}\""
+
+msgid "Save over…"
+msgstr "שמירה מעל…"
+
+msgid "Save preset"
+msgstr "שמירת תבנית"
+
+msgid "Save the current setup (the parts you choose) to a file"
+msgstr "שמירת התצורה הנוכחית (החלקים שתבחר) לקובץ"
+
+msgid "Save the current setup as a new preset"
+msgstr "שמירת התצורה הנוכחית כתבנית חדשה"
+
+msgid "Save the whole setup or parts of it, load one, MCS defaults"
+msgstr "שמירת כל ההגדרות או חלקים מהן, טעינתן, ברירות המחדל של MCS"
+
+msgid "Save these colors to an .mcstheme file, e.g. to use on another PC"
+msgstr "שמירת הצבעים האלה בקובץ .mcstheme, למשל לשימוש במחשב אחר"
+
+msgid "Save these parts:"
+msgstr "שמור את החלקים האלה:"
+
+msgid "Save this preset to a file"
+msgstr "שמירת תבנית זו לקובץ"
+
+msgid "Saved the preset \"{name}\"."
+msgstr "התבנית \"{name}\" נשמרה."
+
+msgid "Saved to {file}."
+msgstr "נשמר ב-{file}."
+
+msgid "Saving failed: {why}"
+msgstr "השמירה נכשלה: {why}"
+
+msgid "Say a sample line in the chosen voice"
+msgstr "השמעת שורת דוגמה בקול שנבחר"
+
+msgid "Send this service's requests to your own copy of it"
+msgstr "שליחת הבקשות של השירות הזה לעותק משלך שלו"
+
+msgid "Sent · failed · held back by MCS"
+msgstr "נשלחו · נכשלו · עוכבו על ידי MCS"
+
+msgid "Sentinel-2 satellite"
+msgstr "לוויין Sentinel-2"
+
+msgid "Services"
+msgstr "שירותים"
+
+msgid "Set by your organization's policy"
+msgstr "נקבע במדיניות הארגון שלך"
+
+msgid "Share the vehicle link with other ground stations, with or without control"
+msgstr "שיתוף קישור הכלי עם תחנות קרקע אחרות, עם או בלי שליטה"
+
+msgid "Show ADS-B aircraft on every Flight Map"
+msgstr "הצגת כלי טיס ADS-B בכל מפת טיסה"
+
+msgid "Shown on the map, e.g. © Example Imagery"
+msgstr "מוצג על המפה, למשל © Example Imagery"
+
+msgid "Simulator home"
+msgstr "הבית של הסימולטור"
+
+msgid "Sleep and screen lock"
+msgstr "שינה ונעילת מסך"
+
+msgid "Smooth vehicle motion between telemetry messages"
+msgstr "החלקת תנועת כלי הטיס בין הודעות טלמטריה"
+
+msgid "Speaking rate"
+msgstr "קצב דיבור"
+
+msgid "Spoken alerts"
+msgstr "התראות קוליות"
+
+msgid "Takes effect when a vehicle connects."
+msgstr "נכנס לתוקף כשכלי מתחבר."
+
+msgid "Telemetry logs"
+msgstr "יומני טלמטריה"
+
+msgid "Terrain caution distance"
+msgstr "מרחק זהירות מפני השטח"
+
+msgid "Terrain heights"
+msgstr "גובהי פני שטח"
+
+msgid "Terrain memory"
+msgstr "זיכרון פני שטח"
+
+msgid "Test voice"
+msgstr "בדיקת קול"
+
+msgid "Text size"
+msgstr "גודל טקסט"
+
+msgid "Texts without a translation are in English, as are the log and MCS's own messages."
+msgstr "טקסטים ללא תרגום מוצגים באנגלית, וכך גם היומן וההודעות של MCS עצמו."
+
+msgid "That file has no dictionaries."
+msgstr "בקובץ הזה אין מילונים."
+
+msgid "The 3D view of every Map tab (its 3D button)"
+msgstr "תצוגת התלת-ממד של כל לשונית מפה (הלחצן 3D שלה)"
+
+msgid "The Ground readout under the mouse and the 3D view"
+msgstr "קריאת הקרקע שמתחת לעכבר ותצוגת התלת-ממד"
+
+msgid "The autopilot going into a failsafe (critical or emergency state), a fence breach, and any vehicle message about a failsafe"
+msgstr "כניסת הטייס האוטומטי למצב כשל בטוח (מצב קריטי או חירום), חריגה מגדר, וכל הודעת כלי על מצב כשל בטוח"
+
+msgid "The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors."
+msgstr "הצבעים של החלונות, התפריטים והחלוניות של MCS. שינויים מוצגים מיד ונשמרים. ה-HUD והמפות שומרים על הצבעים שלהם."
+
+msgid "The colors were changed: save them as a preset to keep them under a name"
+msgstr "הצבעים שונו: שמור אותם כתבנית כדי לשמור אותם תחת שם"
+
+msgid "The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release. When a vehicle connects, MCS uses the dictionary for the release it runs, downloading it the first time. For a PC used without internet, download the releases your vehicles run here, then Export… them to a file and Import… it on the other PC (a UI profile exported with \"Parameter dictionary\" ticked carries them too). A removed dictionary is downloaded again when a vehicle running that release connects while online."
+msgstr "התיאורים, האפשרויות והטווחים של כל פרמטר, מ-ArduPilot, מילון אחד לכל גרסת קושחה. כשכלי מתחבר, MCS משתמש במילון של הגרסה שהוא מריץ, ומוריד אותו בפעם הראשונה. עבור מחשב שמשמש בלי אינטרנט, הורד כאן את הגרסאות שהכלים שלך מריצים, ואז ייצא… אותן לקובץ וייבא… אותו במחשב האחר (גם פרופיל UI שיוצא כש\"מילון פרמטרים\" מסומן נושא אותן). מילון שהוסר מורד שוב כשכלי שמריץ את הגרסה הזו מתחבר במצב מקוון."
+
+msgid "The folder doesn't exist yet (it is made with the first log)"
+msgstr "התיקייה עדיין לא קיימת (היא נוצרת עם היומן הראשון)"
+
+msgid "The ground height the simulator starts at"
+msgstr "גובה הקרקע שבו הסימולטור מתחיל"
+
+msgid "The highest tile level the server has; maps enlarge it beyond"
+msgstr "רמת האריחים הגבוהה ביותר שיש לשרת; מעבר לה המפות מגדילות אותה"
+
+msgid "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)"
+msgstr "הג'ויסטיק נותק, הקישור אבד או שאחד הלחצנים שלו כיבה אותו (חלונית ג'ויסטיק)"
+
+msgid "The profile applies at once; a connected vehicle stays connected. Parts you don't tick are left as they are; screens that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here."
+msgstr "הפרופיל חל מיד; כלי מחובר נשאר מחובר. חלקים שלא תסמן נשארים כפי שהם; מסכים שאינם בפרופיל נשמרים. הגדרות חדשות יותר מהפרופיל (שנוצר על ידי MCS ישן יותר) שומרות על ערכיהן כאן."
+
+msgid "The selected vehicle has no position: distance and relative altitude don't filter until it has."
+msgstr "לכלי הנבחר אין מיקום: מרחק וגובה יחסי אינם מסננים עד שיהיה לו."
+
+msgid "The tab's button grid (lockable); how its buttons confirm"
+msgstr "רשת הלחצנים של הלשונית (ניתנת לנעילה); איך הלחצנים שלה מבקשים אישור"
+
+msgid "The voices installed in Windows"
+msgstr "הקולות המותקנים ב-Windows"
+
+msgid "There are no dictionaries on this PC to export."
+msgstr "אין במחשב הזה מילונים לייצוא."
+
+msgid "There are {most} presets: save over one or delete one"
+msgstr "יש {most} תבניות: שמור מעל אחת או מחק אחת"
+
+msgid "These downloads may also stop working at any time."
+msgstr "ייתכן גם שההורדות האלה יפסיקו לעבוד בכל עת."
+
+msgid "This GCS ID: it changes when MCS is started again, not while a vehicle is connected."
+msgstr "מזהה ה-GCS הזה: הוא משתנה כש-MCS מופעל מחדש, לא כל עוד כלי מחובר."
+
+msgid "This program on this PC, not the vehicle"
+msgstr "תוכנה זו במחשב זה, לא הכלי"
+
+msgctxt "tile server: how a frame's time is written"
+msgid "Time"
+msgstr "זמן"
+
+msgid "Types"
+msgstr "סוגים"
+
+msgid "USGS Topo"
+msgstr "USGS Topo"
+
+msgid "USGS imagery"
+msgstr "צילומי USGS"
+
+msgid "Units, mission planning, 3D terrain, theme"
+msgstr "יחידות, תכנון משימה, פני שטח תלת-ממדיים, ערכת נושא"
+
+msgid "Units, mission planning, connection, spoken alerts, telemetry logs, map and terrain data, theme"
+msgstr "יחידות, תכנון משימה, חיבור, התראות קוליות, יומני טלמטריה, נתוני מפה ופני שטח, ערכת נושא"
+
+msgid "Unix milliseconds (1796442000000)"
+msgstr "אלפיות שנייה Unix (1796442000000)"
+
+msgid "Unix seconds (1796442000)"
+msgstr "שניות Unix (1796442000)"
+
+msgid "Updated the preset \"{name}\"."
+msgstr "התבנית \"{name}\" עודכנה."
+
+msgid "Used everywhere MCS shows or takes a value: FLIGHT, MISSION, the HUD and the maps. What is sent to the vehicle (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and parameters are never converted."
+msgstr "בשימוש בכל מקום שבו MCS מציג או מקבל ערך: טיסה, משימה, ה-HUD והמפות. מה שנשלח לכלי (משימות, גדרות, נקודות התכנסות, פקודות) הוא תמיד ביחידות של הכלי עצמו, מטרים ו-m/s, ופרמטרים לעולם אינם מומרים."
+
+msgid "Vehicle messages"
+msgstr "הודעות הכלי"
+
+msgid "Vehicle terrain data"
+msgstr "נתוני פני שטח לכלי"
+
+msgid "Vehicles on the maps (2D and 3D) and the HUD's flight path marker glide, with the position between messages estimated from the last speed and turn rate. Untick to see each value as reported, in steps."
+msgstr "כלים במפות (דו-ממד ותלת-ממד) וסמן מסלול הטיסה של ה-HUD נעים בצורה חלקה, כשהמיקום בין ההודעות מוערך לפי המהירות וקצב הפנייה האחרונים. בטל את הסימון כדי לראות כל ערך כפי שדווח, בקפיצות."
+
+msgid "Vertical speed"
+msgstr "מהירות אנכית"
+
+msgid "Video streams"
+msgstr "שידורי וידאו"
+
+msgid "Voice"
+msgstr "קול"
+
+msgid "Warning and worse"
+msgstr "אזהרה וחמור יותר"
+
+msgid "Waypoint reached"
+msgstr "הגעה לנקודת ציון"
+
+msgid "What MCS may reach outside this PC: Online, Mirrors only or Offline, and each service"
+msgstr "לאן MCS רשאי לגשת מחוץ למחשב הזה: מקוון, שרתי מראה בלבד או לא מקוון, וכל שירות"
+
+msgid "What MCS may reach outside this PC: map tiles, weather radar, terrain, ArduPilot's parameter docs, simulators and firmware. Offline, maps and terrain come from what is already on this PC."
+msgstr "למה MCS רשאי לגשת מחוץ למחשב הזה: אריחי מפה, מכ\"ם מזג אוויר, פני שטח, תיעוד הפרמטרים של ArduPilot, סימולטורים וקושחה. במצב לא מקוון, מפות ופני שטח מגיעים ממה שכבר נמצא במחשב הזה."
+
+msgid "What the address may hold"
+msgstr "מה הכתובת יכולה להכיל"
+
+msgid "When it falls to the levels below; again every minute while armed"
+msgstr "כשהיא יורדת לרמות שלמטה; שוב בכל דקה כשהכלי חמוש"
+
+msgid "When the autopilot reboots or its cable is unplugged, MCS waits up to a minute for the same COM port to come back and connects again. Pressing DISCONNECT never reconnects. Network links (UDP, TCP) aren't included."
+msgstr "כשהטייס האוטומטי מאותחל מחדש או שהכבל שלו מנותק, MCS ממתין עד דקה שאותה יציאת COM תחזור ומתחבר שוב. לחיצה על התנתק לעולם אינה מתחברת מחדש. קישורי רשת (UDP, TCP) אינם כלולים."
+
+msgid "When … then …: HUD text, speech, sounds, commands"
+msgstr "כאשר … אז …: טקסט HUD, דיבור, צלילים, פקודות"
+
+msgid "Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it: gmapcache\\TileDBv3\\… for map tiles and srtm\\*.hgt for terrain (MCS keeps the AWS Terrain Tiles in terrarium\\ beside them)."
+msgstr "מהיכן נקראים אריחי המפה וגובהי פני השטח, והיכן נשמרים אריחי מפה שהורדו במצב מקוון. תיקייה מותאמת אישית חייבת להיות במבנה של Mission Planner, כפי ש-MPDataFetcher אורז אותה: gmapcache\\TileDBv3\\… לאריחי מפה ו-srtm\\*.hgt לפני שטח (MCS שומר את AWS Terrain Tiles ב-terrarium\\ לצידם)."
+
+msgid "Where the ground heights come from: the Ground readout, mission ground checks, the terrain the vehicle asks for and the simulator's home."
+msgstr "מהיכן מגיעים גובהי הקרקע: קריאת הקרקע, בדיקות הקרקע של המשימה, פני השטח שהכלי מבקש והבית של הסימולטור."
+
+msgid "Where {chosen} has no data, use {other} for:"
+msgstr "היכן שאין ל-{chosen} נתונים, שימוש ב-{other} עבור:"
+
+msgid "Which aircraft"
+msgstr "אילו כלי טיס"
+
+msgid "Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu"
+msgstr "תחת איזה תפריט מפה הוא מופיע (השם שלו הוא המקור), או שכבת-על: בתפריט שכבות-העל של המפות"
+
+msgid "Windows (Settings > Network & internet > Proxy)"
+msgstr "Windows (הגדרות > רשת ואינטרנט > Proxy)"
+
+msgid "Within ± of the vehicle"
+msgstr "בטווח ± מהכלי"
+
+msgid "You are responsible for complying with Google's and Microsoft's terms."
+msgstr "האחריות לעמידה בתנאים של Google ושל Microsoft היא שלך."
+
+msgid "Your own buttons and switches: modes, commands, reboot…"
+msgstr "הלחצנים והמתגים שלך: מצבים, פקודות, אתחול מחדש…"
+
+msgid "Your themes"
+msgstr "ערכות הנושא שלך"
+
+msgid "above sea level"
+msgstr "מעל פני הים"
+
+msgid "all on this PC"
+msgstr "כל מה שבמחשב הזה"
+
+msgid "already on this PC"
+msgstr "כבר במחשב הזה"
+
+msgctxt "between one altitude and another"
+msgid "and"
+msgstr "לבין"
+
+msgid "and within ±"
+msgstr "ובטווח ±"
+
+msgid "can't be imported"
+msgstr "לא ניתן לייבא"
+
+msgid "downloaded {date}"
+msgstr "הורד ב-{date}"
+
+msgctxt "theme colors changed"
+msgid "edited"
+msgstr "נערכה"
+
+msgid "from {date}; newer than this PC's ({mine})"
+msgstr "מ-{date}; חדש יותר מזה שבמחשב הזה ({mine})"
+
+msgid "from {date}; not on this PC"
+msgstr "מ-{date}; לא במחשב הזה"
+
+msgid "from {date}; this PC's is as new ({mine})"
+msgstr "מ-{date}; זה שבמחשב הזה חדש באותה מידה ({mine})"
+
+msgid "horizontally"
+msgstr "אופקית"
+
+msgctxt "tag: large downloads"
+msgid "large"
+msgstr "גדול"
+
+msgctxt "tag: the service learns the location"
+msgid "location"
+msgstr "מיקום"
+
+msgctxt "no releases"
+msgid "none"
+msgstr "ללא"
+
+msgid "none (direct)"
+msgstr "ללא (ישיר)"
+
+msgid "not heard"
+msgstr "לא נקלט"
+
+msgid "not on this PC"
+msgstr "לא במחשב הזה"
+
+msgctxt "no profile parts loaded"
+msgid "nothing"
+msgstr "כלום"
+
+msgid "of its altitude"
+msgstr "מהגובה שלו"
+
+msgid "of the selected vehicle's altitude"
+msgstr "מגובה הכלי הנבחר"
+
+msgid "of the vehicle"
+msgstr "מהכלי"
+
+msgctxt "no distance limit"
+msgid "off"
+msgstr "כבוי"
+
+msgid "offline"
+msgstr "לא מקוון"
+
+msgid "preset \"{name}\""
+msgstr "תבנית \"{name}\""
+
+msgid "the HTTPS_PROXY / HTTP_PROXY variables"
+msgstr "המשתנים HTTPS_PROXY / HTTP_PROXY"
+
+msgid "the lower one is higher: nothing is shown"
+msgstr "הנמוך גבוה יותר: שום דבר לא מוצג"
+
+msgid "this UI profile has no parameter dictionary (it was exported without one)"
+msgstr "לפרופיל UI זה אין מילון פרמטרים (הוא יוצא בלעדיו)"
+
+msgid "this isn't a parameter dictionary file (not JSON)"
+msgstr "זה אינו קובץ מילון פרמטרים (לא JSON)"
+
+msgid "this isn't a parameter dictionary file or a UI profile"
+msgstr "זה אינו קובץ מילון פרמטרים או פרופיל UI"
+
+msgid "this isn't an MCS theme file"
+msgstr "זה אינו קובץ ערכת נושא של MCS"
+
+msgid "to level {level}"
+msgstr "עד רמה {level}"
+
+msgid "your organization's policy"
+msgstr "מדיניות הארגון שלך"
+
+msgid "{mb} MB (default)"
+msgstr "{mb} MB (ברירת מחדל)"
+
+msgid "{n} aircraft heard now, {shownNow} shown with these choices."
+msgid_plural "{n} aircraft heard now, {shownNow} shown with these choices."
+msgstr[0] "{n} כלי טיס נקלט כעת, {shownNow} מוצגים לפי בחירות אלה."
+msgstr[1] "{n} כלי טיס נקלטים כעת, {shownNow} מוצגים לפי בחירות אלה."
+msgstr[2] "{n} כלי טיס נקלטים כעת, {shownNow} מוצגים לפי בחירות אלה."
+
+msgctxt "requests to a service"
+msgid "{n} failed"
+msgstr "{n} נכשלו"
+
+msgctxt "requests to a service"
+msgid "{n} held back"
+msgstr "{n} עוכבו"
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "חלק אחד"
+msgstr[1] "{n} חלקים"
+msgstr[2] "{n} חלקים"
+
+msgid "{n} px (default)"
+msgstr "{n} px (ברירת מחדל)"
+
+msgctxt "requests to a service"
+msgid "{n} sent"
+msgstr "{n} נשלחו"
+
+msgid "{n} thing could not be imported:"
+msgid_plural "{n} things could not be imported:"
+msgstr[0] "פריט אחד לא ניתן לייבוא:"
+msgstr[1] "{n} פריטים לא ניתנים לייבוא:"
+msgstr[2] "{n} פריטים לא ניתנים לייבוא:"
+
+msgid "{service} is off (above)."
+msgstr "{service} כבוי (למעלה)."
+
+msgid "{service} is off by your organization's policy."
+msgstr "{service} כבוי לפי מדיניות הארגון שלך."
+
+msgctxt "a firmware's parameter dictionary"
+msgid "{vehicle} latest"
+msgstr "{vehicle} אחרונה"
+
+msgid "{z}, {x} and {y} (or {quadkey}, or {bbox}: the tile's box in web mercator, for WMS-style servers); {s} becomes a, b or c. An Overlay (loop) server has time-stamped frames: its address holds {time}, and the maps loop its last frames like the radar (kept in memory only, never cached)."
+msgstr "{z}, {x} ו-{y} (או {quadkey}, או {bbox}: תיבת האריח ב-web mercator, לשרתים בסגנון WMS); {s} הופך ל-a, b או c. לשרת מסוג שכבת-על (לולאה) יש תמונות עם חותמת זמן: הכתובת שלו מכילה {time}, והמפות מציגות את התמונות האחרונות שלו בלולאה כמו המכ״ם (נשמרות בזיכרון בלבד, לעולם לא במטמון)."

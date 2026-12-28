@@ -1,0 +1,410 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgctxt "between two file names"
+msgid " and "
+msgstr " と "
+
+msgid "(changed since it was last written or saved)"
+msgstr "(最後の書き込みまたは保存の後に変更あり)"
+
+msgid "Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed."
+msgstr "新しいウェイポイントに設定する到達判定半径(Plane)。0 = オートパイロットのWP_RADIUSを使用。既存のウェイポイントは変更されません。"
+
+msgctxt "import: put with what the mission has"
+msgid "Add"
+msgstr "追加"
+
+msgid "Add at the end"
+msgstr "末尾に追加"
+
+msgid "Altitude frame for new points"
+msgstr "新しい点の高度基準"
+
+msgid "Altitude given to new rally points. Existing ones are not changed."
+msgstr "新しいラリーポイントに設定する高度。既存のものは変更されません。"
+
+msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
+msgstr "新しいウェイポイントとコマンドに設定する高度。既存のものは変更されません。"
+
+msgctxt "button: remove every item from the list"
+msgid "Clear"
+msgstr "クリア"
+
+msgctxt "button: remove every item from the list"
+msgid "Clear?"
+msgstr "クリアしますか?"
+
+msgid "Commands read: {what}"
+msgstr "コマンドを読み込みました: {what}"
+
+msgid "Commands written: {what}"
+msgstr "コマンドを書き込みました: {what}"
+
+msgid "Connect a vehicle to read its fence"
+msgstr "フェンスを読み込むには機体を接続してください"
+
+msgid "Connect a vehicle to read its mission"
+msgstr "ミッションを読み込むには機体を接続してください"
+
+msgid "Connect a vehicle to read its rally points"
+msgstr "ラリーポイントを読み込むには機体を接続してください"
+
+msgid "Connect a vehicle to write the commands"
+msgstr "コマンドを書き込むには機体を接続してください"
+
+msgid "Connect a vehicle to write the fence"
+msgstr "フェンスを書き込むには機体を接続してください"
+
+msgid "Connect a vehicle to write the rally points"
+msgstr "ラリーポイントを書き込むには機体を接続してください"
+
+msgid "Default Alt"
+msgstr "デフォルト高度"
+
+msgid "Discard changes"
+msgstr "変更を破棄"
+
+msgid "Download the commands from the vehicle"
+msgstr "機体からコマンドをダウンロードします"
+
+msgid "Download the fence from the vehicle"
+msgstr "機体からフェンスをダウンロードします"
+
+msgid "Download the rally points from the vehicle"
+msgstr "機体からラリーポイントをダウンロードします"
+
+msgid "Exclusion zones"
+msgstr "除外区域"
+
+msgctxt "dialog title: export the plan"
+msgid "Export"
+msgstr "エクスポート"
+
+msgid "Fence read: {what}"
+msgstr "フェンスを読み込みました: {what}"
+
+msgid "Fence written: {what}"
+msgstr "フェンスを書き込みました: {what}"
+
+msgid "Flight logs (the mission in them)"
+msgstr "フライトログ(中のミッション)"
+
+msgctxt "the vehicle the mission is for"
+msgid "For"
+msgstr "対象"
+
+msgid "Google Earth (KML / KMZ)"
+msgstr "Google Earth(KML / KMZ)"
+
+msgid "Import"
+msgstr "インポート"
+
+msgid "Import into mission"
+msgstr "ミッションにインポート"
+
+msgid "Import into the mission"
+msgstr "ミッションにインポート"
+
+msgid "Imported {path}: {what}"
+msgstr "{path}をインポートしました: {what}"
+
+msgid "Inclusion zones"
+msgstr "包含区域"
+
+msgid "Leave out"
+msgstr "取り込まない"
+
+msgid "Missions, waypoint files, KML and flight logs"
+msgstr "ミッション、ウェイポイントファイル、KML、フライトログ"
+
+msgid "None in the mission"
+msgstr "ミッションになし"
+
+msgid "None in the mission: writing clears the vehicle's"
+msgstr "ミッションになし: 書き込むと機体側のものが消去されます"
+
+msgid "Open mission"
+msgstr "ミッションを開く"
+
+msgctxt "plan mode tab: map overlays"
+msgid "Overlay"
+msgstr "オーバーレイ"
+
+msgid "Overlay from a file"
+msgstr "ファイルからオーバーレイ"
+
+msgid "Plane / QuadPlane"
+msgstr "Plane / QuadPlane"
+
+msgid "Planned for"
+msgstr "計画対象"
+
+msgid "Radius of new fence circles. Existing circles are not changed."
+msgstr "新しいフェンス円の半径。既存の円は変更されません。"
+
+msgid "Rally points read: {what}"
+msgstr "ラリーポイントを読み込みました: {what}"
+
+msgid "Rally points written: {what}"
+msgstr "ラリーポイントを書き込みました: {what}"
+
+msgid "Rally points: alternative places to return to instead of home"
+msgstr "ラリーポイント: ホームの代わりに帰還する場所"
+
+msgid "Raw P1–P4"
+msgstr "生のP1–P4"
+
+msgid "Read commands failed: {error}"
+msgstr "コマンドの読み込みに失敗しました: {error}"
+
+msgid "Read fence failed: {error}"
+msgstr "フェンスの読み込みに失敗しました: {error}"
+
+msgid "Read from vehicle"
+msgstr "機体から読み込む"
+
+msgid "Read rally points failed: {error}"
+msgstr "ラリーポイントの読み込みに失敗しました: {error}"
+
+msgid "Reading commands {done}/{total}"
+msgstr "コマンドを読み込み中 {done}/{total}"
+
+msgid "Reading failed: see the log"
+msgstr "読み込みに失敗しました: ログを確認してください"
+
+msgid "Reading fence {done}/{total}"
+msgstr "フェンスを読み込み中 {done}/{total}"
+
+msgid "Reading rally points {done}/{total}"
+msgstr "ラリーポイントを読み込み中 {done}/{total}"
+
+msgid "Remove every item from the commands (Undo brings it back)"
+msgstr "コマンドの全項目を削除します(「元に戻す」で復元)"
+
+msgid "Remove every item from the fence (Undo brings it back)"
+msgstr "フェンスの全項目を削除します(「元に戻す」で復元)"
+
+msgid "Remove every item from the rally points (Undo brings it back)"
+msgstr "ラリーポイントの全項目を削除します(「元に戻す」で復元)"
+
+msgid "Replace"
+msgstr "置き換え"
+
+msgid "Replaces the {count} in the mission"
+msgstr "ミッションの{count}を置き換えます"
+
+msgid "Replaces these lists of the mission (Undo brings them back)."
+msgstr "ミッションのこれらの一覧を置き換えます(「元に戻す」で復元)。"
+
+msgid "Replaces what is on the vehicle."
+msgstr "機体にある内容を置き換えます。"
+
+msgid "Runways, ground\nstations, overlays"
+msgstr "滑走路、地上局、\nオーバーレイ"
+
+msgid "Saved {names}"
+msgstr "{names}を保存しました"
+
+msgid "Set home to the vehicle's home position (or right-click the map: Set home here)"
+msgstr "ホームを機体のホーム位置に設定します(またはマップを右クリック: ここをホームに設定)"
+
+msgid "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle"
+msgstr "MAVLinkパラメータP1-P4を、機体に送信される生の値のまま表示します"
+
+msgid "The commands: waypoints and what is done along the way"
+msgstr "コマンド: ウェイポイントと、途中で行う動作"
+
+msgid "The fence on the vehicle is identical: no changes"
+msgstr "機体のフェンスは同一です: 変更なし"
+
+msgid "The geofence: inclusion / exclusion polygons and circles, return point"
+msgstr "ジオフェンス: 包含 / 除外のポリゴンと円、帰還地点"
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} higher."
+msgstr "機体のミッションは同一ですが、機体のホームはこのミッションのホームから {distance} 離れており、{height} 高い位置にあります。"
+
+msgid "The mission on the vehicle is identical, but the vehicle's home is {distance} from this mission's and {height} lower."
+msgstr "機体のミッションは同一ですが、機体のホームはこのミッションのホームから {distance} 離れており、{height} 低い位置にあります。"
+
+msgid "The mission on the vehicle is identical. The vehicle has no home yet."
+msgstr "機体のミッションは同一です。機体のホームはまだ設定されていません。"
+
+msgid "The mission on the vehicle is identical: no changes"
+msgstr "機体のミッションは同一です: 変更なし"
+
+msgid "The mission on the vehicle is identical: no changes. Home matches."
+msgstr "機体のミッションは同一です: 変更なし。ホームも一致しています。"
+
+msgid "The rally points on the vehicle are identical: no changes"
+msgstr "機体のラリーポイントは同一です: 変更なし"
+
+msgid "The vehicle changed: the rest was not read or written"
+msgstr "機体が変わったため、残りは読み込みも書き込みもしていません"
+
+msgid "The vehicle has no home yet: the mission keeps its own."
+msgstr "機体のホームはまだ設定されていません。ミッションのホームをそのまま使います。"
+
+msgid "The vehicle only uses the fence when it is enabled (ArduPilot: FENCE_ENABLE, and FENCE_TYPE including polygon / circle; FENCE_ACTION sets what happens on a breach)."
+msgstr "機体がフェンスを使うのは、フェンスが有効なときだけです(ArduPilot: FENCE_ENABLE、およびポリゴン / 円を含むFENCE_TYPE。逸脱時の動作はFENCE_ACTIONで決まります)。"
+
+msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
+msgstr "この一覧の計画対象となる機体の種類(接続中は接続している機体の種類)"
+
+msgid "This mission has unsaved changes."
+msgstr "このミッションには未保存の変更があります。"
+
+msgid "Unsaved changes"
+msgstr "未保存の変更"
+
+msgid "Upload the commands to the vehicle (replaces its mission)"
+msgstr "コマンドを機体にアップロードします(機体のミッションを置き換えます)"
+
+msgid "Upload the commands to the vehicle (replaces its mission; empty = clears it)"
+msgstr "コマンドを機体にアップロードします(機体のミッションを置き換えます。空の場合は消去)"
+
+msgid "Upload the fence to the vehicle (replaces its fence)"
+msgstr "フェンスを機体にアップロードします(機体のフェンスを置き換えます)"
+
+msgid "Upload the fence to the vehicle (replaces its fence; empty = clears it)"
+msgstr "フェンスを機体にアップロードします(機体のフェンスを置き換えます。空の場合は消去)"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points)"
+msgstr "ラリーポイントを機体にアップロードします(機体のラリーポイントを置き換えます)"
+
+msgid "Upload the rally points to the vehicle (replaces its rally points; empty = clears it)"
+msgstr "ラリーポイントを機体にアップロードします(機体のラリーポイントを置き換えます。空の場合は消去)"
+
+msgid "Use vehicle home"
+msgstr "機体のホームを使用"
+
+msgid "WP Radius"
+msgstr "WP半径"
+
+msgid "Waypoint files"
+msgstr "ウェイポイントファイル"
+
+msgid "Waypoint files (Mission Planner)"
+msgstr "ウェイポイントファイル(Mission Planner)"
+
+msgid "Work with a file failed: see the log"
+msgstr "ファイルの処理に失敗しました: ログを確認してください"
+
+msgctxt "button: write to the vehicle"
+msgid "Write"
+msgstr "書き込み"
+
+msgctxt "button: write to the vehicle"
+msgid "Write Fast"
+msgstr "高速書き込み"
+
+msgid "Write commands failed: {error}"
+msgstr "コマンドの書き込みに失敗しました: {error}"
+
+msgid "Write fence failed: {error}"
+msgstr "フェンスの書き込みに失敗しました: {error}"
+
+msgid "Write for a slow or poor radio link: sends several items at a time instead of waiting for the vehicle to ask for each one. Like Write, it replaces what is on the vehicle (empty = clears it) and is done only when the vehicle confirms."
+msgstr "低速または不安定な無線リンク向けの書き込み: 機体が1つずつ要求するのを待たず、複数の項目をまとめて送信します。「書き込み」と同じく機体上の内容を置き換え（空の場合は消去）、機体が確認して初めて完了します。"
+
+msgid "Write rally points failed: {error}"
+msgstr "ラリーポイントの書き込みに失敗しました: {error}"
+
+msgid "Write the ticked lists to the vehicle"
+msgstr "チェックした一覧を機体に書き込みます"
+
+msgid "Write to vehicle"
+msgstr "機体に書き込む"
+
+msgid "Writing commands {done}/{total}"
+msgstr "コマンドを書き込み中 {done}/{total}"
+
+msgid "Writing failed: see the log"
+msgstr "書き込みに失敗しました: ログを確認してください"
+
+msgid "Writing fence {done}/{total}"
+msgstr "フェンスを書き込み中 {done}/{total}"
+
+msgid "Writing rally points {done}/{total}"
+msgstr "ラリーポイントを書き込み中 {done}/{total}"
+
+msgid "commands ({count})"
+msgstr "コマンド({count})"
+
+msgctxt "runways, ground stations and overlays, in a sentence"
+msgid "elements"
+msgstr "要素"
+
+msgid "fence ({count})"
+msgstr "フェンス({count})"
+
+msgid "no commands, fence or rally points"
+msgstr "コマンド、フェンス、ラリーポイントはありません"
+
+msgid "rally points ({count})"
+msgstr "ラリーポイント({count})"
+
+msgid "return point"
+msgstr "帰還地点"
+
+msgid "{count} in the file · {have} in the mission"
+msgstr "ファイル内: {count} · ミッション内: {have}"
+
+msgid "{count}, changed"
+msgstr "{count}、変更あり"
+
+msgid "{names} already exist. Replace them?"
+msgstr "{names}はすでに存在します。置き換えますか?"
+
+msgid "{names} already exists. Replace it?"
+msgstr "{names}はすでに存在します。置き換えますか?"
+
+msgid "{name} has unsaved changes."
+msgstr "{name}に未保存の変更があります。"
+
+msgid "{name} not imported: {error}"
+msgstr "{name}をインポートできませんでした: {error}"
+
+msgid "{name} not opened: {error}"
+msgstr "{name}を開けませんでした: {error}"
+
+msgid "{name} not saved: {error}"
+msgstr "{name}を保存できませんでした: {error}"
+
+msgid "{n} command"
+msgid_plural "{n} commands"
+msgstr[0] "コマンド{n}個"
+
+msgid "{n} exclusion circle"
+msgid_plural "{n} exclusion circles"
+msgstr[0] "除外円{n}個"
+
+msgid "{n} exclusion polygon"
+msgid_plural "{n} exclusion polygons"
+msgstr[0] "除外ポリゴン{n}個"
+
+msgid "{n} fence item"
+msgid_plural "{n} fence items"
+msgstr[0] "フェンス項目{n}件"
+
+msgid "{n} inclusion circle"
+msgid_plural "{n} inclusion circles"
+msgstr[0] "包含円{n}個"
+
+msgid "{n} inclusion polygon"
+msgid_plural "{n} inclusion polygons"
+msgstr[0] "包含ポリゴン{n}個"
+
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n}項目"
+
+msgid "{n} polygon has fewer than 3 corners"
+msgid_plural "{n} polygons have fewer than 3 corners"
+msgstr[0] "角が3個未満のポリゴンが{n}個あります"
+
+msgid "{n} rally point"
+msgid_plural "{n} rally points"
+msgstr[0] "ラリーポイント{n}個"

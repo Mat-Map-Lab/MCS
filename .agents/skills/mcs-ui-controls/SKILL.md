@@ -34,8 +34,8 @@ User requirements that hold on every panel and page.
   state (offline, locked by policy) stays in place.
 - **Right-click menus:** egui's `context_menu`, with the same entries and words wherever the thing is.
 - **Icons:** the app's own from `crates/ui/mcs-ui/src/icons.rs` wherever the earlier app shows one.
-- **Text** is plain American English in the code; translations and right-to-left come in a later
-  release. Sentences whole, not from pieces, so that they can be translated then. Options are bare
+- **Text** is plain American English in `tr!` / `msg!` (`mcs-i18n`), in whole sentences, not from
+  pieces, so that it can be translated. Options are bare
   names (TCP, UDP), without explaining common terms. Never respell names (parameters, MAVLink,
   firmware) or anything stored.
 - A setting edited on several pages has one editor: `mcs-features`.

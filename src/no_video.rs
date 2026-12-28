@@ -12,7 +12,7 @@ impl Videos {
 
     /// For a layout that came from the desktop.
     pub fn ui(&mut self, ui: &mut Ui, _copy: &str) {
-        ui.centered_and_justified(|ui| ui.label("Video needs the MCS desktop app."));
+        ui.centered_and_justified(|ui| ui.label(mcs_ui::tr!("Video needs the MCS desktop app.")));
     }
 
     pub fn keep(&mut self, _open: impl Fn(&str) -> bool) {}

@@ -1,6 +1,7 @@
 //! Values MCS warns about in red wherever the parameter is edited (src/vehicle/paramWarnings.tsx).
 
 use egui::{Frame, Margin, RichText, Ui};
+use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 
 use mcs_pages::params::View;
@@ -11,11 +12,7 @@ use mcs_ui::theme;
 fn danger(name: &str, value: f64, fw: Option<Firmware>) -> Option<String> {
     let bits = value as i64;
     (name == "FENCE_OPTIONS" && bits & 1 != 0 && fw != Some(Firmware::ArduRover)).then(|| {
-        format!(
-            "You will not have control of the aircraft after a fence breach: with this set to {bits}, every mode change is refused until the aircraft is \
-             back inside the fence. Setting it to {} is strongly recommended.",
-            bits & !1
-        )
+        tr!("You will not have control of the aircraft after a fence breach: with this set to {value}, every mode change is refused until the aircraft is back inside the fence. Setting it to {safe} is strongly recommended.", value = bits, safe = bits & !1)
     })
 }
 
