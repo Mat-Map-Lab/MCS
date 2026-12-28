@@ -205,6 +205,7 @@ mod tests {
     use super::*;
 
     /// What is read on screen, from left to right, a line for each row.
+    #[cfg(windows)]
     fn drawn(text: &str, width: f32) -> Vec<String> {
         let ctx = egui::Context::default();
         crate::theme::set_fonts(&ctx);
@@ -227,6 +228,7 @@ mod tests {
         rows
     }
 
+    #[cfg(windows)]
     fn backwards(s: &str) -> String {
         s.chars().rev().collect()
     }

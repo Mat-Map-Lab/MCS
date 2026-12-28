@@ -27,6 +27,7 @@ pub struct Voice {
     pub rate: f32,
 }
 
+#[cfg_attr(not(windows), allow(dead_code))] // Only Windows speaks.
 struct Line {
     text: String,
     /// The same in English; None: nobody translated it (a vehicle's words, the user's).
