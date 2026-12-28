@@ -2549,10 +2549,10 @@ dependencies = [
 name = "mcs-render"
 version = "0.1.0"
 dependencies = [
+ "brotli-decompressor",
  "bytemuck",
  "egui",
  "egui-wgpu",
- "flate2",
  "image",
  "log",
  "mcs-map",

@@ -12,10 +12,10 @@ mcs-net = { path = "../../mcs-net" }
 mcs-platform = { path = "../../mcs-platform" }
 mcs-ui = { path = "../mcs-ui" }
 mcs-vehicle = { path = "../../mcs-vehicle" }
+brotli-decompressor = "6.4"
 bytemuck = { version = "1", features = ["derive"] }
 egui = { version = "0.38.1", default-features = false }
 egui-wgpu = { version = "0.38.1", default-features = false }
-flate2 = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 log = "0.4"
 
