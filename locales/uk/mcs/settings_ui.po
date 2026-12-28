@@ -410,6 +410,9 @@ msgstr[0] "Імпортовано {n} словник."
 msgstr[1] "Імпортовано {n} словники."
 msgstr[2] "Імпортовано {n} словників."
 
+msgid "In MCS's own folder."
+msgstr "У власній папці MCS."
+
 msgid "Info and worse"
 msgstr "Інформаційні й серйозніші"
 
@@ -604,6 +607,12 @@ msgstr "Не завантажено: {error}"
 
 msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
 msgstr "Не надаються іншим програмам: їхні кешовані тайли (з Mission Planner або MPDataFetcher) показуються завжди, а в меню карт вони є, лише коли вони є в кеші або ввімкнено завантаження. Під час увімкнення MCS попросить вас прийняти їхні умови."
+
+msgid "Not on this system yet: MCS keeps only Windows awake. Set the computer itself not to sleep or lock before you fly."
+msgstr "У цій системі ще не працює: MCS не дає заснути лише Windows. Перед польотом налаштуйте сам комп’ютер, щоб він не засинав і не блокувався."
+
+msgid "Not on this system yet: MCS speaks and plays its sounds only on Windows. Watch the Messages panel and the HUD instead."
+msgstr "У цій системі ще не працює: MCS говорить і відтворює звуки лише у Windows. Натомість стежте за панеллю «Повідомлення» та HUD."
 
 msgid "Not recording."
 msgstr "Не записується."

@@ -185,8 +185,8 @@ msgstr "读取集结点失败：{error}"
 msgid "Reading commands {done}/{total}"
 msgstr "正在读取命令 {done}/{total}"
 
-msgid "Reading failed: see the log"
-msgstr "读取失败：请查看日志"
+msgid "Reading failed: see the System Log panel"
+msgstr "读取失败：请查看系统日志面板"
 
 msgid "Reading fence {done}/{total}"
 msgstr "正在读取围栏 {done}/{total}"
@@ -308,8 +308,8 @@ msgstr "航点文件"
 msgid "Waypoint files (Mission Planner)"
 msgstr "航点文件（Mission Planner）"
 
-msgid "Work with a file failed: see the log"
-msgstr "文件操作失败：请查看日志"
+msgid "Work with a file failed: see the System Log panel"
+msgstr "文件操作失败：请查看系统日志面板"
 
 msgctxt "button: write to the vehicle"
 msgid "Write"
@@ -340,8 +340,8 @@ msgstr "写入载具"
 msgid "Writing commands {done}/{total}"
 msgstr "正在写入命令 {done}/{total}"
 
-msgid "Writing failed: see the log"
-msgstr "写入失败：请查看日志"
+msgid "Writing failed: see the System Log panel"
+msgstr "写入失败：请查看系统日志面板"
 
 msgid "Writing fence {done}/{total}"
 msgstr "正在写入围栏 {done}/{total}"

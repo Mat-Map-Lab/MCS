@@ -161,6 +161,7 @@ fn entry(ui: &mut Ui, t: Theme, id: &'static str) {
         label: c.label.tr(),
         hint: c.hint.tr(),
         always: c.always,
+        modes: confirm_styles::modes(c.id),
         def: c.def,
         sample: c.sample.map(Msg::tr),
     };
@@ -192,6 +193,7 @@ fn own(ui: &mut Ui, t: Theme, mine: impl Fn(&LogicControl) -> bool) {
                 tr!("Sends nothing to the vehicle yet, so it doesn't ask")
             },
             always: false,
+            modes: &Mode::ALL,
             def: TWICE,
             sample: Sample::Plain(name, &if is_button { tr!("{name}?", name) } else { tr!("Turn on?").into() }),
         };
@@ -235,6 +237,7 @@ struct Row<'a> {
     label: &'a str,
     hint: &'a str,
     always: bool,
+    modes: &'static [Mode],
     def: Style,
     sample: Sample<&'a str>,
 }
@@ -263,7 +266,7 @@ impl Row<'_> {
         cell((1, at[1]), &mut |ui| {
             let list = egui::ComboBox::from_id_salt("mode").selected_text(s.mode.label()).width(at[1].width());
             let r = list.show_ui(ui, |ui| {
-                for m in Mode::ALL {
+                for m in c.modes.iter().copied() {
                     ui.selectable_value(&mut s.mode, m, m.label()).on_hover_text(m.hint());
                 }
             });

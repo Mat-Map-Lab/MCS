@@ -99,6 +99,9 @@ impl State {
     }
 }
 
+/// Whether MCS can speak on this system.
+pub const WORKS: bool = cfg!(windows);
+
 /// Say it; false when it was skipped (a repeat, too many waiting).
 pub fn say(text: &str, source: Source) -> bool {
     queue(text, None, source)

@@ -41,8 +41,14 @@ msgstr "לחץ שוב: מוחק את המסכים שלך"
 msgid "Click again: resets the layouts"
 msgstr "לחץ שוב: מאפס את הפריסות"
 
+msgid "Close MCS while a vehicle is armed"
+msgstr "סגירת MCS כשכלי חמוש"
+
 msgid "Closes MAVLink on that port until DroneCAN disconnects"
 msgstr "סוגר את MAVLink ביציאה זו עד ש-DroneCAN מתנתק"
+
+msgid "Closes the link to the vehicle too. Closing it a second time never asks"
+msgstr "סוגר גם את הקישור לכלי. סגירה בפעם השנייה לעולם אינה שואלת"
 
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "סוגר את הקישור לכלי. התחבר, וסיום ניגון של יומן, לעולם אינם מבקשים אישור"

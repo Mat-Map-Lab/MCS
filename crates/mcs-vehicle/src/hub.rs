@@ -1314,6 +1314,14 @@ impl Hub {
         }))
     }
 
+    /// Start the mission over. Item 0 is home, and to ArduPilot "the user wants to completely
+    /// restart the mission" (`AP_Mission::set_current_cmd`, read in 4.0 to 4.7): item 1 becomes the
+    /// current one, as when it is asked for, and the DO_JUMP counters start over too, which asking
+    /// for item 1 only does once the mission is complete. The mode stays. PX4: its first item.
+    pub fn restart_mission(&self, sysid: u8) -> Result<(), String> {
+        self.set_mission_current(sysid, 0)
+    }
+
     pub fn command_long(&self, sysid: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), String> {
         self.command_long_to(sysid, None, cmd, p)
     }

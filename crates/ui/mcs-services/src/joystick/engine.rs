@@ -64,10 +64,12 @@ pub struct Selected {
 
 impl Selected {
     /// Whose parameters are known.
-    fn who(&self) -> (u64, u8, u8) {
+    fn who(&self) -> Who {
         (self.link, self.sysid, self.compid)
     }
 }
+
+type Who = (u64, u8, u8);
 
 /// A question a device button asks in the window.
 #[derive(Clone)]
@@ -204,6 +206,7 @@ pub fn stop_text(r: StopReason) -> Msg {
         StopReason::PadLost => msg!("the game controller was unplugged"),
         StopReason::SendFailed => msg!("the vehicle link was lost"),
         StopReason::ConfigChanged => msg!("the setup changed"),
+        StopReason::OtherVehicle => msg!("another vehicle was selected"),
         StopReason::Fault => msg!("MCS's joystick loop failed"),
     }
 }
@@ -562,8 +565,8 @@ impl Handle {
     }
 
     /// Start with what was read; on the control thread, so no other setup slips in. The setup the
-    /// runner has now.
-    fn start_now(&self, runner: &Runner, sysid: u8, preset: JoystickPreset, setup: &JoystickConfig) -> Result<JoystickConfig, String> {
+    /// runner has now, and the vehicle it drives.
+    fn start_now(&self, runner: &Runner, sysid: u8, preset: JoystickPreset, setup: &JoystickConfig) -> Result<(JoystickConfig, Who), String> {
         let (s, config) = {
             let m = self.lock();
             // The reads took a while: the vehicle and the setup must still be the ones checked.
@@ -600,13 +603,14 @@ impl Handle {
             }
             runner.start_with(Target { link, sysid }, output_for(preset), config.clone())
         })?;
-        Ok(config)
+        Ok((config, s.who()))
     }
 
     /// The control thread. The runner is its own: when this ends, however it ends, the runner is
     /// dropped, which turns it off and releases the sticks.
     fn control(self, runner: Runner, orders: &Receiver<Order>) {
         let mut has: Option<Option<JoystickConfig>> = None;
+        let mut drives: Option<Who> = None;
         loop {
             let shown = self.lock().is_shown();
             let order = if shown {
@@ -640,7 +644,7 @@ impl Handle {
                         // Not wanted: turned off meanwhile.
                         if wanted {
                             match self.start_now(&runner, sysid, preset, &setup) {
-                                Ok(c) => has = Some(Some(c)),
+                                Ok((c, who)) => (has, drives) = (Some(Some(c)), Some(who)),
                                 Err(e) => self.not_on(&e),
                             }
                         }
@@ -648,7 +652,15 @@ impl Handle {
                     Order::Look | Order::Watch | Order::Quit(_) => {}
                 }
                 // After a start too: an edit made meanwhile turns it off.
-                let now = self.lock().config();
+                let (now, selected) = {
+                    let m = self.lock();
+                    (m.config(), m.selected.map(|s| s.who()))
+                };
+                // The setup alone doesn't tell: two subs have the very same one (no ranges in it).
+                if drives.is_some() && selected.is_some() && selected != drives {
+                    drives = None;
+                    runner.stop(StopReason::OtherVehicle, "another vehicle was selected while the joystick was on");
+                }
                 if has.as_ref() != Some(&now) {
                     has = Some(now.clone());
                     if let Err(e) = runner.set_config(now) {
@@ -885,6 +897,7 @@ impl Handle {
                 Run::Rtl => hub.rtl(sysid),
                 Run::Mode(n) => hub.set_mode(sysid, n),
                 Run::SetCurrent(seq) => hub.set_mission_current(sysid, seq),
+                Run::RestartMission => hub.restart_mission(sysid),
                 // The engine says itself how it went.
                 Run::Press(id) => return drop(logic.press(&id)),
                 Run::Toggle(id) => return drop(logic.set_switch(&id, SwitchState::Toggle)),

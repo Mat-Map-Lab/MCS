@@ -1216,8 +1216,8 @@ msgstr "Acelerador manual detenido"
 msgid "Manual throttle stopped: its page was no longer shown."
 msgstr "Acelerador manual detenido: su página dejó de mostrarse."
 
-msgid "Manual throttle stopped: see the log."
-msgstr "Acelerador manual detenido: consulta el registro."
+msgid "Manual throttle stopped: see the System Log panel."
+msgstr "Acelerador manual detenido: consulta el panel Registro del sistema."
 
 msgid "Manual throttle stopped: the connection changed."
 msgstr "Acelerador manual detenido: la conexión cambió."

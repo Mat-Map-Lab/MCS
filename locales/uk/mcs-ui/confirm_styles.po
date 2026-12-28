@@ -41,8 +41,14 @@ msgstr "Клацніть ще раз: ваші екрани буде видал�
 msgid "Click again: resets the layouts"
 msgstr "Натисніть ще раз: скине компонування"
 
+msgid "Close MCS while a vehicle is armed"
+msgstr "Закрити MCS, коли апарат заармлено"
+
 msgid "Closes MAVLink on that port until DroneCAN disconnects"
 msgstr "Закриває MAVLink на цьому порту, доки DroneCAN не від’єднається"
+
+msgid "Closes the link to the vehicle too. Closing it a second time never asks"
+msgstr "Закриває і зв’язок з апаратом. Повторне закриття ніколи не запитує"
 
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "Закриває зв’язок з апаратом. ПІД’ЄДНАТИ й завершення відтворення логу ніколи не питають"

@@ -82,7 +82,7 @@ impl Drive {
                 fn drop(&mut self) {
                     let mut s = lock(&self.0);
                     if s.ended.is_none() {
-                        s.ended = Some(Some(tr!("Manual throttle stopped: see the log.").into()));
+                        s.ended = Some(Some(tr!("Manual throttle stopped: see the System Log panel.").into()));
                     }
                     drop(s);
                     self.1.request_repaint();

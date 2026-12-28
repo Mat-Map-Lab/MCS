@@ -70,9 +70,6 @@ msgstr "Largura da barra"
 msgid "Blue below"
 msgstr "Azul abaixo de"
 
-msgid "Cancel"
-msgstr "Cancelar"
-
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "Centralizar"

@@ -358,6 +358,9 @@ msgstr "すでに最後の項目です"
 msgid "another vehicle is selected now: confirm again"
 msgstr "別の機体が選択されています。もう一度確認してください"
 
+msgid "another vehicle was selected"
+msgstr "別の機体が選択されました"
+
 msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
 msgstr "このボタン / スイッチは削除されています(設定 > ボタンとスイッチ)"
 

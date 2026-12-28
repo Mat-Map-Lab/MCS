@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "ביטול"
+
+msgid "Close MCS"
+msgstr "סגור את MCS"
+
+msgid "Close MCS?"
+msgstr "לסגור את MCS?"
+
+msgid "Close without saving"
+msgstr "סגירה ללא שמירה"
+
+msgid "The mission has unsaved changes."
+msgstr "במשימה יש שינויים שלא נשמרו."
+
+msgid "⚠ A vehicle is ARMED. MCS closes the link to it: no telemetry, no commands and no joystick from here."
+msgstr "⚠ יש כלי חמוש. MCS סוגר את הקישור אליו: בלי טלמטריה, בלי פקודות ובלי ג'ויסטיק מכאן."

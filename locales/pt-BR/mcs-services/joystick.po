@@ -358,6 +358,9 @@ msgstr "já está no último item"
 msgid "another vehicle is selected now: confirm again"
 msgstr "outro veículo está selecionado agora: confirme de novo"
 
+msgid "another vehicle was selected"
+msgstr "outro veículo foi selecionado"
+
 msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
 msgstr "o botão / a chave foi excluído (CONFIGURAÇÕES > Botões e chaves)"
 

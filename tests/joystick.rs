@@ -41,7 +41,7 @@ impl Drop for Vehicle {
     }
 }
 
-fn vehicle(port: u16) -> Vehicle {
+fn vehicle(port: u16, mavtype: apm::MavType) -> Vehicle {
     let conn = Arc::new(fake_vehicle(port));
     let h = MavHeader {
         system_id: SYSID.into(),
@@ -63,7 +63,7 @@ fn vehicle(port: u16) -> Vehicle {
                 &h,
                 &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
                     custom_mode: 0,
-                    mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+                    mavtype,
                     autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
                     base_mode: apm::MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
                     system_status: apm::MavState::MAV_STATE_STANDBY,
@@ -113,6 +113,10 @@ struct Rig {
 }
 
 fn rig() -> Rig {
+    rig_of(apm::MavType::MAV_TYPE_FIXED_WING)
+}
+
+fn rig_of(mavtype: apm::MavType) -> Rig {
     let hub = Arc::new(Hub::new(|_| {}));
     let commands = Commands {
         hub: hub.clone(),
@@ -140,7 +144,7 @@ fn rig() -> Rig {
         speak: |_, _| {},
     };
     let js = Joystick::start_with(&commands, &logic, parts, &ctx);
-    let vehicle = vehicle(listen(&hub));
+    let vehicle = vehicle(listen(&hub), mavtype);
     assert!(wait_for(SOON, || hub.vehicle_target(SYSID).is_ok()), "vehicle not found");
     let mut r = Rig {
         commands,
@@ -330,6 +334,34 @@ fn another_range_or_vehicle_releases() {
         &ctx,
     );
     r.assert_released();
+}
+
+/// Two subs on one link have the same setup: only the vehicle itself tells them apart.
+#[test]
+fn another_sub_selected_releases_the_first() {
+    let mut r = rig_of(apm::MavType::MAV_TYPE_SUBMARINE);
+    r.on();
+    let neutral = |m: &MavMessage| matches!(m, MavMessage::MANUAL_CONTROL(c) if (c.x, c.y, c.z, c.r) == (0, 0, 500, 0));
+    let driven = |m: &MavMessage| matches!(m, MavMessage::MANUAL_CONTROL(c) if c.z > 900);
+    r.pads.set(PAD, sticks(1.0, &[]));
+    assert!(r.heard(driven), "no stick at the vehicle");
+    let snapshot = r.commands.hub.snapshot();
+    let mut other = snapshot.vehicles.first().unwrap().clone();
+    other.sysid = 2;
+    let commands = r.commands.clone();
+    let env = Env {
+        commands: &commands,
+        snapshot: Some(&snapshot),
+        v: Some(&other),
+    };
+    r.js.poll(env, &r.ctx.clone());
+    assert!(r.heard(neutral), "not released");
+    std::thread::sleep(Duration::from_millis(300));
+    while let Ok(m) = r.vehicle.heard.try_recv() {
+        assert!(!driven(&m), "the first sub is still driven");
+    }
+    assert!(!r.js.handle().is_on());
+    assert_eq!(r.js.handle().last_stop(), Some("another vehicle was selected"));
 }
 
 /// The panel as a user works it: two clicks turn it on, one turns it off.

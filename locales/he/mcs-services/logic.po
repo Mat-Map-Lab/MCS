@@ -430,8 +430,8 @@ msgstr "אזהרת סוללה חלשה"
 msgid "MCS logic functions"
 msgstr "פונקציות לוגיות של MCS"
 
-msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
-msgstr "MISSION_START: מהפריט הראשון (Copter / Rover במצב Auto, לאחר חימוש)"
+msgid "MISSION_START (ArduPilot): switches to Auto, so an armed vehicle can take off or drive away at once. The mission goes on from its current item, or starts over if MIS_RESTART is 1."
+msgstr "MISSION_START (ArduPilot): עובר למצב Auto, ולכן כלי חמוש עלול להמריא או להתחיל לנסוע מיד. המשימה ממשיכה מהפריט הנוכחי שלה, או מתחילה מחדש אם MIS_RESTART הוא 1."
 
 msgid "Make MCS react to what the vehicle is doing"
 msgstr "גרום ל-MCS להגיב למה שהכלי עושה"

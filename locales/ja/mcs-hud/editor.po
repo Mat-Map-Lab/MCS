@@ -70,9 +70,6 @@ msgstr "バーの幅"
 msgid "Blue below"
 msgstr "未満は青"
 
-msgid "Cancel"
-msgstr "キャンセル"
-
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "中央揃え"

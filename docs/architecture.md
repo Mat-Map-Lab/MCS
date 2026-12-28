@@ -69,6 +69,7 @@ src/                    the app
   main.rs, lib.rs       the command line; the window, `App`, and which panel draws what
   screens.rs, dock.rs, tiling.rs, popout.rs, window_drag.rs, top_bar.rs   screens, tiled panels, OS windows, the top bar
   connection.rs, telemetry.rs   connecting, watching the Hub
+  closing.rs           what is asked before the window closes
   maps.rs, map_view.rs, map_world.rs, map_edit.rs, map_ui/   the maps, and what lies over them
   mission_ui.rs, mission/   the plan's panel, its table, its drawing on the maps, its files
   log_map.rs, debug/    the map of a flight log; the system log and link panels

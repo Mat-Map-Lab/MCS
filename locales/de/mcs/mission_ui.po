@@ -185,8 +185,8 @@ msgstr "Rally-Punkte lesen fehlgeschlagen: {error}"
 msgid "Reading commands {done}/{total}"
 msgstr "Befehle werden gelesen {done}/{total}"
 
-msgid "Reading failed: see the log"
-msgstr "Lesen fehlgeschlagen: siehe Log"
+msgid "Reading failed: see the System Log panel"
+msgstr "Lesen fehlgeschlagen: siehe Panel Systemlog"
 
 msgid "Reading fence {done}/{total}"
 msgstr "Geofence wird gelesen {done}/{total}"
@@ -308,8 +308,8 @@ msgstr "Wegpunktdateien"
 msgid "Waypoint files (Mission Planner)"
 msgstr "Wegpunktdateien (Mission Planner)"
 
-msgid "Work with a file failed: see the log"
-msgstr "Dateivorgang fehlgeschlagen: siehe Log"
+msgid "Work with a file failed: see the System Log panel"
+msgstr "Dateivorgang fehlgeschlagen: siehe Panel Systemlog"
 
 msgctxt "button: write to the vehicle"
 msgid "Write"
@@ -340,8 +340,8 @@ msgstr "Auf das Fahrzeug schreiben"
 msgid "Writing commands {done}/{total}"
 msgstr "Befehle werden geschrieben {done}/{total}"
 
-msgid "Writing failed: see the log"
-msgstr "Schreiben fehlgeschlagen: siehe Log"
+msgid "Writing failed: see the System Log panel"
+msgstr "Schreiben fehlgeschlagen: siehe Panel Systemlog"
 
 msgid "Writing fence {done}/{total}"
 msgstr "Geofence wird geschrieben {done}/{total}"

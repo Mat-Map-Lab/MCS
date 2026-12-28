@@ -62,6 +62,8 @@ pub enum StopReason {
     SendFailed,
     /// The setup changed while it was on.
     ConfigChanged,
+    /// The user went over to another vehicle.
+    OtherVehicle,
     /// MCS's joystick loop failed (a bug).
     Fault,
 }

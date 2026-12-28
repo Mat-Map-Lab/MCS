@@ -1207,8 +1207,8 @@ msgstr "手动油门已停止"
 msgid "Manual throttle stopped: its page was no longer shown."
 msgstr "手动油门已停止：其页面不再显示。"
 
-msgid "Manual throttle stopped: see the log."
-msgstr "手动油门已停止：请查看日志。"
+msgid "Manual throttle stopped: see the System Log panel."
+msgstr "手动油门已停止：请查看系统日志面板。"
 
 msgid "Manual throttle stopped: the connection changed."
 msgstr "手动油门已停止：连接已变化。"

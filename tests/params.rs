@@ -99,6 +99,7 @@ fn read_on_connect_and_written_values_confirmed() {
     until(&hub, &p, true, |v| {
         v.pending.is_empty() && v.writing.is_none() && v.get("BATT_MONITOR") == Some(3.0)
     });
+    assert!(p.view().reboot_needed().iter().any(|n| n == "BATT_MONITOR"), "with no docs to say so");
 
     hub.disconnect();
     let v = until(&hub, &p, true, |v| !v.connected());

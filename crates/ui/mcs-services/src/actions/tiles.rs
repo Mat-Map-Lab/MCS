@@ -905,8 +905,9 @@ impl Tiles {
                     enable(ui, some);
                     b.ui(ui, &hint)
                 });
-                if let Some((what, send)) = (sent && some).then(|| view.go(0)).flatten() {
-                    view.run_asked("restartMission", what, send);
+                if sent && some {
+                    let sysid = view.v.sysid;
+                    view.run_asked("restartMission", "Restart Mission".to_string(), move |hub: &Hub| hub.restart_mission(sysid));
                 }
             }
             Kind::Speed => {

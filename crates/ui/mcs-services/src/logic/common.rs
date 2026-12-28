@@ -53,7 +53,9 @@ pub const COMMON: [Common; 31] = [
         msg!("Start mission"),
         300,
         [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-        msg!("MISSION_START: from the first item (Copter / Rover in Auto, after arming)"),
+        msg!(
+            "MISSION_START (ArduPilot): switches to Auto, so an armed vehicle can take off or drive away at once. The mission goes on from its current item, or starts over if MIS_RESTART is 1."
+        ),
     ),
     common(msg!("Return to launch"), 20, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], msg!("NAV_RETURN_TO_LAUNCH")),
     common(

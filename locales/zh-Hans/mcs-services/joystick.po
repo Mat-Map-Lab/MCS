@@ -358,6 +358,9 @@ msgstr "已在最后一项"
 msgid "another vehicle is selected now: confirm again"
 msgstr "现在选中了另一个载具：请再次确认"
 
+msgid "another vehicle was selected"
+msgstr "选择了另一载具"
+
 msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
 msgstr "其按钮/开关已被删除（设置 > 按钮和开关）"
 

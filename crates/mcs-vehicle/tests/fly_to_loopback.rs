@@ -22,6 +22,7 @@ const PLANE_GUIDED: u32 = 15;
 #[derive(Debug, Clone, PartialEq)]
 enum Got {
     SetMode(u32),
+    Current(u16),
     Target { lat: i32, lon: i32, alt: f32, frame: u8, current: u8 },
 }
 
@@ -35,6 +36,7 @@ fn fake_plane(hub: &Hub, mode: u32, obeys: bool) -> Fake {
     fake(hub, mode, obeys, apm::MavType::MAV_TYPE_FIXED_WING)
 }
 
+#[allow(deprecated)] // MISSION_SET_CURRENT: as in Hub::set_mission_current
 fn fake(hub: &Hub, mode: u32, obeys: bool, mavtype: apm::MavType) -> Fake {
     let port = listen(hub);
     let conn = Arc::new(fake_vehicle(port));
@@ -77,6 +79,7 @@ fn fake(hub: &Hub, mode: u32, obeys: bool, mavtype: apm::MavType) -> Fake {
                             mode.store(c.param2 as u32, Ordering::SeqCst);
                         }
                     }
+                    MavMessage::MISSION_SET_CURRENT(m) => got.lock().unwrap().push(Got::Current(m.seq)),
                     MavMessage::MISSION_ITEM_INT(i) if matches!(i.current, 2 | 3) => {
                         got.lock().unwrap().push(Got::Target {
                             lat: i.x,
@@ -134,6 +137,17 @@ fn switches_to_guided_first_then_sends_the_point() {
         ]
     );
     assert_eq!(fake.mode.load(Ordering::SeqCst), PLANE_GUIDED);
+}
+
+/// Item 0 also starts the DO_JUMP counters over on ArduPilot; the mode is left alone.
+#[test]
+fn restarting_a_mission_asks_for_item_0_and_nothing_else() {
+    let hub = Hub::new(|_| {});
+    let fake = fake_plane(&hub, PLANE_FBWA, true);
+    hub.restart_mission(SYSID).unwrap();
+    assert!(wait_for(Duration::from_secs(3), || !fake.got.lock().unwrap().is_empty()));
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(*fake.got.lock().unwrap(), [Got::Current(0)]);
 }
 
 #[test]

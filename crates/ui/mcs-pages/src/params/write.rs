@@ -303,7 +303,9 @@ impl Params {
             for (i, (name, value)) in edits.into_iter().enumerate() {
                 match me.write_edit(&v, of, &name, value).await {
                     Ok(()) => {
-                        if v.meta(&name).is_some_and(|m| m.reboot_required) {
+                        // A component's own names mean other things.
+                        let known = v.list.component.is_none() && needs_reboot(&name);
+                        if known || v.meta(&name).is_some_and(|m| m.reboot_required) {
                             me.note_reboot(of.sysid, &name);
                             reboot.push(name.clone());
                         }
@@ -429,7 +431,7 @@ fn needs_reboot(name: &str) -> bool {
         || name.strip_prefix("COMPASS_USE").is_some_and(|r| r.is_empty() || digit(r))
         || matches!(
             name,
-            "COMPASS_ENABLE" | "RCMAP_ROLL" | "RCMAP_PITCH" | "RCMAP_THROTTLE" | "RCMAP_YAW" | "OSD_TYPE" | "OSD_TYPE2"
+            "COMPASS_ENABLE" | "RCMAP_ROLL" | "RCMAP_PITCH" | "RCMAP_THROTTLE" | "RCMAP_YAW" | "OSD_TYPE" | "OSD_TYPE2" | "Q_FRAME_CLASS" | "Q_FRAME_TYPE"
         )
 }
 
@@ -440,7 +442,16 @@ mod tests {
 
     #[test]
     fn a_reboot_the_docs_forget() {
-        for n in ["BATT_MONITOR", "BATTB_VOLT_PIN", "COMPASS_PRIO2_ID", "COMPASS_USE", "COMPASS_USE3", "OSD_TYPE2"] {
+        for n in [
+            "BATT_MONITOR",
+            "BATTB_VOLT_PIN",
+            "COMPASS_PRIO2_ID",
+            "COMPASS_USE",
+            "COMPASS_USE3",
+            "OSD_TYPE2",
+            "Q_FRAME_CLASS",
+            "Q_FRAME_TYPE",
+        ] {
             assert!(needs_reboot(n), "{n}");
         }
         for n in ["BATT_CAPACITY", "BATTH_MONITOR", "COMPASS_USER", "RCMAP_LATERAL", "BATT1_MONITOR"] {

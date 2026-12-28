@@ -86,7 +86,11 @@ impl MapData {
         let default = info.as_ref().map_or_else(String::new, |i| format!("{}\n", i.default_dir.display()));
         let about = format!(
             "{default}{}",
-            tr!("Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS.")
+            if cfg!(windows) {
+                tr!("Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\\MCS.")
+            } else {
+                tr!("In MCS's own folder.")
+            }
         );
         if choice(ui, f.source == Source::MissionPlanner, tr!("Default folder"), &about) {
             f.source = Source::MissionPlanner;

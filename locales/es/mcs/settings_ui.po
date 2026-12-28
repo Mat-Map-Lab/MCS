@@ -407,6 +407,9 @@ msgid_plural "Imported {n} dictionaries."
 msgstr[0] "Se importó {n} diccionario."
 msgstr[1] "Se importaron {n} diccionarios."
 
+msgid "In MCS's own folder."
+msgstr "En la carpeta propia de MCS."
+
 msgid "Info and worse"
 msgstr "Información y más graves"
 
@@ -601,6 +604,12 @@ msgstr "No cargado: {error}"
 
 msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
 msgstr "No se ofrecen a otros programas: sus teselas en caché (de Mission Planner o MPDataFetcher) siempre se muestran, y aparecen en los menús de mapa solo cuando la caché las tiene o la descarga está activada. Al activarlo se te pide que aceptes sus condiciones."
+
+msgid "Not on this system yet: MCS keeps only Windows awake. Set the computer itself not to sleep or lock before you fly."
+msgstr "Aún no en este sistema: MCS solo mantiene despierto Windows. Antes de volar, configura el propio equipo para que no se suspenda ni se bloquee."
+
+msgid "Not on this system yet: MCS speaks and plays its sounds only on Windows. Watch the Messages panel and the HUD instead."
+msgstr "Aún no en este sistema: MCS solo habla y reproduce sus sonidos en Windows. Vigila en su lugar el panel Mensajes y el HUD."
 
 msgid "Not recording."
 msgstr "Sin grabar."

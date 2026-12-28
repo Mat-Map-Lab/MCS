@@ -3,5 +3,5 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "it stopped working: see the log"
-msgstr "funktioniert nicht mehr: siehe Log"
+msgid "it stopped working: see the System Log panel"
+msgstr "funktioniert nicht mehr: siehe Panel Systemlog"

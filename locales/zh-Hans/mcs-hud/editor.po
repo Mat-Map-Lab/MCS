@@ -70,9 +70,6 @@ msgstr "条宽"
 msgid "Blue below"
 msgstr "低于为蓝色"
 
-msgid "Cancel"
-msgstr "取消"
-
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "居中"
