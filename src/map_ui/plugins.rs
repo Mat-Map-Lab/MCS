@@ -11,7 +11,7 @@ use super::{guided, seen, vehicles};
 use crate::camera::world;
 use crate::gpu::MapGpu;
 use crate::map_world::Track;
-use crate::mission::draw::triangles;
+use crate::mission::draw::{on_globe, triangles};
 use crate::services::plugins::drawings::{Drawings, Form};
 use crate::theme;
 use crate::tiles::Part;
@@ -208,16 +208,11 @@ impl Layer {
     pub fn under(&self, painter: &Painter, flat: bool, screen: impl Fn([f64; 2]) -> Option<Pos2>) {
         for a in &self.areas {
             let Some(first) = a.triangles.first().map(|t| t[0]) else { continue };
-            let mut mesh = Mesh::default();
             if !flat {
-                for t in a.triangles.iter().filter_map(|t| Some([screen(t[0])?, screen(t[1])?, screen(t[2])?])) {
-                    let i = mesh.vertices.len() as u32;
-                    t.into_iter().for_each(|p| mesh.colored_vertex(p, a.color));
-                    mesh.add_triangle(i, i + 1, i + 2);
-                }
-                painter.add(Shape::mesh(mesh));
+                painter.add(Shape::mesh(on_globe(a.triangles.iter().copied(), a.color, painter.clip_rect(), &screen)));
                 continue;
             }
+            let mut mesh = Mesh::default();
             // From one corner: each on its own would go the short way round the world.
             let (Some(from), Some(below)) = (screen(first), screen([first[0], first[1] + 0.01])) else {
                 continue;

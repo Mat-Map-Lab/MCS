@@ -3,6 +3,8 @@
 
 use std::collections::BTreeMap;
 
+use eframe::egui::{Color32, Mesh, Pos2, Rect};
+
 use crate::camera::world;
 use crate::mission::geo::{LatLon, unwrap_lon};
 use crate::plan::{Item, cmd, is_circle, is_inclusion, is_vertex};
@@ -342,9 +344,73 @@ pub fn finer(mut todo: Vec<[[f64; 2]; 3]>, side: f64, most: usize) -> Vec<[[f64;
     out
 }
 
+/// An area on a globe, whose straight sides on the map are curves on the screen: its triangles cut
+/// until they follow them, as the lines round it do. What is on the far side or outside `clip` is
+/// left out. `screen`: None on the far side.
+pub fn on_globe(area: impl IntoIterator<Item = [[f64; 2]; 3]>, color: Color32, clip: Rect, screen: impl Fn([f64; 2]) -> Option<Pos2>) -> Mesh {
+    /// No side is longer (world units): a longer one may curve both ways, or round the globe.
+    const LONGEST: f64 = 1.0 / 32.0;
+    /// One going over the globe's edge is cut down to this.
+    const AT_EDGE: f64 = 1.0 / 256.0;
+    /// A side may be this far (points) from its curve.
+    const OFF: f32 = 0.4;
+    /// Never more triangles than this.
+    const MOST: usize = 20_000;
+
+    type Corner = ([f64; 2], Option<Pos2>);
+    let corner = |w: [f64; 2]| -> Corner { (w, screen(w)) };
+    // Whether to cut a side, its length, and how far it is from its curve. By the side alone, so
+    // the triangles on both sides of it are cut alike and no crack opens between them.
+    let side = |a: &Corner, b: &Corner| -> (bool, f64, f32) {
+        let d = [b.0[0] - a.0[0], b.0[1] - a.0[1]];
+        let long = d[0].hypot(d[1]);
+        if long > LONGEST {
+            return (true, long, 0.0);
+        }
+        let (p, q) = match (a.1, b.1) {
+            (Some(p), Some(q)) => (p, q),
+            (None, None) => return (false, long, 0.0),
+            _ => return (long > AT_EDGE, long, 0.0),
+        };
+        // Not in the middle, where a curve that bends both ways crosses its chord.
+        let off = |t: f64| screen([a.0[0] + d[0] * t, a.0[1] + d[1] * t]).map(|s| s.distance(p + (q - p) * t as f32));
+        match (off(0.25), off(0.75)) {
+            (Some(l), Some(r)) => (l.max(r) > OFF, long, l.max(r)),
+            _ => (long > AT_EDGE, long, 0.0),
+        }
+    };
+
+    let mut mesh = Mesh::default();
+    let mut todo: Vec<[Corner; 3]> = area.into_iter().map(|t| t.map(corner)).collect();
+    while let Some([a, b, c]) = todo.pop() {
+        let sides = [(side(&a, &b), [a, b, c]), (side(&b, &c), [b, c, a]), (side(&c, &a), [c, a, b])];
+        let seen = [a.1, b.1, c.1].into_iter().flatten();
+        if sides.iter().all(|s| s.0.1 <= LONGEST) {
+            let off = sides.iter().map(|s| s.0.2).fold(0.0, f32::max);
+            // None of it in view, not even where it bulges.
+            if !Rect::from_points(&seen.collect::<Vec<_>>()).expand(4.0 * off + 1.0).intersects(clip) {
+                continue;
+            }
+        }
+        let cut = sides.into_iter().filter(|s| s.0.0).max_by(|s, t| s.0.1.total_cmp(&t.0.1));
+        if let Some((_, [a, b, c])) = cut
+            && mesh.indices.len() / 3 + todo.len() < MOST
+        {
+            let m = corner([f64::midpoint(a.0[0], b.0[0]), f64::midpoint(a.0[1], b.0[1])]);
+            todo.extend([[a, m, c], [m, b, c]]);
+        } else if let (Some(p), Some(q), Some(r)) = (a.1, b.1, c.1) {
+            let i = mesh.vertices.len() as u32;
+            [p, q, r].into_iter().for_each(|p| mesh.colored_vertex(p, color));
+            mesh.add_triangle(i, i + 1, i + 2);
+        }
+    }
+    mesh
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::camera::Camera;
 
     fn area(t: &[[[f64; 2]; 3]]) -> f64 {
         t.iter().map(|t| cross(t[0], t[1], t[2]).abs() / 2.0).sum()
@@ -371,6 +437,51 @@ mod tests {
             assert_eq!(area(&triangles(&odd)), 0.0, "{odd:?}");
         }
         assert!(!triangles(&[[0.0, 0.0], [1.0, 1.0], [1.0, 0.0], [0.0, 1.0], [0.5, 3.0]]).is_empty());
+    }
+
+    #[test]
+    fn an_area_on_a_globe_keeps_to_its_outline() {
+        // About the United States, its corners not on the same parallels.
+        let corners = [(50.0, -128.0), (47.0, -60.0), (24.0, -77.0), (28.0, -120.0)].map(|(lat, lon)| world(lat, lon));
+        let clip = Rect::from_min_max(Pos2::new(-500.0, -350.0), Pos2::new(500.0, 350.0));
+        // From above it, over a corner, over a side, and with some of it on the far side.
+        for (lat, lon, zoom) in [
+            (38.0, -95.0, 4.5),
+            (50.0, -128.0, 7.0),
+            (48.5, -94.0, 10.0),
+            (20.0, -10.0, 3.0),
+            (20.0, 90.0, 3.0),
+        ] {
+            let mut c = Camera::at(lat, lon, zoom);
+            c.set_globe(true);
+            assert!(c.round().is_some());
+            let screen = |w: [f64; 2]| {
+                let [x, y] = c.to_px(w);
+                c.sees(w).then(|| Pos2::new(x as f32, y as f32))
+            };
+            let mesh = on_globe(triangles(&corners), Color32::RED, clip, screen);
+            assert!(mesh.indices.len() / 3 < 5000, "{lat} {lon} {zoom}: {}", mesh.indices.len() / 3);
+            let covered = |p: Pos2| {
+                mesh.vertices.chunks(3).any(|t| {
+                    let turn = |a: Pos2, b: Pos2| (b - a).rot90().dot(p - a);
+                    let s = [turn(t[0].pos, t[1].pos), turn(t[1].pos, t[2].pos), turn(t[2].pos, t[0].pos)];
+                    s.iter().all(|s| *s >= 0.0) || s.iter().all(|s| *s <= 0.0)
+                })
+            };
+            let middle = corners.iter().fold([0.0; 2], |m, p| [m[0] + p[0] / 4.0, m[1] + p[1] / 4.0]);
+            for (i, k) in (0..4).flat_map(|i| (1..200).map(move |k| (i, f64::from(k) / 200.0))) {
+                let (a, b) = (corners[i], corners[(i + 1) % 4]);
+                let on = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+                let toward = |f: f64| screen([on[0] + (middle[0] - on[0]) * f, on[1] + (middle[1] - on[1]) * f]);
+                let (Some(edge), Some(near)) = (screen(on), toward(1e-3)) else { continue };
+                let far_side = c.round().is_some_and(|g| edge.to_vec2().length() > g.radius as f32 * 0.98);
+                if far_side || !clip.shrink(5.0).contains(edge) || (near - edge).length() < 1e-3 {
+                    continue;
+                }
+                let step = (near - edge).normalized() * 3.0;
+                assert!(covered(edge + step) && !covered(edge - step), "{lat} {lon} {zoom}: side {i} at {k}");
+            }
+        }
     }
 
     #[test]

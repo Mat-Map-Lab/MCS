@@ -25,8 +25,8 @@ use mcs_mission::missionfile::{LockAttr, Survey};
 
 use self::lists::Emphasis;
 use self::paint::{Dot, Fill, Hit, Label, Loiter, Mark, Pin, PinKind, Tight};
-pub use self::shapes::triangles;
 use self::shapes::{At, Dash, GAP, Pen, at, dashed, dashed_circle, fence_shapes, finer, finite, per_meter, placed, ring, simpler};
+pub use self::shapes::{on_globe, triangles};
 pub use self::sight::Sight;
 use crate::camera::{TILE_PX, world};
 use crate::gpu::MapGpu;

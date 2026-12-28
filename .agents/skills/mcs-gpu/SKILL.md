@@ -25,7 +25,8 @@ description: "Use when changing how maps are drawn: wgpu pipelines and .wgsl sha
 - **The globe is the 2D map** (`Camera::round`, `globe.rs`, `globe.wgsl`): seen from far away, north up,
   flat again from zoom 14 on. It has pipelines of its own, made when first drawn. Places go through
   `View::screen` and `View::ground`, which are None on its far side and beside it; never add up px from
-  `Camera::scale`. North is up only in its middle: `View::screen_north`.
+  `Camera::scale`. North is up only in its middle: `View::screen_north`. A filled area goes through
+  `on_globe` (`src/mission/draw/shapes.rs`), or its sides leave their outline.
 - **The stars behind it are real** (`stars.rs`, `stars.wgsl`): turned by the computer's clock
   and the place in the middle, tested against Skyfield's numbers. `stars/stars.bin` is made by `scripts/stars.mjs` from the HYG database
   (CC BY-SA 4.0); the Yale catalog's own files may not be passed on changed.
