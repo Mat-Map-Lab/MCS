@@ -12,8 +12,8 @@ edited only on SETTINGS > General (`src/settings_ui/map_data.rs`). Map types and
 - Tiles: `<data>\gmapcache\TileDBv3\<lang>\<Layer>\<z>\<y>\<x>.jpg` (as MPDataFetcher); SRTM terrain:
   `<data>\srtm\`. Never change this layout: other programs share it.
 - The default (`tiles::default_data_dir`): the installer's choice (registry), else Mission Planner's
-  folder when it exists, else `%ProgramData%\MCS`. `MCS_DATA_DIR` for trial runs. The user can choose a
-  custom folder (setting `data.dir`).
+  folder when it exists, else `%ProgramData%\MCS`; not on Windows, `data` in MCS's own folder.
+  `MCS_DATA_DIR` for trial runs. The user can choose a custom folder (setting `data.dir`).
 - A changed folder must never show the old one's tiles: the maps load again.
 - `layers_present` lists the layers with tiles (empty folders don't count).
 - **Never bundle map tiles or terrain** with MCS: the providers' terms forbid redistributing them.
