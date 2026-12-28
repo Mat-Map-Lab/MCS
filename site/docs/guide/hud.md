@@ -5,8 +5,8 @@ description: Move, resize and hide HUD elements, add your own values, and set th
 # HUD
 
 You decide what the HUD shows and where. Open **SETTINGS › AHRS / HUD** to change it. Changes are
-saved at once and show on every HUD in MCS. What the HUD tells you in flight is described in
-[FLIGHT screen](/guide/flight).
+saved at once and show on every HUD in MCS, except one set to a [preset](#presets). What the HUD tells
+you in flight is described in [FLIGHT screen](/guide/flight).
 
 ![The HUD editor: the HUD in the middle, the elements of its left, center and right thirds listed around it](./images/hud/overview.webp)
 
@@ -64,9 +64,9 @@ HUD, so an element changes list when you move it across.
 | **Flight mode**, **Waypoint**                              | The mode, and the distance to the waypoint and its number                       |
 | **Battery**, **GPS status**, **Telemetry link**, **Clock** | State of each                                                                   |
 | **Ready / Not Ready to Arm**                               | The vehicle's pre-arm checks. Click it on FLIGHT for the reasons                |
-| **EKF**, **VIBE**                                          | Health of the attitude estimate, and vibration. Click on FLIGHT for the details |
+| **EKF**, **VIBE**                                          | Health of the position estimate, and vibration. Click on FLIGHT for the details |
 | **Armed state**                                            | **DISARMED**, or **ARMED** for 5 seconds after arming                           |
-| **Status message**                                         | The latest important message from the vehicle                                   |
+| **Status message**                                         | The vehicle's latest message, for 8 seconds                                     |
 | **Logic function text**                                    | Text from your [logic functions](/guide/logic)                                  |
 
 ::: warning
@@ -172,5 +172,7 @@ angles aren't in it.
 - Pick a preset in the list to load it.
 - **Default (system)** or **Reset HUD** brings back the standard layout. Your own items are hidden,
   not deleted.
+- To give one HUD a layout of its own, right-click its tab and pick a preset under **Layout**.
+  **Layout in use** is the one you edit here.
 
 To take the HUD to another PC, use a [profile](/guide/settings#profiles).

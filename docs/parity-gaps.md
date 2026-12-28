@@ -84,7 +84,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | Id | | Gap | Where |
 |---|---|---|---|
 | MIS-2 | different | Rust keeps every tool the same size, but shrinks a long name to fit one line; React wrapped it to two lines | `src/mission/tools.rs:41-65`; `src/map_ui/controls.rs:35-67` |
-| MIS-3 | different | Rust adds at the end in 2D and 3D; React added after the selected item in 3D (the guide still says so) | `src/mission/tools.rs:368-370` |
+| MIS-3 | different | Rust adds at the end in 2D and 3D; React added after the selected item in 3D | `src/mission/tools.rs:368-370` |
 | MIS-17 | partial | The view holds still while home is dragged, but doesn't glide to the new home after it: only the Home key goes there | `src/map_view.rs:632-646` |
 | MIS-51 | different | Hidden values are marked by a yellow dot without a number (hover lists them); React showed "+n" | `crates/mcs-planner/src/plan.rs:390-403`; `src/mission/table/draw.rs:384-388` |
 | MIS-53 | different | Same functions, other names: "Fit this column" / "Fit all columns" for React's "Fit to content" / "Reset column widths" | `src/mission/table/draw.rs:752-786`; `src/mission/table/draw.rs:810-831` |

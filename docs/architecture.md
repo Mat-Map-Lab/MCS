@@ -75,13 +75,16 @@ src/                    the app
   log_map.rs, debug/    the map of a flight log; the system log and link panels
   web.rs                the page's start, in a browser
   web_page.rs           the page MCS serves to browsers, built in by build.rs (packages only)
-  settings_ui/          the SETTINGS pages
+  settings_ui/, profile/   the SETTINGS pages; the setup as `.mcsprofile` files and presets
+  old_app/              brings over what the React app kept, on a first start
+  guard.rs, script.rs   catching a panic in a part of the frame; `--do` steps for trial runs
 examples/               fake vehicles and logs for trying the app; examples/plugins/
 tests/                  the app's tests with a fake vehicle on 127.0.0.1
 packaging/, scripts/    the packages (`mcs-packaging`), building and checking
 site/                   the website and user guide (`mcs-docs`)
 crates/ui/mcs-ui/  what every part of the window is made of; the app has it under its old paths (`crate::theme`)
   src/theme.rs, units.rs, coords.rs   colors and fonts, display units, positions
+  src/i18n/, bidi.rs    the languages and `tr!`; Hebrew
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
   src/icons.rs, toast.rs, draw.rs, job.rs   pictures on buttons; toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
@@ -180,8 +183,8 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/serial.rs         serial ports read without holding up sends (Windows runs one operation at a time)
   src/usb_autopilot.rs  an autopilot plugged in but not connected: heard by listening, restarted into its bootloader
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
-                        every component heard but ground stations (`Snapshot.components`: the
-                        connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
+                        every component heard but ground stations (`Snapshot.components`,
+                        e.g. 1-QUADROTOR, 1-ADSB), `component_target`
   src/reconnect.rs      a serial link that dropped (the board rebooted): a thread that opens it again when its
                         COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SETTINGS > General)
   src/rtcm_inject.rs    an RTK correction frame (mcs-rtk) as GPS_RTCM_DATA: fragments of 180, at most 4 (`Hub::send_rtcm`)
@@ -190,7 +193,7 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/page_link.rs      a browser's end of the relay (mcs-relay): the WebSocket as a link of the Hub, opened again after a loss
   src/wait.rs           waits for the vehicle that block a thread on the desktop and are awaited in a page (missions,
                         parameters, setup commands)
-  src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
+  src/vehicle.rs        VehicleState: telemetry decoded into SI units and degrees (≈ MP CurrentState)
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
   src/modes.rs          flight-mode tables per firmware
@@ -222,7 +225,7 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
                         values…): one row each; snapshots carry only the watched ones; `clear()` starts a
                         new epoch, so an answer asked for on the last link isn't kept
-  src/graphs.rs         live graphs (DATA > Data Graph, Gyro / Accel): the last 10 minutes of the values the
+  src/graphs.rs         live graphs (FLIGHT: Data Graph, Gyro / Accel): the last 10 minutes of the values the
                         UI asks for, one sample per message carrying them (sources.rs `carrier`), at its
                         arrival (a played log's time); the rate graphs want of the vehicle
                         (SET_MESSAGE_INTERVAL, halved when denied) and its own rate back afterwards
@@ -289,7 +292,7 @@ crates/mcs-dronecan/   DroneCAN, on mcs-vehicle's public API
                         tests/dronecan_loopback.rs)
   examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
 
-crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs-net only; mcs-vehicle
+crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-geo, mcs-net and mcs-util only; mcs-vehicle
                         never depends on it: SITL gets terrain as a function)
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
                         root switchable at run time (`set_root`, data folder); open layers, Google /
@@ -365,7 +368,7 @@ crates/mcs-joystick/  joystick / gamepad control, no MAVLink (the app wires it t
                         both readers work without focus (WGI does not)
   src/mapping.rs        the setup (any device's axis → RC channel 1-8 or Sub axis, reverse, expo, deadzone, buttons), presets,
                         stick → PWM in RCn_MIN / TRIM / MAX, MANUAL_CONTROL values, validation, the release
-  src/runner.rs         the thread: 50 Hz read, 25 Hz send; off by itself (device, link, vehicle, setup,
+  src/runner.rs         the thread: 50 Hz read, send at the setup's rate (25 Hz unless changed); off by itself (device, link, vehicle, setup,
                         button, panic) with the release sent; `Core` takes the clock, for tests
 crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
   src/lib.rs            `Rtk`: one source at a time on its own thread (open, read, send on, open again), status,

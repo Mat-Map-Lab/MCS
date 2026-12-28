@@ -1,6 +1,6 @@
 ---
 name: mcs-plugins
-description: "Use when changing plugins: crates/mcs-plugin (supervisor, manifest, registry), src/services/plugins, SETTINGS > Plugins, plugin services, permissions, their vehicle commands or what they draw on the maps, the Plugin panel, a plugin's window or browser pages."
+description: "Use when changing plugins: crates/mcs-plugin (supervisor, manifest, registry), crates/ui/mcs-services/src/plugins, SETTINGS > Plugins, plugin services, permissions, their vehicle commands or what they draw on the maps, the Plugin panel, a plugin's window or browser pages."
 ---
 
 # Plugins

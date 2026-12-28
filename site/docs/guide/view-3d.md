@@ -14,6 +14,8 @@ route clears the hills and whether your antenna can see the vehicle all the way.
 Press **3D** on the right of the map, on **FLIGHT** or **MISSION**. Press it again for the flat map. MCS
 remembers your choice.
 
+The mouse and the Home key move the view in the **Orbit** camera only:
+
 | To do this             | Do this                   |
 | ---------------------- | ------------------------- |
 | Move                   | Drag                      |
@@ -53,15 +55,14 @@ judge clearance from terrain or obstacles.
 
 ## Plan in 3D
 
-On **MISSION**, the same tools and right-click menu work in 3D as on the flat map. Three things differ:
+On **MISSION**, the same tools and right-click menu work in 3D as on the flat map. Two things differ:
 
 - **Changing altitude.** Hold Shift and drag a waypoint or rally point up or down. The new altitude shows
   as you drag. A plain drag moves it over the ground.
-- **Adding waypoints.** A new waypoint goes in after the selected one, not at the end.
 - **The vehicle's track.** The selected vehicle's track, heading and target bearing are drawn too.
   **Clear track**, among the tools and in the right-click menu, empties the track.
 
-![Waypoint 3 dragged upward in 3D, with a label showing its new altitude of 407 m relative to home](./images/view-3d/altitude.webp)
+![Waypoint 3 dragged upward in 3D, with a label showing its new altitude of 396 m relative to home](./images/view-3d/altitude.webp)
 
 The yellow line in the picture is the mission still on the vehicle. Press **⇧ Write** to send the change.
 
@@ -79,63 +80,25 @@ Fix it by raising the waypoints on both sides of the mark, or by adding one befo
 caution distance is **Terrain caution distance** in **SETTINGS** > **General**.
 
 ::: warning
-The ground comes from SRTM radar data. It can miss or blur buildings, trees, towers and wires. A clear
+The ground is stored elevation data, from the source chosen under **Terrain heights** in **SETTINGS** >
+**General**. It can miss or blur buildings, trees, towers and wires. A clear
 check doesn't mean a clear path.
 :::
 
 ## Check the antenna's line of sight
 
-**Antenna LOS** shows where hills or buildings in the terrain data come between your ground station and the
-route. Radio links often fail there.
-
-1. On **MISSION**, turn on **3D**, or stay on the flat map: it works on both.
-2. Press **Layers** and tick **Antenna LOS**.
-3. In **Elements**, select **Home**, the first ground station. Set its **Height** to the height of your
-   antenna above the ground; it starts at 1.5 m.
-4. Choose a **Criterion**, described below.
-5. Look at the route's colors, and at **Obstructed** under the settings.
-
-![The route in 3D colored green, with a short red stretch behind downtown labeled Blocked, about 23 seconds, and the ground station's settings below](./images/view-3d/antenna-los.webp)
-
-| Color  | Meaning                                                                        |
-| ------ | ------------------------------------------------------------------------------ |
-| Green  | Clear                                                                          |
-| Yellow | The straight line is clear, but the ground cuts into the space the radio needs |
-| Red    | The ground blocks the line                                                     |
-| Purple | Two or more ground stations see it                                             |
-| Gray   | Not known: the terrain or altitude is missing                                  |
-
-On the flat map, the turns of a climbing or descending loiter lie on top of each other. Red is always drawn
-on top, so a circle can look red when only some of its turns are blocked. Turn on **3D** to see which ones.
-
-A radio signal needs some room around the straight line, called the Fresnel zone. **Criterion** sets how
-much of it must be clear:
-
-- **Geometric line of sight**: only the straight line.
-- **2.4 GHz** and **900 MHz**: 60% and 30% of the first Fresnel zone at those frequencies.
-- **Custom Fresnel zone**: your own frequency and percentage.
-
-**Curvature** counts the bulge of the Earth; leave it on. **Cruise** is the speed used to work out how long
-each blocked stretch lasts.
-
-To cover a gap, raise the antenna or the route, or add a second station: choose **+ Add** > **Ground station** and click
-where it stands. **Overlap** then shows where both see the vehicle, which is where you can hand over the
-link. Ground stations are saved in the mission and never sent to the vehicle.
-
-::: warning
-This checks terrain only. It knows nothing of your radio's power, antenna pattern, interference or trees.
-Set a [failsafe](/guide/vehicle-setup) for a lost link on every flight.
-:::
+**Antenna LOS** in **Layers** colors the route by whether hills block the radio link. It works on the flat map and
+in 3D. See [Ground stations](/guide/ground-stations#check-the-antenna-s-line-of-sight).
 
 ## In flight
 
 On **FLIGHT**, the 3D view shows the vehicle at its height, turned the way it's really turned, with its
 track behind it.
 
-![The plane from behind in the Chase camera, flying along the yellow mission line toward waypoint 3, with its purple track behind it](./images/view-3d/chase.webp)
+![The plane from behind in the Chase camera, flying toward waypoint 3 beside the yellow mission line, with its purple track behind it](./images/view-3d/chase.webp)
 
 The lines ahead of it are its heading and the bearing to its target. The yellow line is the mission on the
-vehicle, and the waypoint it's flying to is green. **Clear track** empties the track.
+vehicle, and the waypoint it's flying to is filled in. **Clear track** empties the track.
 
 With **Antenna LOS** on, a ground station's settings show under **Vehicle now** whether it sees the vehicle
 at this moment.

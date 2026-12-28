@@ -36,6 +36,9 @@ less room; double-click it to go back.
 
 **Home** is always there, as the first ground station.
 
+Each kind has its own page: [Surveys](/guide/surveys), [Runways](/guide/runways),
+[Ground stations](/guide/ground-stations) and [Overlays](/guide/overlays).
+
 ## A mission from takeoff to landing
 
 This example is for a plane at Meigs Field, Chicago, where the MCS simulator starts. Start a simulated
@@ -68,8 +71,7 @@ plane first (see [Simulator](/guide/simulator)); nothing here needs a real aircr
 10. Press **⇩ Read** to check that the vehicle holds the same mission and the same home. See
     [Check the mission before you fly](#check-the-mission-before-you-fly).
 
-To fly it, go to **FLIGHT**, set the mode to **Auto** and arm. See
-[Actions](/guide/actions).
+To fly it, see [Fly the mission](#fly-the-mission).
 
 ArduPilot's own advice on approaches and touchdown is in
 [Automatic Landing](https://ardupilot.org/plane/docs/automatic-landing.html). It suggests starting with a
@@ -104,7 +106,7 @@ amount.
 | Move                         | Drag the marker, or type **Lat** and **Lon**                                           |
 | Change the order             | Drag the row by its number, or use **↑** and **↓**                                     |
 | Delete                       | **✕** on the row, the Delete key for everything selected, or right-click the marker    |
-| Reverse part of a route      | Select two or more rows, right-click them, **Reverse selected**                        |
+| Reverse part of a route      | Select three or more rows, right-click them, **Reverse selected**                      |
 | Swap two items               | Select exactly two, right-click them, **Swap selected**                                |
 | Shorten a route              | Select three or more waypoints in a row, right-click them, **Shortest route**          |
 | Undo, redo                   | Ctrl+Z and Ctrl+Y, or the **Edit** menu, which names the step                          |
@@ -152,19 +154,19 @@ row holds. A column shows only while some item uses it, and **–** means the co
 | Pass radius (m)      | Fly past the point by this much                                                                                       |
 | Exit tangent         | 1 leaves the loiter where the circle points at the next waypoint, so the leg starts straight                          |
 | Entry tangent        | Flies into the loiter along its circle. See [Fly into a loiter along its circle](#fly-into-a-loiter-along-its-circle) |
-| Takeoff pitch (°)    | Lowest pitch during takeoff                                                                                           |
+| Takeoff pitch (°)    | Climb angle during takeoff: the lowest with an airspeed sensor, the highest without one                               |
 | Abort alt (m)        | Height to climb to if a landing is aborted                                                                            |
 | Lat, Lon, Alt, Frame | The position, the altitude and what the altitude is measured from                                                     |
 | Dist, Bearing, Angle | The leg that ends at this waypoint: length, true bearing and climb angle                                              |
 
-- **A faint, slanted number** means the item holds 0 and the autopilot chooses. MCS shows the value it
+- **A faint number** means the item holds 0 and the autopilot chooses. MCS shows the value it
   will use. In the picture, 50 is the plane's own waypoint radius.
-- **A yellow badge such as +1** means the item holds that many values that no column shows. Hold the
-  pointer over it to see them. MCS keeps them and writes them back unchanged.
+- **A small yellow dot** beside a row's number means the item holds values that no column shows. Hold the
+  pointer over the number to see them. MCS keeps them and writes them back unchanged.
 - **Raw P1–P4** swaps the named columns for the four raw MAVLink parameters, so you can read or set
   anything.
 
-![A mission table where item 3 has a yellow +1 badge next to its number](./images/missions/badge.webp)
+![A mission table where item 3 has a yellow dot left of its number, and the hint over it lists the value that no column shows: P4 = 90](./images/missions/badge.webp)
 
 Changing a row's command clears its values. To fit a column to its content, double-click the edge of its
 header. To see positions as DMS, UTM or MGRS, change **Position** in **SETTINGS** > **General**, or
@@ -179,7 +181,7 @@ To change one column in several rows at once:
 
 1. Click the cell in the first row.
 2. Ctrl+click the same column in the other rows, or Shift+click for a range.
-3. Type the value. Every marked cell gets it. The wheel instead moves each one by the same amount.
+3. Click one of the marked cells again, type the value and press Enter. Every marked cell gets it. The wheel instead moves each one by the same amount.
 
 ![Three altitude cells in different rows, outlined together and all showing 110](./images/missions/multi-edit.webp)
 
@@ -198,8 +200,8 @@ Changing the frame keeps the number. An altitude of 100 stays 100, but now means
 **Frame** list in the header changes every item at once.
 :::
 
-**Ter** needs terrain following on in the vehicle, and terrain data for the area. MCS warns you if the
-vehicle's parameters say it's off. See ArduPilot's
+**Ter** needs terrain data for the area, and `TERRAIN_ENABLE` set to 1 in the vehicle (a copter can use a
+rangefinder instead). MCS warns you if the vehicle's parameters say it's off. See ArduPilot's
 [Terrain Following](https://ardupilot.org/plane/docs/common-terrain-following.html).
 
 ## Set legs exactly, and lock them
@@ -218,46 +220,8 @@ something. **Unlock selected** clears the locks on the selected rows. Locks help
 
 ### Line up on a runway
 
-1. Pick **RWY** in the map's tools. Click the threshold you land over, then the far end. Dashed
-   lines show the approach to each end.
-2. Right-click a waypoint and choose **Hold on RWY 09/27's approach** (with your runway's name), or pick
-   the runway in the **Runway** column of the table.
-
-MCS names the runway as real ones are: the magnetic headings of its two directions, in tens of degrees.
-Each end shows its own number on the map. Turn the runway and the name follows, unless you typed your own
-in **Elements**. A published name such as RWY 09L/27R works too, and its numbers go on the ends.
-
-The waypoint moves onto the runway's extended centerline and stays there: drag it, and it slides along
-the line. Drag an end of the runway, and its waypoints follow, each as far from the threshold as before.
-**Reverse** in the runway's settings lands the other way and moves them to the other end. Each end keeps its own
-approach settings.
-
-Turn on **Show distances** in a runway's settings to see how far each held waypoint is from the runway. The
-maps draw it beside the centerline, like a dimension on a drawing: **WP 7 [600 m]**, measured from the
-nearer end.
-
-For a glide path, select the runway in **Elements** and type an **Approach angle**, 3° for example. Each
-direction has its own, so 09 and 27 can differ. The waypoints on that side of the runway then get their
-altitude from it, and keep to it as they slide. With no angle, their altitudes are free.
-On a 3D map, the dashed approach line climbs from the aim point at this angle; with no angle, it lies on
-the ground.
-
-**Aim point** is where on the runway the path leads to, counted from the end you land over: the runway's
-start, 1/4 or 1/3 of the way down, its midpoint, or its end. **Elevation** says how high the path is there,
-and the frame next to it what that is measured from: the ground there (Terrain), home (Rel) or sea level
-(Abs). At 0 above the terrain it meets the ground at the aim point; at 15 m it passes 15 m above it. If one
-side is measured from home and the other isn't, set home first. Waypoints with altitudes above terrain
-don't follow the angle.
-
-A **LAND** or **VTOL_LAND** held on the runway snaps to the aim point of the direction it's flown from: the
-side the waypoint before it is on. It moves with the aim point until you drag it somewhere else.
-
-With two waypoints in a row on the approach, the runway sets the **Bearing** between them (and the
-**Angle**, with an approach angle), so those cells are locked. To change them, edit the runway or
-take one waypoint off the approach.
-
-A yellow **Angle** is a climb or descent steeper than the plane's own limits. It needs the vehicle's
-parameters to have been read.
+Draw the runway with the map's **RWY** tool, then hold the approach's waypoints on it. They stay on its centerline,
+and on its glide path if you set one. See [Runways](/guide/runways).
 
 ## Common commands
 
@@ -274,8 +238,14 @@ parameters to have been read.
 | LAND                    | Lands at its position                                                                                                |
 | VTOL_TAKEOFF, VTOL_LAND | Takeoff and landing for a QuadPlane                                                                                  |
 
-The list depends on the vehicle type. ArduPilot explains each one in
+ArduPilot explains each one in
 [Mission commands](https://ardupilot.org/plane/docs/common-mavlink-mission-command-messages-mav_cmd.html).
+
+### Choose the vehicle type
+
+The commands on offer depend on the vehicle type. A connected ArduPilot vehicle sets it by itself. With nothing
+connected, or with PX4, pick **Plane / QuadPlane**, **Copter**, **Rover** or **Sub** in the list at the top of the
+**Mission** panel before you start. The line under the table shows the type after **Planned for**.
 
 ## Fly into a loiter along its circle
 
@@ -346,8 +316,9 @@ The caution distance is 30 m until you change **Terrain caution distance** in **
 **General**.
 
 ::: warning
-The ground heights come from SRTM radar data. Towers, wires, cranes and new buildings aren't checked, and
-the heights themselves have errors. Look at the site, and keep a margin.
+The ground heights are stored elevation data, from the source chosen under **Terrain heights** in
+**SETTINGS** > **General**. Towers, wires, cranes and new buildings aren't checked, and the heights
+themselves have errors. Look at the site, and keep a margin.
 :::
 
 The **Mission Graph** follows the whole route as flown, with each jump taken once. Pick what it shows from
@@ -359,7 +330,7 @@ it to see that place on the map; click to select the nearest waypoint.
 
 **⇩ Read** and **⇧ Write** work on the list whose tab is open: the commands, the fence or the rally
 points. To do several at once, choose **File** > **Write to vehicle…** or **Read from vehicle…** and tick the
-lists. The ones you changed are ticked already.
+lists. For Write, the ones you changed are ticked already, except an empty one; for Read, all three are.
 
 - Write replaces the vehicle's whole list. Writing an empty list clears it.
 - Read replaces the list on the screen. Undo brings back what was there.
@@ -393,7 +364,7 @@ Do this at the takeoff spot, once the vehicle has a GPS fix.
 | **The mission on the vehicle is identical: no changes. Home matches.** | The vehicle holds your mission, and its home is within 10 m of yours, and 5 m in height                          |
 | **…but the vehicle's home is 220 m from this mission's and 15 m higher**   | The mission is right, but the vehicle's home isn't where you planned it                                               |
 | **…The vehicle has no home yet**                                       | The mission is right. Wait for a GPS fix, then read again                                                             |
-| **Mission read: 12 items**                                             | The vehicle's mission was different, and has replaced yours. Undo brings yours back, so you can write it    |
+| **Commands read: 12 items**                                            | The vehicle's mission was different, and has replaced yours. Undo brings yours back, so you can write it    |
 | **The vehicle has no home yet: the mission keeps its own.**               | The vehicle's mission was different, and has replaced yours, except its home. Wait for a GPS fix, then read again |
 
 3. If home is off, press **Use vehicle home**. Then look at the **Mission Graph** again: altitudes in the
@@ -404,7 +375,127 @@ Read can't check the home you wrote. ArduPilot doesn't keep it: it answers with 
 sets home again when it arms. The box on the map [follows it](/guide/maps#compare-the-mission-with-the-vehicle), so look
 there again after you arm.
 
-You can also edit from **FLIGHT**: press **Edit mission** on the map, and **Done** when you finish.
+### If a write fails
+
+A message such as **Write commands failed: …** gives the reason. It's in the **Messages** tab too.
+
+::: warning
+After a failed write, the vehicle may hold a mix of the old list and the new one. Don't fly it: if the vehicle is
+in Auto, switch to another mode. Write again until MCS says the list is written, such as **Commands written**.
+:::
+
+| The message has                     | What to do                                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `did not respond`, `upload stalled` | The link is too weak or was lost. Check it, move closer, then write again or try **⇧ Write Fast**                            |
+| `NO_SPACE`                          | The vehicle is still starting, or the list is too long. Wait a few seconds and write again. If that doesn't help, shorten it |
+| `its confirmation lost on the way`  | The vehicle may have the whole list. Press **⇩ Read** to check. If it isn't identical, undo and write again                  |
+
+If you wrote several lists at once, the ones after the failed one weren't sent.
+
+ArduPilot holds about 650 mission items. With an SD card, the `BRD_SD_MISSION` parameter makes room for more: see
+[Planning a mission](https://ardupilot.org/copter/docs/common-planning-a-mission-with-waypoints-and-events.html).
+To shorten a survey, use a wider **Spacing**, or split it into two missions.
+
+### Edit from FLIGHT
+
+1. Press **Edit mission** on the map, or in its right-click menu. The map gets a frame and the planning tools. The
+   frame is amber, with a warning, while the vehicle is armed.
+2. Make your changes. They are only in MCS so far: the vehicle still has its old mission.
+3. Open the **Mission** tab and press **⇧ Write**, or choose **File** > **Write to vehicle…**. With several
+   vehicles, it goes to the one named after **For** in the **Mission** panel.
+4. Press **Done** to put the map back.
+
+::: warning Done doesn't send anything
+**Done** only closes the tools. Until you write, the vehicle flies its old mission, and the box on the map says
+[**Mission differs from vehicle**](/guide/maps#compare-the-mission-with-the-vehicle).
+:::
+
+## Fly the mission
+
+These steps are for ArduPilot. Try the mission in the [simulator](/guide/simulator) first. How to arm and change
+modes is in [Actions](/guide/actions).
+
+Before each flight:
+
+1. [Check the mission](#check-the-mission-before-you-fly) at the takeoff spot.
+2. Keep people away from the vehicle and its path. Have your transmitter in hand, and know which mode you will
+   switch to if something goes wrong.
+3. On **FLIGHT**, look at the current item, in the **Mission** heading on the **Actions** tab. If it isn't the first
+   one, click **Restart Mission** twice.
+4. Wait for **Ready to Arm** on the HUD.
+
+### Plane
+
+1. Make TAKEOFF the first item. For a QuadPlane that takes off straight up, use
+   [VTOL_TAKEOFF](https://ardupilot.org/plane/docs/quadplane-auto-mode.html).
+2. Point the plane in the takeoff direction, into the wind if you can.
+3. Press **Auto**.
+4. Click **Arm** twice.
+
+::: danger The motor can start as soon as you arm
+With ArduPilot's default settings, the takeoff doesn't wait for a throw. For a hand launch, set up the `TKOFF_THR_`
+parameters first: see [Automatic takeoff](https://ardupilot.org/plane/docs/automatic-takeoff.html).
+:::
+
+### Copter
+
+By default, a copter [can't be armed in Auto](https://ardupilot.org/copter/docs/auto-mode.html). It also waits on
+the ground in Auto until you tell it to start.
+
+1. Make TAKEOFF the first item. Without it, an armed copter on the ground refuses Auto and says
+   [`Auto: Missing Takeoff Cmd`](https://github.com/ArduPilot/ardupilot/blob/master/ArduCopter/mode_auto.cpp).
+2. Hold the throttle stick all the way down.
+3. Press **Loiter**, wait until the HUD still says **Ready to Arm** in that mode, then click **Arm** twice. The
+   propellers start to turn. Stabilize doesn't need a GPS position, so the copter can be ready there and still
+   refuse to arm in Loiter with `Need Position Estimate`.
+4. Press **Auto**.
+5. Start the mission in one of two ways:
+   - Raise the throttle.
+   - With no throttle stick, as in the simulator: in the **Actions** tab, pick **Start mission** in the list beside
+     **Do Action**, then click **Do Action** twice.
+
+![A copter just after takeoff: Start mission is picked beside Do Action, the mode is Auto, and it is flying to waypoint 2](./images/missions/start-mission-copter.webp)
+
+The copter takes off at once. Don't wait long between the steps: a copter left on the ground with the throttle down
+disarms itself after a few seconds
+([`DISARM_DELAY`](https://ardupilot.org/copter/docs/parameters.html#disarm-delay)). If it does, start again at step 3.
+
+::: danger It can take off when you press Auto
+This happens if the throttle isn't all the way down, or if you
+[raised it at any time after arming](https://github.com/ArduPilot/ardupilot/blob/master/ArduCopter/system.cpp) in Loiter or AltHold, even if it is down
+again. **Start mission** also switches to Auto by itself, so in another mode it starts the takeoff too.
+:::
+
+The [`AUTO_OPTIONS`](https://ardupilot.org/copter/docs/parameters.html#auto-options) parameter can allow arming in
+Auto, and a takeoff without raising the throttle. With both on, a copter takes off as soon as you arm it in Auto.
+
+### Rover and boat
+
+1. Press **Hold** or **Manual**, then click **Arm** twice.
+2. Press **Auto**. The vehicle [drives off at once](https://ardupilot.org/rover/docs/auto-mode.html). A rover needs no
+   TAKEOFF.
+
+### Stop it, and go on
+
+To stop the mission, change the mode: for example **Loiter** or **RTL** for a plane or a copter, **Hold** for a rover.
+**Auto** goes on with the item it was at. If the mission had already ended, Auto
+[starts it again](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Mission/AP_Mission.cpp) from the first item, also in the
+air. To begin with the first item each time you enter Auto, set
+[`MIS_RESTART`](https://ardupilot.org/copter/docs/parameters.html#mis-restart) to 1.
+
+::: warning A copter in Loiter obeys the throttle stick
+Put the stick in the middle before you switch: below the middle, the copter
+[descends](https://ardupilot.org/copter/docs/altholdmode.html). With no throttle stick, as in the simulator, use
+**RTL**.
+:::
+
+### When the mission ends
+
+| Vehicle | After the last item                                                                                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plane   | [Switches to RTL](https://ardupilot.org/plane/docs/auto-mode.html), unless the last item goes on forever, such as LOITER_UNLIM                             |
+| Copter  | [Stops at the last waypoint](https://ardupilot.org/copter/docs/auto-mode.html) and stays in the air until you take over. End with RETURN_TO_LAUNCH or LAND |
+| Rover   | Stops and holds. [`MIS_DONE_BEHAVE`](https://ardupilot.org/rover/docs/parameters.html#mis-done-behave) can change that                                     |
 
 ## Save, open and import files
 
@@ -430,6 +521,9 @@ all of it, update MCS and open the file again.
 **Import** reads `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and
 `.rally` files, `.kml` and `.kmz`, and the mission inside a flight log. A window shows what is in the file. For
 each part, choose to add it, to replace yours with it, or to leave it out. An import is one step to undo.
+
+To convert files without opening MCS, see
+[Convert missions with mcs-convert](/guide/command-line#convert-missions-with-mcs-convert).
 
 An export holds only what the other format can. Surveys become plain waypoints, and locks and overlays are
 left out. Keep a `.mission` file as your original.

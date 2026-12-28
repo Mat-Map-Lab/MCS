@@ -90,6 +90,7 @@ field of view, the height, and the overlap you want.
 
 Under the settings you see the result: the number of waypoints, lines or rings, the length, and the time
 once a search speed is set. A survey can have up to 2,000 waypoints; if it needs more, MCS tells you.
+Your vehicle may hold fewer: see [If a write fails](/guide/missions#if-a-write-fails).
 
 ::: warning
 The path doesn't go around notches in an area. If the outline bends inward, the vehicle flies straight
@@ -148,7 +149,7 @@ them. The survey's **Length** counts the lines and the gaps between them, not th
 
 |                            Loiter turns off                            |                                      Loiter turns on                                      |
 | :--------------------------------------------------------------------: | :---------------------------------------------------------------------------------------: |
-| ![Rings made of waypoints](./images/surveys/concentric-waypoints.webp) | ![Rings flown as loiters, joined by short legs](./images/surveys/concentric-loiters.webp) |
+| ![Rings made of waypoints](./images/surveys/concentric-waypoints.webp) | ![Rings flown as loiters, joined by legs](./images/surveys/concentric-loiters.webp) |
 | ![A spiral made of waypoints](./images/surveys/spiral-waypoints.webp)  |    ![A spiral of half circles flown as loiters](./images/surveys/spiral-loiters.webp)     |
 
 - **Concentric** flies one loiter for each ring, with a short leg from each ring to the next.

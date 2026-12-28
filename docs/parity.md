@@ -1,6 +1,6 @@
 # Parity with the React app
 
-Where the Rust app (this branch, `experimental/egui`, PR #309) stands against the earlier React / Tauri
+Where the Rust app (on `main` since PR #309, released since 0.11.0) stands against the earlier React / Tauri
 app, so that anyone can take the work over. Remove this file once everything here is done.
 
 - **Goal:** someone who updates from 0.10.0 doesn't notice the switch: same features, defaults, wording,
@@ -9,7 +9,7 @@ app, so that anyone can take the work over. Remove this file once everything her
   paths below ending in `.ts` / `.tsx` are there. Its tests and the merged PRs say what is intended.
 - **Rules:** `AGENTS.md` and the skills it lists. Code maps: `docs/architecture.md`, `docs/frontend.md`.
 - **Keeping it current:** whoever finishes, starts or drops something changes its line here in the same
-  commit. "Done" means in this branch, with tests, and looked at on screen.
+  commit. "Done" means merged, with tests, and looked at on screen.
 
 Last gone through: 2026-12-26, at `045e8959`, against every pull request: [parity-features.md](parity-features.md) is what the
 React app did, [parity-gaps.md](parity-gaps.md) what is still missing or different here. Where a "Done" below disagrees with
@@ -77,7 +77,7 @@ CI and packages are worked on beside it, see "Release".
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
 from the opposite one; **Globe** in Layers (off at first) shows the 2D map as a globe when zoomed out
 (`crates/ui/mcs-render/src/{globe.rs,globe.wgsl}`, `Camera::round`), with the real stars behind it (`stars.rs`). Not tried: in a browser, or with a
-real vehicle; the user guide doesn't have it yet.
+real vehicle.
 
 ## Review and Simulate
 
@@ -108,7 +108,7 @@ real vehicle; the user guide doesn't have it yet.
 |---|---|---|
 | Units, theme, connection, GCS id, spoken alerts, keep awake, map and terrain data, online services | Done | `src/system/` |
 | UDP from other computers, such as a vehicle on Wi-Fi | Done: CONNECT listens on every network, as before; a run by script, and `--connect` without `--lan`, on this PC only. Not tried from another computer | `src/core/generated/LinkConfig.ts` (`localOnly` unset) |
-| Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done. A joystick button asks the way SETTINGS › Confirmations says for that button; not tried with a real joystick | `src/system/`, `src/panels/joystick/` |
+| Logic functions, buttons and switches, joystick, RTK, GCS relay, plugins | Done. A joystick button asks the way SETTINGS › Confirmations says for that button; not tried with a real joystick. New: named joystick profiles and a send rate that can be changed (#403) | `src/system/`, `src/panels/joystick/` |
 | Plugins' own panels | Done another way (#322): a plugin chooses a panel MCS draws from what it describes, a window of its own, or pages in the user's browser (`crates/ui/mcs-services/src/plugins/`). Protocol 2; protocol 1's pages in a web view are gone and such plugins are refused. Not tried on Linux | `src/panels/plugin/` |
 | Profiles | Done (`src/profile/`, `src/settings_ui/profiles.rs`): files, presets, MCS defaults, the same format; files and layouts of the React app come in, and what can't is named. **Differs:** a screen exported here has its layout in our own form, which the React app can't read (it says so and keeps its own). A profile applies without a restart. Not tried: the Windows file dialogs | `src/layout/ProfilesEditor.tsx`, `src/profiles/` |
 | The window, its menus and keys | Done (`src/window.rs`, `src/edit_menu.rs`, `src/top_bar.rs`): starts maximized, the taskbar id of the installer's shortcuts, the shortcuts, a `mcs file` opens the plan or log, Cut / Copy / Paste on a right-click in every text field, arrows at the screen strip. New: the window opens where it was left (Windows; elsewhere only its size), and by the system's choice if that monitor is gone; closing asks if the plan can't be kept or a vehicle on the link is armed (SETTINGS > Confirmations; the earlier app never asked for the latter), and a plan file given at start asks before it replaces unsaved changes (the earlier app didn't). As before, a second `mcs` is a second window, and pop-outs aren't reopened at start. Not tried: several monitors, mixed scaling, grouping in the taskbar | `src/shell/editMenu.ts`, `src/shell/Workspace.tsx`, `src-tauri/tauri.conf.json` |
@@ -143,7 +143,7 @@ real vehicle; the user guide doesn't have it yet.
 
 ## Browser
 
-The web planner and the demo are this app as WebAssembly, in the same PR. *In progress*. The whole app
+The web planner and the demo are this app as WebAssembly. *In progress*. The whole app
 compiles for `wasm32-unknown-unknown`, and a check keeps it so. How it works: `crates/mcs-platform/` (which
 edition it is, work beside the UI, file dialogs), `crates/mcs-web-std` (a clock, files kept in the
 browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
@@ -163,7 +163,7 @@ browser's storage) and `crates/mcs-net/src/page.rs` (requests by fetch).
 - Load, Save, Save as and every Export tried in Edge, with the files looked at. Saving is always a download: there is
   no picking a place in Chrome and Edge, as there was.
 - Releases carry `mcs-web-planner-*.zip` and `mcs-web-demo-*.zip` (`build.yml`).
-- **Two repository variables on GitHub switch the rest on; until they are set, a release publishes neither:**
+- **Two repository variables on GitHub switch the rest on** (`WEB_RELEASE` is `latest` since 2026-12-27, `PUBLISH_PLANNER_IMAGE` isn't set):
   - `WEB_RELEASE`: whose planner and demo the website shows (`pages.yml`). Unset: 0.10.0's, the earlier app's. A tag:
     that release's. `latest`: always the newest release's. The site is built again at the next release, change of
     `pages.yml` on main, or run by hand; its pages are always the latest release's.
@@ -199,7 +199,7 @@ browser, which is one more ground station of the relay (`mcs-relay`, `page_link.
 
 ## Release
 
-- Windows installer and portable zip, Linux `.deb` / `.rpm`, macOS: `scripts/package.mjs`. The PR's checks
+- Windows installer and portable zip, Linux `.deb` / `.rpm`, macOS: `scripts/package.mjs`. The checks on a PR
   build them. The Windows ones were also built locally, but the installer was never run.
 - The checks update an installed 0.10.0 silently and pass on Windows, Ubuntu 22.04 and Fedora 43: same
   folder, one entry, user files kept, MCS starts, and on Windows it uninstalls

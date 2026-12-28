@@ -15,8 +15,8 @@ Adding a panel: `mcs-ui`.
 - Every panel can be opened on every tiled screen. Each gets another copy, with its own
   settings (`Many`); only what there is one of (`One`: simulator, joystick) moves.
 - VEHICLE is the aircraft, SETTINGS this program: fixed pages, never mixed.
-- User screens are never touched by a reset. Resets name what they reset; "Reset layout" is for
-  built-in screens only.
+- Resets name what they reset. RESET SCREENS and "Reset … layout" are for built-in screens only and never
+  touch the user's; only "Reset all UI…" (⚙) deletes those, and says so.
 - **Layout lock** (`Dock::locked`): no dragging, closing, adding, popping out or changing screens;
   menus that change a layout are hidden; resizing, tabs and panel contents still work. New UI that
   changes a layout checks it.

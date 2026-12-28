@@ -40,8 +40,8 @@ UDP 14550. Close the other program, or use a different port.
 
 ![The connection controls while connected: the vehicle list shows 1-FIXED_WING and the button says DISCONNECT](./images/connections/connected.webp)
 
-The link's settings are locked while it is open. **DISCONNECT** closes it. How that button asks
-first is up to you, in **SETTINGS › Confirmations**.
+The link's settings are locked while it is open. **DISCONNECT** closes it. While the vehicle is
+armed it asks for a second click; you can change that in **SETTINGS › Confirmations**.
 
 ### Pull params on connect
 
@@ -54,13 +54,14 @@ VEHICLE. A change to the box counts from the next connection. See [Parameters](/
 ## Several vehicles on one link
 
 One connection can carry several vehicles, for example a radio network. Each needs its own MAVLink
-system id. The list beside the port shows everything heard on the link as _system id - type_.
+system id. The list beside the port shows what is heard on the link as _system id - type_: the vehicles, and other
+devices such as an ADS-B receiver, a gimbal or a MAVLink radio.
 
-- **Pick one** to show it on the HUD and the panels. Clicking a vehicle on the Flight Map does
+- **Pick a vehicle** to show it on the HUD and the panels. Clicking a vehicle on the Flight Map does
   the same.
+- **Pick another device** to [read and write its parameters](/guide/parameters#another-device-on-the-link). Commands still
+  go to the vehicle's autopilot.
 - On the map, the selected vehicle is red, the others are yellow, and one that is no longer heard is gray.
-- The list also holds other devices on the link, such as an ADS-B receiver or a MAVLink radio. Pick
-  one to read and write its parameters on VEHICLE. Flight commands still go to the vehicle's autopilot.
 
 ::: warning Check which vehicle is selected
 Actions go to the selected vehicle. Look at the list before you arm, change the mode or write a mission.
@@ -80,7 +81,8 @@ serial link drops**.
 
 What the vehicle does when it loses its ground station is set on the vehicle, not in MCS. See
 [Outputs, failsafes and battery](/guide/vehicle-setup) and ArduPilot's
-[GCS failsafe](https://ardupilot.org/copter/docs/gcs-failsafe.html) page.
+[GCS failsafe](https://ardupilot.org/copter/docs/gcs-failsafe.html) page. Closing MCS ends the link too: see
+[If MCS closes in flight](/guide/troubleshooting#if-mcs-closes-in-flight).
 
 ## This ground station's id
 
@@ -102,7 +104,7 @@ counting MCS's heartbeats and its GCS failsafe can trigger.
 connect to MCS instead of the vehicle. It sees everything the vehicle sends. You can also
 [open MCS in a browser](#open-mcs-in-a-browser) on another device.
 
-![The GCS Relay page: a TCP server on port 14552 for this PC only, set to Monitor only, with one ground station connected](./images/connections/relay.webp)
+![The GCS Relay page: a TCP server on port 14850 for this PC only, set to Monitor only, with one ground station connected](./images/connections/relay.webp)
 
 1. Add an endpoint with one of the buttons at the bottom.
 2. Check its port, **Access** and **Allowed** addresses. **UDP to an address** and **Serial port** start
@@ -212,8 +214,8 @@ drops, MCS keeps trying to reach it.
 Survey-in averages the base's position. An error in it moves every position the vehicle reports by
 the same amount, so use a tighter accuracy and a longer time when real-world position matters.
 
-To skip the wait next time, type a name and press **Save position**. Back at the same spot, pick it
-under **Saved base positions**.
+To skip the wait next time, type a name and press **Save position**. Back at the same spot, press
+**Use** beside it under **Saved base positions**.
 
 ::: warning A saved position is for one exact spot
 Use it only with the antenna exactly where it was. A base that is moved, but told it hasn't, shifts

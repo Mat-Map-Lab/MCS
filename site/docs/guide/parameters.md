@@ -22,8 +22,15 @@ The line under the toolbar tells you how many parameters were read, from which v
 it says the values may be stale, the connection has changed since they were read: refresh before you
 rely on them.
 
-To read another device on the link, such as a gimbal that has parameters, pick it in the vehicle list
-at the top right, then press **⟳ Refresh Params**. Descriptions are only available for the autopilot.
+### Another device on the link
+
+An ADS-B receiver, a gimbal or a MAVLink radio can have parameters of its own.
+
+1. Pick it in the vehicle list at the top right.
+2. Press **⟳ Refresh Params**. The list now shows that device's parameters, and changes go to it.
+3. Pick the vehicle again when you are done, and refresh.
+
+Flight commands always go to the vehicle's autopilot, whichever device is picked.
 
 ## Find a parameter
 
@@ -105,8 +112,9 @@ Parameter files are `.param` or `.parm`, the kind Mission Planner uses.
   the vehicle, write or discard your changes first.
 - **Load from file** turns the values that differ into pending changes. Nothing is written until you
   press **⇪ Write Params**. MCS lists any names your vehicle doesn't have.
-- **Compare Params** lists the differences first. Tick the ones you want and press
-  **Take … values from file**; they become pending changes too.
+- **Compare Params** lists the differences first, **all of them ticked**. Clear the ones you don't want, or
+  press **None** and tick only those you do. Then press **Take … values from file**; they become pending
+  changes too.
 
 ![Compare Params with five differences between the vehicle and a file, each with a check box](./images/parameters/compare.webp)
 
@@ -115,7 +123,7 @@ the vehicle type at the right of the status line to see the descriptions.
 
 ::: warning
 Don't write another aircraft's whole file to yours. It carries that aircraft's sensor calibration and
-tuning. Use **Compare Params** and take only what you mean to change.
+tuning. Use **Compare Params**, press **None**, and tick only what you mean to change.
 :::
 
 ## Param Groups

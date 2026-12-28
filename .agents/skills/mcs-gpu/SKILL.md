@@ -22,8 +22,9 @@ description: "Use when changing how maps are drawn: wgpu pipelines and .wgsl sha
   uniform offsets are multiples of 256; limits come from `gpu::device_limits`. A line set drawn with
   a first instance other than 0 isn't tried there yet.
 - Egui paints what is small and changes each frame (labels, vehicles): `Painter` over the map.
-- **The globe is the 2D map** (`Camera::round`, `globe.rs`, `globe.wgsl`): seen from far away, north up,
-  flat again from zoom 14 on. It has pipelines of its own, made when first drawn. Places go through
+- **The globe is the 2D map** (`Camera::round`, `globe.rs`, `globe.wgsl`): seen from far away, north up. Off
+  until the user ticks Globe in the map type menu; flat again from zoom 14 at the equator, sooner toward
+  the poles (`FLAT_FROM`). It has pipelines of its own, made when first drawn. Places go through
   `View::screen` and `View::ground`, which are None on its far side and beside it; never add up px from
   `Camera::scale`. North is up only in its middle: `View::screen_north`. A filled area goes through
   `on_globe` (`src/mission/draw/shapes.rs`), or its sides leave their outline.
@@ -36,8 +37,8 @@ description: "Use when changing how maps are drawn: wgpu pipelines and .wgsl sha
   frame, so tiles panned past are never loaded.
 
 ## Measure
-`cargo run --release -- --bench` (2D, about 50 s; `--bench-3d`) prints frame rates and CPU time per
-frame: before and after, nothing else running, the window uncovered. The numbers go in the PR for a
+`cargo run --release -- --bench` (2D, about 70 s; `--bench-3d`, about 25 s) prints frame rates
+and CPU time per frame: before and after, nothing else running, the window uncovered. The numbers go in the PR for a
 new layer or overlay. It uses made-up tiles and touches no settings. By eye: ⚙ > the debug bar.
 
 ## Tests
