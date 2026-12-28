@@ -498,9 +498,6 @@ msgstr "Copter"
 msgid "Copter motors: all ESCs at once"
 msgstr "Copterのモーター: すべてのESCを一度に"
 
-msgid "Copy"
-msgstr "コピー"
-
 msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
 msgstr "このPCのファイルをこのフォルダーにコピーします(それぞれ機体のCRC32で検証します)"
 

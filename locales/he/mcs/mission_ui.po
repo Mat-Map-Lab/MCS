@@ -29,6 +29,9 @@ msgstr "הגובה שניתן לנקודות התכנסות חדשות. הקיי
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "הגובה שניתן לנקודות ציון ופקודות חדשות. הקיימות אינן משתנות."
 
+msgid "Check the mission before you fly it."
+msgstr "יש לבדוק את המשימה לפני הטיסה."
+
 msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "ניקוי"
@@ -126,8 +129,15 @@ msgstr "אין במשימה"
 msgid "None in the mission: writing clears the vehicle's"
 msgstr "אין במשימה: הכתיבה מוחקת את מה שבכלי"
 
+msgctxt "button: a message was read"
+msgid "OK"
+msgstr "אישור"
+
 msgid "Open mission"
 msgstr "פתיחת משימה"
+
+msgid "Opened in part"
+msgstr "נפתחה חלקית"
 
 msgctxt "plan mode tab: map overlays"
 msgid "Overlay"
@@ -205,6 +215,9 @@ msgstr "מחליף את מה שנמצא בכלי."
 msgid "Runways, ground\nstations, overlays"
 msgstr "מסלולים, תחנות\nקרקע, שכבות-על"
 
+msgid "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
+msgstr "שמירה יוצרת עותק ללא חלקים אלה, בשם אחר. הקובץ עצמו נשאר כפי שהוא. כדי להשתמש בכולו, יש לעדכן את MCS ולפתוח אותו שוב."
+
 msgid "Saved {names}"
 msgstr "נשמר {names}"
 
@@ -219,6 +232,9 @@ msgstr "הפקודות: נקודות ציון ומה שנעשה לאורך הד�
 
 msgid "The fence on the vehicle is identical: no changes"
 msgstr "הגדר בכלי זהה: אין שינויים"
+
+msgid "The file has parts this version of MCS doesn't know. Save makes a copy without them."
+msgstr "הקובץ מכיל חלקים שגרסה זו של MCS אינה מכירה. שמירה יוצרת עותק בלעדיהם."
 
 msgid "The geofence: inclusion / exclusion polygons and circles, return point"
 msgstr "הגדר הגאוגרפית: מצולעים ומעגלים של הכללה / החרגה, נקודת חזרה"
@@ -349,6 +365,9 @@ msgstr "נקודות התכנסות ({count})"
 msgid "return point"
 msgstr "נקודת חזרה"
 
+msgid "the file has parts this version of MCS doesn't know, which would be lost. Save under another name"
+msgstr "הקובץ מכיל חלקים שגרסה זו של MCS אינה מכירה, והם יאבדו. יש לשמור בשם אחר"
+
 msgid "{count} in the file · {have} in the mission"
 msgstr "{count} בקובץ · {have} במשימה"
 
@@ -361,6 +380,9 @@ msgstr "{names} כבר קיימים. להחליף אותם?"
 msgid "{names} already exists. Replace it?"
 msgstr "{names} כבר קיים. להחליף אותו?"
 
+msgid "{name} has parts this version of MCS doesn't know:"
+msgstr "{name} מכיל חלקים שגרסה זו של MCS אינה מכירה:"
+
 msgid "{name} has unsaved changes."
 msgstr "ב-{name} יש שינויים שלא נשמרו."
 
@@ -372,6 +394,9 @@ msgstr "{name} לא נפתח: {error}"
 
 msgid "{name} not saved: {error}"
 msgstr "{name} לא נשמר: {error}"
+
+msgid "{name} was written by {by}. It has parts this version of MCS doesn't know:"
+msgstr "{name} נכתב על ידי {by}. הוא מכיל חלקים שגרסה זו של MCS אינה מכירה:"
 
 msgid "{n} command"
 msgid_plural "{n} commands"
@@ -415,6 +440,24 @@ msgstr[0] "פריט אחד"
 msgstr[1] "{n} פריטים"
 msgstr[2] "{n} פריטים"
 
+msgid "{n} lock"
+msgid_plural "{n} locks"
+msgstr[0] "{n} נעילה"
+msgstr[1] "{n} נעילות"
+msgstr[2] "{n} נעילות"
+
+msgid "{n} other setting"
+msgid_plural "{n} other settings"
+msgstr[0] "{n} הגדרה נוספת"
+msgstr[1] "{n} הגדרות נוספות"
+msgstr[2] "{n} הגדרות נוספות"
+
+msgid "{n} overlay shape"
+msgid_plural "{n} overlay shapes"
+msgstr[0] "{n} צורת שכבת-על"
+msgstr[1] "{n} צורות שכבת-על"
+msgstr[2] "{n} צורות שכבת-על"
+
 msgid "{n} polygon has fewer than 3 corners"
 msgid_plural "{n} polygons have fewer than 3 corners"
 msgstr[0] "למצולע אחד פחות מ-3 פינות"
@@ -426,3 +469,18 @@ msgid_plural "{n} rally points"
 msgstr[0] "נקודת התכנסות אחת"
 msgstr[1] "{n} נקודות התכנסות"
 msgstr[2] "{n} נקודות התכנסות"
+
+msgid "{n} runway: waypoints held on it are held no longer"
+msgid_plural "{n} runways: waypoints held on them are held no longer"
+msgstr[0] "{n} מסלול: נקודות הציון שהוחזקו עליו אינן מוחזקות עוד"
+msgstr[1] "{n} מסלולים: נקודות הציון שהוחזקו עליהם אינן מוחזקות עוד"
+msgstr[2] "{n} מסלולים: נקודות הציון שהוחזקו עליהם אינן מוחזקות עוד"
+
+msgid "{n} survey: its waypoints are kept, as plain ones"
+msgid_plural "{n} surveys: their waypoints are kept, as plain ones"
+msgstr[0] "{n} סקר: נקודות הציון שלו נשמרות כנקודות רגילות"
+msgstr[1] "{n} סקרים: נקודות הציון שלהם נשמרות כנקודות רגילות"
+msgstr[2] "{n} סקרים: נקודות הציון שלהם נשמרות כנקודות רגילות"
+
+msgid "⚠ Not all of this mission could be read"
+msgstr "⚠ לא ניתן היה לקרוא את כל המשימה"

@@ -57,6 +57,9 @@ msgstr "Eine durchsichtige Ebene (Beschriftungen, Karten), gezeichnet über den 
 msgid "AHRS / HUD"
 msgstr "AHRS / HUD"
 
+msgid "AI assistants"
+msgstr "KI-Assistenten"
+
 msgid "Add a release"
 msgstr "Release hinzufügen"
 
@@ -432,6 +435,9 @@ msgstr "Beschriftung"
 
 msgid "Language"
 msgstr "Sprache"
+
+msgid "Let an AI assistant on this PC plan with you: mission files, or the mission open here (MCP)"
+msgstr "Mit einem KI-Assistenten auf diesem PC planen: Missionsdateien oder die hier geöffnete Mission (MCP)"
 
 msgctxt "color scheme"
 msgid "Light"

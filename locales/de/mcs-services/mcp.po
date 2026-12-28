@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add MCS to the assistant's MCP servers. Most take this in their settings file:"
+msgstr "MCS zu den MCP-Servern des Assistenten hinzufügen. Bei den meisten kommt dies in die Einstellungsdatei:"
+
+msgid "An AI assistant that supports MCP (Model Context Protocol) can plan missions with MCS's own tools: waypoints, fences, rally points and surveys. It can't send anything to a vehicle: look the mission over, then write it yourself."
+msgstr "Ein KI-Assistent, der MCP (Model Context Protocol) unterstützt, kann mit den Werkzeugen von MCS Missionen planen: Wegpunkte, Geofences, Rally-Punkte und Vermessungen. Er kann nichts an ein Fahrzeug senden: Die Mission prüfen und dann selbst schreiben."
+
+msgid "Assistants on this PC see the mission as you edit it and can change it. Each change is one step in Undo, named \"MCP: …\". Off: they can only work on mission files."
+msgstr "Assistenten auf diesem PC sehen die Mission, während sie bearbeitet wird, und können sie ändern. Jede Änderung ist ein Schritt in „Rückgängig“ mit dem Namen „MCP: …“. Aus: Sie können nur mit Missionsdateien arbeiten."
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Could not open it: {error}"
+msgstr "Öffnen nicht möglich: {error}"
+
+msgid "Last change: {what}, just now"
+msgstr "Letzte Änderung: {what}, gerade eben"
+
+msgid "Last change: {what}, {minutes} min ago"
+msgstr "Letzte Änderung: {what}, vor {minutes} min"
+
+msgid "Let AI assistants read and change the open mission"
+msgstr "KI-Assistenten die geöffnete Mission lesen und ändern lassen"
+
+msgctxt "AI assistants can't reach the open mission"
+msgid "Off"
+msgstr "Aus"
+
+msgid "Open to assistants on this PC"
+msgstr "Offen für Assistenten auf diesem PC"
+
+msgid "Opening…"
+msgstr "Wird geöffnet…"
+
+msgid "Set up an assistant"
+msgstr "Assistenten einrichten"
+
+msgid "The mission open here"
+msgstr "Die hier geöffnete Mission"

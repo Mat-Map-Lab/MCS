@@ -29,6 +29,9 @@ msgstr "Висота, яку отримують нові точки збору. 
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Висота, яку отримують нові точки маршруту й команди. Наявні не змінюються."
 
+msgid "Check the mission before you fly it."
+msgstr "Перевірте місію перед польотом."
+
 msgctxt "button: remove every item from the list"
 msgid "Clear"
 msgstr "Очистити"
@@ -126,8 +129,15 @@ msgstr "У місії немає"
 msgid "None in the mission: writing clears the vehicle's"
 msgstr "У місії немає: запис очистить наявне в апараті"
 
+msgctxt "button: a message was read"
+msgid "OK"
+msgstr "OK"
+
 msgid "Open mission"
 msgstr "Відкрити місію"
+
+msgid "Opened in part"
+msgstr "Відкрито частково"
 
 msgctxt "plan mode tab: map overlays"
 msgid "Overlay"
@@ -205,6 +215,9 @@ msgstr "Замінює те, що є в апараті."
 msgid "Runways, ground\nstations, overlays"
 msgstr "Смуги, наземні\nстанції, оверлеї"
 
+msgid "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
+msgstr "Збереження створює копію без цих частин під іншою назвою. Сам файл лишається без змін. Щоб використати його повністю, оновіть MCS і відкрийте файл знову."
+
 msgid "Saved {names}"
 msgstr "Збережено: {names}"
 
@@ -219,6 +232,9 @@ msgstr "Команди: точки маршруту й те, що робитьс
 
 msgid "The fence on the vehicle is identical: no changes"
 msgstr "Геозона на апараті ідентична: без змін"
+
+msgid "The file has parts this version of MCS doesn't know. Save makes a copy without them."
+msgstr "Файл містить частини, невідомі цій версії MCS. Збереження створює копію без них."
 
 msgid "The geofence: inclusion / exclusion polygons and circles, return point"
 msgstr "Геозона: дозволені / заборонені полігони й кола, точка повернення"
@@ -349,6 +365,9 @@ msgstr "точки збору ({count})"
 msgid "return point"
 msgstr "точка повернення"
 
+msgid "the file has parts this version of MCS doesn't know, which would be lost. Save under another name"
+msgstr "файл містить частини, невідомі цій версії MCS, і їх буде втрачено. Збережіть під іншою назвою"
+
 msgid "{count} in the file · {have} in the mission"
 msgstr "у файлі: {count} · у місії: {have}"
 
@@ -361,6 +380,9 @@ msgstr "Вже існують: {names}. Замінити їх?"
 msgid "{names} already exists. Replace it?"
 msgstr "Вже існує: {names}. Замінити?"
 
+msgid "{name} has parts this version of MCS doesn't know:"
+msgstr "{name} містить частини, невідомі цій версії MCS:"
+
 msgid "{name} has unsaved changes."
 msgstr "{name}: є незбережені зміни."
 
@@ -372,6 +394,9 @@ msgstr "{name} не відкрито: {error}"
 
 msgid "{name} not saved: {error}"
 msgstr "{name} не збережено: {error}"
+
+msgid "{name} was written by {by}. It has parts this version of MCS doesn't know:"
+msgstr "{name} записано в {by}. Файл містить частини, невідомі цій версії MCS:"
 
 msgid "{n} command"
 msgid_plural "{n} commands"
@@ -415,6 +440,24 @@ msgstr[0] "{n} елемент"
 msgstr[1] "{n} елементи"
 msgstr[2] "{n} елементів"
 
+msgid "{n} lock"
+msgid_plural "{n} locks"
+msgstr[0] "{n} блокування"
+msgstr[1] "{n} блокування"
+msgstr[2] "{n} блокування"
+
+msgid "{n} other setting"
+msgid_plural "{n} other settings"
+msgstr[0] "{n} інше налаштування"
+msgstr[1] "{n} інші налаштування"
+msgstr[2] "{n} інших налаштувань"
+
+msgid "{n} overlay shape"
+msgid_plural "{n} overlay shapes"
+msgstr[0] "{n} фігура оверлея"
+msgstr[1] "{n} фігури оверлея"
+msgstr[2] "{n} фігур оверлея"
+
 msgid "{n} polygon has fewer than 3 corners"
 msgid_plural "{n} polygons have fewer than 3 corners"
 msgstr[0] "{n} полігон має менше ніж 3 кути"
@@ -426,3 +469,18 @@ msgid_plural "{n} rally points"
 msgstr[0] "{n} точка збору"
 msgstr[1] "{n} точки збору"
 msgstr[2] "{n} точок збору"
+
+msgid "{n} runway: waypoints held on it are held no longer"
+msgid_plural "{n} runways: waypoints held on them are held no longer"
+msgstr[0] "{n} смуга: утримувані на ній точки маршруту більше не утримуються"
+msgstr[1] "{n} смуги: утримувані на них точки маршруту більше не утримуються"
+msgstr[2] "{n} смуг: утримувані на них точки маршруту більше не утримуються"
+
+msgid "{n} survey: its waypoints are kept, as plain ones"
+msgid_plural "{n} surveys: their waypoints are kept, as plain ones"
+msgstr[0] "{n} зйомка: її точки маршруту збережено як звичайні"
+msgstr[1] "{n} зйомки: їхні точки маршруту збережено як звичайні"
+msgstr[2] "{n} зйомок: їхні точки маршруту збережено як звичайні"
+
+msgid "⚠ Not all of this mission could be read"
+msgstr "⚠ Не вдалося прочитати всю місію"

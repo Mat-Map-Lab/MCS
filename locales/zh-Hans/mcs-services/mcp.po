@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add MCS to the assistant's MCP servers. Most take this in their settings file:"
+msgstr "将 MCS 添加到助手的 MCP 服务器中。大多数助手在其设置文件中使用以下内容："
+
+msgid "An AI assistant that supports MCP (Model Context Protocol) can plan missions with MCS's own tools: waypoints, fences, rally points and surveys. It can't send anything to a vehicle: look the mission over, then write it yourself."
+msgstr "支持 MCP（Model Context Protocol）的 AI 助手可以使用 MCS 自带的工具规划任务：航点、围栏、集结点和测绘。它无法向载具发送任何内容：请先检查任务，再自行写入。"
+
+msgid "Assistants on this PC see the mission as you edit it and can change it. Each change is one step in Undo, named \"MCP: …\". Off: they can only work on mission files."
+msgstr "本机上的助手可以看到您正在编辑的任务，并可更改它。每次更改都是“撤销”中的一步，名称为“MCP: …”。关：助手只能处理任务文件。"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Could not open it: {error}"
+msgstr "无法打开：{error}"
+
+msgid "Last change: {what}, just now"
+msgstr "上次更改：{what}，刚刚"
+
+msgid "Last change: {what}, {minutes} min ago"
+msgstr "上次更改：{what}，{minutes} 分钟前"
+
+msgid "Let AI assistants read and change the open mission"
+msgstr "允许 AI 助手读取和更改打开的任务"
+
+msgctxt "AI assistants can't reach the open mission"
+msgid "Off"
+msgstr "关"
+
+msgid "Open to assistants on this PC"
+msgstr "已对本机上的助手开放"
+
+msgid "Opening…"
+msgstr "正在打开…"
+
+msgid "Set up an assistant"
+msgstr "设置助手"
+
+msgid "The mission open here"
+msgstr "此处打开的任务"
