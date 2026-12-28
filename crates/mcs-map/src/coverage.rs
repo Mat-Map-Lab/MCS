@@ -238,26 +238,38 @@ pub fn srtm_squares(dir: &Path) -> HashSet<(i32, i32)> {
         .collect()
 }
 
-/// The squares the SRTM server has (land), from its file lists saved in the terrain folder
-/// (`SRTM1`, `North_America`…: one URL per line, `srtm.rs`); a square on none is ocean, which
-/// lookups answer as sea level. None: no lists there, so land and ocean can't be told apart.
+/// The squares the SRTM server has (land), from its file lists saved in the terrain folder (one
+/// URL per line, `srtm.rs`): `SRTM1`, and `SRTM3` with each region it names (`North_America`…).
+/// A square on none is ocean, which lookups answer as sea level. None unless all of those lists
+/// are there: a square missing from some of them may be land on another (`srtm.rs` saves `SRTM1`
+/// alone when it has the square asked for).
 pub fn srtm_land(dir: &Path) -> Option<HashSet<(i32, i32)>> {
     /// A list is ~1 MB; anything far larger is no list.
     const MAX_LIST: u64 = 16 << 20;
-    let entries = fs::read_dir(dir).ok()?;
-    let mut land = HashSet::new();
-    for e in entries.flatten() {
-        let path = e.path();
-        if path.extension().is_some() || !e.metadata().is_ok_and(|m| m.is_file() && m.len() <= MAX_LIST) {
-            continue;
-        }
-        let Ok(text) = fs::read_to_string(&path) else { continue };
-        let squares = text.lines().filter_map(|l| {
-            let name = l.trim().rsplit('/').next()?;
-            let stem = name.get(..name.len().checked_sub(4)?).filter(|_| name.to_ascii_lowercase().ends_with(".zip"))?;
-            square_of(stem)
-        });
-        land.extend(squares);
+    let read = |name: &str| -> Option<Vec<String>> {
+        let ours = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+        let path = dir.join(name);
+        let size = fs::metadata(&path).ok().filter(|m| m.is_file()).map(|m| m.len())?;
+        let text = fs::read_to_string(&path).ok().filter(|_| ours && size > 0 && size <= MAX_LIST)?;
+        Some(text.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
+    };
+    let squares = |list: &[String]| -> Vec<(i32, i32)> {
+        list.iter()
+            .filter_map(|l| {
+                let name = l.rsplit('/').next()?;
+                let stem = name.get(..name.len().checked_sub(4)?).filter(|_| name.to_ascii_lowercase().ends_with(".zip"))?;
+                square_of(stem)
+            })
+            .collect()
+    };
+    let mut land: HashSet<(i32, i32)> = squares(&read("SRTM1")?).into_iter().collect();
+    let regions: Vec<String> = read("SRTM3")?.into_iter().filter(|u| u.ends_with('/')).collect();
+    if regions.is_empty() {
+        return None;
+    }
+    for region in regions {
+        let name = region.trim_end_matches('/').rsplit('/').next()?;
+        land.extend(squares(&read(name)?));
     }
     (!land.is_empty()).then_some(land)
 }
@@ -446,9 +458,18 @@ mod tests {
         assert_eq!(srtm_land(&dir), None, "a list of no squares says nothing");
         let list = "https://terrain.ardupilot.org/SRTM1/N41W088.hgt.zip\r\nhttps://terrain.ardupilot.org/SRTM1/s36E149.HGT.ZIP\r\n";
         fs::write(dir.join("SRTM1"), list).unwrap();
+        // SRTM1 alone: a square not on it may be on a region's list, so nothing is known.
+        assert_eq!(srtm_land(&dir), None);
+        let srtm3 = "https://terrain.ardupilot.org/SRTM3/Africa/\nhttps://terrain.ardupilot.org/SRTM3/North_America/\n";
+        fs::write(dir.join("SRTM3"), srtm3).unwrap();
         fs::write(dir.join("North_America"), "https://terrain.ardupilot.org/SRTM3/North_America/N40W088.hgt.zip\n").unwrap();
-        fs::write(dir.join("notes.txt"), "https://x/N10E010.hgt.zip\n").unwrap();
-        assert_eq!(srtm_land(&dir), Some(HashSet::from([(41, -88), (-36, 149), (40, -88)])));
+        assert_eq!(srtm_land(&dir), None, "Africa's list is missing");
+        fs::write(dir.join("Africa"), "https://terrain.ardupilot.org/SRTM3/Africa/N10E010.hgt.zip\n").unwrap();
+        fs::write(dir.join("notes.txt"), "https://x/N20E020.hgt.zip\n").unwrap();
+        assert_eq!(srtm_land(&dir), Some(HashSet::from([(41, -88), (-36, 149), (40, -88), (10, 10)])));
+        // A list naming a file outside the folder is no list.
+        fs::write(dir.join("SRTM3"), "https://terrain.ardupilot.org/SRTM3/..%5C../\n").unwrap();
+        assert_eq!(srtm_land(&dir), None);
         assert_eq!(terrarium_tiles(&dir, 12), HashSet::from([(655, 1583)]));
         assert!(terrarium_tiles(&dir, 11).is_empty());
         let _ = fs::remove_dir_all(&dir);

@@ -53,6 +53,8 @@ const POCKET_PT: f32 = 4.0;
 /// "No terrain data": on a square at least this big on the screen, at most this many in view.
 const LABEL_SIZE: egui::Vec2 = vec2(100.0, 34.0);
 const MAX_LABELS: i64 = 400;
+/// On a globe a terrain edge is drawn in pieces no longer than this (world units, ~0.35°).
+const GLOBE_PIECE: f64 = 1.0 / 1024.0;
 const LABEL: Color32 = Color32::from_rgb(0xf2, 0xf2, 0xf2);
 /// The zoom level at which a map shows a field and its tracks: from here on, "full detail".
 const FULL: u32 = 17;
@@ -202,8 +204,8 @@ impl Outline {
 
     /// Its four corners on the screen.
     fn on_screen(&self, view: &View, (i, j): (i64, i64)) -> Option<[Pos2; 4]> {
-        let at = |c| view.screen(self.corner(c));
-        Some([at((i, j))?, at((i + 1, j))?, at((i + 1, j + 1))?, at((i, j + 1))?])
+        let at = |c| self.corner(c);
+        together(view, [at((i, j)), at((i + 1, j)), at((i + 1, j + 1)), at((i, j + 1))])
     }
 
     fn name(&self) -> &'static str {
@@ -217,8 +219,8 @@ impl Outline {
 /// The cells of a view: their level, and per cell its column, row and what it holds.
 #[derive(Default)]
 struct Cells {
-    /// Layer, level, columns, rows, and the index's generation they were worked out from.
-    of: Option<(String, u32, [i64; 4], u64)>,
+    /// Layer, level, columns, rows, the index's generation and the data folder they were worked out from.
+    of: Option<(String, u32, [i64; 4], u64, u64)>,
     list: Vec<(i64, i64, Detail)>,
 }
 
@@ -306,7 +308,8 @@ impl Coverage {
         self.tiles = Some(known.0);
         let Some((level, range)) = cells_in(view, min, self.max) else { return };
         let names = layers.iter().map(|l| &*l.name).collect::<Vec<_>>().join("+");
-        let key = (names, level, range, known.1);
+        // The folder too: another may hold as many tiles.
+        let key = (names, level, range, known.1, data_dir::moved());
         if self.cells_busy || self.cells.of.as_ref() == Some(&key) {
             return;
         }
@@ -324,12 +327,12 @@ impl Coverage {
         let mut mesh = Mesh::default();
         for (x, y, d) in &self.cells.list {
             let color = SCALE.get(bucket(d.level, self.max)).copied().unwrap_or(SCALE[0]).gamma_multiply(TINT);
-            let at = |dx: i64, dy: i64| view.screen([(x + dx) as f64 / n, (y + dy) as f64 / n]);
-            let (Some(a), Some(b), Some(c), Some(e)) = (at(0, 0), at(1, 0), at(1, 1), at(0, 1)) else {
+            let at = |dx: i64, dy: i64| [(x + dx) as f64 / n, (y + dy) as f64 / n];
+            let Some(quad) = together(view, [at(0, 0), at(1, 0), at(1, 1), at(0, 1)]) else {
                 continue;
             };
             let i = mesh.vertices.len() as u32;
-            for p in [a, b, c, e] {
+            for p in quad {
                 mesh.colored_vertex(p, color);
             }
             mesh.add_triangle(i, i + 1, i + 2);
@@ -392,13 +395,32 @@ impl Coverage {
                 }
             }
         }
+        let globe = view.camera.round().is_some();
+        let line = |a: Pos2, b: Pos2| {
+            if clip.intersects(Rect::from_two_pos(a, b)) {
+                painter.line_segment([a, b], Stroke::new(5.0, TERRAIN_EDGE));
+                painter.line_segment([a, b], Stroke::new(3.0, TERRAIN));
+            }
+        };
         for [a, b] in &o.edges {
-            let (Some(a), Some(b)) = (view.screen(*a), view.screen(*b)) else { continue };
-            if !clip.intersects(Rect::from_two_pos(a, b)) {
+            if !globe {
+                if let Some([a, b]) = together(view, [*a, *b]) {
+                    line(a, b);
+                }
                 continue;
             }
-            painter.line_segment([a, b], Stroke::new(5.0, TERRAIN_EDGE));
-            painter.line_segment([a, b], Stroke::new(3.0, TERRAIN));
+            // On a globe a long edge is a curve: in short pieces, each drawn where both ends are seen.
+            let long = (b[0] - a[0]).abs().max((b[1] - a[1]).abs());
+            let pieces = (long / GLOBE_PIECE).ceil().clamp(1.0, 64.0) as u32;
+            let along = |k: u32| {
+                let t = f64::from(k) / f64::from(pieces);
+                view.screen([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+            };
+            for k in 0..pieces {
+                if let (Some(p), Some(q)) = (along(k), along(k + 1)) {
+                    line(p, q);
+                }
+            }
         }
     }
 
@@ -507,6 +529,24 @@ fn cells_in(view: &View, min: u32, max: u32) -> Option<(u32, [i64; 4])> {
     }
 }
 
+/// World points on the screen as one shape. On a flat map each point alone is put on the copy of
+/// the world nearest the middle, so a shape across the edge where the map repeats would be torn
+/// across the screen: there the others go from the first. On a globe each where it is (None: on
+/// its far side).
+fn together<const N: usize>(view: &View, points: [[f64; 2]; N]) -> Option<[Pos2; N]> {
+    if view.camera.round().is_some() {
+        let mut out = [Pos2::ZERO; N];
+        for (o, p) in out.iter_mut().zip(points) {
+            *o = view.screen(p)?;
+        }
+        return Some(out);
+    }
+    let first = *points.first()?;
+    let origin = view.screen(first)?;
+    let k = view.camera.scale() / view.ppp;
+    Some(points.map(|[x, y]| origin + vec2(((x - first[0]) * k) as f32, ((y - first[1]) * k) as f32)))
+}
+
 /// What a view sees of the world (world units: west, east, north, south; east and west of its
 /// middle the short way, so past 0 or 1 across the antimeridian), from points across the screen
 /// (on a globe, those on it). None: no ground in view.
@@ -590,6 +630,27 @@ mod tests {
         let n = 1i64 << terrain_tiles::LOOKUP_LEVEL;
         assert_eq!(tiles.ground((n, 7)), Ground::OnThisPc);
         assert_eq!(tiles.ground((1, 7)), Ground::Missing, "the tiles have the sea floor: never ocean");
+    }
+
+    /// CodeRabbit's case: zoom 2 at 0°, 0°, the map narrower than the screen; the cell at column 0
+    /// of level 4 lies across the edge where it repeats. Torn, it was 960 points wide.
+    #[test]
+    fn a_cell_across_the_maps_edge_stays_whole() {
+        let view = View {
+            camera: crate::camera::Camera::at(0.0, 0.0, 2.0),
+            rect: Rect::from_min_size(Pos2::ZERO, vec2(1920.0, 1080.0)),
+            ppp: 1.0,
+        };
+        let n = 16.0;
+        for x in [0.0, 7.0, 15.0] {
+            let q = together(
+                &view,
+                [[x / n, 0.5], [(x + 1.0) / n, 0.5], [(x + 1.0) / n, 0.5 + 1.0 / n], [x / n, 0.5 + 1.0 / n]],
+            )
+            .unwrap();
+            let r = Rect::from_points(&q);
+            assert!((r.width() - 64.0).abs() < 0.01 && (r.height() - 64.0).abs() < 0.01, "column {x}: {r:?}");
+        }
     }
 
     #[test]
