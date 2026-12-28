@@ -324,6 +324,9 @@ msgstr "Jetzt bei {ownerName}: Anhaken verschiebt es hierher"
 msgid "One flight mode (a quick mode of the vehicle's type, or a fixed mode)"
 msgstr "Ein Flugmodus (ein Schnellmodus des Fahrzeugtyps oder ein fester Modus)"
 
+msgid "Only ArduPlane takes a new altitude this way: this vehicle would not climb or descend. ArduCopter: right-click the map, Fly To Here Alt…"
+msgstr "Nur ArduPlane übernimmt auf diesem Weg eine neue Höhe: Dieses Fahrzeug würde weder steigen noch sinken. ArduCopter: Rechtsklick auf die Karte, Hierher fliegen (Höhe)…"
+
 msgid "Pick a mission item and make it the current one"
 msgstr "Ein Missionselement wählen und zum aktuellen machen"
 

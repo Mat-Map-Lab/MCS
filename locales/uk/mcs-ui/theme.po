@@ -120,8 +120,8 @@ msgstr "Кнопка ПІД’ЄДНАТИ (немає з’єднання)"
 msgid "The DISCONNECT button (connected)"
 msgstr "Кнопка ВІД’ЄДНАТИ (є з’єднання)"
 
-msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
-msgstr "Ділянка маршруту місії, де апарат видно з двох або більше наземних станцій (видимість антен, карта в 3D)"
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS)"
+msgstr "Ділянка маршруту місії, де апарат видно з двох або більше наземних станцій (видимість антен)"
 
 msgid "Top menu (bottom)"
 msgstr "Верхнє меню (низ)"

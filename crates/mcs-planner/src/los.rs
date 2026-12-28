@@ -710,7 +710,10 @@ impl Los {
     pub fn note(&self) -> Option<(String, bool)> {
         let r = self.report.as_ref()?;
         if self.sites.is_empty() {
-            return Some(("No ground station yet: home isn't known and none is placed (MISSION > GCS)".into(), false));
+            return Some((
+                "No ground station yet: home isn't known and none is placed (MISSION, the Elements panel)".into(),
+                false,
+            ));
         }
         if let Some(e) = &r.error {
             return Some((e.clone(), true));

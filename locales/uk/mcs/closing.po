@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Close MCS"
+msgstr "Закрити MCS"
+
+msgid "Close MCS?"
+msgstr "Закрити MCS?"
+
+msgid "Close without saving"
+msgstr "Закрити без збереження"
+
+msgid "The mission has unsaved changes."
+msgstr "У місії є незбережені зміни."
+
+msgid "⚠ A vehicle is ARMED. MCS closes the link to it: no telemetry, no commands and no joystick from here."
+msgstr "⚠ Апарат ЗААРМЛЕНО. MCS закриває зв’язок із ним: звідси не буде ні телеметрії, ні команд, ні джойстика."

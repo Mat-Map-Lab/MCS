@@ -15,6 +15,9 @@ msgstr "应用"
 msgid "Back to 255"
 msgstr "恢复为 255"
 
+msgid "Because of {param} it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
+msgstr "由于 {param}，它会忽略此 GCS 发送的所有内容，包括参数写入：请将此 ID 改回 {value} 才能更改参数。"
+
 msgid "Change id?"
 msgstr "更改 ID？"
 
@@ -31,11 +34,11 @@ msgstr "从现在起使用此 ID 发送"
 msgid "Send with this id from now on: the open link switches at once"
 msgstr "从现在起使用此 ID 发送：已打开的链路立即切换"
 
+msgid "Vehicle {vehicle}: it takes the GCS ids {value} to {high}, this one too."
+msgstr "载具 {vehicle}：它接受 {value} 至 {high} 的 GCS ID，也包括此 ID。"
+
 msgid "Vehicle {vehicle}: {param} is {value}, not {id}. It ignores this GCS's RC overrides, and its GCS failsafe doesn't count this GCS's heartbeats."
 msgstr "载具 {vehicle}：{param} 为 {value}，而不是 {id}。它会忽略本 GCS 的 RC 覆盖，其 GCS 失控保护也不计入本 GCS 的心跳。"
 
 msgid "Vehicle {vehicle}: {param} is {value}, the same."
 msgstr "载具 {vehicle}：{param} 为 {value}，一致。"
-
-msgid "With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to {value} to change them."
-msgstr "SYSID_ENFORCE 开启时，它会忽略此 GCS 发送的所有内容，包括参数写入：请将此 ID 改回 {value} 才能更改参数。"

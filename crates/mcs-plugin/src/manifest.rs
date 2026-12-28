@@ -74,7 +74,7 @@ pub struct PluginManifest {
     /// lines on stdin / stdout (`crate::service`).
     #[serde(default)]
     pub service: Option<PluginService>,
-    /// What it may get from or do in MCS; each one the user grants (SYSTEM > Plugins).
+    /// What it may get from or do in MCS; each one the user grants (SETTINGS > Plugins).
     #[serde(default)]
     pub permissions: Vec<PluginPermission>,
 }
@@ -147,7 +147,7 @@ pub enum PluginInput {
     Terrain,
 }
 
-/// A setting the user changes in SYSTEM > Plugins.
+/// A setting the user changes in SETTINGS > Plugins.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PluginParam {

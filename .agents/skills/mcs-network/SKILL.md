@@ -40,8 +40,9 @@ description: "Use when code reaches outside the PC (an HTTP download, a new serv
   `src/settings_ui/online.rs`: SETTINGS > Online services, every service with its group, mirror and
   counts. The maps have no switch of their own.
 - What follows the state (tiles, terrain) does so through `net_ui::follow`.
-- Outside links open in the user's browser with `ctx.open_url`, only on a click (`src/about.rs`). Nothing
-  makes them follow the network state.
+- Outside links open in the user's browser, only on a click and only with `links::open`
+  (`crates/ui/mcs-pages/src/links.rs`), never `ctx.open_url`: Offline, or with the state locked by policy, it copies the
+  address and says so.
 
 ## Tests and trial runs
 `cargo test -p mcs-net` uses servers on 127.0.0.1. Trial runs are offline (`drive-mcs`). Never send

@@ -905,8 +905,9 @@ impl Tiles {
                     enable(ui, some);
                     b.ui(ui, &hint)
                 });
-                if let Some((what, send)) = (sent && some).then(|| view.go(0)).flatten() {
-                    view.run_asked("restartMission", what, send);
+                if sent && some {
+                    let sysid = view.v.sysid;
+                    view.run_asked("restartMission", "Restart Mission".to_string(), move |hub: &Hub| hub.restart_mission(sysid));
                 }
             }
             Kind::Speed => {
@@ -933,8 +934,9 @@ impl Tiles {
                 }
             }
             Kind::Altitude => {
+                let taken = mcs_vehicle::mission::takes_altitude_change(v.firmware);
                 let text = input.text.get_or_insert_default();
-                let alt = u.parse(Quantity::Alt, text);
+                let alt = u.parse(Quantity::Alt, text).filter(|_| taken);
                 let clicked = c.end_button(ui, tr!("Change Altitude"), plain, alt.is_some(), "");
                 let (number, frame_name, hint) = FRAMES.into_iter().find(|f| f.0 == *frame).unwrap_or(FRAMES[0]);
                 let size = c.shared(ui, FRAMES[0].1.tr(), FontId::proportional, LIST_SHARE);
@@ -947,14 +949,17 @@ impl Tiles {
                         }
                     }
                 });
-                c.label(
-                    ui,
-                    tr!("Altitude"),
-                    t.text_muted,
-                    tr!("New target altitude; where the vehicle is going stays the same"),
-                );
+                if taken {
+                    let hint = tr!("New target altitude; where the vehicle is going stays the same");
+                    c.label(ui, tr!("Altitude"), t.text_muted, hint);
+                } else {
+                    let hint = tr!(
+                        "Only ArduPlane takes a new altitude this way: this vehicle would not climb or descend. ArduCopter: right-click the map, Fly To Here Alt…"
+                    );
+                    c.label(ui, &format!("{} ⚠", tr!("Altitude")), t.warn, hint);
+                }
                 c.unit(ui, u.label(Quantity::Alt));
-                c.input(ui, c.rect, text, u.number(Quantity::Alt, v.alt_rel, 0), true);
+                c.input(ui, c.rect, text, u.number(Quantity::Alt, v.alt_rel, 0), taken);
                 if let Some(alt) = alt.filter(|_| clicked) {
                     let transfer = view.commands.transfer.clone();
                     view.run_async(

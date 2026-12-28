@@ -70,9 +70,6 @@ msgstr "Balkenbreite"
 msgid "Blue below"
 msgstr "Darunter blau"
 
-msgid "Cancel"
-msgstr "Abbrechen"
-
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "Zentrieren"
@@ -413,8 +410,8 @@ msgstr "Der kritische Anstellwinkel: ab diesem Winkel rot (auch die Beschriftung
 msgid "The current layout isn't saved in a preset and will be replaced."
 msgstr "Das aktuelle Layout ist in keinem Preset gespeichert und wird ersetzt."
 
-msgid "The one SETTINGS > HUD layout edits"
-msgstr "Das unter EINSTELLUNGEN > HUD-Layout bearbeitete"
+msgid "The one SETTINGS > AHRS / HUD edits"
+msgstr "Das unter EINSTELLUNGEN > AHRS / HUD bearbeitete"
 
 msgid "The value follows the text, or goes where you write {mark}."
 msgstr "Der Wert folgt auf den Text oder steht dort, wo Sie {mark} schreiben."

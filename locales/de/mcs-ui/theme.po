@@ -120,8 +120,8 @@ msgstr "Der Button VERBINDEN (nicht verbunden)"
 msgid "The DISCONNECT button (connected)"
 msgstr "Der Button TRENNEN (verbunden)"
 
-msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
-msgstr "Der Missionspfad, wo zwei oder mehr Bodenstationen das Fahrzeug sehen (Antennen-LOS, eine Karte in 3D)"
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS)"
+msgstr "Der Missionspfad, wo zwei oder mehr Bodenstationen das Fahrzeug sehen (Antennen-LOS)"
 
 msgid "Top menu (bottom)"
 msgstr "Hauptmenü (unten)"

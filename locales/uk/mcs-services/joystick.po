@@ -358,6 +358,9 @@ msgstr "вже на останньому елементі"
 msgid "another vehicle is selected now: confirm again"
 msgstr "тепер вибрано інший апарат: підтвердьте ще раз"
 
+msgid "another vehicle was selected"
+msgstr "вибрано інший апарат"
+
 msgid "its button / switch was deleted (SETTINGS > Buttons & Switches)"
 msgstr "її кнопку / перемикач видалено (НАЛАШТУВАННЯ > Кнопки й перемикачі)"
 

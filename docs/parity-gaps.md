@@ -1,7 +1,7 @@
 # Where the Rust app differs from the React app
 
 Every entry of [parity-features.md](parity-features.md) was checked against the Rust code at `045e8959` on 2026-12-26: 1234 entries,
-999 there as before, 90 with nothing to check. This is the rest: 88 open, 31 fixed since, 18 decided.
+999 there as before, 90 with nothing to check. This is the rest: 83 open, 36 fixed since, 18 decided.
 Left out: 7 that were only about carrying over old settings, files or names (not a goal before 1.0.0).
 Code was read, nothing was run: how something looks or behaves on screen or with a real vehicle isn't covered. Line numbers are of that commit.
 Whoever closes one moves it to "Fixed" in the same commit; whoever decides against one moves it to "Decided", with the reason.
@@ -26,8 +26,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| LINK-16 | partial | Always shown at a fixed width, named 1-QUADROTOR, starts on the first vehicle. But it lists vehicles only: React listed every component on the link but ground stations (1-ADSB, a radio, a gimbal). The snapshot still has them, nothing shows them | `src/top_bar.rs:377-394`; `src/lib.rs:498-501` |
-| LINK-17 | partial | Clicking a vehicle on the map picks it, and commands go to its autopilot. A component cannot be picked at all, so VEHICLE cannot read or write the parameters of an ADS-B receiver, radio or gimbal; Params::pick exists but no code calls it | `src/top_bar.rs:385-391`; `src/map_view.rs:1037-1045` |
 | LINK-20 | partial | Vehicle, home and track: done. A saved map view near 0,0 is not dropped in Rust, as React did (isRealPlace) | `crates/mcs-vehicle/src/vehicle.rs:988-995`; `crates/mcs-vehicle/src/vehicle.rs:758` |
 
 ## HUD
@@ -109,7 +107,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | TERR-5 | partial | All but the italic: the text is drawn like any other leg cell (React: react/src/styles.css:4018) | `src/mission/table.rs:593`; `src/mission/table/draw.rs:376` |
 | TERR-13 | partial | The faint text while terrain loads is missing: terrain_angle() works out "faint" but nothing draws it, so the Angle cell looks the same and only its tooltip says "looking up the terrain…" (React: react/src/panels/plan/WaypointTablePanel.tsx:1149, react/src/styles.css:4022). The no-data and partly known cases are there | `src/mission/table.rs:593`; `src/mission/table.rs:606` |
 | TERR-14 | missing | Ground::retry_missing() is called only by its own unit test (map_world.rs:198 is the map tiles' own). Back online, the check doesn't run again until the plan changes or other heights arrive, so "MCS has no terrain data" stays. React: react/src/mission/terrainLegs.ts:997,1056 | `crates/mcs-planner/src/ground_check.rs:198`; `crates/mcs-planner/src/ground_check.rs:70` |
-| TERR-43 | partial | The hint in the ground station's settings no longer does, but the theme color's description still says "a map in 3D" | `crates/ui/mcs-ui/src/theme.rs` (`los_overlap`) |
 
 ## Fence, rally, ground stations
 
@@ -120,7 +117,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| VEH-4 | partial | PX4 note, tree and MAVFTP for any vehicle are there. Missing: other components. The vehicle list shows vehicles only and nothing calls Params::pick; MAVFTP always works on the autopilot. React: src/shell/ConnectionControls.tsx:84-90, src/vehicle/VehicleFiles.tsx:100 | `crates/ui/mcs-setup/src/vehicle/kit.rs:619`; `crates/ui/mcs-setup/src/setup/files.rs:295` |
+| VEH-4 | partial | PX4 note, tree and MAVFTP for any vehicle are there, and the tree for other components. Missing: MAVFTP always works on the autopilot. React: src/vehicle/VehicleFiles.tsx:100 | `crates/ui/mcs-setup/src/setup/files.rs:295` |
 | VEH-5 | partial | Banner, its asking button and the accelerometer case are there, and it goes when a reboot from the VEHICLE pages is accepted. A reboot from the Actions tab or a joystick button leaves the banner up; React cleared it for all three (src/vehicle/setupParams.ts:90-95, used by actionTiles.tsx:132 and padActions.ts:96) | `crates/ui/mcs-setup/src/vehicle/kit.rs:520`; `crates/ui/mcs-setup/src/setup/accel.rs:132` |
 | VEH-24 | partial | Min / Trim / Max / Reverse for the throttle outputs are there, but in a plain grid. Missing: Servo Output's own table (live bar, drag-trim slider, arrow steps, Equidistant, red outline on bad order). React used ServoStepTools and ServoTable (src/vehicle/EscCalibration.tsx:383,388) | `crates/ui/mcs-setup/src/setup/esc.rs:413`; `crates/ui/mcs-setup/src/vehicle/servo.rs:3` |
 | VEH-34 | partial | Missing: moving the slider with the arrow keys, written 0.5 s after the last (React: a range input, src/vehicle/ServoOutput.tsx:646-700). The slider here takes only the mouse. The rest is there | `crates/ui/mcs-setup/src/vehicle/servo.rs:384` |
@@ -131,13 +128,12 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| PAR-11 | missing | The store and the tree can show and write another component's list, but none can be picked: nothing in src/ or crates/ calls Params::pick, and the vehicle list in the top bar holds vehicles only. The Refresh tooltip still says "picked in the vehicle list, top right". React: src/shell/ConnectionControls.tsx:80-90, src/core/telemetry.ts:38 | `crates/ui/mcs-pages/src/params/mod.rs:389`; `crates/ui/mcs-pages/src/params/read.rs:54` |
 
 ## Firmware, CAN, files
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| FW-1 | partial | The file browser works, but only on the shown vehicle's autopilot: the connection bar lists vehicles, no components. React had the component list (src/shell/ConnectionControls.tsx:81) and MAVFTP used it (src/vehicle/VehicleFiles.tsx:101) | `crates/ui/mcs-setup/src/setup/files.rs:297`; `src/top_bar.rs:378` |
+| FW-1 | partial | The file browser works, but only on the shown vehicle's autopilot, whatever is picked in the vehicle list. React used the component picked there (src/vehicle/VehicleFiles.tsx:101) | `crates/ui/mcs-setup/src/setup/files.rs:297` |
 | FW-13 | different | Node id, DNA server and .can log are there, but nothing on the page is remembered: connection kind, bus, baud, port, node id, DNA, Log, tab and Check for updates start over at each run (no code reads or writes the keys; src/profile/parts.rs:171 and :234 only list them). React saved them (src/vehicle/DroneCan.tsx:96) | `crates/ui/mcs-setup/src/setup/dronecan.rs:90`; `crates/ui/mcs-setup/src/setup/dronecan.rs:470` |
 | FW-22 | different | All the choices are there, but source, vehicle, release and bootloader source aren't remembered between runs; React saved them (src/vehicle/InstallFirmware.tsx:260-270). Searched firmware.source / firmware.release in src and crates: none | `crates/ui/mcs-setup/src/setup/firmware.rs:32`; `crates/ui/mcs-setup/src/setup/firmware.rs:206` |
 
@@ -164,7 +160,6 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 
 | Id | | Gap | Where |
 |---|---|---|---|
-| NET-3 | missing | Links open in the browser in every state, also Offline or under a policy that locks the network; React copied the address with a note | `src/about.rs:24`; `src/debug/report.rs:205` |
 | NET-11 | partial | Off is red in text only; React's border was red too | `src/settings_ui/online.rs:152` |
 
 ## Web planner and demo
@@ -227,6 +222,11 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 - M3D-2: Fixed: Clear track is among the 3D view's tools while the plan is edited too.
 - M3D-4: Fixed: a 3D view shows and offers the track, heading and target bearing while the plan is edited too, on a Mission Map the selected vehicle's. Fly To Here's point stays on the Flight Map, as in React (only while flying).
 - M3D-49: Fixed: Clear track is in the 3D view's menu while the plan is edited too.
+- LINK-16: Fixed: the vehicle list holds every component on the link but ground stations.
+- LINK-17: Fixed: a component can be picked; its vehicle is shown with it, and commands still go to the autopilot.
+- PAR-11: Fixed: Refresh Params reads the component picked in the vehicle list, and the tree writes to it.
+- TERR-43: Fixed: no text about Antenna LOS asks for 3D.
+- NET-3: Fixed: Offline, or with the network locked by policy, a link's address is copied with a note.
 
 ## Decided
 

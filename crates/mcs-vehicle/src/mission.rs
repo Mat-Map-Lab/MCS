@@ -180,9 +180,17 @@ fn from_vehicle(sysid: u8) -> impl Fn(&MavHeader, &MavMessage) -> bool + Send + 
     }
 }
 
+/// ArduPilot answers `current = 3` with "accepted" on every vehicle, but only Plane acts on it: Copter,
+/// Rover, Sub and Blimp have GCS_MAVLINK's empty `handle_change_alt_request` (libraries/GCS_MAVLink/GCS.h
+/// and GCS_Common.cpp, 4.5 to 4.7). PX4 takes mission items only during an upload (mavlink_mission.cpp).
+pub fn takes_altitude_change(fw: Firmware) -> bool {
+    fw == Firmware::ArduPlane
+}
+
 /// Change the altitude the vehicle is flying to, without changing where it goes (Mission Planner's
 /// "Change Alt"): ArduPilot reads a MISSION_ITEM with `current = 3` as "new target altitude
-/// only" (Plane: the current waypoint / loiter / guided target). `frame` is the altitude frame
+/// only" (the current waypoint / loiter / guided target). Only ArduPlane does it
+/// ([`takes_altitude_change`]); others are refused here. `frame` is the altitude frame
 /// (3 relative to home, 0 above mean sea level, 10 above terrain); `alt` in meters. Waits for
 /// the vehicle's MISSION_ACK. Don't call it during a mission transfer (it answers with a
 /// MISSION_ACK too).
@@ -196,7 +204,10 @@ pub async fn change_altitude_async(hub: &Hub, sysid: u8, alt: f32, frame: u8) ->
         return Err(format!("altitude frame {frame} is not supported"));
     }
     let link = hub.link_id();
-    let (compid, _) = hub.vehicle_target(sysid)?;
+    let (compid, fw) = hub.vehicle_target(sysid)?;
+    if !takes_altitude_change(fw) {
+        return Err(format!("only ArduPlane changes its altitude this way (this one is {fw:?})"));
+    }
     let sub = hub.subscribe(from_vehicle(sysid));
     let msg = MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
         seq: 0,

@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: he\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS is offline, so the link wasn't opened. Its address was copied: {url}"
+msgstr "MCS במצב לא מקוון, לכן הקישור לא נפתח. הכתובת שלו הועתקה: {url}"
+
+msgid "Your organization's policy sets the network, so the link wasn't opened. Its address was copied: {url}"
+msgstr "מדיניות הארגון שלך קובעת את הרשת, לכן הקישור לא נפתח. הכתובת שלו הועתקה: {url}"

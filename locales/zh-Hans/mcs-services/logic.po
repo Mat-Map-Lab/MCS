@@ -430,8 +430,8 @@ msgstr "低电量警告"
 msgid "MCS logic functions"
 msgstr "MCS 逻辑功能"
 
-msgid "MISSION_START: from the first item (Copter / Rover in Auto, after arming)"
-msgstr "MISSION_START：从第一项开始（Copter / Rover 处于 Auto 模式，解锁后）"
+msgid "MISSION_START (ArduPilot): switches to Auto, so an armed vehicle can take off or drive away at once. The mission goes on from its current item, or starts over if MIS_RESTART is 1."
+msgstr "MISSION_START（ArduPilot）：切换到 Auto，因此已解锁的载具可能立即起飞或开动。任务从当前项继续；如果 MIS_RESTART 为 1，则从头开始。"
 
 msgid "Make MCS react to what the vehicle is doing"
 msgstr "让 MCS 对载具的行为作出反应"

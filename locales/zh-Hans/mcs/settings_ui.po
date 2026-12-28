@@ -404,6 +404,9 @@ msgid "Imported {n} dictionary."
 msgid_plural "Imported {n} dictionaries."
 msgstr[0] "已导入 {n} 个字典。"
 
+msgid "In MCS's own folder."
+msgstr "位于 MCS 自己的文件夹中。"
+
 msgid "Info and worse"
 msgstr "信息及以上"
 
@@ -598,6 +601,12 @@ msgstr "未加载：{error}"
 
 msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
 msgstr "不向其他程序提供：其缓存的瓦片（来自 Mission Planner 或 MPDataFetcher）始终显示，只有在缓存中有这些瓦片或已开启下载时，它们才会出现在地图菜单中。开启时会要求你接受其条款。"
+
+msgid "Not on this system yet: MCS keeps only Windows awake. Set the computer itself not to sleep or lock before you fly."
+msgstr "此系统尚不支持：MCS 只能让 Windows 保持唤醒。飞行前请在计算机上自行设置为不睡眠、不锁屏。"
+
+msgid "Not on this system yet: MCS speaks and plays its sounds only on Windows. Watch the Messages panel and the HUD instead."
+msgstr "此系统尚不支持：MCS 仅在 Windows 上朗读和播放声音。请改为留意消息面板和 HUD。"
 
 msgid "Not recording."
 msgstr "未在记录。"

@@ -1687,8 +1687,8 @@ msgstr "{name}: наземна станція (видимість антен); �
 msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
 msgstr "{name}: наземна станція (видимість антен, не перевіряється); перетягніть, щоб перемістити; клацніть правою кнопкою, щоб відкрити меню"
 
-msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
-msgstr "{name}: антена наземної станції (видимість антен; МІСІЯ > GCS)"
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
+msgstr "{name}: антена наземної станції (видимість антен; МІСІЯ, панель «Об’єкти»)"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: елементи {first}–{last}"

@@ -120,8 +120,8 @@ msgstr "לחצן התחבר (לא מחובר)"
 msgid "The DISCONNECT button (connected)"
 msgstr "לחצן התנתק (מחובר)"
 
-msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"
-msgstr "מסלול המשימה במקום שבו שתי תחנות קרקע או יותר רואות את הכלי (קו ראייה לאנטנה, מפה בתלת-ממד)"
+msgid "The mission path where two or more ground stations see the vehicle (Antenna LOS)"
+msgstr "מסלול המשימה במקום שבו שתי תחנות קרקע או יותר רואות את הכלי (קו ראייה לאנטנה)"
 
 msgid "Top menu (bottom)"
 msgstr "תפריט עליון (למטה)"

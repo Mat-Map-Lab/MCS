@@ -60,6 +60,10 @@ pub fn gcs_id(ui: &mut Ui, cx: &Cx<'_>) {
 
 pub fn sleep(ui: &mut Ui, cx: &Cx<'_>) {
     section(ui, tr!("Sleep and screen lock"), |ui| {
+        if !keep_awake::WORKS {
+            let text = tr!("Not on this system yet: MCS keeps only Windows awake. Set the computer itself not to sleep or lock before you fly.");
+            return status(ui, Level::Warn, text);
+        }
         let mut on = KEEP_AWAKE.get();
         let about = tr!(
             "Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by your organization's policy still applies."

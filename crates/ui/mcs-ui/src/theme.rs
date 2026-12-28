@@ -1,5 +1,5 @@
 //! The app's look (src/core/theme.ts, src/styles.css) for egui: its colors, its font and its
-//! shapes. The two built-in themes are the app's (a test compares them); the user may change every
+//! shapes. The two built-in themes are the earlier app's; the user may change every
 //! color and keep themes of their own, saved as the app saves them.
 
 use std::collections::BTreeMap;
@@ -74,7 +74,7 @@ theme! {
     jump, "jump", msg!("Highlights"), msg!("Mission jumps"), msg!("DO_JUMP legs on the Mission Graph"), 0xff9f43, 0xb34d00;
     loiter, "loiter", msg!("Highlights"), msg!("Mission loiters"), msg!("Loiter circles on the Mission Graph"), 0xe879f9, 0xa21caf;
     survey, "survey", msg!("Highlights"), msg!("Survey areas"), msg!("Surveys in the Elements panel, the mission table and on the maps"), 0xff9f43, 0xb34d00;
-    los_overlap, "los-overlap", msg!("Highlights"), msg!("Antenna LOS overlap"), msg!("The mission path where two or more ground stations see the vehicle (Antenna LOS, a map in 3D)"), 0x9b5cff, 0x6d28d9;
+    los_overlap, "los-overlap", msg!("Highlights"), msg!("Antenna LOS overlap"), msg!("The mission path where two or more ground stations see the vehicle (Antenna LOS)"), 0x9b5cff, 0x6d28d9;
     chip, "chip", msg!("Highlights"), msg!("Badges"), msg!("Small status badges"), 0x34383e, 0xc8c8c8;
     led_off, "led-off", msg!("Highlights"), msg!("Lights off"), msg!("Indicator lights that are off"), 0x4a4f56, 0x7a7a7a;
     connect_bg, "connect-bg", msg!("Highlights"), msg!("Connect button"), msg!("The CONNECT button (not connected)"), 0x3a2020, 0xffcccc;

@@ -1,0 +1,22 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Close MCS"
+msgstr "MCSを閉じる"
+
+msgid "Close MCS?"
+msgstr "MCSを閉じますか?"
+
+msgid "Close without saving"
+msgstr "保存せずに閉じる"
+
+msgid "The mission has unsaved changes."
+msgstr "ミッションに未保存の変更があります。"
+
+msgid "⚠ A vehicle is ARMED. MCS closes the link to it: no telemetry, no commands and no joystick from here."
+msgstr "⚠ アーム中の機体があります。MCSはその機体とのリンクを閉じます。ここからのテレメトリ、コマンド、ジョイスティックは使えなくなります。"

@@ -84,7 +84,7 @@ pub fn menu(ui: &mut Ui, copy: &str) {
     let there = |id: &str| presets.layout(id).is_some();
     let current = if there(&id) { id.as_str() } else { "" };
     ui.menu_button(tr!("Layout"), |ui| {
-        let hint = tr!("The one SETTINGS > HUD layout edits");
+        let hint = tr!("The one SETTINGS > AHRS / HUD edits");
         let r = ui.radio(current.is_empty(), tr!("Layout in use")).on_hover_text(hint);
         let mut picked = r.clicked().then_some("");
         for id in [DEFAULT].into_iter().chain(SLOTS) {

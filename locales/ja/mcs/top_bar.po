@@ -100,6 +100,9 @@ msgstr "新しい画面"
 msgid "Not paired"
 msgstr "ペアリングされていません"
 
+msgid "Pick a vehicle"
+msgstr "機体を選択"
+
 msgid "Plan, open and save missions in your browser"
 msgstr "ミッションをブラウザーで計画、開く、保存"
 
@@ -120,6 +123,9 @@ msgstr "画面はロックされています(🔒)。レイアウトをリセッ
 
 msgid "Simulated plane, made-up data, not every feature"
 msgstr "シミュレーション機、架空のデータ、一部機能のみ"
+
+msgid "System {sysid}, component {compid}"
+msgstr "システム{sysid}、コンポーネント{compid}"
 
 msgid "Take it off the top menu; + shows it again"
 msgstr "トップメニューから外します。「+」で再び表示できます"
@@ -144,6 +150,9 @@ msgstr "PC上のMCSに接続しているブラウザーが多すぎます"
 
 msgid "Units…"
 msgstr "単位…"
+
+msgid "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot."
+msgstr "このリンク上の機体 / コンポーネント(システムID - 種類)です。選ぶとHUDとパネルにその機体が表示され、機体画面ではそのパラメータを読み書きします(ADS-B受信機や、mLRSなどのMAVLink無線機…)。飛行コマンドは常に機体のオートパイロットに送られます。"
 
 msgid "Web demo"
 msgstr "Webデモ"

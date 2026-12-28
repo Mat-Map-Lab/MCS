@@ -1207,8 +1207,8 @@ msgstr "手動スロットルを停止しました"
 msgid "Manual throttle stopped: its page was no longer shown."
 msgstr "手動スロットルを停止しました: ページが表示されなくなったためです。"
 
-msgid "Manual throttle stopped: see the log."
-msgstr "手動スロットルを停止しました: ログを確認してください。"
+msgid "Manual throttle stopped: see the System Log panel."
+msgstr "手動スロットルを停止しました: システムログパネルを確認してください。"
 
 msgid "Manual throttle stopped: the connection changed."
 msgstr "手動スロットルを停止しました: 接続が変わったためです。"

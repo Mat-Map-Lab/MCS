@@ -100,6 +100,9 @@ msgstr "מסך חדש"
 msgid "Not paired"
 msgstr "לא מצומד"
 
+msgid "Pick a vehicle"
+msgstr "בחירת כלי"
+
 msgid "Plan, open and save missions in your browser"
 msgstr "תכנון, פתיחה ושמירה של משימות בדפדפן"
 
@@ -120,6 +123,9 @@ msgstr "המסכים נעולים (🔒): בטל את הנעילה כדי לאפ
 
 msgid "Simulated plane, made-up data, not every feature"
 msgstr "מטוס מדומה, נתונים בדויים, לא כל התכונות"
+
+msgid "System {sysid}, component {compid}"
+msgstr "מערכת {sysid}, רכיב {compid}"
 
 msgid "Take it off the top menu; + shows it again"
 msgstr "הסר אותו מהתפריט העליון; + מציג אותו שוב"
@@ -144,6 +150,9 @@ msgstr "יותר מדי דפדפנים מחוברים ל-MCS במחשב"
 
 msgid "Units…"
 msgstr "יחידות…"
+
+msgid "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). Flight commands always go to the vehicle's autopilot."
+msgstr "כלי / רכיב בקישור זה (מזהה מערכת - סוג). בחירה באחד מציגה את הכלי שלו ב-HUD ובחלוניות, ומסך כלי קורא וכותב את הפרמטרים שלו (מקלט ADS-B, רדיו MAVLink כגון mLRS…). פקודות טיסה תמיד נשלחות לטייס האוטומטי של הכלי."
 
 msgid "Web demo"
 msgstr "הדגמה לדפדפן"

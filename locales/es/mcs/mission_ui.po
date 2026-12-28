@@ -185,8 +185,8 @@ msgstr "Error al leer los puntos de reunión: {error}"
 msgid "Reading commands {done}/{total}"
 msgstr "Leyendo comandos {done}/{total}"
 
-msgid "Reading failed: see the log"
-msgstr "Error al leer: consulta el registro"
+msgid "Reading failed: see the System Log panel"
+msgstr "Error al leer: consulta el panel Registro del sistema"
 
 msgid "Reading fence {done}/{total}"
 msgstr "Leyendo valla {done}/{total}"
@@ -308,8 +308,8 @@ msgstr "Archivos de waypoints"
 msgid "Waypoint files (Mission Planner)"
 msgstr "Archivos de waypoints (Mission Planner)"
 
-msgid "Work with a file failed: see the log"
-msgstr "Falló la operación con un archivo: consulta el registro"
+msgid "Work with a file failed: see the System Log panel"
+msgstr "Falló la operación con un archivo: consulta el panel Registro del sistema"
 
 msgctxt "button: write to the vehicle"
 msgid "Write"
@@ -340,8 +340,8 @@ msgstr "Escribir en el vehículo"
 msgid "Writing commands {done}/{total}"
 msgstr "Escribiendo comandos {done}/{total}"
 
-msgid "Writing failed: see the log"
-msgstr "Error al escribir: consulta el registro"
+msgid "Writing failed: see the System Log panel"
+msgstr "Error al escribir: consulta el panel Registro del sistema"
 
 msgid "Writing fence {done}/{total}"
 msgstr "Escribiendo valla {done}/{total}"

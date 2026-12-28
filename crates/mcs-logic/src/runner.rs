@@ -559,7 +559,10 @@ impl Inner {
                 }
                 Err(_) => {
                     if !std::mem::replace(&mut st.panicked, true) {
-                        (self.ui)(message("Logic functions: internal error while evaluating (see crash.log); retrying".into(), 3));
+                        (self.ui)(message(
+                            "Logic functions: internal error while evaluating (see the System Log panel); retrying".into(),
+                            3,
+                        ));
                     }
                     Vec::new()
                 }
@@ -574,7 +577,10 @@ impl Inner {
             let v = run.sysid.and_then(|s| vs.get(s)).and_then(|c| c.v.as_ref());
             let r = std::panic::catch_unwind(AssertUnwindSafe(|| self.carry_out(run, &controls, v)));
             if r.is_err() {
-                (self.ui)(message("Logic functions: internal error running an action (see crash.log)".into(), 3));
+                (self.ui)(message(
+                    "Logic functions: internal error running an action (see the System Log panel)".into(),
+                    3,
+                ));
             }
         }
         self.send_state(now);
@@ -664,7 +670,7 @@ impl Inner {
             .map(|a| {
                 let what = catalog::describe(a, &controls);
                 let r = std::panic::catch_unwind(AssertUnwindSafe(|| self.run_control_action(a, v.as_ref())))
-                    .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
+                    .unwrap_or_else(|_| Err("internal error (see the System Log panel)".into()));
                 let (ok, detail) = match r {
                     Ok(d) => (true, d),
                     Err(e) => (false, e),
@@ -785,7 +791,7 @@ impl Inner {
         let me = self.clone();
         std::thread::spawn(move || {
             let r = std::panic::catch_unwind(AssertUnwindSafe(|| me.execute(&action, sysid, false)))
-                .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
+                .unwrap_or_else(|_| Err("internal error (see the System Log panel)".into()));
             match r {
                 Ok(_) => (me.ui)(message(format!("Logic \"{rule_name}\": sent: {what}"), 6)),
                 Err(e) => (me.ui)(message(format!("Logic \"{rule_name}\": {what} failed: {e}"), 3)),
@@ -947,7 +953,7 @@ impl Inner {
         let me = self.clone();
         std::thread::spawn(move || {
             let r = std::panic::catch_unwind(AssertUnwindSafe(|| me.execute_full(&action, sysid, true, Some(mission.as_ref()))))
-                .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
+                .unwrap_or_else(|_| Err("internal error (see the System Log panel)".into()));
             let (outcome, read) = match r {
                 Ok((detail, read)) => (
                     ActionOutcome {

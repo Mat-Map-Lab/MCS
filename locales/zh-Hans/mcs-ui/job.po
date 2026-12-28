@@ -3,5 +3,5 @@ msgstr ""
 "Language: zh-Hans\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "it stopped working: see the log"
-msgstr "它已停止工作：请查看日志"
+msgid "it stopped working: see the System Log panel"
+msgstr "它已停止工作：请查看系统日志面板"

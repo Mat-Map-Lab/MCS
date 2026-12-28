@@ -410,6 +410,9 @@ msgstr[0] "יובא מילון אחד."
 msgstr[1] "יובאו שני מילונים."
 msgstr[2] "יובאו {n} מילונים."
 
+msgid "In MCS's own folder."
+msgstr "בתיקייה של MCS עצמו."
+
 msgid "Info and worse"
 msgstr "מידע וחמור יותר"
 
@@ -604,6 +607,12 @@ msgstr "לא נטען: {error}"
 
 msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
 msgstr "לא מוצע לתוכנות אחרות: האריחים השמורים שלהם במטמון (מ-Mission Planner או MPDataFetcher) תמיד מוצגים, והם מופיעים בתפריטי המפה רק כשהם במטמון או כשההורדה מופעלת. ההפעלה תבקש ממך לקבל את התנאים שלהם."
+
+msgid "Not on this system yet: MCS keeps only Windows awake. Set the computer itself not to sleep or lock before you fly."
+msgstr "עדיין לא במערכת הזו: MCS מונע שינה רק ב-Windows. לפני הטיסה הגדר במחשב עצמו שלא ייכנס לשינה ולא יינעל."
+
+msgid "Not on this system yet: MCS speaks and plays its sounds only on Windows. Watch the Messages panel and the HUD instead."
+msgstr "עדיין לא במערכת הזו: MCS מדבר ומשמיע צלילים רק ב-Windows. עקוב במקום זאת אחר חלונית ההודעות וה-HUD."
 
 msgid "Not recording."
 msgstr "לא מקליט."

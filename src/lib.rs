@@ -24,6 +24,7 @@ pub use mcs_video_ui as video;
 
 mod about;
 pub mod bench;
+mod closing;
 pub mod connection;
 pub mod data_dir;
 pub mod debug;
@@ -277,9 +278,7 @@ struct App {
     failed: Tries<Pane>,
     /// The parts of a frame outside the panels, and which of them broke.
     guards: guard::Guards,
-    /// Asked before closing with unsaved changes; `close`: answered.
-    ask_close: bool,
-    close: bool,
+    closing: closing::Closing,
     snapshot: Option<Snapshot>,
     bench: Option<Bench>,
     vsync: bool,
@@ -371,7 +370,8 @@ impl App {
         let mut mission = MissionPanel::default();
         let had_plan = o.plan.is_some();
         if let Some(p) = o.plan {
-            mission.open_path(p, &cc.egui_ctx);
+            // A script can't answer.
+            mission.open_given(p, &plan, !by_script, &cc.egui_ctx);
         }
         let [of_plan, of_vehicle] = [0, 1].map(|_| Analysis::new(sources.heights.clone(), &waker(&cc.egui_ctx)));
         let commands = Commands {
@@ -417,8 +417,7 @@ impl App {
             graph_at: None,
             failed: Tries::default(),
             guards: guard::Guards::default(),
-            ask_close: false,
-            close: o.bench.is_some() || o.screenshot.is_some(),
+            closing: closing::Closing::new(o.bench.is_some() || o.screenshot.is_some()),
             telemetry: Telemetry::start(hub, move || wake.request_repaint()),
             maps,
             messages: Messages::new(inbox.clone(), &cc.egui_ctx),
@@ -1073,29 +1072,6 @@ impl App {
         self.debug.report.ui(ctx, &now);
     }
 
-    /// Changes that won't be there at the next start: ask before the window closes.
-    fn closing(&mut self, ctx: &egui::Context) {
-        if ctx.input(|i| i.viewport().close_requested()) && !self.close && self.plan.is_unsaved() && !self.plan.is_empty() && !self.kept.works() {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.ask_close = true;
-        }
-        if !self.ask_close {
-            return;
-        }
-        let answer = egui::Modal::new(egui::Id::unique("close")).show(ctx, |ui| {
-            ui.label(tr!("The mission has unsaved changes."));
-            ui.horizontal(|ui| (ui.button(tr!("Close without saving")).clicked(), ui.button(tr!("Cancel")).clicked()))
-                .inner
-        });
-        if answer.inner.0 {
-            self.close = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        }
-        if answer.inner.0 || answer.inner.1 || answer.should_close() {
-            self.ask_close = false;
-        }
-    }
-
     /// The bottom bar: how fast it draws, and what the map holds.
     fn status(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_centered(|ui| {
@@ -1165,6 +1141,14 @@ impl eframe::App for App {
     #[cfg(target_arch = "wasm32")]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
         Some(self)
+    }
+
+    /// Also while the window is minimized, when nothing of it is drawn.
+    fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.part(ctx, Part::Closing, |s| {
+            let mission = s.plan.is_unsaved() && !s.plan.is_empty() && !s.kept.works();
+            s.closing.watch(ctx, || closing::Loses::now(&s.commands.hub, mission));
+        });
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
@@ -1274,7 +1258,7 @@ impl eframe::App for App {
         if self.script.is_some() {
             ctx.request_repaint_after(Duration::from_millis(20));
         }
-        self.part(&ctx, Part::Closing, |s| s.closing(&ctx));
+        self.part(&ctx, Part::Closing, |s| s.closing.ui(&ctx, popout_bar::close_button(window)));
         self.part(&ctx, Part::WindowPlace, |s| {
             s.review.review.settle();
             if s.bench.is_none() && s.screenshot.is_none() {

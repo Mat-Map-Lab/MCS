@@ -1216,8 +1216,8 @@ msgstr "Manuelles Gas gestoppt"
 msgid "Manual throttle stopped: its page was no longer shown."
 msgstr "Manuelles Gas gestoppt: Seine Seite wurde nicht mehr angezeigt."
 
-msgid "Manual throttle stopped: see the log."
-msgstr "Manuelles Gas gestoppt: siehe Log."
+msgid "Manual throttle stopped: see the System Log panel."
+msgstr "Manuelles Gas gestoppt: siehe Panel Systemlog."
 
 msgid "Manual throttle stopped: the connection changed."
 msgstr "Manuelles Gas gestoppt: Die Verbindung hat sich geändert."

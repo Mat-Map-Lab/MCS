@@ -121,7 +121,7 @@ fn credit_links(ui: &Ui, r: Rect, g: &Arc<egui::Galley>, credit: &[Part]) -> (eg
     ui.painter().galley(at, g.clone(), CREDIT_TEXT);
     let Some(url) = link else { return (links, None) };
     if links.clicked() {
-        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+        mcs_pages::links::open(ui.ctx(), url);
     }
     (links.on_hover_cursor(egui::CursorIcon::PointingHand), link)
 }

@@ -71,6 +71,8 @@ pub(super) struct Moving {
 pub(super) enum Question {
     /// Leave the unsaved changes for this?
     Leave(FileAct),
+    /// The same, for a file MCS was started with.
+    LeaveFor(PathBuf),
     Import(Box<Importing>),
     Move(Moving),
     /// Nothing asked: the file opened, by its name, has parts this MCS doesn't know.
@@ -97,6 +99,16 @@ impl MissionPanel {
             return;
         }
         self.act_now(what, plan, target, ctx);
+    }
+
+    /// The file MCS was started with (a double click on it, the command line), which replaces the
+    /// mission kept from the last run. `ask`: somebody is there to answer.
+    pub fn open_given(&mut self, path: PathBuf, plan: &Plan, ask: bool, ctx: &egui::Context) {
+        if ask && plan.is_unsaved() && !plan.is_empty() {
+            self.question = Some(Question::LeaveFor(path));
+        } else {
+            self.open_path(path, ctx);
+        }
     }
 
     fn act_now(&mut self, what: FileAct, plan: &mut Plan, target: Target, ctx: &egui::Context) {
@@ -151,7 +163,7 @@ impl MissionPanel {
             ui.set_width(430.0);
             ui.spacing_mut().item_spacing.y = 6.0;
             let form = |ui: &mut Ui| match &mut q {
-                Question::Leave(_) => leave(ui, plan),
+                Question::Leave(_) | Question::LeaveFor(_) => leave(ui, plan),
                 Question::Import(i) => importing(ui, plan, i),
                 Question::Move(m) => moving(ui, plan, target, m, self.transfer.is_some()),
                 Question::Newer(name, unknown) => newer(ui, name, unknown),
@@ -165,6 +177,7 @@ impl MissionPanel {
             Some(true) => match q {
                 Question::Newer(..) => {}
                 Question::Leave(what) => self.act_now(what, plan, target, ctx),
+                Question::LeaveFor(path) => self.open_path(path, ctx),
                 Question::Import(i) => self.import(*i, plan, c),
                 Question::Move(m) => {
                     let lists = KINDS.into_iter().zip(m.lists).filter(|l| l.1).map(|l| l.0);
@@ -504,6 +517,40 @@ mod tests {
         // One step brings it back.
         h.plan.undo();
         assert_eq!(h.plan.rows().len(), 1);
+    }
+
+    /// Started by a double click on another file, with changes kept from the last run.
+    #[test]
+    fn the_file_given_at_start_asks_before_it_replaces_changes() {
+        let c = commands();
+        let ctx = egui::Context::default();
+        let dir = std::env::temp_dir().join(format!("mcs-given-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("other.mission");
+        std::fs::write(&path, mcs_mission::missionfile::write(&Plan::default().file(), "MCS").unwrap()).unwrap();
+        let mut panel = MissionPanel::default();
+        let mut plan = Plan::default();
+        plan.add_waypoint(41.0, -87.0, true);
+        let mut h = Hand::new(plan);
+        for (button, opens) in [("Cancel", false), ("Discard changes", true)] {
+            panel.open_given(path.clone(), &h.plan, true, &ctx);
+            assert!(panel.file.is_none(), "asks first");
+            let draw = &mut |ui: &mut Ui, p: &mut Plan| panel.ask(ui.ctx(), p, &c, NONE);
+            h.idle(draw);
+            h.click(button, draw);
+            assert_eq!((h.plan.rows().len(), panel.file.is_some()), (1, opens), "{button}");
+        }
+        let given = |plan: &Plan, ask| {
+            let mut panel = MissionPanel::default();
+            panel.open_given(path.clone(), plan, ask, &ctx);
+            let done = panel.file.take().unwrap().done.recv().unwrap();
+            panel.question.is_none() && matches!(done, Done::Opened(_, Ok(_)))
+        };
+        assert!(given(&h.plan, false), "a script isn't asked");
+        assert!(given(&Plan::default(), true), "nothing to lose");
+        h.plan.saved(h.plan.edits(), "mine.mission".into());
+        assert!(given(&h.plan, true), "saved");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

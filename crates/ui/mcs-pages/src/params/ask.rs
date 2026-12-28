@@ -112,3 +112,59 @@ impl Params {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use mcs_vehicle::hub::{Hub, LinkComponent, Snapshot};
+    use mcs_vehicle::vehicle::VehicleState;
+
+    use super::super::{Component, List};
+    use super::*;
+    use crate::messages::Inbox;
+
+    /// A list outlives the selection of another vehicle, and its edits go to its own: that one's
+    /// arming counts, whether the list is its autopilot's or another component's.
+    #[test]
+    fn edits_for_an_armed_vehicle_ask_while_another_is_shown() {
+        for component in [None, Some("1-ADSB".to_string())] {
+            let p = Params::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &egui::Context::default());
+            let compid = if component.is_some() { 156 } else { 1 };
+            let vehicle = |sysid, armed| {
+                let mut v = VehicleState::new(sysid, 1);
+                (v.connected, v.armed) = (true, armed);
+                v
+            };
+            let snapshot = |armed| Snapshot {
+                version: 1,
+                link: 0,
+                vehicles: vec![vehicle(1, armed), vehicle(2, false)],
+                components: vec![LinkComponent {
+                    sysid: 1,
+                    compid,
+                    name: "ADSB".into(),
+                    autopilot: component.is_none(),
+                }],
+                playback_ms: None,
+            };
+            {
+                let mut s = p.look();
+                s.view.list = Arc::new(List {
+                    of: Some(Component { sysid: 1, compid }),
+                    component: component.clone(),
+                    ..Default::default()
+                });
+                Arc::make_mut(&mut s.view.pending).insert("A".into(), 1.0);
+            }
+            p.follow(&snapshot(false), Some(2), false);
+            assert!(!p.view().list_armed());
+            p.follow(&snapshot(true), Some(2), false);
+            p.ask_write_pending();
+            assert!(p.view().writing.is_none(), "written unasked");
+            let d = p.0.dialogs.lock().unwrap();
+            let q = d.open.front().expect("nothing asked");
+            assert!(d.open.len() == 1 && q.answer.is_some() && q.text.contains("ARMED"), "{}", q.text);
+        }
+    }
+}

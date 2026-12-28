@@ -1687,8 +1687,8 @@ msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה); גרור לה�
 msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
 msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה, לא נבדקת); גרור להזזה, לחיצה ימנית לתפריט"
 
-msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
-msgstr "{name}: אנטנה של תחנת קרקע (קו ראייה לאנטנה; משימה > GCS)"
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
+msgstr "{name}: אנטנה של תחנת קרקע (קו ראייה לאנטנה; משימה, חלונית רכיבים)"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: פריטים {first}–{last}"

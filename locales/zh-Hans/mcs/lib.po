@@ -6,14 +6,8 @@ msgstr ""
 msgid "A window of its own stopped working: its panels are back in MCS."
 msgstr "一个独立窗口已停止工作：其面板已放回 MCS。"
 
-msgid "Close without saving"
-msgstr "不保存并关闭"
-
 msgid "Idle"
 msgstr "空闲"
-
-msgid "The mission has unsaved changes."
-msgstr "任务有未保存的更改。"
 
 msgid "The {panel} panel"
 msgstr "{panel}面板"

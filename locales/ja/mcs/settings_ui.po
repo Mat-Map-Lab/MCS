@@ -404,6 +404,9 @@ msgid "Imported {n} dictionary."
 msgid_plural "Imported {n} dictionaries."
 msgstr[0] "{n}件の辞書をインポートしました。"
 
+msgid "In MCS's own folder."
+msgstr "MCS自身のフォルダ内です。"
+
 msgid "Info and worse"
 msgstr "情報以上"
 
@@ -598,6 +601,12 @@ msgstr "読み込めませんでした: {error}"
 
 msgid "Not offered to other programs: their cached tiles (from Mission Planner or MPDataFetcher) always show, and they are in the map menus only when the cache has them or downloading is on. Turning it on asks you to accept their terms."
 msgstr "他のプログラムには提供されていません。キャッシュ済みのタイル(Mission PlannerまたはMPDataFetcherのもの)は常に表示され、マップメニューに出るのは、キャッシュにあるかダウンロードがオンのときだけです。オンにするときは、規約への同意を求めます。"
+
+msgid "Not on this system yet: MCS keeps only Windows awake. Set the computer itself not to sleep or lock before you fly."
+msgstr "このシステムではまだ使えません。MCSがスリープを防げるのはWindowsだけです。飛行前に、スリープやロックをしないようコンピュータ側で設定してください。"
+
+msgid "Not on this system yet: MCS speaks and plays its sounds only on Windows. Watch the Messages panel and the HUD instead."
+msgstr "このシステムではまだ使えません。MCSの読み上げと音はWindowsだけです。代わりにメッセージパネルとHUDを見てください。"
 
 msgid "Not recording."
 msgstr "記録していません。"

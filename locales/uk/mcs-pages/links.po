@@ -1,0 +1,10 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "MCS is offline, so the link wasn't opened. Its address was copied: {url}"
+msgstr "MCS працює офлайн, тому посилання не відкрито. Його адресу скопійовано: {url}"
+
+msgid "Your organization's policy sets the network, so the link wasn't opened. Its address was copied: {url}"
+msgstr "Мережу задає політика вашої організації, тому посилання не відкрито. Його адресу скопійовано: {url}"

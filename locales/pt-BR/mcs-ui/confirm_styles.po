@@ -41,8 +41,14 @@ msgstr "Clique de novo: exclui suas telas"
 msgid "Click again: resets the layouts"
 msgstr "Clique de novo: redefine os layouts"
 
+msgid "Close MCS while a vehicle is armed"
+msgstr "Fechar o MCS com um veículo armado"
+
 msgid "Closes MAVLink on that port until DroneCAN disconnects"
 msgstr "Fecha o MAVLink nessa porta até o DroneCAN desconectar"
+
+msgid "Closes the link to the vehicle too. Closing it a second time never asks"
+msgstr "Também fecha o link com o veículo. Ao fechar pela segunda vez, nunca pergunta"
 
 msgid "Closes the link to the vehicle. CONNECT, and ending a log's playback, never ask"
 msgstr "Fecha o link com o veículo. CONECTAR e encerrar a reprodução de um log nunca perguntam"

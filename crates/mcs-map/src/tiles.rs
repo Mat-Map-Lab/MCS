@@ -13,13 +13,13 @@
 //! Open layers (Sentinel-2 cloudless, USGS, OpenStreetMap, the FAA chart) are free to use with
 //! attribution (the maps show it). Google and Bing ([`Layer::commercial`]) are not offered for
 //! other programs: their tiles already in the cache are always shown, but they are downloaded
-//! only when the user turns that on (SYSTEM > Settings, [`TileStore::set_commercial_downloads`]:
+//! only when the user turns that on (SETTINGS > Online services, [`TileStore::set_commercial_downloads`]:
 //! the gate's Google and Bing groups), and never when an administrator has locked it off for the
 //! PC (`mcs_net::policy`, registry `CommercialTileDownloads` = 0 as before).
 //! Requests go through the gate (`mcs-net`), which says who MCS is, as OpenStreetMap's
 //! tile policy requires; each layer names its service ([`Layer::service`]).
 //!
-//! Users can add their own tile servers ([`CustomTileServer`], SYSTEM > Settings), e.g. their
+//! Users can add their own tile servers ([`CustomTileServer`], SETTINGS > Online services), e.g. their
 //! organization's imagery or a server on an air-gapped network; each is cached in its own folder
 //! (`Custom-<id>`) like the built-in layers.
 
@@ -244,7 +244,7 @@ pub fn layer(name: &str) -> Option<&'static Layer> {
     LAYERS.iter().find(|l| l.name == name)
 }
 
-/// A tile server the user added (SYSTEM > Online services). Its name, attribution and whether it is a
+/// A tile server the user added (SETTINGS > Online services). Its name, attribution and whether it is a
 /// map or an overlay are the UI's business; Rust needs only where to fetch and where to cache.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -495,8 +495,8 @@ impl TileStore {
         net::config::set_policy(p);
     }
 
-    /// Google / Bing downloads: the gate's settings for their groups (SYSTEM > Online services
-    /// edits each; SYSTEM > Settings both).
+    /// Google / Bing downloads: the gate's settings for their groups (SETTINGS > Online services
+    /// edits them).
     pub fn tile_policy(&self) -> TilePolicy {
         let [g, b] = COMMERCIAL_GROUPS.map(net::config::group_setting);
         let off = |m: &net::Managed<net::GroupSetting>| m.value == net::GroupSetting::Off;
@@ -915,21 +915,19 @@ pub fn cache_dir_in(data_dir: &Path) -> PathBuf {
     data_dir.join("gmapcache").join("TileDBv3")
 }
 
-fn program_data() -> PathBuf {
-    std::env::var_os("ProgramData")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"))
+/// Where all users' programs keep their data. Only Windows has it: a path of its made up elsewhere
+/// would be a folder in whichever one MCS was started from.
+fn program_data() -> Option<PathBuf> {
+    let there = || std::env::var_os("ProgramData").map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from);
+    cfg!(windows).then(there)
 }
 
-/// `%ProgramData%\Mission Planner` (where MP keeps gmapcache and srtm).
-pub fn mission_planner_data_dir() -> PathBuf {
-    program_data().join("Mission Planner")
-}
-
-/// The data folder used unless the user picks another on SYSTEM > Settings: `MCS_DATA_DIR` (a
+/// The data folder used unless the user picks another on SETTINGS > General: `MCS_DATA_DIR` (a
 /// test or script run, so the user's own tile cache and terrain are never touched), else the one
 /// chosen in the installer (registry `Software\MCS` `DataFolder`, per user first, then all
-/// users), else Mission Planner's when it is installed, else `%ProgramData%\MCS` (same layout).
+/// users), else Mission Planner's (`%ProgramData%\Mission Planner`, where it keeps gmapcache and
+/// srtm) when it is installed, else `%ProgramData%\MCS` (same layout). Not on Windows: `data` in
+/// MCS's own folder.
 pub fn default_data_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("MCS_DATA_DIR").filter(|d| !d.is_empty()) {
         return PathBuf::from(dir);
@@ -937,8 +935,16 @@ pub fn default_data_dir() -> PathBuf {
     if let Some(dir) = installer_data_dir() {
         return dir;
     }
-    let mp = mission_planner_data_dir();
-    if mp.is_dir() { mp } else { program_data().join("MCS") }
+    usual_data_dir(program_data(), mcs_util::app_dir::app_dir())
+}
+
+fn usual_data_dir(program_data: Option<PathBuf>, own: Option<PathBuf>) -> PathBuf {
+    if let Some(all) = program_data {
+        let mp = all.join("Mission Planner");
+        return if mp.is_dir() { mp } else { all.join("MCS") };
+    }
+    // A system without a home folder: at least the same place every time.
+    own.unwrap_or_else(|| std::env::temp_dir().join("MCS")).join("data")
 }
 
 /// The data folder the installer recorded (`HKCU`, then `HKLM` `Software\MCS` `DataFolder`).
@@ -1504,6 +1510,15 @@ Connection: close
         fs::create_dir_all(dir.join("en").join("BingSatelliteMap")).unwrap();
         assert_eq!(store.layers_present(), Some(vec!["GoogleSatelliteMap".to_string()]));
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_data_folder_never_depends_on_where_mcs_was_started() {
+        let own = std::env::temp_dir().join("mcs-own-folder");
+        assert_eq!(usual_data_dir(None, Some(own.clone())), own.join("data"));
+        assert!(usual_data_dir(None, None).is_absolute());
+        assert_eq!(usual_data_dir(Some(own.clone()), None), own.join("MCS"), "no Mission Planner there");
+        assert_eq!(program_data().is_some(), cfg!(windows));
     }
 
     #[test]

@@ -70,9 +70,6 @@ msgstr "Ancho de la barra"
 msgid "Blue below"
 msgstr "Azul por debajo"
 
-msgid "Cancel"
-msgstr "Cancelar"
-
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "Centrar"
@@ -413,8 +410,8 @@ msgstr "El ángulo de ataque crítico: rojo desde él hacia arriba (el título d
 msgid "The current layout isn't saved in a preset and will be replaced."
 msgstr "El diseño actual no está guardado en ningún preajuste y se reemplazará."
 
-msgid "The one SETTINGS > HUD layout edits"
-msgstr "El que edita AJUSTES > Diseño del HUD"
+msgid "The one SETTINGS > AHRS / HUD edits"
+msgstr "El que edita AJUSTES > AHRS / HUD"
 
 msgid "The value follows the text, or goes where you write {mark}."
 msgstr "El valor sigue al texto, o va donde escribas {mark}."

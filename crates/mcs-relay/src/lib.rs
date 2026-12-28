@@ -1,5 +1,5 @@
 //! GCS relay: shares the vehicle link with other ground stations, as MAVProxy's `--out` does, but
-//! with the control decided per endpoint (SYSTEM > GCS Relay).
+//! with the control decided per endpoint (SETTINGS > GCS Relay).
 //!
 //! * **Endpoints** (a UDP server, UDP to a fixed address, a TCP server, a serial port, a web
 //!   server for browsers: `web.rs`) each get
@@ -61,7 +61,7 @@ use web::Web;
 
 // ------------------------------------------------------------------ settings and status
 
-/// SYSTEM > GCS Relay: the endpoints other ground stations connect to.
+/// SETTINGS > GCS Relay: the endpoints other ground stations connect to.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RelayConfig {
@@ -172,7 +172,7 @@ pub struct RelayClientStatus {
     /// Its MAVLink ids, once it sent something.
     pub sysid: Option<u8>,
     pub compid: Option<u8>,
-    /// It uses MCS's own system id (255 unless changed in SYSTEM > Settings): the vehicle's answers to either go to both.
+    /// It uses MCS's own system id (255 unless changed in SETTINGS > General): the vehicle's answers to either go to both.
     pub same_sysid_as_mcs: bool,
     /// Milliseconds since it last sent something (None: never).
     pub heard_ms_ago: Option<u64>,

@@ -1,4 +1,4 @@
-//! Which terrain data answers MCS's ground heights (SYSTEM > Settings > Map and terrain data):
+//! Which terrain data answers MCS's ground heights (SETTINGS > General > Map and terrain data):
 //! SRTM from terrain.ardupilot.org ([`crate::srtm`], the default, what Mission Planner uses) or
 //! the AWS Terrain Tiles ([`crate::terrain_tiles`]). Each use (the maps, mission checks, the
 //! vehicle's terrain requests, the simulator's home) asks through [`TerrainSources::lookup`],
@@ -71,7 +71,7 @@ impl TerrainFillGaps {
     }
 }
 
-/// The terrain setting (SYSTEM > Settings; the UI saves it and sends it as it starts).
+/// The terrain setting (SETTINGS > General; the UI saves it and sends it as it starts).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainSettings {

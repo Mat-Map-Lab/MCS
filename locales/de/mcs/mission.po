@@ -1686,8 +1686,8 @@ msgstr "{name}: eine Bodenstation (Antennen-LOS); zum Verschieben ziehen, Rechts
 msgid "{name}: a ground station (Antenna LOS, not checked); drag to move it, right-click for the menu"
 msgstr "{name}: eine Bodenstation (Antennen-LOS, nicht geprüft); zum Verschieben ziehen, Rechtsklick für das Menü"
 
-msgid "{name}: a ground station's antenna (Antenna LOS; MISSION > GCS)"
-msgstr "{name}: Antenne einer Bodenstation (Antennen-LOS; MISSION > GCS)"
+msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
+msgstr "{name}: Antenne einer Bodenstation (Antennen-LOS; MISSION, Panel Elemente)"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: Elemente {first}–{last}"

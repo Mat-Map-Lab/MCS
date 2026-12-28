@@ -27,7 +27,7 @@ use crate::open_log::{self, OpenLog};
 use crate::playback::Player;
 use crate::serial::SerialConnection;
 
-/// Our system id on the MAVLink network unless the user picks another (SYSTEM > Settings >
+/// Our system id on the MAVLink network unless the user picks another (SETTINGS > General >
 /// Connection). 255/190 is what Mission Planner uses, so vehicle parameters such as SYSID_MYGCS
 /// (ArduPilot only takes RC overrides and counts GCS-failsafe heartbeats from that id) work unchanged.
 pub const DEFAULT_GCS_SYSID: u8 = 255;

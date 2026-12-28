@@ -185,8 +185,8 @@ msgstr "Не вдалося прочитати точки збору: {error}"
 msgid "Reading commands {done}/{total}"
 msgstr "Читання команд {done}/{total}"
 
-msgid "Reading failed: see the log"
-msgstr "Не вдалося прочитати: див. журнал"
+msgid "Reading failed: see the System Log panel"
+msgstr "Не вдалося прочитати: див. панель «Системний журнал»"
 
 msgid "Reading fence {done}/{total}"
 msgstr "Читання геозони {done}/{total}"
@@ -308,8 +308,8 @@ msgstr "Файли точок маршруту"
 msgid "Waypoint files (Mission Planner)"
 msgstr "Файли точок маршруту (Mission Planner)"
 
-msgid "Work with a file failed: see the log"
-msgstr "Не вдалося виконати дію з файлом: див. журнал"
+msgid "Work with a file failed: see the System Log panel"
+msgstr "Не вдалося виконати дію з файлом: див. панель «Системний журнал»"
 
 msgctxt "button: write to the vehicle"
 msgid "Write"
@@ -340,8 +340,8 @@ msgstr "Записати в апарат"
 msgid "Writing commands {done}/{total}"
 msgstr "Запис команд {done}/{total}"
 
-msgid "Writing failed: see the log"
-msgstr "Не вдалося записати: див. журнал"
+msgid "Writing failed: see the System Log panel"
+msgstr "Не вдалося записати: див. панель «Системний журнал»"
 
 msgid "Writing fence {done}/{total}"
 msgstr "Запис геозони {done}/{total}"
