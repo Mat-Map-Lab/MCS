@@ -21,8 +21,13 @@ struct Assistant {
 
 impl Assistant {
     fn start(door: &Path) -> Self {
+        Self::start_with(door, &std::env::temp_dir())
+    }
+
+    fn start_with(door: &Path, temp: &Path) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_mcs-mcp"))
             .env("MCS_MCP_FILE", door)
+            .envs(["TMPDIR", "TEMP", "TMP"].map(|name| (name, temp)))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -106,12 +111,17 @@ fn a_mission_in_a_file() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-/// Two assistants change one file from the same revision, over and over: each time only one can.
+/// Two assistants change one file from the same revision, over and over: each time only one can. They
+/// were started differently, each with a temporary folder of its own.
 #[test]
 fn two_assistants_on_one_file() {
     let dir = folder("two");
     let file = dir.join("a.mission");
-    let mut both = [(); 2].map(|()| Assistant::start(&dir.join("none.json")));
+    let mut both = ["t1", "t2"].map(|t| {
+        let temp = dir.join(t);
+        std::fs::create_dir_all(&temp).unwrap();
+        Assistant::start_with(&dir.join("none.json"), &temp)
+    });
     let mut revision = both[0].call("create_mission", json!({ "path": file })).unwrap()["revision"].clone();
     for round in 1..=20 {
         let items = json!([{ "command": "TAKEOFF", "alt": 30 }]);
@@ -127,6 +137,12 @@ fn two_assistants_on_one_file() {
         assert_eq!(m["mission"]["count"], round);
     }
     drop(both);
+    let left = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name());
+    assert_eq!(
+        left.filter(|n| n != "t1" && n != "t2").collect::<Vec<_>>(),
+        ["a.mission"],
+        "nothing is left beside it"
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }
 

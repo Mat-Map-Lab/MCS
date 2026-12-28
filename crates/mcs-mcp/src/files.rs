@@ -2,7 +2,9 @@
 //! is kept between calls.
 
 #[cfg(not(target_arch = "wasm32"))]
-use std::fs::{File, TryLockError};
+use std::fs::File;
+#[cfg(unix)]
+use std::fs::TryLockError;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -75,31 +77,58 @@ fn exists(path: &Path) -> String {
 #[cfg(not(target_arch = "wasm32"))]
 const LOCK_WAIT: Duration = Duration::from_secs(10);
 
-/// One `mcs-mcp` at a time changes files, so that two assistants never save over each other's change.
-/// One lock for all files: a file goes by many names. Held until dropped.
+/// One `mcs-mcp` at a time changes the files of a folder, so that two assistants never save over each
+/// other's change. The lock is the folder's own: whatever a program was started with, and by whichever
+/// name it knows the file, it meets the same one. Held until dropped. None: this folder can't be
+/// locked (some network drives).
 #[cfg(not(target_arch = "wasm32"))]
-fn changing() -> Result<File, String> {
-    let path = std::env::temp_dir().join("mcs-mcp.lock");
-    // Opened first: another user's can be read, but not made again.
-    let open = || File::open(&path).or_else(|_| File::create_new(&path)).or_else(|_| File::open(&path));
-    let bad = |e: std::io::Error| format!("Nothing was saved: {}: {e}", path.display());
-    let file = open().map_err(bad)?;
-    let end = Instant::now() + LOCK_WAIT;
+fn changing(path: &Path) -> Result<Option<File>, String> {
+    let folder = path.parent().ok_or_else(|| format!("{}: not a file's path.", path.display()))?;
+    let (end, denied) = (Instant::now() + LOCK_WAIT, Instant::now() + Duration::from_millis(500));
     loop {
-        match file.try_lock() {
-            Ok(()) => return Ok(file),
-            Err(TryLockError::Error(e)) => return Err(bad(e)),
-            Err(TryLockError::WouldBlock) if Instant::now() >= end => {
-                return Err("Another assistant is changing a file, so nothing was saved: try again.".into());
+        match try_lock(folder) {
+            Ok(lock) => return Ok(lock),
+            Err(e) if e.kind() == ErrorKind::WouldBlock && Instant::now() < end => std::thread::sleep(Duration::from_millis(20)),
+            // On Windows also for a moment while the last one's lock goes away.
+            Err(e) if e.kind() == ErrorKind::PermissionDenied && Instant::now() < denied => std::thread::sleep(Duration::from_millis(20)),
+            Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                return Err("Another assistant is changing a file there, so nothing was saved: try again.".into());
             }
-            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(20)),
+            Err(e) => return Err(format!("Nothing was saved: {}: {e}", folder.display())),
         }
+    }
+}
+
+/// The folder itself is locked.
+#[cfg(unix)]
+fn try_lock(folder: &Path) -> std::io::Result<Option<File>> {
+    let dir = File::open(folder)?;
+    match dir.try_lock() {
+        Ok(()) => Ok(Some(dir)),
+        Err(TryLockError::WouldBlock) => Err(ErrorKind::WouldBlock.into()),
+        Err(TryLockError::Error(_)) => Ok(None),
+    }
+}
+
+/// A folder can't be locked: a file in it that only one program can have open, and that Windows takes
+/// away when it is closed, even by a crash.
+#[cfg(windows)]
+fn try_lock(folder: &Path) -> std::io::Result<Option<File>> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_FLAG_DELETE_ON_CLOSE: u32 = 0x0400_0000;
+    const ERROR_SHARING_VIOLATION: i32 = 32;
+    let mut how = File::options();
+    how.write(true).create(true).share_mode(0).custom_flags(FILE_FLAG_DELETE_ON_CLOSE);
+    match how.open(folder.join(".mcs-mcp.lock")) {
+        Ok(f) => Ok(Some(f)),
+        Err(e) if e.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => Err(ErrorKind::WouldBlock.into()),
+        Err(e) => Err(e),
     }
 }
 
 /// No other program changes a browser's files.
 #[cfg(target_arch = "wasm32")]
-fn changing() -> Result<Alone, String> {
+fn changing(_: &Path) -> Result<Alone, String> {
     Ok(Alone)
 }
 
@@ -118,7 +147,7 @@ pub fn run(path: &Path, call: &Call) -> Result<Value, String> {
         .vehicle
         .ok_or("vehicle is needed: a .mission file doesn't say what it is for. Ask the user if you don't know.")?;
     // From the reading to the writing.
-    let _changing = if only_reads(&call.tool) { None } else { Some(changing()?) };
+    let _changing = if only_reads(&call.tool) { None } else { Some(changing(path)?) };
     let was = text(path)?;
     let file = missionfile::parse(&was).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut plan = Plan::default();
@@ -203,7 +232,10 @@ pub fn convert(a: &Convert, vehicle: Option<u8>) -> Result<Value, String> {
     let name = a.to.file_stem().unwrap_or_default().to_string_lossy();
     let (text, more) = convert::write(&plan, format, &name, qgc(family), GENERATOR)?;
     {
-        let _changing = changing()?;
+        if let Some(folder) = a.to.parent() {
+            std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+        }
+        let _changing = changing(&a.to)?;
         write(&a.to, &text, a.overwrite)?;
     }
     lost.extend(more);
