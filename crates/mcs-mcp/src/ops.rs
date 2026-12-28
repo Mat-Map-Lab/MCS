@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mcs_mission::mission_commands::{self as catalog, COPTER, CommandDef, PLANE, ROVER, SUB};
-use mcs_mission::missionfile::{SurveyCircle, SurveyLine, SurveySettings};
+use mcs_mission::missionfile::{LockAttr, SurveyCircle, SurveyLine, SurveySettings};
 use mcs_mission::{MissionItem, MissionKind};
 use mcs_planner::ground_check::GroundCheckResult;
 use mcs_planner::plan::{self, ABSOLUTE, Plan, RELATIVE, TERRAIN, Uid, has_position, is_circle, is_made, is_vertex};
@@ -81,7 +81,7 @@ pub fn run(plan: &mut Plan, call: &Call, revision: &str, live: bool, ground: &Gr
         "set_home" => set_home(plan, &read(args)?, live),
         "add_items" => {
             let a: AddItems = read(args)?;
-            if a.before.is_some() {
+            if a.before.is_some() || a.items.iter().any(|n| n.fields.contains_key("jumpTo")) {
                 named()?;
             }
             add_items(plan, &a)
@@ -134,9 +134,9 @@ fn change(plan: &mut Plan, what: &str, f: impl Fn(&mut Plan) -> Result<Value, St
     let mut out = out?;
     let notes: Vec<&str> = plan.said.iter().skip(said).map(|s| s.1.as_str()).collect();
     if !notes.is_empty() {
-        out["notes"] = json!(notes);
+        crate::put(&mut out, "notes", json!(notes));
     }
-    out["changed"] = json!(changed);
+    crate::put(&mut out, "changed", json!(changed));
     Ok(out)
 }
 
@@ -242,6 +242,8 @@ fn set_home(plan: &mut Plan, a: &SetHome, live: bool) -> Result<Value, String> {
     }
     let mut out = change(plan, "Set home", |p| {
         // Legs locked to home follow it.
+        let was = p.home().map(|h| [h.x, h.y, h.z]);
+        locks_hold(p.home_locks(), was, [Some(a.lat), Some(a.lon), a.alt_msl])?;
         if !p.edit_point(None, Some(a.lat), Some(a.lon), None, None) {
             return Err(refused(p));
         }
@@ -252,7 +254,8 @@ fn set_home(plan: &mut Plan, a: &SetHome, live: bool) -> Result<Value, String> {
         Ok(json!({}))
     })?;
     if a.alt_msl.is_none() {
-        out["altitude"] = json!("MCS puts home on the ground as soon as it knows the terrain there: read it with get_mission.");
+        let note = "MCS puts home on the ground as soon as it knows the terrain there: read it with get_mission.";
+        crate::put(&mut out, "altitude", json!(note));
     }
     Ok(out)
 }
@@ -368,15 +371,37 @@ fn update_items(plan: &mut Plan, a: &UpdateItems) -> Result<Value, String> {
         for (u, uid) in a.changes.iter().zip(found) {
             update(p, a.list, uid, u).map_err(|e| format!("Row {}: {e}", u.row))?;
         }
+        if a.list == MissionKind::Fence && a.changes.iter().any(|u| u.command.is_some()) {
+            whole_polygons(p)?;
+        }
         Ok(json!({}))
     })
+}
+
+/// The user's own locks: `edit_point` sets a value even over the lock of the row it is given for. `was`
+/// and `to`: latitude, longitude, altitude.
+fn locks_hold(locks: &[LockAttr], was: Option<[f64; 3]>, to: [Option<f64>; 3]) -> Result<(), String> {
+    let Some(was) = was else { return Ok(()) };
+    let [lat, lon, alt] = std::array::from_fn(|i| to.get(i).copied().flatten().is_some_and(|v| was.get(i) != Some(&v)));
+    let what = match () {
+        () if (lat || lon) && locks.contains(&LockAttr::Pos) => "position",
+        () if alt && locks.contains(&LockAttr::Alt) => "altitude",
+        () => return Ok(()),
+    };
+    Err(format!("The user locked its {what}: only the user can unlock it, in MCS."))
 }
 
 fn update(p: &mut Plan, k: MissionKind, uid: Uid, u: &Update) -> Result<(), String> {
     let family = p.family;
     let made = |p: &Plan| p.doc(k).rows().iter().find(|r| r.uid == uid).cloned().ok_or("it is gone");
-    if is_made(&made(p)?) {
+    let row = made(p)?;
+    if is_made(&row) {
         return Err("MCS makes this row from a survey's or a loiter's settings: it can't be changed by itself.".into());
+    }
+    let was = &row.item;
+    locks_hold(&row.locks, Some([was.x, was.y, was.z]), [u.lat, u.lon, u.alt])?;
+    if u.frame.is_some_and(|f| f.number() != was.frame) && row.locks.contains(&LockAttr::Alt) {
+        return Err("The user locked its altitude, and frame changes what that means: only the user can unlock it, in MCS.".into());
     }
     if let Some(name) = &u.command {
         let c = command_named(name, k, family)?;
@@ -425,6 +450,17 @@ fn update(p: &mut Plan, k: MissionKind, uid: Uid, u: &Update) -> Result<(), Stri
     Ok(())
 }
 
+/// A polygon with two corners is no fence.
+fn whole_polygons(p: &Plan) -> Result<(), String> {
+    let mut corners: BTreeMap<u32, usize> = BTreeMap::new();
+    let fence = p.doc(MissionKind::Fence).rows();
+    fence.iter().filter_map(|r| r.poly).for_each(|id| *corners.entry(id).or_default() += 1);
+    if corners.values().any(|n| *n < 3) {
+        return Err("That leaves a fence polygon with fewer than 3 corners: delete all of its corners, or keep 3. add_fence makes a new one.".into());
+    }
+    Ok(())
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DeleteItems {
@@ -439,12 +475,8 @@ fn delete_items(plan: &mut Plan, a: &DeleteItems) -> Result<Value, String> {
     change(plan, "Delete items", |p| {
         let gone = uids(p, a.list, &a.rows)?;
         p.delete(a.list, &gone);
-        // A polygon with two corners is no fence.
-        let mut corners: BTreeMap<u32, usize> = BTreeMap::new();
-        let fence = p.doc(MissionKind::Fence).rows();
-        fence.iter().filter_map(|r| r.poly).for_each(|id| *corners.entry(id).or_default() += 1);
-        if a.list == MissionKind::Fence && corners.values().any(|n| *n < 3) {
-            return Err("That leaves a fence polygon with fewer than 3 corners: delete all of its corners, or keep 3.".into());
+        if a.list == MissionKind::Fence {
+            whole_polygons(p)?;
         }
         Ok(json!({ "deleted": had - p.doc(a.list).rows().len() }))
     })
@@ -825,6 +857,10 @@ mod tests {
         c.revision = Some("older".into());
         assert!(run(&mut p, &c, "r", true, &Ground::Unknown).unwrap_err().contains("changed"));
         assert_eq!(p.rows().len(), 3);
+        // One added at the end can name a row too.
+        let mut jump = call("add_items", json!({ "items": [{ "command": "DO_JUMP", "fields": { "jumpTo": 2 } }] }));
+        jump.revision = None;
+        assert!(run(&mut p, &jump, "r", true, &Ground::Unknown).unwrap_err().contains("revision"));
         c.revision = Some("r".into());
         c.vehicle = Some(COPTER);
         assert!(run(&mut p, &c, "r", true, &Ground::Unknown).unwrap_err().contains("plane"));
@@ -853,6 +889,29 @@ mod tests {
         let was = p.rows()[2].item.clone();
         go(&mut p, "update_items", json!({ "changes": [{ "row": 4, "lat": 41.05 }] })).unwrap();
         assert_eq!((p.rows()[2].item.x, p.rows()[3].item.x), (was.x, 41.05));
+        // Its own locks too: the position is locked, the altitude isn't yet.
+        let change = |p: &mut Plan, c: Value| go(p, "update_items", json!({ "changes": [c] }));
+        assert!(change(&mut p, json!({ "row": 3, "lon": -87.1 })).unwrap_err().contains("locked its position"));
+        change(&mut p, json!({ "row": 3, "lat": was.x, "alt": 120 })).unwrap();
+        p.set_lock(&BTreeSet::from([uid]), LockAttr::Alt, true);
+        assert!(change(&mut p, json!({ "row": 3, "alt": 130 })).unwrap_err().contains("locked its altitude"));
+        assert!(change(&mut p, json!({ "row": 3, "frame": "absolute" })).unwrap_err().contains("altitude"));
+        assert_eq!((p.rows()[2].item.y, p.rows()[2].item.z, p.rows()[2].item.frame), (was.y, 120.0, RELATIVE));
+    }
+
+    /// More single edits than the undo history keeps: still one step, taken back whole.
+    #[test]
+    fn a_big_change_is_undone_whole() {
+        let mut p = Plan::default();
+        let wp = json!({ "command": "WAYPOINT", "lat": 41.0, "lon": -87.0, "alt": 100 });
+        go(&mut p, "add_items", json!({ "items": vec![wp; MAX_CHANGES] })).unwrap();
+        let before = p.file();
+        let to = |row: usize| json!({ "row": row, "command": "LOITER_TURNS", "frame": "absolute", "fields": { "turns": 2 } });
+        let all: Vec<Value> = (1..=MAX_CHANGES).map(to).collect();
+        go(&mut p, "update_items", json!({ "changes": all })).unwrap();
+        assert!(p.rows().iter().all(|r| r.item.param1 == 2.0) && p.steps().1 == 2);
+        go(&mut p, "undo", json!({})).unwrap();
+        assert!(p.file() == before);
     }
 
     #[test]
@@ -876,6 +935,14 @@ mod tests {
         assert!(go(&mut p, "delete_items", json!({ "list": "fence", "rows": [1, 2] })).is_err());
         go(&mut p, "delete_items", json!({ "list": "fence", "rows": [1] })).unwrap();
         assert_eq!(p.doc(MissionKind::Fence).rows()[0].item.param1, 3.0);
+        // A corner made a circle leaves two; a circle made a corner is alone.
+        for change in [
+            json!({ "row": 1, "command": "INCLUSION_CIRCLE", "fields": { "radius": 50 } }),
+            json!({ "row": 4, "command": "INCLUSION_POLYGON" }),
+        ] {
+            let e = go(&mut p, "update_items", json!({ "list": "fence", "changes": [change] }));
+            assert!(e.unwrap_err().contains("fewer than 3"));
+        }
         go(&mut p, "add_rally_points", json!({ "points": [{ "lat": 41.01, "lon": -87, "alt": 60 }] })).unwrap();
         assert_eq!(p.doc(MissionKind::Rally).rows()[0].item.z, 60.0);
 

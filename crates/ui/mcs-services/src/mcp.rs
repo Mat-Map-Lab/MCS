@@ -117,7 +117,8 @@ impl Mcp {
         section(ui, "Set up an assistant", |ui| {
             note(ui, "Add MCS to the assistant's MCP servers. Most take this in their settings file:");
             let program = self.program.get_or_insert_with(program);
-            let config = config(program);
+            let door = std::env::var("MCS_MCP_FILE").ok();
+            let config = config(program, door.as_deref());
             ui.add_space(4.0);
             ui.label(egui::RichText::new(&config).monospace());
             ui.add_space(4.0);
@@ -128,16 +129,37 @@ impl Mcp {
     }
 }
 
-/// In `bin` beside an installed MCS; beside it in a build folder.
+/// Beside MCS in a build folder; in `bin` beside an installed one, on a Mac in the app's Resources
+/// (scripts/package.mjs).
 fn program() -> String {
     let name = format!("mcs-mcp{}", std::env::consts::EXE_SUFFIX);
     let folder = std::env::current_exe().ok().and_then(|e| e.parent().map(PathBuf::from)).unwrap_or_default();
     let beside = folder.join(&name);
-    let path = if beside.is_file() { beside } else { folder.join("bin").join(name) };
+    let installed = match folder.parent().filter(|_| cfg!(target_os = "macos")) {
+        Some(contents) => contents.join("Resources"),
+        None => folder,
+    };
+    let path = if beside.is_file() { beside } else { installed.join("bin").join(name) };
     path.display().to_string()
 }
 
-fn config(program: &str) -> String {
-    let servers = serde_json::json!({ "mcpServers": { "mcs": { "command": program } } });
-    serde_json::to_string_pretty(&servers).unwrap_or_default()
+/// `door`: where this MCS says how to reach it, if that isn't the usual place (`MCS_MCP_FILE`).
+fn config(program: &str, door: Option<&str>) -> String {
+    let mut server = serde_json::Map::from_iter([("command".to_string(), serde_json::json!(program))]);
+    if let Some(file) = door {
+        server.insert("env".into(), serde_json::json!({ "MCS_MCP_FILE": file }));
+    }
+    serde_json::to_string_pretty(&serde_json::json!({ "mcpServers": { "mcs": server } })).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_setup_text_names_another_connection_file() {
+        let read = |t: &str| serde_json::from_str::<serde_json::Value>(t).unwrap()["mcpServers"]["mcs"].clone();
+        assert_eq!(read(&config("a", None)), serde_json::json!({ "command": "a" }));
+        assert_eq!(read(&config("a", Some("b")))["env"]["MCS_MCP_FILE"], "b");
+    }
 }

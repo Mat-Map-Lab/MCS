@@ -111,6 +111,10 @@ fn secret() -> io::Result<String> {
     Err(io::ErrorKind::Unsupported.into())
 }
 
+/// Held while the file is written, or checked and removed: a server closing beside a new one that
+/// starts must not take the new one's file away.
+static DOOR: Mutex<()> = Mutex::new(());
+
 /// Only the user may read it: on Windows the folder sees to that.
 fn write_private(path: &Path, text: &str) -> io::Result<()> {
     if let Some(dir) = path.parent() {
@@ -159,8 +163,13 @@ impl Server {
             port: at.port(),
             secret: own,
         };
-        write_private(&server.file, &serde_json::to_string(&door)?)?;
-        Ok(server)
+        let door = serde_json::to_string(&door)?;
+        // Let go before `server` is dropped, if it can't be written.
+        let written = {
+            let _door = lock(&DOOR);
+            write_private(&server.file, &door)
+        };
+        written.map(|()| server)
     }
 
     /// The next call that is still waited for; never waits.
@@ -198,7 +207,7 @@ impl Server {
         }
         let ground = if call.tool == "check_mission" { ground(plan) } else { Ground::Unknown };
         let mut out = ops::run(plan, call, &self.revision(plan), true, &ground)?;
-        out["revision"] = json!(self.revision(plan));
+        crate::put(&mut out, "revision", json!(self.revision(plan)));
         Ok(out)
     }
 
@@ -212,10 +221,13 @@ impl Server {
 impl Drop for Server {
     fn drop(&mut self) {
         self.shared.closed.store(true, Ordering::SeqCst);
-        // Another MCS may have put its own there since.
-        let ours = std::fs::read_to_string(&self.file).is_ok_and(|t| t.contains(&self.shared.secret));
-        if ours && let Err(e) = std::fs::remove_file(&self.file) {
-            log::warn!("{} is left: {e}", self.file.display());
+        {
+            let _door = lock(&DOOR);
+            // Another MCS, or a newer server of this one, may have put its own there since.
+            let ours = std::fs::read_to_string(&self.file).is_ok_and(|t| t.contains(&self.shared.secret));
+            if ours && let Err(e) = std::fs::remove_file(&self.file) {
+                log::warn!("{} is left: {e}", self.file.display());
+            }
         }
         // It waits for a connection: here is one.
         let _ = TcpStream::connect_timeout(&self.at, Duration::from_millis(200));

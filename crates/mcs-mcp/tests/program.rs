@@ -100,7 +100,62 @@ fn a_mission_in_a_file() {
             .unwrap_err()
             .contains("full path")
     );
+    let far = a.call("get_mission", on(json!({ "from": u64::MAX }))).unwrap();
+    assert_eq!((&far["mission"]["rows"], far["mission"].get("nextFrom")), (&json!([]), None));
     assert!(a.call("get_mission", json!({ "mission": "live" })).unwrap_err().contains("AI assistants"));
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Two assistants change one file from the same revision, over and over: each time only one can.
+#[test]
+fn two_assistants_on_one_file() {
+    let dir = folder("two");
+    let file = dir.join("a.mission");
+    let mut both = [(); 2].map(|()| Assistant::start(&dir.join("none.json")));
+    let mut revision = both[0].call("create_mission", json!({ "path": file })).unwrap()["revision"].clone();
+    for round in 1..=20 {
+        let items = json!([{ "command": "TAKEOFF", "alt": 30 }]);
+        let args = json!({ "mission": file, "vehicle": "copter", "revision": revision, "items": items });
+        let done = std::thread::scope(|s| {
+            let calls = both.each_mut().map(|a| s.spawn(|| a.call("add_items", args.clone())));
+            calls.map(|c| c.join().unwrap())
+        });
+        let saved: Vec<&Value> = done.iter().flatten().collect();
+        assert_eq!(saved.len(), 1, "round {round}: {done:?}");
+        revision = saved[0]["revision"].clone();
+        let m = both[0].call("get_mission", json!({ "mission": file, "vehicle": "copter" })).unwrap();
+        assert_eq!(m["mission"]["count"], round);
+    }
+    drop(both);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// What a format can't hold is said, and not counted as written.
+#[test]
+fn what_a_conversion_loses() {
+    let dir = folder("lost");
+    let file = dir.join("a.mission");
+    let mut a = Assistant::start(&dir.join("none.json"));
+    a.call("create_mission", json!({ "path": file })).unwrap();
+    let on = json!({ "mission": file, "vehicle": "copter" });
+    let with = |key: &str, v: Value| {
+        let mut args = on.clone();
+        args[key] = v;
+        args
+    };
+    let items = json!([{ "command": "TAKEOFF", "alt": 30 }, { "command": "WAYPOINT", "lat": 41, "lon": -87, "alt": 40, "fields": { "hold": 5 } }]);
+    a.call("add_items", with("items", items)).unwrap();
+    a.call("add_fence", with("shape", json!({ "returnPoint": [41, -87] }))).unwrap();
+    let mut convert = |to: &str| {
+        a.call("convert_mission", json!({ "from": file, "to": dir.join(to), "vehicle": "copter" }))
+            .unwrap()
+    };
+    let kml = convert("a.kml");
+    assert_eq!(kml["items"], json!({ "mission": 1, "fence": 1, "rally": 0 }));
+    assert!(kml["lost"].to_string().contains("Altitudes") && kml["lost"].to_string().contains("without a position"));
+    let plan = convert("a.plan");
+    assert_eq!(plan["items"], json!({ "mission": 2, "fence": 0, "rally": 0 }));
+    drop(a);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

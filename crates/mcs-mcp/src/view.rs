@@ -60,7 +60,7 @@ pub fn mission(plan: &Plan, which: &Which) -> Result<Value, String> {
     });
     for (key, text) in [("name", &plan.name), ("notes", &plan.notes)] {
         if !text.is_empty() {
-            out[key] = json!(text);
+            crate::put(&mut out, key, json!(text));
         }
     }
     for k in KINDS.into_iter().filter(|k| which.list.is_none_or(|l| l == *k)) {
@@ -72,10 +72,11 @@ pub fn mission(plan: &Plan, which: &Which) -> Result<Value, String> {
                 row(i, r, leg, plan)
             })
             .collect();
-        out[list_name(k)] = json!({ "count": all.len(), "rows": rows });
-        if all.len() > from - 1 + limit {
-            out[list_name(k)]["nextFrom"] = json!(from + limit);
+        let mut listed = json!({ "count": all.len(), "rows": rows });
+        if all.len() > (from - 1).saturating_add(limit) {
+            crate::put(&mut listed, "nextFrom", json!(from + limit));
         }
+        crate::put(&mut out, list_name(k), listed);
     }
     if !plan.surveys().is_empty() {
         let surveys: Vec<Value> = plan
@@ -92,7 +93,7 @@ pub fn mission(plan: &Plan, which: &Which) -> Result<Value, String> {
                 json!({ "name": v.name, "firstRow": rows.first(), "lastRow": rows.last(), "settings": v.settings })
             })
             .collect();
-        out["surveys"] = json!(surveys);
+        crate::put(&mut out, "surveys", json!(surveys));
     }
     Ok(out)
 }
@@ -166,8 +167,8 @@ pub fn check(plan: &Plan, ground: &Ground) -> Value {
     let mut say = |level: &str, list: MissionKind, row: Option<usize>, text: String| {
         let mut o = json!({ "level": level, "text": text });
         if let Some(i) = row {
-            o["list"] = json!(list_name(list));
-            o["row"] = json!(i + 1);
+            crate::put(&mut o, "list", json!(list_name(list)));
+            crate::put(&mut o, "row", json!(i + 1));
         }
         found.push(o);
     };

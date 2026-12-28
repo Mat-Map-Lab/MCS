@@ -115,7 +115,7 @@ fn answer(message: &Value) -> Option<Value> {
         if version.as_str() != Some(MODERN) {
             let mut e = failure(id, VERSION, "Unsupported protocol version");
             if let Some(error) = e.get_mut("error") {
-                error["data"] = json!({ "supported": [MODERN], "requested": version });
+                crate::put(error, "data", json!({ "supported": [MODERN], "requested": version }));
             }
             return Some(e);
         }
@@ -130,11 +130,11 @@ fn answer(message: &Value) -> Option<Value> {
     Some(match respond(method, params, modern) {
         Ok(mut result) => {
             if modern {
-                result["resultType"] = json!("complete");
-                result["_meta"] = json!({ "io.modelcontextprotocol/serverInfo": server_info() });
+                crate::put(&mut result, "resultType", json!("complete"));
+                crate::put(&mut result, "_meta", json!({ "io.modelcontextprotocol/serverInfo": server_info() }));
                 if method != "tools/call" {
-                    result["ttlMs"] = json!(TTL_MS);
-                    result["cacheScope"] = json!("public");
+                    crate::put(&mut result, "ttlMs", json!(TTL_MS));
+                    crate::put(&mut result, "cacheScope", json!("public"));
                 }
             }
             json!({ "jsonrpc": "2.0", "id": id, "result": result })

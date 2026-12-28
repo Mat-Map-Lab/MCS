@@ -14,12 +14,24 @@
 #[cfg(target_arch = "wasm32")]
 extern crate mcs_web_std as std;
 
+use serde_json::{Map, Value};
+
 pub mod files;
 pub mod live;
 pub mod ops;
 pub mod rpc;
 pub mod tools;
 mod view;
+
+/// Set a field of a JSON object. Unlike `object[key] = value` it never panics.
+fn put(object: &mut Value, key: &str, value: Value) {
+    if object.is_null() {
+        *object = Value::Object(Map::new());
+    }
+    if let Some(fields) = object.as_object_mut() {
+        fields.insert(key.into(), value);
+    }
+}
 
 /// The mission a call names when it means the one open in MCS.
 pub const LIVE: &str = "live";

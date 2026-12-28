@@ -12,7 +12,7 @@ It works on .mission files, and on the mission open in MCS while
 SETTINGS > AI assistants allows it. It never talks to a vehicle.";
 
 fn main() -> ExitCode {
-    if std::env::args().skip(1).any(|a| a == "--help" || a == "-h") {
+    if std::env::args_os().skip(1).any(|a| a == "--help" || a == "-h") {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
     }

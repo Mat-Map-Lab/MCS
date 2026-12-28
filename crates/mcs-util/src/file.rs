@@ -35,6 +35,21 @@ pub fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     written
 }
 
+/// A file that must be new: `AlreadyExists` if there is one, even one made at this moment. On the disk
+/// when it returns.
+pub fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let mut f = std::fs::File::create_new(path)?;
+    let written = f.write_all(bytes).and_then(|()| f.sync_all());
+    drop(f);
+    if written.is_err() {
+        let _ = std::fs::remove_file(path);
+    }
+    written
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -49,6 +64,10 @@ mod tests {
             assert_eq!(std::fs::read(&file).unwrap(), b"new");
             assert_eq!(std::fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
         }
+        let file = dir.join("new").join("a.json");
+        write_new(&file, b"first").unwrap();
+        assert_eq!(write_new(&file, b"second").unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&file).unwrap(), b"first");
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

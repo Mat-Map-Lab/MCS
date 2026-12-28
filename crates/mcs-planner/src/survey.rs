@@ -791,12 +791,17 @@ fn fly_rings(poly: &[Xy], s: &SurveySettings, margin: f64, from: Option<Xy>) -> 
     (pts, rings.len())
 }
 
-/// How deep the polygon (counterclockwise) can be inset before nothing is left; no deeper than a
-/// path within MAX_POINTS could go.
-fn depth_of(ccw: &[Xy], step: f64) -> f64 {
-    let mut lo = 0.0;
-    while lo <= step * MAX_POINTS as f64 && inset_polygon(ccw, lo + step).is_some() {
+/// How deep the polygon (counterclockwise) can be inset before nothing is left. None: so deep that a
+/// spiral has far more than MAX_POINTS (going once round has a point for each side left there); each
+/// inset takes the square of the corners, so looking on could take a minute.
+fn depth_of(ccw: &[Xy], step: f64) -> Option<f64> {
+    let (mut lo, mut points) = (0.0, 0);
+    while let Some(ring) = inset_polygon(ccw, lo + step) {
         lo += step;
+        points += ring.len();
+        if points > 2 * MAX_POINTS {
+            return None;
+        }
     }
     let mut hi = lo + step;
     for _ in 0..12 {
@@ -807,7 +812,7 @@ fn depth_of(ccw: &[Xy], step: f64) -> f64 {
             hi = mid;
         }
     }
-    lo
+    Some(lo)
 }
 
 /// One line winding into the polygon from its corner `start`, and how deep it gets. Each edge is
@@ -896,14 +901,14 @@ fn wind_in(poly: &[Xy], spacing: f64, end: f64, start: usize) -> (Vec<Xy>, f64) 
 }
 
 /// A spiral over a polygon, ending where the middle is within reach. "Outward" is the same path
-/// flown backward.
-fn fly_spiral(poly: &[Xy], s: &SurveySettings, margin: f64, from: Option<Xy>) -> Flown {
+/// flown backward. None: too many waypoints.
+fn fly_spiral(poly: &[Xy], s: &SurveySettings, margin: f64, from: Option<Xy>) -> Option<Flown> {
     let outward = s.rings == RingOrder::Outward;
     let Some(ccw) = inset_polygon(&counterclockwise(poly), margin) else {
-        return (Vec::new(), 0);
+        return Some((Vec::new(), 0));
     };
     let outer = if outward == (s.turn == RingTurn::Cw) { ccw.clone() } else { reversed(&ccw) };
-    let depth = depth_of(&ccw, s.spacing);
+    let depth = depth_of(&ccw, s.spacing)?;
     let end = (depth - s.spacing / 16.0).max(depth / 2.0);
     let wind = |start: usize| wind_in(&outer, s.spacing, end, start);
     let sign = signed_area2(&outer).signum();
@@ -916,7 +921,9 @@ fn fly_spiral(poly: &[Xy], s: &SurveySettings, margin: f64, from: Option<Xy>) ->
         .map(|(i, ((_, p), _))| (i, p))
         .collect();
     let near = from.and_then(|p| nearest(&convex, p, |c| c.1)).unwrap_or(0);
-    let Some(&(near, _)) = convex.get(near) else { return (Vec::new(), 0) };
+    let Some(&(near, _)) = convex.get(near) else {
+        return Some((Vec::new(), 0));
+    };
     let mut best = wind(near);
     if let Some(from) = from.filter(|_| outward) {
         // It starts in the middle, wherever the corner it ends at puts that: at most 16 are tried
@@ -933,7 +940,7 @@ fn fly_spiral(poly: &[Xy], s: &SurveySettings, margin: f64, from: Option<Xy>) ->
     if outward {
         pts.reverse();
     }
-    (pts, (depth / s.spacing).round().max(1.0) as usize)
+    Some((pts, (depth / s.spacing).round().max(1.0) as usize))
 }
 
 // ---------------------------------------------------------------- circles
@@ -1264,7 +1271,7 @@ fn fly_area(poly: &[Xy], disc: Option<Disc>, s: &SurveySettings, margin: f64, fr
     Ok(Some(match (s.pattern, disc) {
         (SurveyPattern::Concentric | SurveyPattern::Spiral, Some(d)) => fly_round(d, s, margin, from),
         (SurveyPattern::Concentric, None) => fly_rings(poly, s, margin, from),
-        (SurveyPattern::Spiral, None) => fly_spiral(poly, s, margin, from),
+        (SurveyPattern::Spiral, None) => return Ok(fly_spiral(poly, s, margin, from)),
         (SurveyPattern::Sector, _) => fly_sector(poly, s, margin, disc).ok_or_else(outside)?,
         (SurveyPattern::Square, _) => {
             let square = fly_square(poly, s, margin, disc).ok_or_else(outside)?;
@@ -1599,6 +1606,22 @@ mod tests {
                     assert!(d < 0.0 || to_path([e, n], &p) < if d < 30.0 { 31.0 } else { 18.0 }, "{e}, {n}");
                 }
             }
+        }
+    }
+
+    /// Far too tight a spiral over an outline with many corners is refused soon, a smooth or a jagged one.
+    #[test]
+    fn a_spiral_without_end_is_refused_soon() {
+        for jag in [0.0, 3.0] {
+            let corner = |k: usize| {
+                let (a, r) = (TAU * k as f64 / 500.0, 1000.0 + jag * (k % 2) as f64);
+                pt(r * a.sin(), r * a.cos())
+            };
+            let v = survey((0..500).map(corner).collect(), with(Spiral, |s| s.spacing = MIN_SPACING));
+            let started = std::time::Instant::now();
+            let path = path_for(&v, None);
+            println!("jag {jag}: {:?} {:?}", started.elapsed(), path.problem);
+            assert!(path.problem.is_some_and(|p| p.contains("waypoints")));
         }
     }
 

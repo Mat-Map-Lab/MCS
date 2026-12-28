@@ -3,7 +3,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::ops::{self, Call, MAX_CHANGES, MAX_ITEMS, family_named};
-use crate::{LIVE, files, live, view};
+use crate::{LIVE, files, live, put, view};
 
 struct Tool {
     name: &'static str,
@@ -50,9 +50,12 @@ fn list(of: &[&str]) -> Value {
     json!({ "type": "string", "enum": of })
 }
 
+fn point() -> Value {
+    json!({ "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 })
+}
+
 fn points(about: &str, fewest: usize) -> Value {
-    let point = json!({ "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 });
-    json!({ "type": "array", "items": point, "minItems": fewest, "maxItems": MAX_ITEMS, "description": about })
+    json!({ "type": "array", "items": point(), "minItems": fewest, "maxItems": MAX_ITEMS, "description": about })
 }
 
 fn rows() -> Value {
@@ -84,7 +87,7 @@ fn item(more: Value, required: &[&str]) -> Value {
         "frame": frame(), "fields": fields(),
     });
     for (key, v) in more.as_object().into_iter().flatten() {
-        p[key] = v.clone();
+        put(&mut p, key, v.clone());
     }
     object(p, required)
 }
@@ -159,7 +162,7 @@ fn all() -> Vec<Tool> {
             name: "add_items",
             title: "Add mission commands",
             description: "Add commands to the mission, in order, at its end or before a row. DO_JUMP's jumpTo is a row number as it is after they \
-                were added; jumps already there follow their rows.",
+                were added, so it needs revision; jumps already there follow their rows.",
             properties: json!({
                 "items": { "type": "array", "minItems": 1, "maxItems": MAX_ITEMS, "items": item(json!({}), &["command"]) },
                 "before": { "type": "integer", "minimum": 1, "description": "The row they go before (needs revision); at the end when not given" },
@@ -212,7 +215,7 @@ fn all() -> Vec<Tool> {
                     "oneOf": [
                         object(json!({ "polygon": points("Corners as [lat, lon], in order", 3) }), &["polygon"]),
                         object(json!({ "circle": circle() }), &["circle"]),
-                        object(json!({ "returnPoint": points("[lat, lon]", 2)["items"] }), &["returnPoint"]),
+                        object(json!({ "returnPoint": point() }), &["returnPoint"]),
                     ]
                 },
             }),
@@ -297,7 +300,7 @@ fn survey_settings() -> Value {
         }),
         &[],
     );
-    o["description"] = json!("What isn't given has MCS's default");
+    put(&mut o, "description", json!("What isn't given has MCS's default"));
     o
 }
 
@@ -310,12 +313,16 @@ fn definition(t: Tool) -> Value {
     let mut properties = t.properties;
     let mut required = t.required.to_vec();
     if matches!(t.kind, Kind::Reads | Kind::Adds | Kind::Changes) && t.name != "convert_mission" {
-        properties["mission"] = text("The full path of a .mission file, or \"live\" for the mission open in MCS");
-        properties["vehicle"] = vehicle();
-        properties["vehicle"]["description"] = json!("What the mission is for. Needed for a file, which doesn't say; \"live\" has the one MCS plans for");
+        let mission = text("The full path of a .mission file, or \"live\" for the mission open in MCS");
+        put(&mut properties, "mission", mission);
+        let mut whose = vehicle();
+        let about = "What the mission is for. Needed for a file, which doesn't say; \"live\" has the one MCS plans for";
+        put(&mut whose, "description", json!(about));
+        put(&mut properties, "vehicle", whose);
         required.insert(0, "mission");
         if t.kind != Kind::Reads {
-            properties["revision"] = text("The revision get_mission gave. The change is refused if the mission changed since");
+            let revision = text("The revision get_mission gave. The change is refused if the mission changed since");
+            put(&mut properties, "revision", revision);
         }
     }
     json!({
