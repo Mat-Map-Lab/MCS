@@ -10,6 +10,7 @@
 extern crate mcs_web_std as std;
 
 pub mod antenna_los;
+pub mod coverage;
 pub mod frame_loop;
 pub mod radar;
 pub mod srtm;

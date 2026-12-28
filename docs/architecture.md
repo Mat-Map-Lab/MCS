@@ -313,6 +313,10 @@ crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs
                         (not Srtm's), missing squares via `Srtm::lookup`, or the Terrain Tiles pixel
                         for pixel; `range` = lowest / highest ground in a view for the color scale,
                         `generation` when terrain arrived or the setting changed
+  src/coverage.rs       what the data folder holds, for the maps' Offline coverage layer: a layer's
+                        cache read once off the UI thread into a `TileIndex` (counts per tile 8
+                        levels down), kept current by `TileStore` as tiles are written; SRTM squares
+                        and Terrain Tiles on disk, and the outline of a set of squares
   src/antenna_los.rs    a map's Antenna LOS, 2D and 3D (from the Antenna LOS plugin): terrain between the
                         GCS antenna and points along a path (geometric line, a part of the first Fresnel
                         zone, Earth curvature with k). The ground stations and radio are the

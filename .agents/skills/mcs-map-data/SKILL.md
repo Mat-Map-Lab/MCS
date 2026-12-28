@@ -18,6 +18,17 @@ edited only on SETTINGS > General (`src/settings_ui/map_data.rs`). Map types and
 - `layers_present` lists the layers with tiles (empty folders don't count).
 - **Never bundle map tiles or terrain** with MCS: the providers' terms forbid redistributing them.
 
+## Offline coverage (what the folder holds, on the maps)
+A switch in the Layers panel of the Flight and Mission maps (2D, desktop; each map its own):
+`src/map_ui/coverage.rs` colors the view by the deepest zoom level the base map's cache covers
+(the deepest of its stacked layers; RdYlBu: red none to blue full detail) and outlines and fills
+the chosen terrain on disk; land squares without it say "No terrain data" when large enough (SRTM's
+ocean, on none of the server's saved lists, is sea level: not labeled). The cells are worked out
+on a thread, at most 4096 of them (a globe is round up to zoom 14: never size by the camera's zoom
+alone). `mcs_map::coverage` reads a layer's folder once, off the UI thread, and
+`TileStore` adds each tile it writes; a new data folder clears it. A new way of writing tiles
+into the cache (a bulk download) must go through the same `written` call.
+
 ## FAA VFR sectional
 `FaaVfrSectional` is MCS's own folder in that tree: the FAA's ArcGIS service, levels 8-12, US only.
 Charts change every 56 days: editions are counted from the anchor in `tiles::chart_edition_start`. A
