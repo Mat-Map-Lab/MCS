@@ -120,8 +120,8 @@ msgstr "Carpeta de registros de telemetría"
 msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
 msgstr "Las cuadrículas de botones: Principal y los preajustes para otros tipos de vehículo, sus casillas y bloqueo; Ocultar usados del banco de botones; el marco de altitud"
 
-msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
-msgstr "Las configuraciones de joystick / mando (ejes de cualquier dispositivo, inversión, expo, zona muerta, botones) para cada tipo de vehículo"
+msgid "The joystick / gamepad profiles (axes on any device, reverse, expo, deadzone, buttons, send rate) for each kind of vehicle"
+msgstr "Los perfiles de joystick / mando (ejes en cualquier dispositivo, inversión, expo, zona muerta, botones, frecuencia de envío) para cada tipo de vehículo"
 
 msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
 msgstr "Los diccionarios de parámetros de este PC (AJUSTES > Servicios en línea), para cada versión; unos 300 KB cada uno"

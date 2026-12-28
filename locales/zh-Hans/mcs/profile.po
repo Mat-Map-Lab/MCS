@@ -120,8 +120,8 @@ msgstr "遥测日志文件夹"
 msgid "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame"
 msgstr "按钮网格：主网格及其他载具类型的预设、其图块和锁定；按钮库的“隐藏已用”；高度基准"
 
-msgid "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"
-msgstr "各类载具的摇杆 / 手柄设置（任意设备上的轴、反向、指数曲线、死区、按钮）"
+msgid "The joystick / gamepad profiles (axes on any device, reverse, expo, deadzone, buttons, send rate) for each kind of vehicle"
+msgstr "每类载具的摇杆 / 手柄配置文件（任意设备的轴、反向、指数曲线、死区、按钮、发送频率）"
 
 msgid "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each"
 msgstr "本机上的参数字典（设置 > 在线服务），每个版本一份；每份约 300 KB"

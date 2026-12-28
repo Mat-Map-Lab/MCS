@@ -269,9 +269,6 @@ msgstr "Dunkelgrün (Servos aktiv)"
 msgid "Dark red (Arm)"
 msgstr "Dunkelrot (Scharfschalten)"
 
-msgid "Delete"
-msgstr "Löschen"
-
 msgid "Delete this button"
 msgstr "Diesen Button löschen"
 
