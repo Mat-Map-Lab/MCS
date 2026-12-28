@@ -159,14 +159,14 @@ row holds. A column shows only while some item uses it, and **–** means the co
 | Lat, Lon, Alt, Frame | The position, the altitude and what the altitude is measured from                                                     |
 | Dist, Bearing, Angle | The leg that ends at this waypoint: length, true bearing and climb angle                                              |
 
-- **A faint, slanted number** means the item holds 0 and the autopilot chooses. MCS shows the value it
+- **A faint number** means the item holds 0 and the autopilot chooses. MCS shows the value it
   will use. In the picture, 50 is the plane's own waypoint radius.
-- **A yellow badge such as +1** means the item holds that many values that no column shows. Hold the
-  pointer over it to see them. MCS keeps them and writes them back unchanged.
+- **A small yellow dot** beside a row's number means the item holds values that no column shows. Hold the
+  pointer over the number to see them. MCS keeps them and writes them back unchanged.
 - **Raw P1–P4** swaps the named columns for the four raw MAVLink parameters, so you can read or set
   anything.
 
-![A mission table where item 3 has a yellow +1 badge next to its number](./images/missions/badge.webp)
+![A mission table where item 3 has a yellow dot left of its number, and the hint over it lists the value that no column shows: P4 = 90](./images/missions/badge.webp)
 
 Changing a row's command clears its values. To fit a column to its content, double-click the edge of its
 header. To see positions as DMS, UTM or MGRS, change **Position** in **SETTINGS** > **General**, or
@@ -181,7 +181,7 @@ To change one column in several rows at once:
 
 1. Click the cell in the first row.
 2. Ctrl+click the same column in the other rows, or Shift+click for a range.
-3. Type the value. Every marked cell gets it. The wheel instead moves each one by the same amount.
+3. Click one of the marked cells again, type the value and press Enter. Every marked cell gets it. The wheel instead moves each one by the same amount.
 
 ![Three altitude cells in different rows, outlined together and all showing 110](./images/missions/multi-edit.webp)
 
@@ -445,12 +445,16 @@ the ground in Auto until you tell it to start.
 1. Make TAKEOFF the first item. Without it, an armed copter on the ground refuses Auto and says
    [`Auto: Missing Takeoff Cmd`](https://github.com/ArduPilot/ardupilot/blob/master/ArduCopter/mode_auto.cpp).
 2. Hold the throttle stick all the way down.
-3. Press **Loiter** or **AltHold**, then click **Arm** twice. The propellers start to turn.
+3. Press **Loiter**, wait until the HUD still says **Ready to Arm** in that mode, then click **Arm** twice. The
+   propellers start to turn. Stabilize doesn't need a GPS position, so the copter can be ready there and still
+   refuse to arm in Loiter with `Need Position Estimate`.
 4. Press **Auto**.
 5. Start the mission in one of two ways:
    - Raise the throttle.
    - With no throttle stick, as in the simulator: in the **Actions** tab, pick **Start mission** in the list beside
      **Do Action**, then click **Do Action** twice.
+
+![A copter just after takeoff: Start mission is picked beside Do Action, the mode is Auto, and it is flying to waypoint 2](./images/missions/start-mission-copter.webp)
 
 The copter takes off at once. Don't wait long between the steps: a copter left on the ground with the throttle down
 disarms itself after a few seconds
@@ -517,6 +521,9 @@ all of it, update MCS and open the file again.
 **Import** reads `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and
 `.rally` files, `.kml` and `.kmz`, and the mission inside a flight log. A window shows what is in the file. For
 each part, choose to add it, to replace yours with it, or to leave it out. An import is one step to undo.
+
+To convert files without opening MCS, see
+[Convert missions with mcs-convert](/guide/command-line#convert-missions-with-mcs-convert).
 
 An export holds only what the other format can. Surveys become plain waypoints, and locks and overlays are
 left out. Keep a `.mission` file as your original.

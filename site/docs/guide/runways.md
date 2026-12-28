@@ -17,6 +17,8 @@ is never sent to the vehicle, only the waypoints. It is saved in the mission and
 The waypoint moves onto the runway's extended centerline and stays there: drag it, and it slides along
 the line.
 
+![A runway on the Mission Map with waypoints 4 and 5 held on its approach, their distances drawn beside it, and its settings in Elements](./images/runways/overview.webp)
+
 ## Change the runway
 
 Drag its ends on the map, or select it in **Elements** to set them exactly. Its waypoints follow, each as far
@@ -34,6 +36,8 @@ MCS names the runway as real ones are: the magnetic headings of its two directio
 Each end shows its own number on the map. Turn the runway and the name follows, unless you typed your own
 in **Elements**. A published name such as RWY 09L/27R works too, and its numbers go on the ends.
 
+![A runway's settings: name, threshold, far end, heading, length and Reverse, then the approach angle, aim point and elevation of each direction, and Show distances](./images/runways/settings.webp)
+
 ## Show the distances
 
 Turn on **Show distances** in a runway's settings to see how far each held waypoint is from the runway. The
@@ -47,6 +51,10 @@ direction has its own, so 09 and 27 can differ. The waypoints on that side of th
 altitude from it, and keep to it as they slide. With no angle, their altitudes are free.
 On a 3D map, the dashed approach line climbs from the aim point at this angle; with no angle, it lies on
 the ground.
+
+![The runway in 3D, with the approach climbing away from its threshold through waypoints 5 and 4](./images/runways/glide-path.webp)
+
+The heights in this picture are drawn five times larger than they are, with **Exaggeration** in Layers.
 
 **Aim point** is where on the runway the path leads to, counted from the end you land over: the runway's
 start, 1/4 or 1/3 of the way down, its midpoint, or its end. **Elevation** says how high the path is there,

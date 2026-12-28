@@ -18,7 +18,7 @@ controls work the same on both.
 | Red line                | The vehicle's heading.                                                                                    |
 | Orange line             | The direction to the waypoint it is flying to, while armed.                                               |
 | Purple line             | The track it has flown.                                                                                   |
-| Yellow line and numbers | The mission on the vehicle. The waypoint it is flying to is green.                                        |
+| Yellow line and numbers | The mission on the vehicle. The waypoint it is flying to is filled in.                                    |
 | Green pin               | Where you sent the vehicle with **Fly To Here**, while it is in Guided.                                   |
 | **H**                   | Home.                                                                                                     |
 | Dial at the top right   | The wind (see [Wind](#wind)).                                                                             |
@@ -160,6 +160,8 @@ Mission Map, for the base map you have chosen.
   dark blue for full detail. The scale at the bottom right gives the zoom levels.
 - **A thick pink line** goes around the terrain on this PC. Larger squares without it say **No terrain data**.
 
+![Offline coverage around Chicago: a blue area downloaded in detail within a red one with nothing, the scale of zoom levels, and a pink line around the terrain on this PC](./images/maps/offline-coverage.webp)
+
 Point at a place to read its zoom level and whether its terrain is there. It doesn't cover overlays, such as the
 sectional chart.
 
@@ -221,7 +223,7 @@ go first. A point is added for each meter or more the vehicle moves. **Clear tra
 2. Click each point along the way. Each leg shows its distance and bearing, and the end shows the total.
 3. Double-click or press Enter to finish, or Esc to cancel.
 
-![A two-leg measurement over the lake, with each leg's distance and bearing and the total](./images/maps/measure.webp)
+![A two-leg measurement from the shore out over the lake, with each leg's distance and bearing and the total](./images/maps/measure.webp)
 
 The line stays on the map until you right-click and choose **Clear measurement**.
 

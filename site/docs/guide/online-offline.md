@@ -72,7 +72,7 @@ You can add map imagery from any tile server you are allowed to use.
 2. Give it a name, and the **Kind** of map it is.
 3. Type the address with `{z}`, `{x}` and `{y}` where the tile's numbers go. **What the address may
    hold** lists the other forms.
-4. Fill in the **Attribution** the provider asks for, and the highest level it has.
+4. Fill in the **Attribution** the provider asks for, and its highest zoom level in **Max level**.
 5. Press **Add server**.
 
 It is then a source on every map, under the kind you chose. Its tiles are kept for offline use like the

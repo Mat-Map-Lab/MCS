@@ -149,7 +149,7 @@ them. The survey's **Length** counts the lines and the gaps between them, not th
 
 |                            Loiter turns off                            |                                      Loiter turns on                                      |
 | :--------------------------------------------------------------------: | :---------------------------------------------------------------------------------------: |
-| ![Rings made of waypoints](./images/surveys/concentric-waypoints.webp) | ![Rings flown as loiters, joined by short legs](./images/surveys/concentric-loiters.webp) |
+| ![Rings made of waypoints](./images/surveys/concentric-waypoints.webp) | ![Rings flown as loiters, joined by legs](./images/surveys/concentric-loiters.webp) |
 | ![A spiral made of waypoints](./images/surveys/spiral-waypoints.webp)  |    ![A spiral of half circles flown as loiters](./images/surveys/spiral-loiters.webp)     |
 
 - **Concentric** flies one loiter for each ring, with a short leg from each ring to the next.

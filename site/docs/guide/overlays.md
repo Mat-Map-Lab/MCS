@@ -14,6 +14,8 @@ from crossing its lines. To keep the vehicle inside an area, make it a [fence](/
 2. A window shows what is in it. Leave the polygons, lines and points you want to see on **Overlay**.
 3. Press **Import**.
 
+![The Import into the mission window for a KML file with a polygon, a line and a point, each set to Overlay](./images/overlays/import.webp)
+
 The shapes show on the Flight Map too. They are saved in the `.mission` file.
 
 The same window can turn polygons into fence areas instead: see
@@ -22,6 +24,8 @@ The same window can turn polygons into fence areas instead: see
 ## Change it
 
 Click the overlay in **Elements**.
+
+![An overlay on the Mission Map: a field boundary, a road and a point in light blue, with its settings in Elements](./images/overlays/map.webp)
 
 | Setting or button        | What it does                                                                                   |
 | ------------------------ | ---------------------------------------------------------------------------------------------- |

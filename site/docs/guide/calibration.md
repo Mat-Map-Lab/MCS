@@ -42,6 +42,8 @@ right place and turns the right way.
 | **Omni rover**  | `FRAME_TYPE` too                                 | [Omni3, OmniX, OmniPlus or Omni3Mecanum](https://ardupilot.org/rover/docs/rover-motor-and-servo-configuration.html)                                                                                                           | Yes                          |
 | **Sub**         | `FRAME_CONFIG`                                   | [The thruster layout](https://ardupilot.org/sub/docs/sub-frames.html)                                                                                                                                                         | Yes                          |
 
+![The FRAME group in the Full Parameter Tree, with the list of frame classes open at 1: Quad](./images/calibration/frame.webp)
+
 A traditional helicopter has its own firmware, with the class already set.
 [Don't change it](https://ardupilot.org/copter/docs/frame-type-configuration.html).
 

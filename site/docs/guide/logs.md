@@ -99,7 +99,7 @@ You can open several Log Maps and Log Graphs, for example to look at two sets of
 switches, fields and stretch of time. They all show the same log, and pointing at a moment on one shows it
 on the others.
 
-![The Log Map: the flown track in blue over the dashed mission, two circles round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
+![The Log Map: the flown track in blue beside the yellow mission line, a circle flown round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
 
 ## Read the messages
 

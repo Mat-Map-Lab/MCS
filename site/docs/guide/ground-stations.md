@@ -25,6 +25,8 @@ mission's when no vehicle's home is known. You can't delete it.
 | **Use for Antenna LOS** | Turn it off to keep the station in the mission without checking it                               |
 | **Vehicle now**         | The line of sight to the vehicle at this moment, while **Antenna LOS** is on                       |
 
+![The settings of a ground station named North crew: color, position, height and Use for Antenna LOS, with the Antenna LOS settings below](./images/ground-stations/settings.webp)
+
 Hiding a station with the eye on its row takes its marker off the maps. **Antenna LOS** still uses it.
 
 ## Check the antenna's line of sight
@@ -39,7 +41,7 @@ route. Radio links often fail there.
 4. Choose a **Criterion**, described below.
 5. Look at the route's colors, and at **Obstructed** under the settings.
 
-![The route in 3D colored green, with a short red stretch behind downtown labeled Blocked, about 23 seconds, and the ground station's settings below](./images/view-3d/antenna-los.webp)
+![The route in 3D colored green, with two red stretches over downtown labeled Blocked, about 33 and 37 seconds, and the ground station's settings in Elements on the right](./images/ground-stations/antenna-los.webp)
 
 | Color  | Meaning                                                                        |
 | ------ | ------------------------------------------------------------------------------ |
@@ -64,6 +66,8 @@ each blocked stretch lasts.
 
 To cover a gap, raise the antenna or the route, or [add a second station](#add-a-ground-station). **Overlap** then
 shows where both see the vehicle, which is where you can hand over the link.
+
+![Two ground stations checked on the map: most of the route is purple and labeled Overlap, with a short red stretch downtown labeled Blocked, about 22 seconds](./images/ground-stations/overlap.webp)
 
 ::: warning
 This checks terrain only. It knows nothing of your radio's power, antenna pattern, interference or trees.

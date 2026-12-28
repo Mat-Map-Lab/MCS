@@ -62,7 +62,7 @@ On **MISSION**, the same tools and right-click menu work in 3D as on the flat ma
 - **The vehicle's track.** The selected vehicle's track, heading and target bearing are drawn too.
   **Clear track**, among the tools and in the right-click menu, empties the track.
 
-![Waypoint 3 dragged upward in 3D, with a label showing its new altitude of 407 m relative to home](./images/view-3d/altitude.webp)
+![Waypoint 3 dragged upward in 3D, with a label showing its new altitude of 396 m relative to home](./images/view-3d/altitude.webp)
 
 The yellow line in the picture is the mission still on the vehicle. Press **⇧ Write** to send the change.
 
@@ -95,10 +95,10 @@ in 3D. See [Ground stations](/guide/ground-stations#check-the-antenna-s-line-of-
 On **FLIGHT**, the 3D view shows the vehicle at its height, turned the way it's really turned, with its
 track behind it.
 
-![The plane from behind in the Chase camera, flying along the yellow mission line toward waypoint 3, with its purple track behind it](./images/view-3d/chase.webp)
+![The plane from behind in the Chase camera, flying toward waypoint 3 beside the yellow mission line, with its purple track behind it](./images/view-3d/chase.webp)
 
 The lines ahead of it are its heading and the bearing to its target. The yellow line is the mission on the
-vehicle, and the waypoint it's flying to is green. **Clear track** empties the track.
+vehicle, and the waypoint it's flying to is filled in. **Clear track** empties the track.
 
 With **Antenna LOS** on, a ground station's settings show under **Vehicle now** whether it sees the vehicle
 at this moment.

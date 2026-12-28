@@ -104,7 +104,7 @@ counting MCS's heartbeats and its GCS failsafe can trigger.
 connect to MCS instead of the vehicle. It sees everything the vehicle sends. You can also
 [open MCS in a browser](#open-mcs-in-a-browser) on another device.
 
-![The GCS Relay page: a TCP server on port 14552 for this PC only, set to Monitor only, with one ground station connected](./images/connections/relay.webp)
+![The GCS Relay page: a TCP server on port 14850 for this PC only, set to Monitor only, with one ground station connected](./images/connections/relay.webp)
 
 1. Add an endpoint with one of the buttons at the bottom.
 2. Check its port, **Access** and **Allowed** addresses. **UDP to an address** and **Serial port** start
