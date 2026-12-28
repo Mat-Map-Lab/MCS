@@ -504,9 +504,6 @@ msgstr "Copter"
 msgid "Copter motors: all ESCs at once"
 msgstr "Мотори Copter: усі ESC одразу"
 
-msgid "Copy"
-msgstr "Копіювати"
-
 msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
 msgstr "Копіювати файли з цього ПК у цю папку (кожен перевіряється за CRC32 апарата)"
 

@@ -179,6 +179,24 @@ It works with ArduPilot planes, copters, rovers, boats and subs, but not with PX
 works, and so does any joystick, throttle or pedals that Windows lists as a game controller. Each kind of
 vehicle has its own setup.
 
+### Keep several profiles
+
+A profile is a setup with a name: its axes, buttons and send rate. Make one for each controller, or a
+gentle one for a new pilot.
+
+1. Press **+ New profile**. It starts as a copy of the one you see.
+2. Type its name in the field beside the list, and press **Enter**.
+3. Change its axes and buttons.
+
+Pick a profile from the **Profile** list before you turn the joystick on. MCS keeps your choice for each
+kind of vehicle.
+
+### Change the send rate
+
+**Send rate** is how many times a second MCS sends the sticks, from 5 to 50 Hz. The default, 25 Hz, suits
+most links. Lower it if a slow telemetry radio lags. If the rate is too slow for the vehicle's own timeouts,
+the panel warns you, or doesn't let you turn the joystick on.
+
 ### Set up the axes
 
 1. Connect to the vehicle and plug in the device.

@@ -1,0 +1,44 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add MCS to the assistant's MCP servers. Most take this in their settings file:"
+msgstr "アシスタントのMCPサーバーにMCSを追加します。多くの場合、設定ファイルに次の内容を記述します:"
+
+msgid "An AI assistant that supports MCP (Model Context Protocol) can plan missions with MCS's own tools: waypoints, fences, rally points and surveys. It can't send anything to a vehicle: look the mission over, then write it yourself."
+msgstr "MCP(Model Context Protocol)対応のAIアシスタントは、MCSのツールでミッションを計画できます: ウェイポイント、フェンス、ラリーポイント、サーベイ。機体には何も送信できません。ミッションを確認してから、ご自身で書き込んでください。"
+
+msgid "Assistants on this PC see the mission as you edit it and can change it. Each change is one step in Undo, named \"MCP: …\". Off: they can only work on mission files."
+msgstr "このPCのアシスタントは、編集中のミッションを見て変更できます。変更はそれぞれ「元に戻す」の1ステップになり、「MCP: …」という名前が付きます。オフ: ミッションファイルのみ操作できます。"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Could not open it: {error}"
+msgstr "開けませんでした: {error}"
+
+msgid "Last change: {what}, just now"
+msgstr "最後の変更: {what}(たった今)"
+
+msgid "Last change: {what}, {minutes} min ago"
+msgstr "最後の変更: {what}({minutes}分前)"
+
+msgid "Let AI assistants read and change the open mission"
+msgstr "開いているミッションの読み取りと変更をAIアシスタントに許可する"
+
+msgctxt "AI assistants can't reach the open mission"
+msgid "Off"
+msgstr "オフ"
+
+msgid "Open to assistants on this PC"
+msgstr "このPCのアシスタントに公開中"
+
+msgid "Opening…"
+msgstr "開いています…"
+
+msgid "Set up an assistant"
+msgstr "アシスタントの設定"
+
+msgid "The mission open here"
+msgstr "ここで開いているミッション"

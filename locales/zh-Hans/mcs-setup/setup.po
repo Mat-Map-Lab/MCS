@@ -498,9 +498,6 @@ msgstr "Copter"
 msgid "Copter motors: all ESCs at once"
 msgstr "Copter 电机：所有电调同时校准"
 
-msgid "Copy"
-msgstr "复制"
-
 msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
 msgstr "将本机文件复制到此文件夹（每个文件由载具的 CRC32 校验）"
 

@@ -57,6 +57,9 @@ msgstr "Uma camada transparente (rótulos, cartas) desenhada sobre as imagens de
 msgid "AHRS / HUD"
 msgstr "AHRS / HUD"
 
+msgid "AI assistants"
+msgstr "Assistentes de IA"
+
 msgid "Add a release"
 msgstr "Adicionar uma versão"
 
@@ -432,6 +435,9 @@ msgstr "Rótulo"
 
 msgid "Language"
 msgstr "Idioma"
+
+msgid "Let an AI assistant on this PC plan with you: mission files, or the mission open here (MCP)"
+msgstr "Planeje com um assistente de IA neste PC: arquivos de missão ou a missão aberta aqui (MCP)"
 
 msgctxt "color scheme"
 msgid "Light"

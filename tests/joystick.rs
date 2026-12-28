@@ -19,6 +19,7 @@ use mcs::transfer::Transfer;
 use mcs_joystick::mapping::{ButtonAction, ButtonBinding, JoystickConfig, JoystickPreset};
 use mcs_joystick::pad::{FakePads, PadState, gamepad_info};
 use mcs_logic::runner::{Logic, LogicOptions};
+use mcs_ui::draw::testing::Hand;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
@@ -355,6 +356,43 @@ fn the_panel_turns_it_on_and_off() {
     assert!(texts.iter().any(|t| t.starts_with("Driving vehicle 1.")), "{texts:?}");
     r.draw(Some(at));
     r.assert_released();
+}
+
+/// A profile added, named and deleted on the panel, with a rate of its own.
+#[test]
+fn profiles_on_the_panel() {
+    let mut r = rig();
+    let js = r.js.handle();
+    let (commands, snapshot) = (r.commands.clone(), r.commands.hub.snapshot());
+    let mut panel = |ui: &mut egui::Ui| {
+        let env = Env {
+            commands: &commands,
+            snapshot: Some(&snapshot),
+            v: snapshot.vehicles.first(),
+        };
+        r.js.ui(ui, env);
+    };
+    let left = egui::PointerButton::Primary;
+    let rate = || js.view(JoystickPreset::Plane).setup.rate_hz;
+    let mut hand = Hand::new(1300.0, 800.0);
+    hand.frame(vec![], &mut panel);
+    hand.frame(vec![], &mut panel);
+    assert_eq!(js.profile_shown(JoystickPreset::Plane), None, "only one");
+    hand.click("+ New profile", left, &mut panel);
+    assert_eq!(js.profile_shown(JoystickPreset::Plane).as_deref(), Some("Profile 2"));
+    // The rate: typed over the old one, taken on leaving the field.
+    hand.click("25", left, &mut panel);
+    hand.write("10", &mut panel);
+    hand.click("Send rate", left, &mut panel);
+    assert_eq!(rate(), 10);
+    hand.click("10", left, &mut panel);
+    hand.write("500", &mut panel);
+    hand.click("Send rate", left, &mut panel);
+    assert_eq!(rate(), 10, "out of range: the old one stays");
+    hand.click("Delete", left, &mut panel);
+    hand.click("Delete it?", left, &mut panel);
+    assert_eq!(js.profile_shown(JoystickPreset::Plane), None);
+    assert_eq!(rate(), 25, "the first profile kept its own");
 }
 
 #[test]

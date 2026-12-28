@@ -504,9 +504,6 @@ msgstr "Copter"
 msgid "Copter motors: all ESCs at once"
 msgstr "מנועי Copter: כל ה־ESC יחד"
 
-msgid "Copy"
-msgstr "העתקה"
-
 msgid "Copy files from this PC into this folder (each checked by the vehicle's CRC32)"
 msgstr "העתקת קבצים מהמחשב הזה לתיקייה זו (כל אחד נבדק ב-CRC32 של הכלי)"
 
