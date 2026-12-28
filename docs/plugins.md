@@ -127,12 +127,13 @@ when the value is empty, or when it is a flag that is off.
 | `{plugin}`     | The plugin's folder.                                                                                     |
 | `{run}`        | The run folder. The run writes its result here. Runs only.                                               |
 | `{job}`        | `job.json` in the run folder: everything below as JSON. Runs only.                                       |
-| `{mission}`    | The planned mission as a Mission Planner `.waypoints` file (`QGC WPL 110`). Needs `inputs: ["mission"]`. |
-| `{terrainDir}` | MCS's SRTM folder (`.hgt` tiles), filled for the mission's area. Needs `inputs: ["terrain"]`.            |
+| `{mission}`    | The planned mission as a Mission Planner `.waypoints` file (`QGC WPL 110`). Needs `inputs: ["mission"]`. Runs only. |
+| `{terrainDir}` | MCS's SRTM folder (`.hgt` tiles), filled for the mission's area. Needs `inputs: ["terrain"]`. Runs only. |
 | `{<param id>}` | A param's value. A flag that is on becomes its `arg`.                                                    |
 
 `job.json` has `protocol`, `plugin`, `run`, `params`, and when asked for: `mission` (the file),
-`home` (`lat`, `lon`, `altM`), `terrainDir` and `terrainHasOcean`.
+`home` (`lat`, `lon`, `altM`), `terrainDir` and `terrainHasOcean`. A run that asks for the mission
+fails if fewer than two places are in it, home counted.
 
 ### Params
 

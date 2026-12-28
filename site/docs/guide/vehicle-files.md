@@ -42,7 +42,7 @@ Transfers show their speed and time left, and **Cancel** stops them. While the v
 asks before a transfer, because it shares the telemetry link.
 
 ::: tip
-For flight logs, use **Download via MAVLink…** on REVIEW instead. It is several times faster. See
+For flight logs, use **Download via MAVLink…** instead, here or on REVIEW. It is several times faster. See
 [Logs and playback](/guide/logs#get-the-onboard-log).
 :::
 
@@ -185,6 +185,9 @@ The vehicle must be disarmed. **Cancel** before the erase leaves the old firmwar
 
 If loading stops after the erase, the board has no working firmware but isn't lost. It waits in its
 bootloader; load the firmware again.
+
+To load firmware without the MCS window, use the command-line tool
+[mcs-flash](/guide/command-line#load-firmware-with-mcs-flash).
 
 ### Bootloader
 

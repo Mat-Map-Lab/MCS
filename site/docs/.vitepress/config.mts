@@ -27,6 +27,7 @@ export default defineConfig({
             { text: "Getting started", link: "/guide/getting-started" },
             { text: "A tour of MCS", link: "/guide/tour" },
             { text: "Safety", link: "/guide/safety" },
+            { text: "Troubleshooting", link: "/guide/troubleshooting" },
           ],
         },
         {
@@ -36,6 +37,7 @@ export default defineConfig({
             { text: "Maps and layers", link: "/guide/maps" },
             { text: "Actions and modes", link: "/guide/actions" },
             { text: "Graphs and link quality", link: "/guide/graphs" },
+            { text: "Joystick", link: "/guide/joystick" },
             { text: "Video", link: "/guide/video" },
           ],
         },
@@ -44,8 +46,17 @@ export default defineConfig({
           items: [
             { text: "Missions", link: "/guide/missions" },
             { text: "Fence and rally points", link: "/guide/fence-rally" },
-            { text: "Surveys", link: "/guide/surveys" },
             { text: "3D view", link: "/guide/view-3d" },
+            {
+              text: "Elements",
+              link: "/guide/missions#elements",
+              items: [
+                { text: "Surveys", link: "/guide/surveys" },
+                { text: "Runways", link: "/guide/runways" },
+                { text: "Ground stations", link: "/guide/ground-stations" },
+                { text: "Overlays", link: "/guide/overlays" },
+              ],
+            },
           ],
         },
         {
@@ -76,6 +87,7 @@ export default defineConfig({
             { text: "Online, offline and map data", link: "/guide/online-offline" },
             { text: "Plugins", link: "/guide/plugins" },
             { text: "AI assistants", link: "/guide/ai-assistants" },
+            { text: "Command line", link: "/guide/command-line" },
           ],
         },
         {

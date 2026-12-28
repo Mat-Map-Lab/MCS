@@ -5,8 +5,9 @@ description: "Use when changing the Actions panel: arm / mode / waypoint / speed
 
 # The Actions panel and Fly To Here
 
-`crates/ui/mcs-services/src/actions/`: `Commands` (sending, for the whole app; `mod.rs`), the grid and its presets (`grid.rs`), the
+`crates/ui/mcs-services/src/actions/`: the panel (`mod.rs`), the grid and its presets (`grid.rs`), the
 tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions tab).
+`crates/ui/mcs-pages/src/commands.rs`: `Commands` (sending, for the whole app).
 `src/map_ui/fly_to.rs`, `src/map_ui/guided.rs`: Fly To Here and its pin.
 
 - **Commands** go out on a thread each (`Commands::run`) and say in Messages what was sent or why not.
@@ -32,14 +33,15 @@ tiles (`tiles.rs`), the page that arranges them (`editor.rs`: SETTINGS > Actions
 - **Loiter radius** writes WP_LOITER_RAD / LOIT_RADIUS and keeps its sign: negative = anticlockwise.
 - **Hardware safety switch** ("Servos Safed" / "Servos Active"): state = SYS_STATUS MOTOR_OUTPUTS
   enabled (`VehicleState.outputs_active`); toggle = DO_SET_MODE base mode 128
-  (MAV_MODE_FLAG_DECODE_POSITION_SAFETY), custom 1 = safe, 0 = live. Safing is click, then hold 3 s.
+  (MAV_MODE_FLAG_DECODE_POSITION_SAFETY), custom 1 = safe, 0 = live. Safing is click, then hold 3 s by
+  default (SETTINGS > Confirmations).
 
 ## Fly To Here
 - `mcs_vehicle::mission::fly_to`: DO_SET_MODE Guided, up to 3 s for the heartbeat to show it (else
   nothing is sent), then MISSION_ITEM_INT `current = 2` at the point. It takes the transfer lock now
   or not at all: a point sent minutes later would be a surprise.
-- "Fly To Here" = current altitude, asks first. "Alt…" asks altitude and frame in a window, the frame
-  starting as `plan.defaultFrame`.
+- "Fly To Here" = current altitude, asks first. "Fly To Here Alt…" asks altitude and frame in
+  a window, the frame starting as `plan.defaultFrame`; its Fly button runs on the first click by default.
 - An accepted point gets a green pin, with the loiter circle for planes and rovers, while the
   vehicle stays in the Guided mode number `fly_to` returned.
 - ArduPilot only: PX4 would need DO_REPOSITION (`blocked` says so).

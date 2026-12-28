@@ -69,7 +69,7 @@ The rehearsal reads the settings; it doesn't test the vehicle. Test the real thi
 | **Geofence** | The vehicle crosses the fence. Draw it on [MISSION](/guide/fence-rally).                        | [Geofencing](https://ardupilot.org/copter/docs/common-geofencing-landing-page.html)                                                                                                                    |
 
 - **Copter** acts once, by default 1 second after losing the radio, or 5 seconds after losing the ground station. If it is landed, or in Stabilize or Acro with the throttle at the bottom, it **disarms**.
-- **Plane** acts in two steps after losing the radio: the **Short action**, by default a circle, then the **Long action**, by default RTL. A lost ground station uses only the long one.
+- **Plane** acts in two steps after losing the radio: the **Short action**, then the **Long action**. By default it circles, then flies RTL. In Auto and Guided, though, the defaults let it **carry on** with what it was doing: to bring it home from there too, set **Long action** to RTL. A QuadPlane in a hovering mode, such as QLOITER, lands by default. A lost ground station uses only the long action.
 - **Rover** uses one **Action** for both the radio and the ground station.
 
 With the ground station's settings on this page is **This GCS ID**. Check that it says MCS's ID is the same as the vehicle's. If they differ, the page warns you that the GCS failsafe doesn't count MCS's heartbeats.
@@ -91,10 +91,10 @@ The channel's value now is in the **Radio lost** lane.
 ### Test on the bench
 
 ::: warning
-Remove the propellers. This test arms the motors.
+Remove the propellers, and lift the wheels of a rover off the ground. This test arms the motors, and the failsafe can run them.
 :::
 
-1. Arm in a mode you fly by hand, and raise the throttle a little.
+1. Arm in a mode you fly by hand. On a copter, raise the throttle to about the middle: at the bottom, it disarms instead of changing mode.
 2. Turn the transmitter off.
 3. Check that the mode changes to the action you set. The HUD on [FLIGHT](/guide/flight) shows the mode.
 4. Turn the transmitter on again, and practice taking control back with the mode switch.
@@ -181,12 +181,12 @@ A motor test spins the motors for real, and **skips the arming checks**. Take ev
 ![Motor Test: the frame from above with motor A spinning, its letter, output and direction beside each motor, and the Spin and Stop buttons](./images/vehicle-setup/motor-test.webp)
 
 1. **Take all the propellers off.**
-2. Check that **Frame** names your frame. If it doesn't, stop, and correct the frame in the parameters first.
+2. Check that **Frame** names your frame. If it doesn't, stop, and [set the frame](/guide/calibration#set-the-frame) first.
 3. Leave **Throttle** at 5 % and **Duration** at 2 s.
 4. Connect the flight battery.
 5. Click **Spin A**, then click again when it asks **Spin A? Props off?** The button also names the motor's output, such as **Motor 1**.
 6. Check that the motor marked A in the diagram turned, and in the direction of its arrow.
-7. Repeat for every letter. A is the first motor clockwise from the front, and the letters go on clockwise.
+7. Repeat for every letter. A is the motor at the front, or the first one clockwise from it, and the letters go on clockwise.
 8. Disconnect the battery.
 
 **■ Stop** ends a test early. If MCS says **Stop not confirmed**, press it again, and be ready to unplug the battery. **Spin all in sequence** runs every motor in turn.

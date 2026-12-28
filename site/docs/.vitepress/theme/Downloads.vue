@@ -21,9 +21,9 @@ const kind = (a: Asset) =>
     : a.name.endsWith("-portable.zip")
       ? "Windows portable (zip, no install)"
       : a.name.endsWith(".deb")
-        ? "Linux .deb (untested)"
+        ? "Linux .deb (less tested)"
         : a.name.endsWith(".rpm")
-          ? "Linux .rpm (untested)"
+          ? "Linux .rpm (less tested)"
           : a.name.endsWith("_aarch64.dmg")
             ? "macOS, Apple Silicon (untested)"
             : a.name.endsWith("_x64.dmg")

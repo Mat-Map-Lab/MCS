@@ -31,6 +31,8 @@ file stays in the `logs` folder itself.
 To change the folder or turn recording off, open SETTINGS > **General** > **Telemetry logs**. A change
 applies from the next connection. **Logs folder** on REVIEW opens the folder.
 
+The log of what MCS itself did is something else: see [MCS's own log](/guide/troubleshooting#mcs-s-own-log).
+
 ## Get the onboard log
 
 ArduPilot normally starts an onboard log when you first arm. ArduPilot's page on
@@ -97,7 +99,7 @@ You can open several Log Maps and Log Graphs, for example to look at two sets of
 switches, fields and stretch of time. They all show the same log, and pointing at a moment on one shows it
 on the others.
 
-![The Log Map: the flown track in blue over the dashed mission, two circles round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
+![The Log Map: the flown track in blue beside the yellow mission line, a circle flown round waypoint 4, and a numbered bookmark](./images/logs/map.webp)
 
 ## Read the messages
 

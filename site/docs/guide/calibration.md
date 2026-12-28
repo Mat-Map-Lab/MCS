@@ -19,9 +19,54 @@ Take the propellers off before you calibrate anything on the bench, and keep the
 1. Connect to the vehicle ([Connections](/guide/connections)) and leave it disarmed. The calibration buttons are off while it is armed.
 2. Wait until the parameters are read. If a page says they weren't read, click **Refresh Params**.
 3. If the autopilot is not mounted with its arrow pointing forward, set `AHRS_ORIENTATION` first, in **VEHICLE > Full Parameter Tree** ([Parameters](/guide/parameters)).
-4. Calibrate the accelerometers, then the compasses, then the radio. If your ESCs need it, calibrate them last.
+4. On a new vehicle, [set the frame](#set-the-frame).
+5. Calibrate the accelerometers, then the compasses, then the radio. If your ESCs need it, calibrate them last.
 
 Some results only take effect after a restart. A **Reboot needed** banner then appears on the setup pages: click **⟳ Reboot autopilot**, then click again to confirm. The link drops for a few seconds.
+
+## Set the frame
+
+The frame tells ArduPilot how many motors there are, where they sit and which way each one turns. MCS has no page for it:
+set it in **VEHICLE > Full Parameter Tree**.
+
+::: danger A wrong frame can flip the vehicle on takeoff
+Take the propellers off before you change the frame. Keep them off until **Motor Test** shows that every motor is in the
+right place and turns the right way.
+:::
+
+| Vehicle         | Parameters                                       | Values                                                                                                                                                                                                                        | Reboot after                 |
+| --------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| **Multicopter** | `FRAME_CLASS`, `FRAME_TYPE`                      | [Class](https://ardupilot.org/copter/docs/parameters.html#frame-class): Quad, Hexa, Octa and so on. [Type](https://ardupilot.org/copter/docs/parameters.html#frame-type): Plus, X, H and so on. Tricopters don't use the type | Yes                          |
+| **QuadPlane**   | `Q_ENABLE`, then `Q_FRAME_CLASS`, `Q_FRAME_TYPE` | [ArduPilot's list](https://ardupilot.org/plane/docs/quadplane-frame-setup.html). See the steps below                                                                                                                          | Yes, twice                   |
+| **Rover, boat** | `FRAME_CLASS`                                    | [Rover, Boat or BalanceBot](https://ardupilot.org/rover/docs/parameters.html#frame-class)                                                                                                                                     | ArduPilot doesn't ask for it |
+| **Omni rover**  | `FRAME_TYPE` too                                 | [Omni3, OmniX, OmniPlus or Omni3Mecanum](https://ardupilot.org/rover/docs/rover-motor-and-servo-configuration.html)                                                                                                           | Yes                          |
+| **Sub**         | `FRAME_CONFIG`                                   | [The thruster layout](https://ardupilot.org/sub/docs/sub-frames.html)                                                                                                                                                         | Yes                          |
+
+![The FRAME group in the Full Parameter Tree, with the list of frame classes open at 1: Quad](./images/calibration/frame.webp)
+
+A traditional helicopter has its own firmware, with the class already set.
+[Don't change it](https://ardupilot.org/copter/docs/frame-type-configuration.html).
+
+For a multicopter:
+
+1. Search for `FRAME_` and pick both values from the list under **Options**.
+2. Press **⇪ Write Params**.
+3. Reboot the autopilot, for example with **Reboot Vehicle** in the [Actions tab](/guide/actions#other-commands).
+4. Connect again if MCS doesn't by itself, and press **⟳ Refresh Params**.
+5. Open **VEHICLE > Motor Test**. **Frame** must name your frame, and the diagram, if there is one, must match your
+   vehicle. Then [test each motor](/guide/vehicle-setup#motor-test), without propellers.
+
+For a QuadPlane:
+
+1. Set `Q_ENABLE` to 1 and press **⇪ Write Params**. MCS reads the list again, and the other `Q_` parameters appear.
+2. Reboot the autopilot, and press **⟳ Refresh Params**. The lifting motors normally start at output 5.
+3. Set `Q_FRAME_CLASS` and `Q_FRAME_TYPE`, and press **⇪ Write Params**.
+4. Reboot once more: ArduPlane sets up its lifting motors
+   [only when it starts](https://github.com/ArduPilot/ardupilot/blob/master/ArduPlane/quadplane.cpp).
+5. Check the frame on **Motor Test**, as in step 5 above.
+
+[Tailsitters](https://ardupilot.org/plane/docs/guide-tailsitter.html) and
+[tilt rotors](https://ardupilot.org/plane/docs/guide-tilt-rotor.html) need more parameters than these.
 
 ## Preflight check
 

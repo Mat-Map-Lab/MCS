@@ -3,8 +3,8 @@
 A release is one step: **Actions, "release", Run workflow** (on main). GitHub Actions
 (`.github/workflows/release.yml`) builds the Windows installer and portable zip (with the ArduPilot
 SITL simulators), the Linux `.deb` and `.rpm`, and the source of the GPL / LGPL binaries they ship;
-installs and starts each; commits the version to main, tags it and publishes the GitHub Release. No pull request, no tag or draft by hand: you look again only if it
-fails.
+installs and starts each; commits the version to main, tags it and publishes the GitHub Release. No
+pull request, no tag or draft by hand: you look again only if it fails.
 
 1. **Run it:** Actions, "release", Run workflow, branch main (or
    `gh workflow run release.yml -f bump=minor`):
@@ -18,6 +18,7 @@ fails.
      run's artifacts). It may run on any branch.
 2. **What the workflow does:**
    - checks the version (never older than main's, not already tagged);
+   - checks that every text is translated (`node scripts/i18n.mjs --check`): one missing fails it;
    - runs every check of `check.yml`, unless main's head already passed it (every push to main
      runs it; one still running is waited for);
    - builds the packages with `build.yml` as that version (`node scripts/set-version.mjs`), from
@@ -45,14 +46,14 @@ fails.
      error in the log fails it.
      The pictures of the windows and their texts are the run's artifacts. A failure stops the release here, like a
      failed build; dry runs, nightlies and pull requests that change the packaging test too;
-   - attests the installer, the portable zip and the Linux packages
+   - attests the installer, the portable zip, the Linux packages and the web planner and demo
      (`actions/attest-build-provenance`: a signed record of the commit and workflow that built
      each, checked with `gh attestation verify <file> --repo Mat-Map-Lab/MCS`);
    - only when everything built: commits "Version <version>" (`scripts/set-version.mjs`) on top of
      the commit it built and tags that `v<version>`, so MCS's own source is the tagged code; then
      merges it into main (a fast-forward, or a merge if main moved during the build);
    - publishes the GitHub Release for the tag with the installer, the portable zip, the Linux
-     packages **and the Cygwin source packages as separate assets**,
+     packages, the web planner and demo (`mcs-web-*.zip`) **and the Cygwin source packages as separate assets**,
      and notes that link the ArduPilot commit of the simulators, followed by the merged pull
      requests.
 
@@ -71,8 +72,9 @@ The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download
 published release or nightly by itself: nothing to update there.
 
 A release carries the web planner and the web demo (`build.yml`, `scripts/build-web.mjs`). Publishing
-one (not a nightly) also publishes the website as it is in that release (`pages.yml`), but the planner and demo on it stay
-those of 0.10.0 until the repository variable `WEB_RELEASE` names another release, or `latest`.
+one (not a prerelease) also publishes the website as it is in that release (`pages.yml`). Which
+release's planner and demo it shows is the repository variable `WEB_RELEASE`: a tag, or `latest`
+(set since 2026-12-27); unset, 0.10.0's.
 `planner-image.yml` builds and tests the web planner's container image; it publishes it only when the
 repository variable `PUBLISH_PLANNER_IMAGE` is `true`.
 
@@ -128,7 +130,9 @@ A dry run needs none of this.
 `node scripts/package.mjs` makes this PC's packages, in `target/package/`. On Windows: first
 `node scripts/fetch-sitl.mjs --update` (read the `packaging/sitl-bundle/NOTICE.txt` it writes: it is
 what ships) and `node scripts/fetch-cygwin-sources.mjs` (run it again after every `--update`; the
-source packages are in `target/package/third-party-source/`). NSIS is downloaded once, its SHA-256
+source packages are in `target/package/third-party-source/`). On every system it also builds the page
+MCS serves to browsers, which needs `rustup target add wasm32-unknown-unknown` and
+`cargo install --locked "wasm-bindgen-cli@$(node scripts/wasm-bindgen-version.mjs)"`. NSIS is downloaded once, its SHA-256
 checked. On Linux, install the packages in `.github/actions/linux-deps/action.yml` and
 `cargo install cargo-deb cargo-generate-rpm` first. On macOS (Xcode command line tools) it makes the
 `.dmg` for your Mac; for the other one, `rustup target add <target>` and

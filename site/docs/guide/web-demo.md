@@ -22,7 +22,7 @@ Field in Chicago when the page opens. Everything it reports is made up.
 - **[MISSION](/guide/missions):** edit the mission, **Read** it from the plane and **Write** it back; the plane flies
   what you write. Open and save mission files with the **File** menu, as in the
   [web planner](/guide/web-planner).
-- **[VEHICLE](/guide/parameters):** read the plane's parameters (a few dozen, with descriptions), change them, and
+- **[VEHICLE](/guide/parameters):** read the plane's parameters (about 190, half of them with descriptions), change them, and
   see the setup pages that work without real hardware.
 - **[SIMULATE](/guide/simulator):** the same screen as in the desktop app, running the demo plane instead of
   ArduPilot's simulator. Pick a start position on the map, a heading and a speed-up, and

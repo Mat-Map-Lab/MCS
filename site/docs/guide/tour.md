@@ -30,9 +30,9 @@ From left to right:
 - **RESET SCREENS** puts the built-in screens and their panels back as they came. Click it twice. Screens you made are not changed. Use it when a panel has gone missing.
 - **The network state**: **Online**, **Mirrors only** or **Offline**. See [below](#the-network-state).
 - **LOG** names the flight log that is open, or says **No log**.
-- **⚙** opens a small menu: units, resetting the layout, the **Debug bar**, **Report an issue…** and **About MCS…**
+- **⚙** opens a small menu: units, resetting the layout, the **Debug bar**, **Report an issue…** ([how to report a bug](/guide/troubleshooting#report-a-bug)) and **About MCS…**
 - **The padlock** locks screens and panels, so nothing can be moved or closed by accident in the field.
-- **The vehicle list** picks which vehicle, or which device on the link, MCS shows.
+- **The vehicle list** picks which vehicle MCS shows, or which other device on the link to read parameters from.
 - **The connection controls** and **CONNECT** / **DISCONNECT**. See [Getting started](/guide/getting-started#connect-to-a-vehicle).
 
 **DISCONNECT** asks for a second click while the vehicle is armed.
@@ -73,7 +73,7 @@ Read [Missions](/guide/missions), [Fence and rally points](/guide/fence-rally), 
 
 Open an onboard log (`.bin`, or `.ulg` from PX4) or a telemetry log (`.tlog`) to graph it, see its path on the map, read its messages and play it back. MCS records a telemetry log of every connection.
 
-![The REVIEW screen with no log open: Open log, Download via MAVLink and Logs folder](./images/overview/review.webp)
+![The REVIEW screen with a log open: its altitude graphed, the flight path on the map, its messages, and the playback controls](./images/overview/review.webp)
 
 Read [Logs and playback](/guide/logs).
 
@@ -104,7 +104,7 @@ How MCS itself looks and works.
 | Controls    | Buttons & Switches, Logic Functions, Actions tab, Confirmations | [Buttons and logic functions](/guide/logic), [Actions and modes](/guide/actions)                                               |
 | Display     | AHRS / HUD, ADS-B traffic                                       | [HUD](/guide/hud), [Maps and layers](/guide/maps)                                                                              |
 | Connections | GCS Relay, RTK / GPS Inject, Video streams, Online services     | [Connections, relay and RTK](/guide/connections), [Video](/guide/video), [Online, offline and map data](/guide/online-offline) |
-| Program     | General, Profiles, Plugins                                      | [Settings and profiles](/guide/settings), [Plugins](/guide/plugins)                                                            |
+| Program     | General, Profiles, Plugins, AI assistants                       | [Settings and profiles](/guide/settings), [Plugins](/guide/plugins), [AI assistants](/guide/ai-assistants)                     |
 
 ## Moving things around
 

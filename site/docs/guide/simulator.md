@@ -21,7 +21,9 @@ The simulator is part of the Windows version of MCS. To try MCS without installi
 3. Wait for the GPS fix and the attitude estimate to settle. This can take up to a minute. The HUD
    shows **Ready to Arm** when the vehicle will accept arming.
 4. Fly it like a real one: arm and change modes in the **Actions** tab, write a mission from the
-   **Mission** tab, or fly by hand with the **Joystick** tab.
+   **Mission** tab, or fly by hand with the **Joystick** tab
+   (see [Joystick](/guide/joystick)). A copter needs a few more steps to
+   [start a mission](/guide/missions#copter).
 
 Everything else in MCS works with the simulated vehicle too: [FLIGHT](/guide/flight),
 [missions](/guide/missions), [parameters](/guide/parameters), [tuning](/guide/tuning) and
@@ -100,7 +102,7 @@ and MCS shows the flight.
 1. In RealFlight, turn on **RealFlight Link**. In RealFlight 9 it is in Settings > Physics; in
    Evolution, Settings > Physics > Quality. RealFlight 8 needs version 8.00.055 or newer, where the
    link is always on.
-2. In RealFlight, set both "Pause Sim…" options to No.
+2. In RealFlight, set both "Pause Sim…" options to No, then restart RealFlight.
 3. In MCS, press **RealFlight** beside **Extra arguments**. If RealFlight runs on another PC, replace
    127.0.0.1 with that PC's IP address.
 4. Pick the aircraft's `.parm` file under **Parameter file**, and tick **Reset parameters** for the first
@@ -126,7 +128,7 @@ These two options are for people who build ArduPilot themselves.
 ## If it doesn't start
 
 Read the **Simulator Log** panel. It lists each step, the exact command MCS ran, and the
-simulator's last lines if it stopped.
+simulator's last lines if it stopped while starting.
 
 - **TCP port 5760 is already used by another program.** Often this is another simulator, such as one
   started from Mission Planner. Close it, or set the **TCP port** the message suggests and press

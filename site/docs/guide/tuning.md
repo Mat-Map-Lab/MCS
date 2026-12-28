@@ -44,7 +44,7 @@ MCS asks before it writes when the vehicle is armed, or when a value is outside 
 
 - **One value:** type the old number and press Enter.
 - **Everything:** land and disarm. In **VEHICLE > Full Parameter Tree**, click **Load from file** and pick the file you saved. Its values become highlighted changes. Look through them, then click **Write Params**.
-- **Only some values:** **Compare Params** lists the differences between the vehicle and the file, and lets you pick which to take.
+- **Only some values:** **Compare Params** lists the differences between the vehicle and the file. All are ticked at first: clear the ones you don't want, then take the rest and click **Write Params**.
 - **After AUTOTUNE on a copter:** leave AUTOTUNE **before** you disarm to throw the new gains away. Disarming while still in AUTOTUNE keeps them.
 - **After AUTOTUNE on a plane:** an axis that has finished may already be saved. Use the file.
 
