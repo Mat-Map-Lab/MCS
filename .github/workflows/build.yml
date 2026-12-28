@@ -31,6 +31,8 @@ env:
   # A trial is of the packaging, not the last bit of speed: the final optimization takes most of the time.
   CARGO_PROFILE_DIST_LTO: ${{ inputs.trial && 'off' || 'fat' }}
   CARGO_PROFILE_DIST_CODEGEN_UNITS: ${{ inputs.trial && '16' || '1' }}
+  # A trial keeps the functions' names, for the stack of a crash.
+  CARGO_PROFILE_DIST_STRIP: ${{ inputs.trial && 'debuginfo' || 'symbols' }}
 
 jobs:
   windows:
@@ -159,11 +161,19 @@ jobs:
         run: |
           mkdir -p pictures
           sudo apt-get update -qq
-          sudo apt-get install -y -qq mono-mcs xvfb
+          sudo apt-get install -y -qq mono-mcs xvfb gdb
           mono=$(sha256sum /usr/bin/mcs)
           sudo apt-get install -y ./target/package/deb/*.deb
           [ "$(sha256sum /usr/bin/mcs)" = "$mono" ]
-          sh packaging/linux/test.sh "$PWD/pictures/deb"
+          # A crash leaves a core, whose stacks are shown.
+          sudo sysctl -q kernel.core_pattern=/tmp/mcs-core.%p
+          ulimit -c unlimited
+          sh packaging/linux/test.sh "$PWD/pictures/deb" || {
+            for core in /tmp/mcs-core.*; do
+              [ ! -e "$core" ] || gdb -q -batch -ex 'info sharedlibrary' -ex bt -ex 'x/6i $pc' -ex 'thread apply all bt 16' /usr/lib/MCS/mcs "$core" 2>&1 | cut -c1-240
+            done
+            exit 1
+          }
       - name: Each package updates MCS 0.10.0, and its screens too (Ubuntu, Fedora)
         run: |
           node=$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")

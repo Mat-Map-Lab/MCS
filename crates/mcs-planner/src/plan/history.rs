@@ -64,17 +64,23 @@ pub(super) struct History {
     pub live: Option<u64>,
     /// Counts the steps.
     pushed: usize,
+    /// Steps are being made into one: none is dropped before they are.
+    joining: bool,
 }
 
 impl History {
     pub fn push(&mut self, step: Step) {
         self.past.push(step);
-        if self.past.len() > STEPS {
-            self.past.remove(0);
-        }
         self.pushed += 1;
         self.future.clear();
         self.live = None;
+        self.trim();
+    }
+
+    fn trim(&mut self) {
+        if !self.joining {
+            self.past.drain(..self.past.len().saturating_sub(STEPS));
+        }
     }
 }
 
@@ -200,10 +206,12 @@ impl Plan {
         self.changed_file();
     }
 
-    /// The steps `f` makes, as one. Whether it made any.
-    pub(super) fn as_one(&mut self, f: impl FnOnce(&mut Self)) -> bool {
+    /// The steps `f` makes, however many, as one. Whether it made any.
+    pub fn as_one(&mut self, f: impl FnOnce(&mut Self)) -> bool {
         let before = self.history.pushed;
+        let outer = std::mem::replace(&mut self.history.joining, true);
         f(self);
+        self.history.joining = outer;
         let n = self.history.pushed - before;
         let at = self.history.past.len().saturating_sub(n);
         let all = self.history.past.drain(at..).reduce(Step::with);
@@ -211,6 +219,7 @@ impl Plan {
             let what = if n == 1 { s.what.clone() } else { self.describe(&s) };
             self.history.past.push(Step { what, ..s });
         }
+        self.history.trim();
         n > 0
     }
 
@@ -447,5 +456,16 @@ mod tests {
         assert_eq!(p.steps().1, STEPS);
         p.go_to(0);
         assert_eq!((p.rows().len(), p.can_undo()), (50, false));
+    }
+
+    /// More steps than are kept, made into one: undo takes back all of them, and the older ones stay.
+    #[test]
+    fn many_steps_as_one() {
+        let mut p = Plan::default();
+        p.add_waypoint(41.0, -87.0, true);
+        assert!(p.as_one(|p| (0..STEPS + 50).for_each(|_| _ = p.add_waypoint(41.0, -87.0, true))));
+        assert_eq!((p.rows().len(), p.steps().1), (STEPS + 51, 2));
+        p.undo();
+        assert_eq!((p.rows().len(), p.steps().1), (1, 1));
     }
 }

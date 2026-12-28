@@ -103,7 +103,7 @@ switch ($Phase) {
     Check 'in the same folder' ($now[0].InstallLocation.Trim('"') -eq $folder)
     Check 'the same map data folder' ((Get-ItemProperty "$hive\Software\MCS").DataFolder -eq $was.data)
     KeptAll 'after the upgrade'
-    foreach ($f in 'mcs.exe', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt', 'bin\mcs-convert.exe', 'bin\mcs-flash.exe', 'sitl\ArduPlane.exe', 'sitl\NOTICE.txt', 'uninstall.exe') {
+    foreach ($f in 'mcs.exe', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt', 'bin\mcs-convert.exe', 'bin\mcs-flash.exe', 'bin\mcs-mcp.exe', 'sitl\ArduPlane.exe', 'sitl\NOTICE.txt', 'uninstall.exe') {
       Check "$f is installed" (Test-Path "$folder\$f")
     }
     $shipped = & "$env:SystemRoot\System32\tar.exe" -tf "$Package\portable\MCS_${Version}_x64-portable.zip" | ForEach-Object { ($_ -split '/', 2)[1] -replace '/', '\' }
@@ -118,6 +118,7 @@ switch ($Phase) {
     foreach ($l in $links) { Check "$l starts this MCS" ((New-Object -ComObject WScript.Shell).CreateShortcut($l).TargetPath -eq "$folder\mcs.exe") }
     Run "$folder\bin\mcs-convert.exe" '--help'
     Run "$folder\bin\mcs-flash.exe" '--help'
+    Run "$folder\bin\mcs-mcp.exe" '--help'
   }
   'start' { Test-Screens "$($was.folder)\mcs.exe" "$Out\installed" }
   'remove' {

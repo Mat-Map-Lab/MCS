@@ -32,6 +32,7 @@ const OWN = new Set([
   "mcs-video",
   "mcs-firmware",
   "mcs-flash",
+  "mcs-mcp",
   "mcs-web-std",
 ]);
 

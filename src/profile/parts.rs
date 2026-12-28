@@ -460,7 +460,7 @@ pub const HUD_ELEMENTS: [&str; 21] = [
 
 /// Settings that are never in a profile: where the user was, what belongs to this PC, secrets.
 #[cfg(test)]
-pub const NOT_IN_PROFILES: [&str; 25] = [
+pub const NOT_IN_PROFILES: [&str; 26] = [
     "ui.language.v1",
     "oldApp.broughtOver",
     "system.page",
@@ -486,4 +486,5 @@ pub const NOT_IN_PROFILES: [&str; 25] = [
     "map.commercialTiles",
     "rtk.settings.v1",
     "relay.config.v1",
+    "mcp.live.v1",
 ];

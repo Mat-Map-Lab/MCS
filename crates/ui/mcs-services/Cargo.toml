@@ -11,6 +11,7 @@ mcs-geo = { path = "../../mcs-geo" }
 mcs-joystick = { path = "../../mcs-joystick" }
 mcs-logic = { path = "../../mcs-logic" }
 mcs-map = { path = "../../mcs-map" }
+mcs-mcp = { path = "../../mcs-mcp" }
 mcs-mission = { path = "../../mcs-mission" }
 mcs-pages = { path = "../mcs-pages" }
 mcs-planner = { path = "../../mcs-planner" }

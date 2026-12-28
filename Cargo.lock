@@ -2423,6 +2423,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-mcp"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "log",
+ "mcs-mission",
+ "mcs-planner",
+ "mcs-util",
+ "mcs-web-std",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mcs-mission"
 version = "0.1.0"
 dependencies = [
@@ -2611,6 +2625,7 @@ dependencies = [
  "mcs-joystick",
  "mcs-logic",
  "mcs-map",
+ "mcs-mcp",
  "mcs-mission",
  "mcs-pages",
  "mcs-planner",

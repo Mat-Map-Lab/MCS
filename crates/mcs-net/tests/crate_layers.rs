@@ -35,6 +35,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("mcs-joystick", &[]),
     ("mcs-logic", &["mcs-vehicle"]),
     ("mcs-map", &["mcs-geo", "mcs-net", "mcs-util"]),
+    ("mcs-mcp", &["mcs-mission", "mcs-planner", "mcs-util"]),
     ("mcs-mission", &["mcs-util"]),
     ("mcs-net", &[]),
     (
@@ -77,6 +78,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
             "mcs-joystick",
             "mcs-logic",
             "mcs-map",
+            "mcs-mcp",
             "mcs-mission",
             "mcs-pages",
             "mcs-planner",

@@ -1220,6 +1220,21 @@ impl Plan {
         uid
     }
 
+    /// Several new rows from `at` on, in one step, and select them. Where they went.
+    pub fn insert_all(&mut self, k: MissionKind, at: usize, items: Vec<MissionItem>) -> std::ops::Range<usize> {
+        let mut at = at.min(self.doc(k).rows().len());
+        if k == MissionKind::Mission {
+            at = self.outside_surveys(at);
+        }
+        let rows: Vec<Item> = items.into_iter().map(|it| Item::plain(self.new_uid(), it)).collect();
+        let uids: Vec<Uid> = rows.iter().map(|r| r.uid).collect();
+        self.edit(k, None, |s| drop(s.rows.splice(at..at, rows)));
+        let first = uids.first().and_then(|u| self.doc(k).row_of(*u)).unwrap_or(at);
+        let n = uids.len();
+        self.select_many(k, uids, false);
+        first..first + n
+    }
+
     /// `at_end`, else after the last one clicked.
     pub fn add(&mut self, k: MissionKind, item: MissionItem, at_end: bool) -> Uid {
         let d = self.doc(k);

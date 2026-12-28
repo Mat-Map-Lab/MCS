@@ -75,6 +75,7 @@ export default defineConfig({
             { text: "Connections, relay and RTK", link: "/guide/connections" },
             { text: "Online, offline and map data", link: "/guide/online-offline" },
             { text: "Plugins", link: "/guide/plugins" },
+            { text: "AI assistants", link: "/guide/ai-assistants" },
           ],
         },
         {

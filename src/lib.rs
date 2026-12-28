@@ -687,7 +687,7 @@ impl App {
                 s.settings.open("video");
             }
             let pass = &mut |plan: &mut Plan, p| s.mission.take_passed(p, plan, &s.commands, s.snapshot.as_ref());
-            s.services.poll(env, &mut s.plan, pass, &mut s.dock.screen, ctx);
+            s.services.poll(env, &mut s.plan, &s.of_plan, pass, &mut s.dock.screen, ctx);
         });
         self.part(ctx, Part::Keys, |s| s.mission_keys(ctx));
     }

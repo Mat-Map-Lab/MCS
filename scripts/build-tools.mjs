@@ -1,13 +1,14 @@
 // Build MCS's command-line tools into packaging/bin-bundle/, which the installer puts in
 // <install folder>/bin (one folder to add to PATH): mcs-convert (the plan-file converter,
-// crates/mcs-convert) and mcs-flash (the firmware flasher, crates/mcs-flash).
+// crates/mcs-convert), mcs-flash (the firmware flasher, crates/mcs-flash) and mcs-mcp (mission planning
+// for AI assistants, crates/mcs-mcp).
 //   node scripts/build-tools.mjs [--target <triple>] [--debug]
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const TOOLS = ["mcs-convert", "mcs-flash"];
+const TOOLS = ["mcs-convert", "mcs-flash", "mcs-mcp"];
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "packaging", "bin-bundle");
 const target = process.argv.includes("--target") ? process.argv[process.argv.indexOf("--target") + 1] : undefined;

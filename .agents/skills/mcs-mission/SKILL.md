@@ -40,7 +40,8 @@ plus the elements (surveys, runways, ground stations, overlays) and one undo his
 - `.mission` (`missionfile.rs`): MCS's own, versioned JSON; `crates/mcs-mission/tests/fixtures/` has a file
   per version, which must go on opening. What this version doesn't know (a survey kind) is kept.
 - `.waypoints`: byte-identical to Mission Planner's; `.plan` from QGC's format docs; KML.
-- `mcs-convert` turns one into another on the command line.
+- `mcs-convert` turns one into another on the command line; `mcs-mcp` edits them for AI assistants: a new
+  survey setting is offered there too (`crates/mcs-mcp/src/tools.rs`, tested).
 
 ## Protocol (`crates/mcs-vehicle/src/mission.rs`)
 Always answer with `MISSION_ITEM_INT` (even to MISSION_REQUEST): the float item loses ~1 m.

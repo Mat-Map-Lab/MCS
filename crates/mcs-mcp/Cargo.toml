@@ -1,0 +1,27 @@
+[package]
+name = "mcs-mcp"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "Mission planning for AI assistants over the Model Context Protocol (MCP): on .mission files, or on the mission open in MCS"
+
+[[bin]]
+name = "mcs-mcp"
+path = "src/main.rs"
+
+[dependencies]
+mcs-mission = { path = "../mcs-mission" }
+mcs-planner = { path = "../mcs-planner" }
+mcs-util = { path = "../mcs-util" }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# The secret of the running MCS's endpoint; a browser build has none.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+getrandom = "0.4"
+
+# std for the browser (lib.rs).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+mcs-web-std = { path = "../mcs-web-std" }
