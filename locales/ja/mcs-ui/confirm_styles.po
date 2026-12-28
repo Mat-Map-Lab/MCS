@@ -41,8 +41,14 @@ msgstr "もう一度クリック: 自作の画面を削除します"
 msgid "Click again: resets the layouts"
 msgstr "もう一度クリック: レイアウトをリセット"
 
+msgid "Close MCS"
+msgstr "MCSを閉じる"
+
 msgid "Close MCS while a vehicle is armed"
 msgstr "機体のアーム中にMCSを閉じる"
+
+msgid "Close MCS?"
+msgstr "MCSを閉じますか?"
 
 msgid "Closes MAVLink on that port until DroneCAN disconnects"
 msgstr "DroneCANを切断するまで、そのポートのMAVLinkを閉じます"

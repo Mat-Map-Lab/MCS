@@ -288,8 +288,17 @@ mod tests {
         assert!(!p.playing);
         std::thread::sleep(Duration::from_millis(200)); // the player takes the seek
         assert!((hub.playback().unwrap().status().position - 3.0).abs() < 0.01);
+        // Only loaded: not played until Play, and then also while paused.
+        let player = hub.playback().unwrap();
+        assert!(!player.started());
+        player.set_playing(true);
+        player.set_playing(false);
+        assert!(player.started());
         // A log replaces a log.
         hub.play_log(&path, 5.0, false).unwrap();
+        assert!(!hub.playback().unwrap().started());
+        hub.play_log(&path, 5.0, true).unwrap();
+        assert!(hub.playback().unwrap().started());
         hub.disconnect();
         std::fs::remove_dir_all(&dir).ok();
     }

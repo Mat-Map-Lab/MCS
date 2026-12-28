@@ -41,8 +41,14 @@ msgstr "לחץ שוב: מוחק את המסכים שלך"
 msgid "Click again: resets the layouts"
 msgstr "לחץ שוב: מאפס את הפריסות"
 
+msgid "Close MCS"
+msgstr "סגור את MCS"
+
 msgid "Close MCS while a vehicle is armed"
 msgstr "סגירת MCS כשכלי חמוש"
+
+msgid "Close MCS?"
+msgstr "לסגור את MCS?"
 
 msgid "Closes MAVLink on that port until DroneCAN disconnects"
 msgstr "סוגר את MAVLink ביציאה זו עד ש-DroneCAN מתנתק"

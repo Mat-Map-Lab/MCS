@@ -8,7 +8,7 @@ use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Id, vec2};
-use mcs_vehicle::hub::Hub;
+use mcs_vehicle::hub::{Hub, LinkStatus};
 use mcs_vehicle::link::{LinkConfig, PortInfo, list_serial_ports};
 use serde::{Deserialize, Serialize};
 
@@ -116,6 +116,12 @@ pub fn away_asking<T: Send + 'static>(ask: Ask, ctx: &egui::Context, work: impl 
     rx
 }
 
+/// Whether there is a link to end: a vehicle's, or a log being played back. A log only open on REVIEW
+/// is none: MCS can connect as if it weren't there.
+fn linked(hub: &Hub, status: &LinkStatus) -> bool {
+    status.connected && (!status.playback || hub.playback().is_some_and(|p| p.started()))
+}
+
 impl Connection {
     pub fn new(lan: bool) -> Self {
         Self {
@@ -170,7 +176,7 @@ impl Connection {
     pub fn ui(&mut self, ui: &mut egui::Ui, hub: &Arc<Hub>, link: &mut Chosen) {
         let t = theme::of(ui.ctx());
         let status = hub.link_status();
-        let (on, waiting) = (status.connected, status.reconnecting);
+        let (on, waiting) = (linked(hub, &status), status.reconnecting);
         let size = vec2(92.0, 52.0);
         ui.spacing_mut().button_padding.x = 2.0;
         ui.add_enabled_ui(self.job.is_none(), |ui| {
@@ -249,7 +255,7 @@ impl Connection {
                     Ok(())
                 }));
             }
-        } else if status.connected {
+        } else if linked(hub, &status) {
             // Always asks: click again within 3 s.
             let asked = ui.data(|d| d.get_temp::<Instant>(asking)).filter(|a| a.elapsed() < Duration::from_secs(3));
             let mut button = |text: &str| ui.add_enabled(!busy, egui::Button::new(text).min_size(vec2(130.0, 26.0))).clicked();

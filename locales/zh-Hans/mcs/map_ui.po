@@ -324,6 +324,9 @@ msgctxt "layers panel: base map kind"
 msgid "Map"
 msgstr "地图"
 
+msgid "Map cached to zoom"
+msgstr "地图已缓存到的缩放级别"
+
 msgid "Map source: {source}"
 msgstr "地图源：{source}"
 
@@ -332,6 +335,12 @@ msgstr "地图源：{source}（此底图唯一的地图源）"
 
 msgid "Map type and what the map shows"
 msgstr "地图类型及地图显示的内容"
+
+msgid "Map: cached to zoom {level} (the deepest is {max})"
+msgstr "地图：已缓存到缩放级别 {level}（最高为 {max}）"
+
+msgid "Map: nothing cached here"
+msgstr "地图：此处无缓存"
 
 msgctxt "month, short"
 msgid "Mar"
@@ -365,8 +374,18 @@ msgstr "尚无帧"
 msgid "No overlay"
 msgstr "无叠加层"
 
+msgid "No terrain data"
+msgstr "无地形数据"
+
 msgid "No vehicle selected"
 msgstr "未选择载具"
+
+msgid "No {source} terrain on this PC"
+msgstr "本机没有 {source} 地形"
+
+msgctxt "offline coverage: no tiles cached"
+msgid "None"
+msgstr "无"
 
 msgid "North up"
 msgstr "北朝上"
@@ -388,6 +407,9 @@ msgstr "障碍物"
 msgctxt "month, short"
 msgid "Oct"
 msgstr "10月"
+
+msgid "Offline coverage"
+msgstr "离线覆盖范围"
 
 msgid "Offline: go online for newer frames."
 msgstr "离线：联网以获取更新的帧。"
@@ -460,6 +482,12 @@ msgstr[0] "播放 {name} 的最近 {n} 帧"
 
 msgid "Radar: looking for the latest frame…"
 msgstr "雷达：正在查找最新帧…"
+
+msgid "Reading the map cache…"
+msgstr "正在读取地图缓存…"
+
+msgid "Reading the terrain folder…"
+msgstr "正在读取地形文件夹…"
 
 msgctxt "ADS-B: altitude relative to the vehicle, short"
 msgid "Rel. alt: {alt}"
@@ -541,6 +569,15 @@ msgctxt "map overlay: ground colored by elevation"
 msgid "Terrain"
 msgstr "地形"
 
+msgid "Terrain ({source}): not on this PC"
+msgstr "地形（{source}）：不在本机"
+
+msgid "Terrain ({source}): ocean, sea level"
+msgstr "地形（{source}）：海洋，海平面"
+
+msgid "Terrain ({source}): on this PC"
+msgstr "地形（{source}）：在本机"
+
 msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
 msgstr "地形着色：从视野内最低到最高的地面（高于平均海平面）。地图停止移动后色标会更新。"
 
@@ -562,8 +599,8 @@ msgstr "视图上的 HUD（驾驶舱相机）"
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
 msgstr "美国国家气象局经质量控制的雷达（MRMS），覆盖美国本土、阿拉斯加、夏威夷、加勒比地区和关岛，每 6-8 分钟一帧。仅供了解态势，不能作为气象简报。"
 
-msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
-msgstr "按视野内最低（紫色）到最高（红色）点为地面着色，带山体阴影，数据来自 SRTM 地形（缩放级别 9 及更近；在线时自动下载缺失的地形）。不可用于判断地形净空。"
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the {source} terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "按视野内最低（紫色）到最高（红色）点为地面着色，带山体阴影，数据来自 {source} 地形（缩放级别 9 及更近；在线时自动下载缺失的地形）。不可用于判断地形净空。"
 
 msgid "The transponder doesn't say what it is"
 msgstr "应答机未说明其类型"
@@ -626,6 +663,9 @@ msgstr "垂直向上 {vertical}"
 msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
 msgstr "地形表面覆盖：按高程着色，或地图（2D 地图的底图）"
 
+msgid "What this PC holds for working offline: the base map colored by how far in it can be zoomed from the tiles already downloaded, and a bold line round the terrain on this PC"
+msgstr "本机可供离线使用的内容：底图按已下载瓦片可放大的程度着色，粗线围出本机已有的地形"
+
 msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
 msgstr "模拟屏幕启动模拟载具的位置（右键地图：在此设置模拟器起点）"
 
@@ -655,6 +695,9 @@ msgstr "缩放级别"
 
 msgid "Zoom to the log's tracks"
 msgstr "缩放到日志轨迹"
+
+msgid "Zoom {level}: {percent}% cached"
+msgstr "缩放级别 {level}：已缓存 {percent}%"
 
 msgid "Zoomed out, show the Earth as a globe"
 msgstr "缩小后，将地球显示为球体"
@@ -737,9 +780,16 @@ msgid "{n} hour"
 msgid_plural "{n} hours"
 msgstr[0] "{n} 小时"
 
+msgid "{n} map tile cached"
+msgid_plural "{n} map tiles cached"
+msgstr[0] "已缓存 {n} 个地图瓦片"
+
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} 分钟"
+
+msgid "{source} terrain on this PC"
+msgstr "本机的 {source} 地形"
 
 msgid "{title} (needs a vehicle's position)"
 msgstr "{title}（需要载具位置）"
