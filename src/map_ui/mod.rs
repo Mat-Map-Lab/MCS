@@ -3,6 +3,7 @@
 
 pub mod adsb;
 pub mod controls;
+pub mod coverage;
 pub mod cursor;
 pub mod edge_wrap;
 pub mod fly_to;

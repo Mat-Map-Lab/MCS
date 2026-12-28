@@ -25,7 +25,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::frame_loop::{FrameCache, LoopSource, LoopSpec, LoopStatus, format_time, split_frame};
@@ -415,6 +415,8 @@ pub struct TileStore {
     chart_service: Mutex<Option<(Instant, Option<i64>)>>,
     /// Tile servers the user added.
     custom: RwLock<Vec<CustomTileServer>>,
+    /// What the cache holds, of the layers the maps' Offline coverage asked about.
+    coverage: crate::coverage::Registry,
     /// Loop frames' tiles (memory only: perishable).
     frames: Mutex<FrameCache>,
     /// IEM's newest radar frame known (ms since 1970) and when IEM was last asked.
@@ -465,6 +467,7 @@ impl TileStore {
             chart_oldest: Mutex::new(None),
             chart_service: Mutex::new(None),
             custom: RwLock::new(Vec::new()),
+            coverage: crate::coverage::Registry::default(),
             frames: Mutex::new(FrameCache::default()),
             iem: Mutex::new((None, None)),
             noaa: Mutex::new((Vec::new(), None)),
@@ -588,6 +591,7 @@ impl TileStore {
     /// Read (and write downloaded) tiles under `cache_root` from now on.
     pub fn set_root(&self, cache_root: PathBuf) {
         *self.root.write().unwrap_or_else(PoisonError::into_inner) = cache_root;
+        self.coverage.clear();
         *self.chart_oldest.lock().unwrap_or_else(PoisonError::into_inner) = None; // the maps reload every tile from the new folder
     }
 
@@ -609,6 +613,14 @@ impl TileStore {
         let names = LAYERS.iter().map(|l| l.name.to_string()).chain(custom);
         let has_tiles = |n: &String| fs::read_dir(lang_dir.join(n)).is_ok_and(|mut d| d.next().is_some());
         Some(names.filter(has_tiles).collect())
+    }
+
+    /// What the cache holds of a map layer (by name, as [`Self::get`]): None while its folder is
+    /// being read (started now, off this thread), or for a layer never kept in the folder.
+    pub fn coverage(&self, layer_name: &str) -> Option<Arc<RwLock<crate::coverage::TileIndex>>> {
+        let layer = self.resolve(layer_name).filter(|l| !l.memory)?;
+        let dir = self.root().join(&self.lang).join(&layer.folder);
+        self.coverage.get(&layer.folder, dir)
     }
 
     pub fn set_online(&self, enabled: bool) {
@@ -677,7 +689,9 @@ impl TileStore {
                 let fetched = fs::metadata(&path).and_then(|m| m.modified()).map(unix_day).unwrap_or(0);
                 if chart_tile_stale(fetched, today) {
                     if let Some(fresh) = self.download(&layer, z, x, y) {
-                        write_tile(&path, &fresh);
+                        if write_tile(&path, &fresh) {
+                            self.coverage.written(&layer.folder, z, x, y);
+                        }
                         self.note_chart_tile(today);
                         return Some(Tile {
                             content_type: sniff(&fresh),
@@ -693,7 +707,9 @@ impl TileStore {
             }
         }
         let bytes = self.download(&layer, z, x, y)?;
-        write_tile(&path, &bytes);
+        if write_tile(&path, &bytes) {
+            self.coverage.written(&layer.folder, z, x, y);
+        }
         if layer.chart {
             self.note_chart_tile(today);
         }
@@ -887,15 +903,11 @@ impl TileStore {
 }
 
 /// Write via a temp file so Mission Planner never sees a half-written tile.
-fn write_tile(path: &Path, bytes: &[u8]) {
-    if let Some(dir) = path.parent() {
-        if fs::create_dir_all(dir).is_ok() {
-            let tmp = path.with_extension("part");
-            if fs::write(&tmp, bytes).is_ok() {
-                let _ = fs::rename(&tmp, path);
-            }
-        }
-    }
+/// True once it is there.
+fn write_tile(path: &Path, bytes: &[u8]) -> bool {
+    let Some(dir) = path.parent() else { return false };
+    let tmp = path.with_extension("part");
+    fs::create_dir_all(dir).is_ok() && fs::write(&tmp, bytes).is_ok() && fs::rename(&tmp, path).is_ok()
 }
 
 /// The tile cache inside a Mission Planner-style data folder: `<data>\gmapcache\TileDBv3`.
