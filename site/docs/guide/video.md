@@ -47,7 +47,7 @@ For more cameras, add the panel again: each copy shows its own stream. To put on
 ## Watch behind the HUD
 
 1. Right-click the **HUD** tab.
-2. Under **Tab settings › Background**, pick the stream.
+2. Under **Background**, pick the stream.
 
 ![The HUD drawn over a camera's picture](./images/video/hud.webp)
 

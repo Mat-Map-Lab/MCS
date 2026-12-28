@@ -14,8 +14,8 @@ A logic function or a button of yours can change the flight mode, move servos, c
 arm and disarm. Test each one in the [simulator](/guide/simulator) first. Leave **Prompt for
 confirmation** on unless you are sure.
 
-Logic functions run on this PC. They stop when MCS closes, the PC sleeps or the link is lost. They
-do not replace the [failsafes](/guide/vehicle-setup) on the vehicle.
+Logic functions run on this PC. They stop when MCS closes or the PC sleeps, and can't command the
+vehicle while the link is lost. They do not replace the [failsafes](/guide/vehicle-setup) on the vehicle.
 :::
 
 ## Try it: an example from start to end
@@ -98,7 +98,7 @@ A function becomes **active** when its conditions are true. Then its actions run
 | Change flight mode, return to launch, go to a waypoint           | Commands the vehicle                     |
 | Set a servo or relay, change a parameter, send a MAVLink command | Commands the vehicle                     |
 | Arm, disarm                                                      | Commands the vehicle. Always asks        |
-| Read the mission                                                 | Never asks                               |
+| Read the mission                                                 | Never asks. Replaces the plan in MCS     |
 | Write the mission                                                | Replaces the mission on the vehicle      |
 
 Other than HUD text, an action runs **when it becomes active** or **when it stops**.
@@ -130,6 +130,7 @@ A **button** runs its actions each time you press it. A **switch** stays on or o
 turning on and for turning off. A logic function can also watch either one.
 
 - **Ask first** is how the button asks. It asks only if it sends something to the vehicle.
+  With **No confirmation**, the first click sends everything, arming and disarming included.
 - Untick **Allow while armed** for something that belongs on the ground only.
 - Several actions run in order. MCS waits up to 1.5 seconds for the vehicle's answer to each.
 - For a switch, **Go back if the vehicle refuses** returns the switch when a command fails.
@@ -191,6 +192,9 @@ elsewhere. What each button does is described in [Actions and modes](/guide/acti
 - **Ask only while armed** is for DISCONNECT: when disarmed, it acts on the first click.
 - **Try it** shows how it feels and does nothing.
 - **All to defaults** puts back every row except your own buttons and switches.
+
+A [joystick button](/guide/joystick#set-up-the-buttons) for one of these asks the same way: **Click twice** means press it
+twice. Most flight modes have no row, on the joystick or the screen, and change on one press.
 
 ::: warning
 Think twice before you choose **No confirmation** for anything that stops the motors or servos. One

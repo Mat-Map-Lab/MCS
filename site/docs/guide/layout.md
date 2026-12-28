@@ -63,7 +63,7 @@ Right-click a map's tab and choose **Map type** to turn it into a **Flight Map**
 Right-click its tab and choose **Close**, or click the tab with the middle mouse button. You can add
 the panel again at any time from the **▾** menu.
 
-![A tab's right-click menu: Close, Close other tabs, Pop out this tab, Add another Flight Map, and Tab settings](./images/layout/tab-menu.webp)
+![A tab's right-click menu: Close, Close other tabs, Pop out this tab, Add another Flight Map, and Map type](./images/layout/tab-menu.webp)
 
 The same menu has **Close other tabs**, **Pop out this tab** and, for panels that allow it, **Add
 another**. A **HUD** tab also has its [**Background**](/guide/hud#choose-what-is-behind-it) there.

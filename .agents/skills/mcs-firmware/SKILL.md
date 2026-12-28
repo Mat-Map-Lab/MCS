@@ -20,8 +20,9 @@ printing only) call it. Each protocol's sources are in the doc comment of `bootl
   (`usb_autopilot`), never on a USB-serial bridge (a radio). A port list that can't be read is an
   error, never "no ports".
 - External flash images (`extf_image`) are refused until implemented from the sources.
-- A connected vehicle is restarted into its bootloader only when disarmed and on a serial link,
-  through `Hub::take_over_link` (which also stops auto-reconnect taking the port).
+- A connected vehicle is restarted into its bootloader only when disarmed and over the board's own USB
+  port, never a USB-serial adapter (`usb_port_check`). `Hub::take_over_link_if` checks again just before
+  the restart, and stops auto-reconnect taking the port.
 - The page looks at no port or USB device before the user confirmed. All it reaches goes through
   `Outside` (`crates/ui/mcs-setup/src/setup/flash.rs`), so that tests can't touch hardware.
 

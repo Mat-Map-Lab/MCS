@@ -20,8 +20,8 @@ position saved and used again; an NTRIP caster; TCP or UDP.
   (UBX-22008968), BKG's Ntrip 1.0 definition, mavlink.io GPS_RTCM_DATA. The RTCM 10403 standard
   isn't public: nothing decodes message contents (1005's position) without a source.
 - GPS_RTCM_DATA: 180 bytes each, at most 4 fragments; a fragmented frame whose length is a
-  multiple of 180 ends with an empty fragment (`rtcm_inject.rs`). Longer frames are counted
-  (`too_long`), never cut. The base is set to MSM4, which fits.
+  multiple of 180 ends with an empty fragment, unless it fills all 4 (`rtcm_inject.rs`). Longer
+  frames are counted (`too_long`), never cut. The base is set to MSM4, which fits.
 - One u-blox path for M8 and F9: CFG-TMODE3 and the 3-byte CFG-MSG. A NAK (a message the receiver
   lacks) is counted, not an error.
 - A survey-in that ends goes to time mode and stops averaging (Integration Manual 3.1.5.5.1). It
@@ -29,7 +29,7 @@ position saved and used again; an NTRIP caster; TCP or UDP.
   finished survey-in afterwards is `survey_in_error`, not hidden.
 - NTRIP goes through the gate: `mcs_net::connect_tcp`, service `NtripCasters` (`mcs-network`). Serial, TCP
   and UDP sources are links, like the vehicle's.
-- The vehicle's position goes to a caster only when "Send the vehicle's position" is on; a
+- The vehicle's position goes to a caster only when "Send the vehicle's position to the caster" is on; a
   mountpoint that needs it (STR `nmea` 1) turns it on when picked.
 - Never connected at start. "Send corrections to the vehicle" off: frames are shown and counted,
   nothing is sent.

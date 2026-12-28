@@ -6,7 +6,7 @@ mean the earlier app, at the tag `react-reference`.
 ```sh
 cargo run --release                                  # connect from the top bar
 cargo run --release -- --connect udp:14550           # this PC only; --lan listens on the network
-cargo run --release -- --bench [--vsync]             # the 2D benchmark, ~50 s; keep the window uncovered
+cargo run --release -- --bench [--vsync]             # the 2D benchmark, ~70 s; keep the window uncovered
 cargo run --release -- --bench-3d                    # the same in 3D
 cargo run --release -- flight.waypoints              # open a mission
 node scripts/dev.mjs                                 # rebuild and reopen on every change (debug build)
@@ -28,7 +28,7 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
   line is also kept with fewer points, for zooming out. Each segment knows its neighbors, so joints
   are clean; a stencil keeps a see-through line from getting darker where it crosses itself.
 - **Telemetry** (`telemetry.rs`): a thread looks at the Hub every 5 ms. Between messages, vehicles
-  are carried on as in `src/panels/map/motion.ts`.
+  are carried on by `crates/ui/mcs-pages/src/motion.rs`.
 - **The 2D map never pays for 3D.** Terrain (`terrain.rs`, `terrain_gpu.rs`) has its own pipelines
   and depth buffer, made when a 3D view opens and dropped when it closes; only data (tiles, the
   loader) is shared.
@@ -50,7 +50,7 @@ app's own network settings; `MCS_DATA_DIR` and `MCS_NETWORK_FILE` point it elsew
   text field, so a field needs nothing of its own.
 - `profile/`: the setup as `.mcsprofile` files and presets; a new setting gets its place in `profile/parts.rs`
   (a test asks for it). `old_app/`: brings over what the React app kept, on a first start.
-- `theme.rs` has the app's two built-in themes; a test compares them with `src/core/theme.ts`.
+- `crates/ui/mcs-ui/src/theme.rs` has the app's two built-in themes.
 
 ## Results
 
@@ -69,4 +69,4 @@ made-up JPEG tiles that take 20 ms each to arrive. Still / Pan (800 px/s) / Zoom
 
 ## Missing
 
-The survey kinds above, the Mission Graph panel, the plan kept between runs, ADS-B traffic. egui has no right-to-left text yet (Hebrew).
+What the earlier app had and this one doesn't yet: [parity-gaps.md](parity-gaps.md).

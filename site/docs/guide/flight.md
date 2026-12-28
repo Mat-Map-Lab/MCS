@@ -10,6 +10,8 @@ FLIGHT is the screen to have open while the vehicle flies. It answers three ques
 
 The HUD is at the top left. Under it are tabs, the first four being **Quick**, **Actions**, **Messages** and **Status**. When they don't all fit, use the arrows on the tab bar to reach the rest. The map fills the right side, with a **Parameters** tab behind it. To send commands, see [Actions and modes](/guide/actions). For the map, see [Maps and layers](/guide/maps).
 
+To fly with a gamepad or joystick on this PC, see [Joystick](/guide/joystick).
+
 ## Read the HUD
 
 ![The HUD in a right bank: heading at the top, speed on the left, altitude on the right, status boxes at the bottom](./images/flight/hud.webp)
@@ -43,7 +45,7 @@ The unit is always written under each tape's number. Change units from **⚙ > U
 | Text above the status boxes                       | The vehicle's latest message, for 8 seconds. Yellow is a warning, red an error                                             |
 
 ::: warning LINK LOST is not a landing
-The vehicle keeps flying when the link drops. What it does next depends on the failsafes you set on it, so set and test them before you fly. See [Outputs, failsafes and battery](/guide/vehicle-setup).
+The vehicle keeps flying when the link drops. What it does next depends on the failsafes you set on it, so set and test them before you fly. See [Outputs, failsafes and battery](/guide/vehicle-setup). The same goes for when [MCS closes in flight](/guide/troubleshooting#if-mcs-closes-in-flight).
 :::
 
 ## Why won't it arm?
@@ -119,8 +121,6 @@ MCS shows every vehicle on the link on the map. The HUD, the tabs and the comman
 - Select a vehicle in the list in the top bar, or click its icon on the map.
 - The selected vehicle is red. The others are yellow. One that MCS no longer hears is gray.
 - Each needs its own system ID, the number at the start of its name in the list.
-
-The list can also hold other devices on the link, such as an ADS-B receiver. Picking one lets VEHICLE read its parameters. Flight commands still go to the autopilot.
 
 ::: warning Check which vehicle is selected
 **Arm**, mode buttons and every other command go to the selected vehicle. Look at the list before you click.

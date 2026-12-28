@@ -38,7 +38,7 @@ features:
     details: Flight logs (.bin, .ulg and .tlog) with graphs, the flight path, parameters and messages.
     link: /guide/logs
   - title: VEHICLE
-    details: The aircraft. A preflight check, calibrations, servo output, failsafes, battery monitor, the full parameter tree, parameter groups, firmware and the vehicle's files (MAVFTP).
+    details: The aircraft. A preflight check, calibrations, servo output, failsafes, battery monitor, the full parameter tree, parameter groups, firmware and the vehicle's files (MAVFTP). Most setup pages are for ArduPilot.
     link: /guide/calibration
   - title: SETTINGS
     details: The program. Your own buttons and switches, logic functions, HUD and Actions tab editors, plugins, profiles and online services.

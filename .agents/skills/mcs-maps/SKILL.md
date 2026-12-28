@@ -35,7 +35,7 @@ What lies over the pictures: `src/map_ui/`.
 - Every map is its own view, kept by screen and copy; closed and opened again it is where it was. A
   new one starts at the view of the one beside it. `MapView`'s keys: a first copy on its home screen
   has the plain ones.
-- Without a saved view a map starts at the last simulator start, else Meigs Field. Views at 0,0 are
+- Without a saved view a map starts at the last plan's home, else Meigs Field. Views at 0,0 are
   never used or saved.
 - Each Flight Map goes to the vehicle at its first position, follow or not.
 - Layers a map draws of its own are switched in its Layers panel (`src/map_ui/layers.rs`); the setting

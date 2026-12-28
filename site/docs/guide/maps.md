@@ -18,7 +18,7 @@ controls work the same on both.
 | Red line                | The vehicle's heading.                                                                                    |
 | Orange line             | The direction to the waypoint it is flying to, while armed.                                               |
 | Purple line             | The track it has flown.                                                                                   |
-| Yellow line and numbers | The mission on the vehicle. The waypoint it is flying to is green.                                        |
+| Yellow line and numbers | The mission on the vehicle. The waypoint it is flying to is filled in.                                    |
 | Green pin               | Where you sent the vehicle with **Fly To Here**, while it is in Guided.                                   |
 | **H**                   | Home.                                                                                                     |
 | Dial at the top right   | The wind (see [Wind](#wind)).                                                                             |
@@ -50,9 +50,9 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Base map**    | The kind of map, its source, and one overlay with its opacity. **Globe** shows [the Earth as a globe](#show-the-earth-as-a-globe). |
 | **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
-| **Editing**     | The same three lists as you are editing them in MCS.                                                                    |
-| **Elements**    | Survey areas, runways, ground stations and overlays.                                                                    |
-| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/view-3d#check-the-antenna-s-line-of-sight). |
+| **In MCS**, or **Editing** | The same three lists as you have them in MCS. It says **Editing** on the map where you edit them.            |
+| **Elements**    | Survey areas, runways, ground stations and overlays. Only on a map where you edit.                                      |
+| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/ground-stations#check-the-antenna-s-line-of-sight). Each map lists the ones it can draw. |
 
 When your mission and the vehicle hold the same thing, it is drawn once and the map says **Mission matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and yours dashed.
@@ -151,6 +151,20 @@ only** note at the bottom right names it; hover the note to see why. Before a da
 the area at the zoom levels you will use. More in
 [Online, offline and map data](/guide/online-offline).
 
+#### Check what is on this PC
+
+**Offline coverage** in Layers shows what this PC holds for working offline. It works on the flat Flight Map and
+Mission Map, for the base map you have chosen.
+
+- **Colors** show how far in you can zoom on tiles already downloaded: red for none, then orange and yellow, to
+  dark blue for full detail. The scale at the bottom right gives the zoom levels.
+- **A thick pink line** goes around the terrain on this PC. Larger squares without it say **No terrain data**.
+
+![Offline coverage around Chicago: a blue area downloaded in detail within a red one with nothing, the scale of zoom levels, and a pink line around the terrain on this PC](./images/maps/offline-coverage.webp)
+
+Point at a place to read its zoom level and whether its terrain is there. It doesn't cover overlays, such as the
+sectional chart.
+
 ## Overlays
 
 An overlay is laid over the base map. Pick one under **Overlay** in Layers and set how see-through it is
@@ -196,10 +210,7 @@ judging terrain clearance: use the [Mission Graph](/guide/graphs#mission-graph) 
 
 ### KML files
 
-To draw a field boundary or a site plan from a KML or KMZ file, use **+ Add** > **Overlay from a
-file…** in the **Elements** panel on MISSION. The shapes appear on the Flight Map too, are only for reference, and are never sent to the vehicle.
-Hide them with **Overlays** in Layers. To turn shapes into waypoints or fences instead, see
-[Missions](/guide/missions) and [Fence and rally points](/guide/fence-rally).
+To draw a field boundary, airspace or a site plan from a KML or KMZ file, see [Overlays](/guide/overlays).
 
 ## Vehicle track
 
@@ -212,7 +223,7 @@ go first. A point is added for each meter or more the vehicle moves. **Clear tra
 2. Click each point along the way. Each leg shows its distance and bearing, and the end shows the total.
 3. Double-click or press Enter to finish, or Esc to cancel.
 
-![A two-leg measurement over the lake, with each leg's distance and bearing and the total](./images/maps/measure.webp)
+![A two-leg measurement from the shore out over the lake, with each leg's distance and bearing and the total](./images/maps/measure.webp)
 
 The line stays on the map until you right-click and choose **Clear measurement**.
 
@@ -224,7 +235,7 @@ The line stays on the map until you right-click and choose **Clear measurement**
 ## Wind
 
 The dial at the top right shows the autopilot's own estimate of the wind. The arrow points the way the wind
-is **blowing**; the number under it is the direction it comes **from**. Hover it for the headwind and
+is **blowing**; under it are the speed and the direction it comes **from**. Hover it for the headwind and
 crosswind on the present heading. The dial appears once the vehicle reports wind.
 
 It is an estimate made at the vehicle's altitude, and can be wrong until the vehicle has flown for a while.
@@ -261,13 +272,13 @@ mission at their altitudes. Press it again to go back; you stay at the same plac
 | **Cockpit** | From the vehicle, looking ahead, with the HUD over it if you want.                                                           |
 
 In 3D, **Layers** also has a **Terrain** section. **Ground** switches between colors by elevation and the base
-map, and **Exaggeration** makes hills look taller than they are. To plan in 3D, see
-[3D view](/guide/view-3d).
+map, and **Exaggeration** makes hills look taller than they are: 3× to begin with, 1× for their true shape.
+To plan in 3D, see [3D view](/guide/view-3d).
 
 ### Synthetic Vision
 
 **Synthetic Vision** puts the terrain, as seen from the vehicle, behind the HUD. Right-click the **HUD** tab and pick it
-under **Tab settings › Background**. To keep the plain HUD too, add another HUD first: each has its own background.
+under **Background**. To keep the plain HUD too, add another HUD first: each has its own background.
 
 Click the **i** in the bottom left corner to see whose maps and terrain are shown; click it again to fold them away.
 

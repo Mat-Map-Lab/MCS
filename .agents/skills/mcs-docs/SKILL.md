@@ -22,9 +22,9 @@ A correction of the live guide waits for a release too.
 - A tip that works around a bug names its issue in an HTML comment, so it goes when the bug does.
 
 ## Pictures
-- The guide's pictures are still the earlier app's; the scripts that took them are gone with it. New
-  ones: `drive-mcs`, the page's own name for the file, in
-  `site/docs/guide/images/<page>/`.
+- The pictures come from `drive-mcs` (1600x900 window) and go in
+  `site/docs/guide/images/<page>/` as `.webp`. Only `video/panel.webp` and `video/hud.webp` are
+  still the earlier app's: they need a live video. A UI change retakes the pictures it shows in.
 - Open map sources only; `--fake-tiles` has no place in a guide.
 - **Nothing private.** Look at every picture for user names, computer names, paths, network
   addresses and real places. Fly at Meigs Field, Chicago. SITL's messages show the computer's name for

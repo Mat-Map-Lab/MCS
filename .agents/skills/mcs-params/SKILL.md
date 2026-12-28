@@ -11,7 +11,7 @@ description: "Use when changing how parameters are read, written, compared or sa
 
 ## When they are read (user requirement)
 - **MCS never reads the full list on its own.** Only: Refresh Params, on connect while "Pull params on
-  connect" is ticked (`PULL_ON_CONNECT`), and after writing an `*_ENABLE` parameter.
+  connect" is ticked (`PULL_ON_CONNECT`; it is by default), and after writing an `*_ENABLE` parameter.
 - **Armed:** every full read or write asks first, and the read on connect waits until the vehicle
   disarms. A page that needs a few without the list asks by name: `Params::ask_for`.
 - Tested in `tests/params.rs` (`never_read_unasked`, `armed_waits_and_reading_can_be_stopped`).

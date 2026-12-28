@@ -26,16 +26,15 @@ user's own setup. A new file MCS keeps goes in `scripts/own-files.mjs`.
 - `--screen flight|mission|review|vehicle|simulate|settings`; `--page <id>`: a page of VEHICLE or
   SETTINGS (ids: `vehicle/mod.rs`, `settings_ui/mod.rs`); `--panel "Log Graph,Quick"`: opens
   panels by title (`registry.rs`).
-- `--fake-tiles`: made-up map and ground. `--view lat,lon,zoom`, `--map satellite|street|topo`,
+- `--fake-tiles`: made-up map and ground. `--view lat,lon,zoom`, `--map satellite|street|topo|sectional`,
   `--3d bearing,tilt`.
 - `--plan file`, `--log file` (`cargo run --example fake_log -- out.bin 6 50` makes one; `.tlog` and
   `.ulg` too), `--fake-mission 200`.
-- `--do "click:X,Y right:X,Y double:X,Y drag:X,Y,X2,Y2 pan:X,Y,X2,Y2 grab:X,Y,X2,Y2 move:X,Y scroll:X,Y,DOWN type:two_words key:Enter wait:MS see:ARMED press:Start"`:
-  steps a third of a second apart, in points (a pixel of the picture at 100 % scaling) (`shift-drag` too). Take a picture
-  first and read the positions off it. `_` types a space; a `wait` counts only before another step.
+- `--do "click:X,Y right:X,Y double:X,Y drag:X,Y,X2,Y2 pan:X,Y,X2,Y2 grab:X,Y,X2,Y2 move:X,Y scroll:X,Y,DOWN type:two_words key:Enter hold:X,Y,MS wait:MS see:ARMED press:Start"`:
+  steps a third of a second apart, in points (a pixel of the picture at 100 % scaling). `shift-drag` too. Take a
+  picture first and read the positions off it. `_` types a space; a `wait` counts only before another step.
   `see` waits (up to a minute) for exactly that text, `press` then clicks it.
   The picture comes 1.5 s after the last step, or 8 s after the start without `--do`.
-
 - `--texts file.txt` with `--screenshot`: the texts on screen; `�` is a missing symbol.
 
 ## 3. Fake vehicles
@@ -45,11 +44,11 @@ Planner's).
 - `examples/setup_vehicle.rs`: calibrations, motor test, RC input.
 - `examples/mission_vehicle.rs`: keeps a mission, fence and rally points.
 - `crates/mcs-dronecan/examples/sim_vehicle.rs`: a flying plane or copter with files, logs, DroneCAN
-  nodes and ADS-B, but no parameters. Its target is the variable `MCS_SIM_TARGET=127.0.0.1:14760`;
-  without it, it would send to 14550, so `run.mjs` refuses.
+  nodes and ADS-B, but no parameters. Build it with `-p mcs-dronecan`; set the variable
+  `MCS_SIM_TARGET=127.0.0.1:14760` (`run.mjs` refuses without).
 
 ## 4. Look at the pictures
-Read each before using it. All windows of MCS are in the one picture.
+Read each before using it. All MCS windows are in it.
 
 ## 5. Put them on the pull request
 Pictures never go in the repository or on a branch: upload them to the PR (gh 2.103 or newer).
