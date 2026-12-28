@@ -28,6 +28,7 @@ mod value;
 mod warnings;
 
 use mcs_ui::i18n::Msg;
+use mcs_ui::theme;
 use mcs_ui::{msg, tr};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -75,6 +76,8 @@ impl Shared {
 
     /// The Parameters, Param Groups and PID Graph panels.
     pub fn panel(&mut self, ui: &mut Ui, at: &Place, params: &Params, p: &View) {
+        // As behind the VEHICLE pages: the list's head and tree stand out from it.
+        ui.painter().rect_filled(ui.max_rect(), 0.0, theme::of(ui.ctx()).bg);
         let (copy, more) = (at.copy.as_str(), &mut self.more);
         match (at.panel, copy.is_empty()) {
             (Panel::Parameters, true) => self.tree.borrow_mut().ui(ui, params, p, copy),
