@@ -124,18 +124,19 @@ pub(crate) fn leave_out(file: &mut Value, unknown: &mut Unknown) {
 }
 
 /// The names of the fields in `file` that aren't in `read`, which is the same file written again.
-/// `place`: the field that holds them, "" for the file itself.
+/// `place`: the fields that lead to them, as "gcs/points"; "" for the file itself.
 pub(crate) fn unread(place: &str, file: &Value, read: &Value, names: &mut BTreeSet<String>) {
     match (file, read) {
         (Value::Object(a), Value::Object(b)) => {
             // Each kind of shape has fields of its own.
-            let kind = a.get("type").and_then(Value::as_str).filter(|_| place == "shapes");
-            let place = kind.unwrap_or(place);
+            let kind = a.get("type").and_then(Value::as_str).filter(|_| place == "overlays/shapes");
+            let known = left_out(&kind.map_or(place.to_string(), |k| format!("{place}:{k}")));
             for (name, v) in a {
                 match b.get(name) {
-                    Some(w) => unread(name, v, w, names),
+                    Some(w) if place.is_empty() => unread(name, v, w, names),
+                    Some(w) => unread(&format!("{place}/{name}"), v, w, names),
                     // A known field isn't written while it says nothing.
-                    None if left_out(place).contains(&name.as_str()) && says_nothing(name, v) => {}
+                    None if known.contains(&name.as_str()) && says_nothing(name, v) => {}
                     None => _ = names.insert(name.clone()),
                 }
             }
@@ -153,12 +154,12 @@ fn left_out(place: &str) -> &'static [&'static str] {
         "home" | "mission" | "fence" | "rally" => &["locks", "survey", "runway", "tangentEntry", "entryPoint"],
         "surveys" => &["circle", "line", "hidden"],
         "runways" => &["angle", "aim", "height", "heightFrame", "ground", "far", "hidden"],
-        "far" => &["angle", "aim", "height", "heightFrame", "ground"],
+        "runways/far" => &["angle", "aim", "height", "heightFrame", "ground"],
         "gcs" => &["criterionUnknown"],
-        "points" => &["hidden"],
-        "polygon" => &["outerAlts", "holeAlts", "altitudeMode"],
-        "line" => &["alts", "altitudeMode"],
-        "point" => &["altitudeMode"],
+        "gcs/points" => &["hidden"],
+        "overlays/shapes:polygon" => &["outerAlts", "holeAlts", "altitudeMode"],
+        "overlays/shapes:line" => &["alts", "altitudeMode"],
+        "overlays/shapes:point" => &["altitudeMode"],
         _ => &[],
     }
 }
@@ -202,7 +203,9 @@ fn runway_is_odd(v: &Value) -> bool {
 
 fn shape_is_odd(v: &Value) -> bool {
     let kind = v.get("type").and_then(Value::as_str);
-    kind.is_some_and(|k| !["polygon", "line", "point"].contains(&k)) || is_odd::<AltitudeMode>(v.get("altitudeMode")) || has_unread::<Shape>("shapes", v)
+    kind.is_some_and(|k| !["polygon", "line", "point"].contains(&k))
+        || is_odd::<AltitudeMode>(v.get("altitudeMode"))
+        || has_unread::<Shape>("overlays/shapes", v)
 }
 
 /// Takes the odd ones out of a list. Their ids.
@@ -261,7 +264,13 @@ mod tests {
             assert_eq!(unknown.surveys, 1);
         }
         // Nor of a name that is known, but not there.
-        let changes: [fn(&mut Value); 4] = [
+        fn follows_a_line(v: &mut Value) -> &mut Value {
+            let mut all = v["surveys"].as_array_mut().unwrap().iter_mut();
+            all.find(|s| s["line"].is_object()).unwrap()
+        }
+        let changes: [fn(&mut Value); 6] = [
+            |v| follows_a_line(v)["line"]["alts"] = json!([]),
+            |v| follows_a_line(v)["line"]["altitudeMode"] = json!("clampToGround"),
             |v| v["surveys"][0]["settings"]["hidden"] = json!(false),
             |v| v["mission"][0]["hidden"] = json!(false),
             |v| v["runways"][0]["far"] = json!({ "hidden": false }),
@@ -282,7 +291,7 @@ mod tests {
             ("/surveys/0", &["surveys"]),
             ("/runways/0", &["runways"]),
             ("/gcs", &["gcs"]),
-            ("/gcs/points/0", &["points"]),
+            ("/gcs/points/0", &["gcs/points"]),
         ];
         for (at, places) in lists {
             for name in places.iter().flat_map(|p| left_out(p)) {
