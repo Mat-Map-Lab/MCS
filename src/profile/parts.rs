@@ -189,7 +189,7 @@ pub const CATEGORIES: [Category; 17] = [
         "joystick",
         msg!("Joystick"),
         Group::Settings,
-        msg!("The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle"),
+        msg!("The joystick / gamepad profiles (axes on any device, reverse, expo, deadzone, buttons, send rate) for each kind of vehicle"),
         &["joystick.setups.v3"],
     ),
     category(

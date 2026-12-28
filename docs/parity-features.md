@@ -27,7 +27,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 | Firmware, CAN, files | `FW` | 42 | 2 |
 | Logs and review | `LOG` | 57 | 11 |
 | Simulator | `SIM` | 20 | 10 |
-| Logic, buttons, joystick | `LOGIC` | 36 | 5 |
+| Logic, buttons, joystick | `LOGIC` | 36 | 7 |
 | RTK | `RTK` | 20 | 1 |
 | Relay and web browser endpoint | `RELAY` | 8 | 11 |
 | Plugins | `PLUG` | 16 | 7 |
@@ -1539,6 +1539,8 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **LOGIC-39** A controller unplugged and back while the joystick is on turns it off and sends the release (#353)
 - **LOGIC-40** Start check: what the axis would send after deadzone and expo must also be within 10% of rest (levers, reversed ones too); when only the expo is in the way: "Left stick ↕ is a little off its rest, and its expo makes much of that: let go of it, or give it more deadzone" (#355)
 - **LOGIC-41** Importing a logic functions file with a malformed condition or action leaves out those entries and lists them (#370)
+- **LOGIC-42** Joystick profiles: several named setups per kind of vehicle (new as a copy, rename, delete, select while off); setups saved before are the profile "Default"; the Joystick On tile's tooltip names the profile
+- **LOGIC-43** The joystick's send rate is set per profile, 5 to 50 Hz (25 by default); the panel warns, or refuses to turn on, when it is too slow for RC_OVERRIDE_TIME, RC_FS_TIMEOUT or Sub's FS_PILOT_TIMEOUT
 
 ## RTK
 
