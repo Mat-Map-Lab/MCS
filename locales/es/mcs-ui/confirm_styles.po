@@ -41,8 +41,14 @@ msgstr "Haz clic otra vez: elimina tus pantallas"
 msgid "Click again: resets the layouts"
 msgstr "Otro clic: restablece los diseños"
 
+msgid "Close MCS"
+msgstr "Cerrar MCS"
+
 msgid "Close MCS while a vehicle is armed"
 msgstr "Cerrar MCS con un vehículo armado"
+
+msgid "Close MCS?"
+msgstr "¿Cerrar MCS?"
 
 msgid "Closes MAVLink on that port until DroneCAN disconnects"
 msgstr "Cierra MAVLink en ese puerto hasta que DroneCAN se desconecte"

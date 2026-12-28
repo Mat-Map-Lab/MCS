@@ -42,9 +42,16 @@ pub fn show<F: FnMut(&mut Ui, &Place)>(tree: &mut Tree<Pane>, b: &mut Behavior<'
     let released = dragged.is_some() && ui.input(|i| i.pointer.any_released());
     // egui_tiles drops it too, its own way: that is undone.
     let before = released.then(|| tree.clone());
+    let front = dragged.map(|_| fronts(tree));
     tree.ui(b, ui);
     if let Some(before) = before {
         *tree = before;
+    }
+    // egui_tiles brings every tab the pointer passes to the front; nothing can be dropped into a tab here.
+    for (group, tab) in front.into_iter().flatten() {
+        if let Some(Tile::Container(Container::Tabs(t))) = tree.tiles.get_mut(group) {
+            t.active = tab;
+        }
     }
     let Some((tile, (to, shade))) = dragged.zip(to) else { return };
     if released {
@@ -54,6 +61,15 @@ pub fn show<F: FnMut(&mut Ui, &Place)>(tree: &mut Tree<Pane>, b: &mut Behavior<'
         return;
     }
     shade_place(tree, ui, tile, to, shade);
+}
+
+/// The tab each group shows.
+fn fronts(tree: &Tree<Pane>) -> Vec<(TileId, Option<TileId>)> {
+    let tabs = tree.tiles.iter().filter_map(|(id, t)| match t {
+        Tile::Container(Container::Tabs(t)) => Some((*id, t.active)),
+        _ => None,
+    });
+    tabs.collect()
 }
 
 /// Something dragged here from another window: where it would land.
@@ -259,6 +275,11 @@ mod tests {
 
     /// Drag what is at `from` to `to` with the pointer, in a window of 1600 x 900.
     fn drag(tree: &mut Tree<Pane>, from: impl Fn(&Tree<Pane>, &egui::Context) -> Pos2, to: Pos2) {
+        drag_by(tree, from, &[to], |_| {});
+    }
+
+    /// Past each of `stops`, let go at the last; `held` sees the tree on the way.
+    fn drag_by(tree: &mut Tree<Pane>, from: impl Fn(&Tree<Pane>, &egui::Context) -> Pos2, stops: &[Pos2], held: impl Fn(&Tree<Pane>)) {
         use egui::{Event, Modifiers, PointerButton};
         let ctx = egui::Context::default();
         theme::set_fonts(&ctx);
@@ -290,10 +311,15 @@ mod tests {
         };
         go(tree, vec![Event::PointerMoved(at)]);
         go(tree, vec![press(at, true)]);
-        for i in 1..=3 {
-            go(tree, vec![Event::PointerMoved(at.lerp(to, i as f32 / 3.0))]);
+        let mut last = at;
+        for &to in stops {
+            for i in 1..=3 {
+                go(tree, vec![Event::PointerMoved(last.lerp(to, i as f32 / 3.0))]);
+                held(tree);
+            }
+            last = to;
         }
-        go(tree, vec![press(to, false)]);
+        go(tree, vec![press(last, false)]);
         (0..2).for_each(|_| go(tree, vec![]));
     }
 
@@ -352,6 +378,20 @@ mod tests {
         let y = 450.0 + BAR;
         drag(&mut t, tab(Panel::Messages), pos2(1.0, y));
         assert_eq!(order(&t), [Panel::Messages, Panel::Actions, Panel::Waypoints, Panel::Joystick]);
+    }
+
+    /// Past other tabs on the way: their groups keep showing what they showed.
+    #[test]
+    fn dragging_a_tab_brings_no_other_to_the_front() {
+        let mut t = Screen::Simulate.default_tree();
+        let shown = |t: &Tree<Pane>, p: Panel| crate::tiling::shows(t, p);
+        assert!(shown(&t, Panel::Actions) && !shown(&t, Panel::Messages));
+        // Over the first tab of its own bar, then to a place beside the map.
+        let bar = pos2(1.0, 450.0 + BAR);
+        drag_by(&mut t, tab(Panel::Messages), &[bar, pos2(30.0, bar.y), pos2(1030.0, 450.0)], |t| {
+            assert!(shown(t, Panel::Actions) && !shown(t, Panel::Waypoints) && !shown(t, Panel::Joystick));
+        });
+        assert!(shown(&t, Panel::Actions) && shown(&t, Panel::Messages), "the group left, and the tab dropped");
     }
 
     /// As it was saved after such a drop: the page is back, the panel a tab in it.

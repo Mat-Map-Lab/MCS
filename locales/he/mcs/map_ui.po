@@ -324,6 +324,9 @@ msgctxt "layers panel: base map kind"
 msgid "Map"
 msgstr "מפה"
 
+msgid "Map cached to zoom"
+msgstr "מפה במטמון עד זום"
+
 msgid "Map source: {source}"
 msgstr "מקור מפה: {source}"
 
@@ -332,6 +335,12 @@ msgstr "מקור מפה: {source} (היחיד עבור מפת בסיס זו)"
 
 msgid "Map type and what the map shows"
 msgstr "סוג המפה ומה היא מציגה"
+
+msgid "Map: cached to zoom {level} (the deepest is {max})"
+msgstr "מפה: במטמון עד זום {level} (העמוק ביותר הוא {max})"
+
+msgid "Map: nothing cached here"
+msgstr "מפה: אין כאן דבר במטמון"
 
 msgctxt "month, short"
 msgid "Mar"
@@ -365,8 +374,18 @@ msgstr "אין עדיין תמונות"
 msgid "No overlay"
 msgstr "ללא שכבת-על"
 
+msgid "No terrain data"
+msgstr "אין נתוני פני שטח"
+
 msgid "No vehicle selected"
 msgstr "לא נבחר כלי"
+
+msgid "No {source} terrain on this PC"
+msgstr "אין פני שטח של {source} במחשב זה"
+
+msgctxt "offline coverage: no tiles cached"
+msgid "None"
+msgstr "אין"
 
 msgid "North up"
 msgstr "צפון למעלה"
@@ -388,6 +407,9 @@ msgstr "מכשול"
 msgctxt "month, short"
 msgid "Oct"
 msgstr "אוק׳"
+
+msgid "Offline coverage"
+msgstr "כיסוי לא מקוון"
 
 msgid "Offline: go online for newer frames."
 msgstr "לא מקוון: עבור למצב מקוון לתמונות חדשות יותר."
@@ -462,6 +484,12 @@ msgstr[2] "הפעלת {n} התמונות האחרונות של {name}"
 
 msgid "Radar: looking for the latest frame…"
 msgstr "מכ״ם: מחפש את התמונה האחרונה…"
+
+msgid "Reading the map cache…"
+msgstr "קורא את מטמון המפה…"
+
+msgid "Reading the terrain folder…"
+msgstr "קורא את תיקיית פני השטח…"
 
 msgctxt "ADS-B: altitude relative to the vehicle, short"
 msgid "Rel. alt: {alt}"
@@ -543,6 +571,15 @@ msgctxt "map overlay: ground colored by elevation"
 msgid "Terrain"
 msgstr "פני שטח"
 
+msgid "Terrain ({source}): not on this PC"
+msgstr "פני שטח ({source}): לא במחשב זה"
+
+msgid "Terrain ({source}): ocean, sea level"
+msgstr "פני שטח ({source}): אוקיינוס, גובה פני הים"
+
+msgid "Terrain ({source}): on this PC"
+msgstr "פני שטח ({source}): במחשב זה"
+
 msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
 msgstr "צבעי פני שטח: מהקרקע הנמוכה ביותר עד הגבוהה ביותר בתצוגה (מעל פני הים הממוצעים). הסקאלה משתנה כשהמפה מפסיקה לזוז."
 
@@ -564,8 +601,8 @@ msgstr "ה-HUD מעל התצוגה (מצלמת תא טייס)"
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
 msgstr "מכ״ם מבוקר איכות (MRMS) של שירות מזג האוויר הלאומי של ארה״ב (National Weather Service), המכסה את ארה״ב היבשתית, אלסקה, הוואי, האיים הקריביים וגואם, תמונה כל 6-8 דקות. למודעות מצבית בלבד, לא תדריך מזג אוויר."
 
-msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
-msgstr "פני הקרקע צבועים מהנקודה הנמוכה (סגול) לגבוהה (אדום) בתצוגה, עם הצללת תבליט, מנתוני פני השטח של SRTM (רמת זום 9 ומעלה; פני שטח חסרים יורדים במצב מקוון). לא לבדיקת מרווח מפני שטח."
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the {source} terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "פני הקרקע צבועים מהנקודה הנמוכה (סגול) לגבוהה (אדום) בתצוגה, עם הצללת תבליט, מנתוני פני השטח של {source} (רמת זום 9 ומעלה; פני שטח חסרים יורדים במצב מקוון). לא לבדיקת מרווח מפני שטח."
 
 msgid "The transponder doesn't say what it is"
 msgstr "המשדר אינו מציין מה הוא"
@@ -628,6 +665,9 @@ msgstr "אנכית מעלה {vertical}"
 msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
 msgstr "מה מכסה את פני השטח: צבעים לפי גובה, או מפה (מפות הבסיס של המפות הדו-ממדיות)"
 
+msgid "What this PC holds for working offline: the base map colored by how far in it can be zoomed from the tiles already downloaded, and a bold line round the terrain on this PC"
+msgstr "מה שיש במחשב זה לעבודה לא מקוונת: מפת הבסיס צבועה לפי כמה אפשר להתקרב בעזרת האריחים שכבר הורדו, וקו עבה סביב פני השטח שבמחשב זה"
+
 msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
 msgstr "המקום שבו הדמיה מתחילה את הכלי המדומה (לחיצה ימנית על המפה: הגדרת התחלת הסימולטור כאן)"
 
@@ -657,6 +697,9 @@ msgstr "רמת זום"
 
 msgid "Zoom to the log's tracks"
 msgstr "זום למסלולי היומן"
+
+msgid "Zoom {level}: {percent}% cached"
+msgstr "זום {level}: {percent}% במטמון"
 
 msgid "Zoomed out, show the Earth as a globe"
 msgstr "בהקטנת זום, הצגת כדור הארץ כגלובוס"
@@ -743,11 +786,20 @@ msgstr[0] "{n} שעה"
 msgstr[1] "{n} שעות"
 msgstr[2] "{n} שעות"
 
+msgid "{n} map tile cached"
+msgid_plural "{n} map tiles cached"
+msgstr[0] "אריח מפה {n} במטמון"
+msgstr[1] "{n} אריחי מפה במטמון"
+msgstr[2] "{n} אריחי מפה במטמון"
+
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} דקה"
 msgstr[1] "{n} דקות"
 msgstr[2] "{n} דקות"
+
+msgid "{source} terrain on this PC"
+msgstr "פני שטח של {source} במחשב זה"
 
 msgid "{title} (needs a vehicle's position)"
 msgstr "{title} (דורש מיקום של כלי)"

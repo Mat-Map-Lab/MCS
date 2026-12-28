@@ -3,15 +3,6 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "Cancel"
-msgstr "Abbrechen"
-
-msgid "Close MCS"
-msgstr "MCS schließen"
-
-msgid "Close MCS?"
-msgstr "MCS schließen?"
-
 msgid "Close without saving"
 msgstr "Schließen ohne Speichern"
 

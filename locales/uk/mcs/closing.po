@@ -3,15 +3,6 @@ msgstr ""
 "Language: uk\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "Cancel"
-msgstr "Скасувати"
-
-msgid "Close MCS"
-msgstr "Закрити MCS"
-
-msgid "Close MCS?"
-msgstr "Закрити MCS?"
-
 msgid "Close without saving"
 msgstr "Закрити без збереження"
 

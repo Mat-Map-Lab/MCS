@@ -324,6 +324,9 @@ msgctxt "layers panel: base map kind"
 msgid "Map"
 msgstr "マップ"
 
+msgid "Map cached to zoom"
+msgstr "マップのキャッシュ済みズーム"
+
 msgid "Map source: {source}"
 msgstr "マップの取得元: {source}"
 
@@ -332,6 +335,12 @@ msgstr "マップの取得元: {source}(このベースマップではこれの�
 
 msgid "Map type and what the map shows"
 msgstr "マップの種類と表示内容"
+
+msgid "Map: cached to zoom {level} (the deepest is {max})"
+msgstr "マップ: ズーム{level}までキャッシュ済み(最大は{max})"
+
+msgid "Map: nothing cached here"
+msgstr "マップ: ここはキャッシュなし"
 
 msgctxt "month, short"
 msgid "Mar"
@@ -365,8 +374,18 @@ msgstr "フレームはまだありません"
 msgid "No overlay"
 msgstr "オーバーレイなし"
 
+msgid "No terrain data"
+msgstr "地形データなし"
+
 msgid "No vehicle selected"
 msgstr "機体が選択されていません"
+
+msgid "No {source} terrain on this PC"
+msgstr "このPCに{source}の地形はありません"
+
+msgctxt "offline coverage: no tiles cached"
+msgid "None"
+msgstr "なし"
 
 msgid "North up"
 msgstr "北を上にする"
@@ -388,6 +407,9 @@ msgstr "障害物"
 msgctxt "month, short"
 msgid "Oct"
 msgstr "10月"
+
+msgid "Offline coverage"
+msgstr "オフラインの対応範囲"
 
 msgid "Offline: go online for newer frames."
 msgstr "オフライン: 新しいフレームを得るにはオンラインにしてください。"
@@ -460,6 +482,12 @@ msgstr[0] "{name}の直近{n}フレームを再生"
 
 msgid "Radar: looking for the latest frame…"
 msgstr "レーダー: 最新フレームを探しています…"
+
+msgid "Reading the map cache…"
+msgstr "マップのキャッシュを読み込み中…"
+
+msgid "Reading the terrain folder…"
+msgstr "地形フォルダーを読み込み中…"
 
 msgctxt "ADS-B: altitude relative to the vehicle, short"
 msgid "Rel. alt: {alt}"
@@ -541,6 +569,15 @@ msgctxt "map overlay: ground colored by elevation"
 msgid "Terrain"
 msgstr "地形"
 
+msgid "Terrain ({source}): not on this PC"
+msgstr "地形({source}): このPCにありません"
+
+msgid "Terrain ({source}): ocean, sea level"
+msgstr "地形({source}): 海、海面高度"
+
+msgid "Terrain ({source}): on this PC"
+msgstr "地形({source}): このPCにあります"
+
 msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
 msgstr "地形の色分け: 表示範囲の最低地点から最高地点まで(平均海面基準)。マップの動きが止まるとスケールが変わります。"
 
@@ -562,8 +599,8 @@ msgstr "表示の上に重ねるHUD(コックピットカメラ)"
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
 msgstr "National Weather Serviceの品質管理済みレーダー(MRMS)。米国本土、アラスカ、ハワイ、カリブ海、グアム、6〜8分ごとに1フレーム。状況把握専用であり、気象ブリーフィングではありません。"
 
-msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
-msgstr "表示範囲の最も低い地点(紫)から最も高い地点(赤)まで地面を色分けし、陰影を付けます。SRTM地形データを使用します(ズームレベル9以上。不足する地形はオンライン中にダウンロード)。地形とのクリアランス判断には使わないでください。"
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the {source} terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "表示範囲の最も低い地点(紫)から最も高い地点(赤)まで地面を色分けし、陰影を付けます。{source}地形データを使用します(ズームレベル9以上。不足する地形はオンライン中にダウンロード)。地形とのクリアランス判断には使わないでください。"
 
 msgid "The transponder doesn't say what it is"
 msgstr "トランスポンダーが種類を示していません"
@@ -626,6 +663,9 @@ msgstr "上昇気流{vertical}"
 msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
 msgstr "地形の表面に表示するもの: 標高の色分け、またはマップ(2Dマップのベースマップ)"
 
+msgid "What this PC holds for working offline: the base map colored by how far in it can be zoomed from the tiles already downloaded, and a bold line round the terrain on this PC"
+msgstr "オフライン作業用にこのPCにあるもの: ダウンロード済みのタイルでどこまで拡大できるかを色で示したベースマップと、このPCにある地形を囲む太線"
+
 msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
 msgstr "シミュレーション画面でシミュレーション機が開始する場所(マップを右クリック: ここをシミュレーター開始位置に設定)"
 
@@ -655,6 +695,9 @@ msgstr "ズームレベル"
 
 msgid "Zoom to the log's tracks"
 msgstr "ログの飛行経路に合わせて拡大縮小します"
+
+msgid "Zoom {level}: {percent}% cached"
+msgstr "ズーム{level}: {percent}%キャッシュ済み"
 
 msgid "Zoomed out, show the Earth as a globe"
 msgstr "縮小したとき、地球を球体で表示します"
@@ -737,9 +780,16 @@ msgid "{n} hour"
 msgid_plural "{n} hours"
 msgstr[0] "{n}時間"
 
+msgid "{n} map tile cached"
+msgid_plural "{n} map tiles cached"
+msgstr[0] "マップタイル{n}枚をキャッシュ済み"
+
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n}分"
+
+msgid "{source} terrain on this PC"
+msgstr "このPCにある{source}の地形"
 
 msgid "{title} (needs a vehicle's position)"
 msgstr "{title}(機体の位置が必要)"

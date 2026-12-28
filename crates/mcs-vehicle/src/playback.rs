@@ -547,6 +547,8 @@ impl Scan {
 
 struct Ctl {
     playing: bool,
+    /// Played, not only loaded to be looked at on REVIEW.
+    started: bool,
     speed: f64,
     /// Next message to feed.
     next: usize,
@@ -626,6 +628,7 @@ impl Player {
             source,
             ctl: Mutex::new(Ctl {
                 playing: true,
+                started: true,
                 speed: 1.0,
                 next: 0,
                 now_us: start,
@@ -689,6 +692,17 @@ impl Player {
         }
     }
 
+    /// Loaded, but not played until the user asks: a log opened to be reviewed.
+    pub fn hold(&self) {
+        self.set_playing(false);
+        self.ctl.lock().unwrap_or_else(PoisonError::into_inner).started = false;
+    }
+
+    /// Whether the log was played since it was loaded (also when it is paused now).
+    pub fn started(&self) -> bool {
+        self.ctl.lock().unwrap_or_else(PoisonError::into_inner).started
+    }
+
     pub fn set_playing(&self, playing: bool) {
         let mut c = self.ctl.lock().unwrap_or_else(PoisonError::into_inner);
         if playing && c.ended {
@@ -696,6 +710,7 @@ impl Player {
             c.ended = false;
         }
         c.playing = playing;
+        c.started |= playing;
         c.anchor = None; // re-anchored from the time shown
         drop(c);
         self.wake.notify_all();

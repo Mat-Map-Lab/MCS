@@ -3,15 +3,6 @@ msgstr ""
 "Language: pt-BR\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "Cancel"
-msgstr "Cancelar"
-
-msgid "Close MCS"
-msgstr "Fechar o MCS"
-
-msgid "Close MCS?"
-msgstr "Fechar o MCS?"
-
 msgid "Close without saving"
 msgstr "Fechar sem salvar"
 

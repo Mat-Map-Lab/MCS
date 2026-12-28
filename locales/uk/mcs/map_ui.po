@@ -324,6 +324,9 @@ msgctxt "layers panel: base map kind"
 msgid "Map"
 msgstr "Карта"
 
+msgid "Map cached to zoom"
+msgstr "Карта в кеші до масштабу"
+
 msgid "Map source: {source}"
 msgstr "Джерело карти: {source}"
 
@@ -332,6 +335,12 @@ msgstr "Джерело карти: {source} (єдине для цієї базо
 
 msgid "Map type and what the map shows"
 msgstr "Тип карти й те, що на ній показано"
+
+msgid "Map: cached to zoom {level} (the deepest is {max})"
+msgstr "Карта: у кеші до масштабу {level} (найбільший — {max})"
+
+msgid "Map: nothing cached here"
+msgstr "Карта: тут у кеші нічого немає"
 
 msgctxt "month, short"
 msgid "Mar"
@@ -365,8 +374,18 @@ msgstr "Кадрів ще немає"
 msgid "No overlay"
 msgstr "Без оверлею"
 
+msgid "No terrain data"
+msgstr "Немає даних рельєфу"
+
 msgid "No vehicle selected"
 msgstr "Апарат не вибрано"
+
+msgid "No {source} terrain on this PC"
+msgstr "Немає рельєфу {source} на цьому ПК"
+
+msgctxt "offline coverage: no tiles cached"
+msgid "None"
+msgstr "Немає"
 
 msgid "North up"
 msgstr "Північ угорі"
@@ -388,6 +407,9 @@ msgstr "Перешкода"
 msgctxt "month, short"
 msgid "Oct"
 msgstr "жов"
+
+msgid "Offline coverage"
+msgstr "Офлайн-покриття"
 
 msgid "Offline: go online for newer frames."
 msgstr "Офлайн: перейдіть в онлайн, щоб отримати новіші кадри."
@@ -462,6 +484,12 @@ msgstr[2] "Відтворити останні {n} кадрів {name}"
 
 msgid "Radar: looking for the latest frame…"
 msgstr "Радар: пошук останнього кадру…"
+
+msgid "Reading the map cache…"
+msgstr "Читання кешу карти…"
+
+msgid "Reading the terrain folder…"
+msgstr "Читання папки рельєфу…"
 
 msgctxt "ADS-B: altitude relative to the vehicle, short"
 msgid "Rel. alt: {alt}"
@@ -543,6 +571,15 @@ msgctxt "map overlay: ground colored by elevation"
 msgid "Terrain"
 msgstr "Рельєф"
 
+msgid "Terrain ({source}): not on this PC"
+msgstr "Рельєф ({source}): немає на цьому ПК"
+
+msgid "Terrain ({source}): ocean, sea level"
+msgstr "Рельєф ({source}): океан, рівень моря"
+
+msgid "Terrain ({source}): on this PC"
+msgstr "Рельєф ({source}): є на цьому ПК"
+
 msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
 msgstr "Кольори рельєфу: від найнижчої до найвищої землі в полі зору (над середнім рівнем моря). Шкала змінюється, коли карта зупиняється."
 
@@ -564,8 +601,8 @@ msgstr "HUD поверх зображення (камера «Кабіна»)"
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
 msgstr "Радар Національної метеорологічної служби США з контролем якості (MRMS): континентальна частина США, Аляска, Гаваї, Кариби й Гуам, кадр кожні 6-8 хвилин. Лише для загальної обізнаності, це не метеорологічний брифінг."
 
-msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
-msgstr "Земля, забарвлена від найнижчої (фіолетовий) до найвищої (червоний) точки в полі зору, з тінями рельєфу, за даними SRTM (рівень масштабу 9 і ближче; відсутній рельєф завантажується в режимі «Онлайн»). Не для оцінювання запасу висоти над рельєфом."
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the {source} terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "Земля, забарвлена від найнижчої (фіолетовий) до найвищої (червоний) точки в полі зору, з тінями рельєфу, за даними {source} (рівень масштабу 9 і ближче; відсутній рельєф завантажується в режимі «Онлайн»). Не для оцінювання запасу висоти над рельєфом."
 
 msgid "The transponder doesn't say what it is"
 msgstr "Відповідач не повідомляє, що це"
@@ -628,6 +665,9 @@ msgstr "Вертикальний угору {vertical}"
 msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
 msgstr "Чим вкрито рельєф: кольорами за висотою або картою (базові карти 2D-карт)"
 
+msgid "What this PC holds for working offline: the base map colored by how far in it can be zoomed from the tiles already downloaded, and a bold line round the terrain on this PC"
+msgstr "Що є на цьому ПК для роботи офлайн: базова карта, розфарбована за тим, наскільки її можна наблизити з уже завантаженими тайлами, і товста лінія навколо рельєфу, який є на цьому ПК"
+
 msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
 msgstr "Де СИМУЛЯЦІЯ запускає симульований апарат (клацніть карту правою кнопкою: «Задати старт симулятора тут»)"
 
@@ -657,6 +697,9 @@ msgstr "Рівень масштабу"
 
 msgid "Zoom to the log's tracks"
 msgstr "Наблизити до треків логу"
+
+msgid "Zoom {level}: {percent}% cached"
+msgstr "Масштаб {level}: {percent}% у кеші"
 
 msgid "Zoomed out, show the Earth as a globe"
 msgstr "За малого масштабу показувати Землю як глобус"
@@ -743,11 +786,20 @@ msgstr[0] "{n} година"
 msgstr[1] "{n} години"
 msgstr[2] "{n} годин"
 
+msgid "{n} map tile cached"
+msgid_plural "{n} map tiles cached"
+msgstr[0] "{n} тайл карти в кеші"
+msgstr[1] "{n} тайли карти в кеші"
+msgstr[2] "{n} тайлів карти в кеші"
+
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} хвилина"
 msgstr[1] "{n} хвилини"
 msgstr[2] "{n} хвилин"
+
+msgid "{source} terrain on this PC"
+msgstr "Рельєф {source} на цьому ПК"
 
 msgid "{title} (needs a vehicle's position)"
 msgstr "{title} (потрібна позиція апарата)"

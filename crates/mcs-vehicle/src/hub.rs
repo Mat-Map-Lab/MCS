@@ -573,7 +573,7 @@ impl Hub {
             |hub| {
                 if let Some(p) = hub.playback() {
                     p.seek(position);
-                    p.set_playing(playing);
+                    if playing { p.set_playing(true) } else { p.hold() }
                 }
             },
         )

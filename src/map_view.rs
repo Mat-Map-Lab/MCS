@@ -1171,10 +1171,11 @@ impl MapView {
         let shared = w.lines.iter().filter(|_| live);
         let of_plugins = w.plugins.lines.iter().filter(|_| plugins);
         let lines = shared
-            .chain(of_plugins)
             .chain(&self.lines)
             .chain(self.mission.tracks())
             .chain(of_vehicles)
+            // Over MCS's own track: a plugin that draws the flight its own way is seen.
+            .chain(of_plugins)
             .chain(self.mission.blocked())
             .map(|t| &t.line);
         // The areas of the plan lie between the tiles and the lines.

@@ -324,6 +324,9 @@ msgctxt "layers panel: base map kind"
 msgid "Map"
 msgstr "Mapa"
 
+msgid "Map cached to zoom"
+msgstr "Mapa en caché hasta el zoom"
+
 msgid "Map source: {source}"
 msgstr "Fuente del mapa: {source}"
 
@@ -332,6 +335,12 @@ msgstr "Fuente del mapa: {source} (la única para este mapa base)"
 
 msgid "Map type and what the map shows"
 msgstr "Tipo de mapa y qué muestra el mapa"
+
+msgid "Map: cached to zoom {level} (the deepest is {max})"
+msgstr "Mapa: en caché hasta el zoom {level} (el máximo es {max})"
+
+msgid "Map: nothing cached here"
+msgstr "Mapa: nada en caché aquí"
 
 msgctxt "month, short"
 msgid "Mar"
@@ -365,8 +374,18 @@ msgstr "Aún no hay fotogramas"
 msgid "No overlay"
 msgstr "Sin superposición"
 
+msgid "No terrain data"
+msgstr "Sin datos de terreno"
+
 msgid "No vehicle selected"
 msgstr "Ningún vehículo seleccionado"
+
+msgid "No {source} terrain on this PC"
+msgstr "No hay terreno {source} en este PC"
+
+msgctxt "offline coverage: no tiles cached"
+msgid "None"
+msgstr "Ninguna"
 
 msgid "North up"
 msgstr "Norte arriba"
@@ -388,6 +407,9 @@ msgstr "Obstáculo"
 msgctxt "month, short"
 msgid "Oct"
 msgstr "oct"
+
+msgid "Offline coverage"
+msgstr "Cobertura sin conexión"
 
 msgid "Offline: go online for newer frames."
 msgstr "Sin conexión: conéctese para obtener fotogramas más recientes."
@@ -461,6 +483,12 @@ msgstr[1] "Reproducir los últimos {n} fotogramas de {name}"
 
 msgid "Radar: looking for the latest frame…"
 msgstr "Radar: buscando el último fotograma…"
+
+msgid "Reading the map cache…"
+msgstr "Leyendo la caché del mapa…"
+
+msgid "Reading the terrain folder…"
+msgstr "Leyendo la carpeta del terreno…"
 
 msgctxt "ADS-B: altitude relative to the vehicle, short"
 msgid "Rel. alt: {alt}"
@@ -542,6 +570,15 @@ msgctxt "map overlay: ground colored by elevation"
 msgid "Terrain"
 msgstr "Terreno"
 
+msgid "Terrain ({source}): not on this PC"
+msgstr "Terreno ({source}): no está en este PC"
+
+msgid "Terrain ({source}): ocean, sea level"
+msgstr "Terreno ({source}): océano, nivel del mar"
+
+msgid "Terrain ({source}): on this PC"
+msgstr "Terreno ({source}): en este PC"
+
 msgid "Terrain colors: the lowest to the highest ground in view (above mean sea level). The scale changes when the map stops moving."
 msgstr "Colores del terreno: del suelo más bajo al más alto a la vista (sobre el nivel medio del mar). La escala cambia cuando el mapa deja de moverse."
 
@@ -563,8 +600,8 @@ msgstr "El HUD sobre la vista (cámara Cabina)"
 msgid "The National Weather Service's quality-controlled radar (MRMS) of the continental US, Alaska, Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. For situational awareness only, not a weather briefing."
 msgstr "El radar con control de calidad (MRMS) del National Weather Service de los Estados Unidos continentales, Alaska, Hawái, el Caribe y Guam, un fotograma cada 6-8 minutos. Solo para conciencia situacional, no es un informe meteorológico."
 
-msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
-msgstr "El suelo coloreado desde el punto más bajo (morado) hasta el más alto (rojo) a la vista, con sombreado de relieve, a partir de los datos de terreno SRTM (nivel de zoom 9 y más cerca; el terreno que falta se descarga en línea). No sirve para el margen sobre el terreno."
+msgid "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the {source} terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+msgstr "El suelo coloreado desde el punto más bajo (morado) hasta el más alto (rojo) a la vista, con sombreado de relieve, a partir de los datos de terreno {source} (nivel de zoom 9 y más cerca; el terreno que falta se descarga en línea). No sirve para el margen sobre el terreno."
 
 msgid "The transponder doesn't say what it is"
 msgstr "El transpondedor no indica qué es"
@@ -627,6 +664,9 @@ msgstr "Vertical ascendente {vertical}"
 msgid "What covers the terrain: colors by elevation, or a map (the base maps of the 2D maps)"
 msgstr "Qué cubre el terreno: colores por elevación o un mapa (los mapas base de los mapas 2D)"
 
+msgid "What this PC holds for working offline: the base map colored by how far in it can be zoomed from the tiles already downloaded, and a bold line round the terrain on this PC"
+msgstr "Lo que este PC guarda para trabajar sin conexión: el mapa base coloreado según cuánto se puede acercar con las teselas ya descargadas, y una línea gruesa alrededor del terreno que hay en este PC"
+
 msgid "Where SIMULATE starts the simulated vehicle (right-click the map: Set simulator start here)"
 msgstr "Dónde SIMULAR inicia el vehículo simulado (clic derecho en el mapa: Inicio del simulador aquí)"
 
@@ -656,6 +696,9 @@ msgstr "Nivel de zoom"
 
 msgid "Zoom to the log's tracks"
 msgstr "Zoom a las trazas del registro"
+
+msgid "Zoom {level}: {percent}% cached"
+msgstr "Zoom {level}: {percent} % en caché"
 
 msgid "Zoomed out, show the Earth as a globe"
 msgstr "Con el mapa alejado, mostrar la Tierra como un globo"
@@ -740,10 +783,18 @@ msgid_plural "{n} hours"
 msgstr[0] "{n} hora"
 msgstr[1] "{n} horas"
 
+msgid "{n} map tile cached"
+msgid_plural "{n} map tiles cached"
+msgstr[0] "{n} tesela del mapa en caché"
+msgstr[1] "{n} teselas del mapa en caché"
+
 msgid "{n} minute"
 msgid_plural "{n} minutes"
 msgstr[0] "{n} minuto"
 msgstr[1] "{n} minutos"
+
+msgid "{source} terrain on this PC"
+msgstr "Terreno {source} en este PC"
 
 msgid "{title} (needs a vehicle's position)"
 msgstr "{title} (necesita la posición de un vehículo)"

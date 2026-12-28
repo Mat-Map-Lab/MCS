@@ -41,8 +41,14 @@ msgstr "再次点击：将删除你的屏幕"
 msgid "Click again: resets the layouts"
 msgstr "再次点击：重置布局"
 
+msgid "Close MCS"
+msgstr "关闭 MCS"
+
 msgid "Close MCS while a vehicle is armed"
 msgstr "载具解锁时关闭 MCS"
+
+msgid "Close MCS?"
+msgstr "关闭 MCS？"
 
 msgid "Closes MAVLink on that port until DroneCAN disconnects"
 msgstr "在 DroneCAN 断开前关闭该端口上的 MAVLink"

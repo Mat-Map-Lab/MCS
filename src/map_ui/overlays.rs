@@ -154,9 +154,10 @@ fn built_in() -> [Overlay; 4] {
         Overlay {
             id: Cow::Borrowed("terrain"),
             label: Cow::Borrowed(tr!("map overlay: ground colored by elevation" => "Terrain")),
-            about: Cow::Borrowed(tr!(
-                "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level \
-                 9 and closer; missing terrain downloads while Online). Not for terrain clearance."
+            about: Cow::Owned(tr!(
+                "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the {source} terrain data (zoom level \
+                 9 and closer; missing terrain downloads while Online). Not for terrain clearance.",
+                source = crate::data_dir::mission_ground()
             )),
             what: What::Terrain,
             opacity: 0.6,

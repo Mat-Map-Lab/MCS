@@ -3,15 +3,6 @@ msgstr ""
 "Language: zh-Hans\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "Cancel"
-msgstr "取消"
-
-msgid "Close MCS"
-msgstr "关闭 MCS"
-
-msgid "Close MCS?"
-msgstr "关闭 MCS？"
-
 msgid "Close without saving"
 msgstr "不保存并关闭"
 
