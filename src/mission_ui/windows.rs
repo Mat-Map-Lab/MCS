@@ -534,6 +534,14 @@ mod tests {
         let done = panel.file.take().unwrap().done.recv().unwrap();
         assert!(matches!(&done, Done::Saved(.., Err(e)) if e.contains("another name")));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), whole);
+        // Nor with a byte order mark before it.
+        let marked = format!("\u{feff}{whole}");
+        std::fs::write(&path, &marked).unwrap();
+        panel.save(Save::Plan, &h.plan, NONE, false, &egui::Context::default());
+        let done = panel.file.take().unwrap().done.recv().unwrap();
+        assert!(matches!(&done, Done::Saved(.., Err(e)) if e.contains("another name")));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), marked);
+        std::fs::write(&path, &whole).unwrap();
         assert_eq!(files::copy_name(&path), dir.join("field copy.mission"));
 
         // Imported: said before it is chosen what to take, and the mission stays in its own file.

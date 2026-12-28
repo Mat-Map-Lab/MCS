@@ -525,7 +525,7 @@ pub fn open(text: &str) -> Result<(PlanFile, Unknown), String> {
     newer::leave_out(&mut value, &mut unknown);
     let plan = PlanFile::deserialize(&value).map_err(|e| format!("damaged .mission file: {e}"))?;
     let read = serde_json::to_value(&plan).map_err(|e| e.to_string())?;
-    newer::unread(&value, &read, &mut unknown.fields);
+    newer::unread("", &value, &read, &mut unknown.fields);
     Ok((plan, unknown))
 }
 

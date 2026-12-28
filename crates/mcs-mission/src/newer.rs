@@ -112,7 +112,7 @@ pub(crate) fn leave_out(file: &mut Value, unknown: &mut Unknown) {
             odd = true;
         }
         // Whatever it is, it may make less of the path clear.
-        odd |= has_unread::<GroundStations>(gcs);
+        odd |= has_unread::<GroundStations>("gcs", gcs);
         if odd && let Ok(mut read) = GroundStations::deserialize(&*gcs) {
             read.criterion_unknown = true;
             if let Ok(v) = serde_json::to_value(read) {
@@ -124,52 +124,46 @@ pub(crate) fn leave_out(file: &mut Value, unknown: &mut Unknown) {
 }
 
 /// The names of the fields in `file` that aren't in `read`, which is the same file written again.
-pub(crate) fn unread(file: &Value, read: &Value, names: &mut BTreeSet<String>) {
+/// `place`: the field that holds them, "" for the file itself.
+pub(crate) fn unread(place: &str, file: &Value, read: &Value, names: &mut BTreeSet<String>) {
     match (file, read) {
         (Value::Object(a), Value::Object(b)) => {
+            // Each kind of shape has fields of its own.
+            let kind = a.get("type").and_then(Value::as_str).filter(|_| place == "shapes");
+            let place = kind.unwrap_or(place);
             for (name, v) in a {
                 match b.get(name) {
-                    Some(w) => unread(v, w, names),
+                    Some(w) => unread(name, v, w, names),
                     // A known field isn't written while it says nothing.
-                    None if says_nothing(name, v) => {}
+                    None if left_out(place).contains(&name.as_str()) && says_nothing(name, v) => {}
                     None => _ = names.insert(name.clone()),
                 }
             }
         }
-        (Value::Array(a), Value::Array(b)) => a.iter().zip(b).for_each(|(v, w)| unread(v, w, names)),
+        (Value::Array(a), Value::Array(b)) => a.iter().zip(b).for_each(|(v, w)| unread(place, v, w, names)),
         _ => {}
     }
 }
 
-/// The fields that aren't written while they say nothing.
-const LEFT_OUT: [&str; 20] = [
-    "aim",
-    "altitudeMode",
-    "alts",
-    "angle",
-    "circle",
-    "criterionUnknown",
-    "entryPoint",
-    "far",
-    "ground",
-    "height",
-    "heightFrame",
-    "hidden",
-    "holeAlts",
-    "line",
-    "locks",
-    "outerAlts",
-    "runway",
-    "runways",
-    "survey",
-    "tangentEntry",
-];
-
-/// Of a field this build doesn't know, no value says nothing: false may be what isn't its default.
-fn says_nothing(name: &str, v: &Value) -> bool {
-    if !LEFT_OUT.contains(&name) {
-        return false;
+/// The fields at a place that aren't written while they say nothing. Of any other, nobody here knows
+/// what false means: it may be what isn't its default.
+fn left_out(place: &str) -> &'static [&'static str] {
+    match place {
+        "" => &["runways"],
+        "home" | "mission" | "fence" | "rally" => &["locks", "survey", "runway", "tangentEntry", "entryPoint"],
+        "surveys" => &["circle", "line", "hidden"],
+        "runways" => &["angle", "aim", "height", "heightFrame", "ground", "far", "hidden"],
+        "far" => &["angle", "aim", "height", "heightFrame", "ground"],
+        "gcs" => &["criterionUnknown"],
+        "points" => &["hidden"],
+        "polygon" => &["outerAlts", "holeAlts", "altitudeMode"],
+        "line" => &["alts", "altitudeMode"],
+        "point" => &["altitudeMode"],
+        _ => &[],
     }
+}
+
+fn says_nothing(name: &str, v: &Value) -> bool {
     match v {
         Value::Null | Value::Bool(false) => true,
         Value::Array(a) => a.is_empty(),
@@ -185,10 +179,10 @@ fn is_odd<T: DeserializeOwned>(v: Option<&Value>) -> bool {
 }
 
 /// Read as a `T`, something in it would be missing.
-fn has_unread<T: DeserializeOwned + Serialize>(v: &Value) -> bool {
+fn has_unread<T: DeserializeOwned + Serialize>(place: &str, v: &Value) -> bool {
     let mut names = BTreeSet::new();
     if let Some(read) = T::deserialize(v).ok().and_then(|t| serde_json::to_value(t).ok()) {
-        unread(v, &read, &mut names);
+        unread(place, v, &read, &mut names);
     }
     !names.is_empty()
 }
@@ -199,16 +193,16 @@ fn survey_is_odd(v: &Value) -> bool {
         || is_odd::<SurveyStart>(of("start"))
         || is_odd::<RingOrder>(of("rings"))
         || is_odd::<RingTurn>(of("turn"))
-        || has_unread::<Survey>(v)
+        || has_unread::<Survey>("surveys", v)
 }
 
 fn runway_is_odd(v: &Value) -> bool {
-    is_odd::<RunwayAim>(v.get("aim")) || is_odd::<RunwayAim>(v.get("far").and_then(|f| f.get("aim"))) || has_unread::<Runway>(v)
+    is_odd::<RunwayAim>(v.get("aim")) || is_odd::<RunwayAim>(v.get("far").and_then(|f| f.get("aim"))) || has_unread::<Runway>("runways", v)
 }
 
 fn shape_is_odd(v: &Value) -> bool {
     let kind = v.get("type").and_then(Value::as_str);
-    kind.is_some_and(|k| !["polygon", "line", "point"].contains(&k)) || is_odd::<AltitudeMode>(v.get("altitudeMode")) || has_unread::<Shape>(v)
+    kind.is_some_and(|k| !["polygon", "line", "point"].contains(&k)) || is_odd::<AltitudeMode>(v.get("altitudeMode")) || has_unread::<Shape>("shapes", v)
 }
 
 /// Takes the odd ones out of a list. Their ids.
@@ -265,6 +259,53 @@ mod tests {
         for nothing in [json!(false), json!(null), json!([])] {
             let (_, unknown) = changed(|v| v["surveys"][0]["settings"]["terrain"] = nothing);
             assert_eq!(unknown.surveys, 1);
+        }
+        // Nor of a name that is known, but not there.
+        let changes: [fn(&mut Value); 4] = [
+            |v| v["surveys"][0]["settings"]["hidden"] = json!(false),
+            |v| v["mission"][0]["hidden"] = json!(false),
+            |v| v["runways"][0]["far"] = json!({ "hidden": false }),
+            |v| v["locks"] = json!([]),
+        ];
+        for change in changes {
+            assert!(!changed(change).1.is_empty());
+        }
+    }
+
+    /// `left_out` names every field that isn't written at its default, where it is.
+    #[test]
+    fn known_fields_that_say_nothing_give_no_warning_anywhere() {
+        let lists: [(&str, &[&str]); 7] = [
+            ("/mission/0", &["mission"]),
+            ("/fence/0", &["fence"]),
+            ("/rally/0", &["rally"]),
+            ("/surveys/0", &["surveys"]),
+            ("/runways/0", &["runways"]),
+            ("/gcs", &["gcs"]),
+            ("/gcs/points/0", &["points"]),
+        ];
+        for (at, places) in lists {
+            for name in places.iter().flat_map(|p| left_out(p)) {
+                let (_, unknown) = changed(|v| {
+                    let empty = match *name {
+                        "locks" => json!([]),
+                        "hidden" | "tangentEntry" | "entryPoint" | "criterionUnknown" => json!(false),
+                        _ => json!(null),
+                    };
+                    v.pointer_mut(at).unwrap()[*name] = empty;
+                });
+                assert!(unknown.is_empty(), "{at} {name}: {unknown:?}");
+            }
+        }
+        let shape = |s: Value| changed(|v| v["overlays"][0]["shapes"] = json!([s])).1;
+        for (kind, name) in [("polygon", "outerAlts"), ("polygon", "holeAlts"), ("line", "alts")] {
+            let mut v: Value = serde_json::from_str(EVERYTHING).unwrap();
+            let shapes = v["overlays"][0]["shapes"].as_array_mut().unwrap();
+            let mut s = shapes.iter().find(|s| s["type"] == kind).unwrap().clone();
+            s[name] = json!([]);
+            assert!(shape(s.clone()).is_empty(), "{kind} {name}");
+            s["hidden"] = json!(false);
+            assert_eq!(shape(s).shapes, 1);
         }
     }
 

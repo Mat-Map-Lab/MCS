@@ -195,6 +195,15 @@ fn a_newer_file_is_never_written_over() {
     assert!(made["lost"].to_string().contains("weather"), "{made}");
     a.call("add_items", add(&copy)).unwrap();
     assert_eq!(std::fs::read_to_string(&file).unwrap(), newer);
+    // Nor with a byte order mark before it, or a byte that isn't text in it.
+    let marked = format!("\u{feff}{newer}").into_bytes();
+    let bad = [newer.trim_end().trim_end_matches('}').as_bytes(), b",\"by\":\"\xff\"}"].concat();
+    for odd in [marked, bad] {
+        std::fs::write(&file, &odd).unwrap();
+        let over = json!({ "from": copy, "to": file, "overwrite": true });
+        assert!(a.call("convert_mission", over).unwrap_err().contains("another name"));
+        assert_eq!(std::fs::read(&file).unwrap(), odd);
+    }
     drop(a);
     std::fs::remove_dir_all(dir).unwrap();
 }
