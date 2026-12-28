@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use eframe::egui::{self, Color32, CornerRadius, Mesh, Painter, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2, pos2, vec2};
 
 use super::lists::Emphasis;
-use super::shapes::At;
+use super::shapes::{At, on_globe};
 use super::{EXCLUSION, INCLUSION, JUMP, PlanLayer, rgb};
 use crate::map_ui::icons;
 use crate::plan::Uid;
@@ -140,6 +140,15 @@ impl PlanLayer {
 
     fn fill(&self, painter: &Painter, project: Project, f: &Fill, flat: bool) {
         let Some(first) = f.corners.first() else { return };
+        if !flat && !self.three_d {
+            let at = |i: u32| f.corners.get(i as usize).map(|p| p.0);
+            let area = f.triangles.iter().filter_map(|t| Some([at(t[0])?, at(t[1])?, at(t[2])?]));
+            let mesh = on_globe(area, f.color, painter.clip_rect(), |w| project(w, 0.0).filter(|p| p.is_finite()));
+            if !mesh.is_empty() {
+                painter.add(Shape::mesh(mesh));
+            }
+            return;
+        }
         // On a flat map from one corner: each on its own would go the short way round the world, and an
         // area on its far side would be torn.
         let flat = flat.then(|| {
