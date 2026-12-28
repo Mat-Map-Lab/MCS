@@ -165,6 +165,14 @@ mod tests {
             let d = p.0.dialogs.lock().unwrap();
             let q = d.open.front().expect("nothing asked");
             assert!(d.open.len() == 1 && q.answer.is_some() && q.text.contains("ARMED"), "{}", q.text);
+            drop(d);
+            // Another vehicle's list loaded meanwhile: the armed one's re-read still asks.
+            p.look().view.list = Arc::new(List {
+                of: Some(Component { sysid: 2, compid: 1 }),
+                ..Default::default()
+            });
+            let v = p.view();
+            assert!(!v.list_armed() && v.armed_or(1) && !v.armed_or(2));
         }
     }
 }

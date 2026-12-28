@@ -192,6 +192,12 @@ impl View {
         self.armed() || self.list.of.is_some_and(|c| self.on_this_link() && self.armed_ids.contains(&c.sysid))
     }
 
+    /// The vehicle shown is armed, or the one of this id: for what goes to that one, whichever list
+    /// was loaded meanwhile.
+    pub fn armed_or(&self, sysid: u8) -> bool {
+        self.armed() || self.armed_ids.contains(&sysid)
+    }
+
     /// The connected vehicle's, else the list's.
     pub fn firmware(&self) -> Option<Firmware> {
         let v = self.shown.as_ref().filter(|v| v.connected);
