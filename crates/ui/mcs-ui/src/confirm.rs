@@ -118,6 +118,7 @@ impl<'a> Risky<'a> {
             mode: if style.only_armed && !armed { Mode::None } else { style.mode },
             hold: Duration::from_millis(style.hold_ms.into()),
             off: !style.allow_armed && armed,
+            item: false,
             look,
             font: self
                 .font
@@ -163,6 +164,15 @@ impl Confirm<'_> {
 
     /// Whether it was confirmed just now.
     pub fn ui(self, ui: &mut Ui, hint: &str) -> bool {
+        self.show(ui, None, hint)
+    }
+
+    /// As an entry of a menu: its label at the left, as light as the others', in the color given.
+    pub fn menu_item(self, ui: &mut Ui, text: Color32, hint: &str) -> bool {
+        self.show(ui, Some(text), hint)
+    }
+
+    fn show(self, ui: &mut Ui, item: Option<Color32>, hint: &str) -> bool {
         let style = match self.how {
             How::Twice => styles::TWICE,
             How::Hold(d) => Style {
@@ -180,7 +190,7 @@ impl Confirm<'_> {
         let look = Look {
             fill: self.fill,
             border: self.border,
-            text: ui.visuals().text_color(),
+            text: item.unwrap_or(ui.visuals().text_color()),
             ..Look::plain(theme::of(ui.ctx()))
         };
         Ask {
@@ -191,7 +201,11 @@ impl Confirm<'_> {
             hold: Duration::from_millis(style.hold_ms.into()),
             off: !style.allow_armed && armed,
             look,
-            font: theme::bold(TextStyle::Button.resolve(ui.style()).size),
+            font: match (item, TextStyle::Button.resolve(ui.style())) {
+                (Some(_), font) => font,
+                (None, font) => theme::bold(font.size),
+            },
+            item: item.is_some(),
             size: Some(self.size),
             pressed: false,
         }
@@ -209,6 +223,8 @@ struct Ask<'a> {
     off: bool,
     look: Look,
     font: FontId,
+    /// An entry of a menu.
+    item: bool,
     size: Option<Vec2>,
     pressed: bool,
 }
@@ -262,6 +278,8 @@ impl Ask<'_> {
                 let look = if asking { Look::asking(t) } else { self.look };
                 look.apply(ui);
                 let button = egui::Button::new(RichText::new(shown).font(font)).truncate();
+                // Text at the right end, even none, puts the label at the left.
+                let button = if self.item { button.right_text("") } else { button };
                 let r = ui.add_sized(size, button);
                 look.draw_ring(ui, r.rect);
                 let r = if hint.is_empty() { r } else { r.on_hover_text(hint) };

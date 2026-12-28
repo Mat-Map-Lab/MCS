@@ -184,7 +184,7 @@ impl Radio {
         let beside = room > STICKS + STEP;
         let columns = (((if beside { room - STICKS } else { room }) / STEP) as usize).clamp(1, boxes);
         let mut body = |ui: &mut Ui| {
-            ui.set_max_width(columns as f32 * 480.0);
+            ui.set_max_width((columns as f32 * 480.0).min(ui.available_width()));
             ui.columns(columns, |c| {
                 if let Some(ui) = c.first_mut() {
                     self.steps(ui, cx, &t, pwm, plan.as_deref());

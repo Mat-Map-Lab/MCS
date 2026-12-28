@@ -728,7 +728,8 @@ fn row(ui: &mut Ui, t: &Theme, cx: &Cx<'_>, screen: u8, i: &Item, on: bool, widt
     let cells = columns(r);
     let inside = |ui: &mut Ui, cell: Rect, tag: &str, draw: &mut dyn FnMut(&mut Ui)| {
         let b = UiBuilder::new().id_salt((&i.id, tag)).max_rect(cell);
-        ui.scope_builder(b.layout(Layout::left_to_right(Align::Center)), |ui| draw(ui));
+        // Takes no room of its own: the next row would start below it, not below this one's text.
+        draw(&mut ui.new_child(b.layout(Layout::left_to_right(Align::Center))));
     };
     let shown = param(screen, &i.id, "EN");
     inside(ui, cells[0], "EN", &mut |ui| {
