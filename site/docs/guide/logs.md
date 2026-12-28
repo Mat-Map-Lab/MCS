@@ -122,6 +122,9 @@ changed in flight** to see only what was set up differently, and what was change
 it was, so you can switch to FLIGHT and watch it there. A log opened on REVIEW is loaded paused; press
 **▶ Play**.
 
+While a log plays, the button at the top right says **DISCONNECT**, as it would with a vehicle. A log that is
+only open leaves it at **CONNECT**: you can connect to a vehicle, and the log stays open to review.
+
 ![Log Playback while a flight plays, with its buttons, position slider and bookmarks](./images/logs/playback.webp)
 
 - **Speed** goes from 0.25× to 50×.
