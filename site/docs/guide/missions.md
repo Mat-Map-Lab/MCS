@@ -513,6 +513,17 @@ says when it has unsaved changes.
 
 New and Open ask first if there are unsaved changes.
 
+The title bar names the mission's file too, with a `*` when it has unsaved changes.
+
+**Which file Save writes to.** MCS opens your last mission again when it starts, and **Save mission** still writes to
+that mission's file. The first time you save after a start, MCS asks **Save over** that file**?** and shows where it
+is: **Save** replaces it, **Save as…** picks another file. It also asks after you clear a list or read a different
+one from a vehicle, because the mission may no longer be the one in the file.
+
+**Get back a version you saved over.** Before **Save mission** or **Save mission as…** replaces a file, MCS copies the
+old one to `%LOCALAPPDATA%\MCS\mission-versions`, with the date and time in its name. It keeps the last 20 for each
+file name. Open one with **Open mission…**, then use **Save mission as…** to put it where you want it.
+
 **Files from a newer MCS.** If a `.mission` file has parts your version doesn't know, MCS opens the rest and
 shows what it left out. A survey it doesn't know becomes plain waypoints, so the path stays the same. Check the
 mission before you fly it. **Save mission** then asks for another name, so the original file stays whole. To use
@@ -528,4 +539,5 @@ To convert files without opening MCS, see
 An export holds only what the other format can. Surveys become plain waypoints, and locks and overlays are
 left out. Keep a `.mission` file as your original.
 
-MCS also keeps the mission between restarts, saved or not.
+MCS also keeps the mission between restarts, saved or not. That copy is MCS's own: your file changes only when you
+save.

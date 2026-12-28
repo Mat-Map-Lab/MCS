@@ -14,6 +14,7 @@ pub(super) struct Origin {
     pub notes: String,
     pub path: Option<PathBuf>,
     pub partial: bool,
+    pub save_asks: Option<SaveAsks>,
     pub unsaved: bool,
 }
 
@@ -167,6 +168,7 @@ impl Plan {
             std::mem::swap(&mut self.notes, &mut o.notes);
             std::mem::swap(&mut self.path, &mut o.path);
             std::mem::swap(&mut self.partial, &mut o.partial);
+            std::mem::swap(&mut self.save_asks, &mut o.save_asks);
             std::mem::swap(&mut self.unsaved, &mut o.unsaved);
         }
         if let Some(f) = &mut s.family {
@@ -454,6 +456,40 @@ mod tests {
         assert!(p.partial, "goes with its file");
         p.saved(p.edits(), "copy.mission".into());
         assert!(!p.partial);
+    }
+
+    #[test]
+    fn save_asks_when_the_file_may_not_be_meant() {
+        let mut p = Plan::default();
+        p.add_waypoint(41.0, -87.0, true);
+        let (file, list) = (p.file(), p.to_mission(MissionKind::Mission));
+        p.clear(MissionKind::Mission);
+        assert_eq!(p.save_asks(), None, "it has no file");
+        p.restore(file.clone(), None, true);
+        assert_eq!(p.save_asks(), None, "nor from the last run");
+
+        p.restore(file.clone(), Some("mine.mission".into()), false);
+        p.add_waypoint(41.1, -87.0, true);
+        assert_eq!(p.save_asks(), Some(SaveAsks::Restored));
+        p.open(file.clone(), Some("harbor.mission".into()));
+        assert_eq!(p.save_asks(), None, "just picked");
+        p.undo();
+        assert_eq!(p.save_asks(), Some(SaveAsks::Restored), "goes with its file");
+        p.saved(p.edits(), "mine.mission".into());
+        p.add_waypoint(41.2, -87.0, true);
+        assert_eq!(p.save_asks(), None, "once");
+
+        p.clear(MissionKind::Fence);
+        assert_eq!(p.save_asks(), None, "it was empty");
+        p.clear(MissionKind::Mission);
+        assert_eq!(p.save_asks(), Some(SaveAsks::Replaced));
+        p.open(file, Some("harbor.mission".into()));
+        p.replace(MissionKind::Mission, list.clone());
+        assert_eq!(p.save_asks(), None, "the vehicle has the same");
+        p.replace(MissionKind::Mission, Mission { items: Vec::new(), ..list });
+        assert_eq!(p.save_asks(), Some(SaveAsks::Replaced));
+        p.start_new();
+        assert_eq!(p.save_asks(), None);
     }
 
     #[test]

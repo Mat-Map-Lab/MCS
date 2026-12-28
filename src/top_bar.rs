@@ -498,7 +498,8 @@ impl App {
         r.on_hover_text(tr!("Settings"));
     }
 
-    /// The vehicle's firmware and board after MCS's own version, as Mission Planner has them.
+    /// The mission's file, as Save would write it, then MCS's version and the vehicle's firmware and board,
+    /// as Mission Planner has them.
     fn title(&mut self, ctx: &egui::Context) {
         if !DESKTOP {
             return; // the page's own
@@ -506,12 +507,22 @@ impl App {
         let v = selected(self.snapshot.as_ref(), self.selected);
         let app = format!("MCS - Mission Control System V{}{}", about::VERSION, about::commit());
         let title = vehicle_ident(v).map_or(app.clone(), |i| format!("{app} - {i}"));
+        let title = mission_file(&self.plan).map_or(title.clone(), |m| format!("{m} - {title}"));
         let title = mcs_ui::bidi::unmarked(&title);
         if title != self.window_title {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
             self.window_title = title;
         }
     }
+}
+
+/// "field.mission", with a * for changes that aren't in it.
+fn mission_file(plan: &crate::plan::Plan) -> Option<String> {
+    let changed = plan.is_unsaved() && !plan.is_empty();
+    let Some(name) = plan.path.as_deref().and_then(|p| p.file_name()) else {
+        return changed.then(|| tr!("Not saved in a file yet").into());
+    };
+    Some(format!("{}{}", name.to_string_lossy(), if changed { "*" } else { "" }))
 }
 
 /// "ArduPlane V4.5.7 (0358a9c2) on CubeOrange 0035003B 34395106 35333839".

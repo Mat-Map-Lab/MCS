@@ -368,6 +368,7 @@ impl App {
             plan.replace_mission(bench::mission(n));
         }
         let mut mission = MissionPanel::default();
+        mission.versions = kept::versions().filter(|_| real && platform::DESKTOP);
         let had_plan = o.plan.is_some();
         if let Some(p) = o.plan {
             // A script can't answer.

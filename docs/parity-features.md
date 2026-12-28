@@ -53,7 +53,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **SHELL-10** RESET SCREENS asks once, shows all built-in screens in default order and names ahead of your own, resets the FLIGHT, MISSION, REVIEW and SIMULATE layouts, closes their pop-outs; your own screens are never touched (#6, #143, #201)
 - **SHELL-11** Top right corner is a 2 × 2 grid: network status, ⚙, layout lock, one cell left free (#152)
 - **SHELL-12** LOG item in the top bar, under the network status, on every screen: the open log's name, and a menu with its details, Open log…, Download via MAVLink…, recent logs, Close log (#224, #309)
-- **SHELL-13** Window title like Mission Planner's, with MCS's version and commit: "MCS - Mission Control System V0.3.0 (669ebe4) - ArduPlane V4.7.3 (7881f752) on CubeOrange <board id>"; the vehicle part goes on disconnect (#93, #122)
+- **SHELL-13** Window title like Mission Planner's, with MCS's version and commit: "MCS - Mission Control System V0.3.0 (669ebe4) - ArduPlane V4.7.3 (7881f752) on CubeOrange <board id>"; the vehicle part goes on disconnect (#93, #122). In front of it, the mission's file, with a * for unsaved changes
   - PX4 shows only firmware ("PX4 v1.14.0"), SITL only firmware (no board) (#93); "+" after MCS's commit = built with uncommitted changes (#122)
 - **SHELL-14** Small minimum window size and compact top bar, so Windows Snap works on high-DPI monitors (commit c9a00820)
 - **SHELL-15** The window starts maximized (#8, #309)
@@ -797,6 +797,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **MIS-41** A kept plan that can't be read is moved to `plan.unreadable.mission`, never overwritten; if it can't be moved, autosave leaves it alone (#168)
 - **MIS-42** `.mission`: one JSON file for the whole plan, with a version; a reader says clearly when it can't read one (#168)
 - **MIS-43** Same Load, Save, Save as and Export menu in the Mission panel on MISSION and FLIGHT; Save writes `.mission`, Export writes `.waypoints` and the others (#168, #309, #336) [as built?: #336 is a README correction]
+  - Save asks once before it writes over a file reopened from the last run, or after a list was cleared or read from a vehicle; the version replaced is kept in `%LOCALAPPDATA%\MCS\mission-versions`, the last 20 of each file name
 - **MIS-44** Load reads `.mission`, QGroundControl `.plan`, Mission Planner `.waypoints` / `.txt` / `.fence` / `.rally`, `.bin` logs (last complete mission), `.tlog` (last complete mission, fence and rally); a toast lists what couldn't come across (#1, #168)
 - **MIS-45** Export: this list as `.waypoints` (byte-identical to Mission Planner's), a Mission Planner set (`.waypoints`, `.fence`, `.rally`), QGroundControl `.plan`, Google Earth `.kml`; it warns about what a format can't hold and asks before replacing the set's other files (#1, #168)
 - **MIS-46** Opening a plan file is one undo step, with overlays, name and notes (#168)

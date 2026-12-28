@@ -203,6 +203,15 @@ pub fn list_rows(rows: &[Item]) -> Vec<std::ops::Range<usize>> {
     out
 }
 
+/// Why Save asks before it writes over the plan's file.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SaveAsks {
+    /// It was opened in an earlier run: the user may not know that it still is.
+    Restored,
+    /// A list was cleared or read from a vehicle: this may be another mission by now.
+    Replaced,
+}
+
 pub struct Plan {
     mission: Doc,
     fence: Doc,
@@ -225,6 +234,8 @@ pub struct Plan {
     /// That file has parts this build doesn't know (`mcs_mission::newer`), which aren't in here: Save
     /// must not write over it. Set after opening it.
     pub partial: bool,
+    /// Why Save asks before it writes over that file. None: it doesn't.
+    save_asks: Option<SaveAsks>,
     /// Not all of it is in that file.
     unsaved: bool,
     /// Counts the changes, to tell after a save whether there were more meanwhile.
@@ -273,6 +284,7 @@ impl Default for Plan {
             revision: 0,
             path: None,
             partial: false,
+            save_asks: None,
             unsaved: false,
             edits: 0,
             home_needs_ground: false,
@@ -655,6 +667,11 @@ impl Plan {
         self.unsaved
     }
 
+    /// Why the user may not mean `path` with Save, until it was saved there once.
+    pub fn save_asks(&self) -> Option<SaveAsks> {
+        self.save_asks.filter(|_| self.path.is_some())
+    }
+
     pub fn edits(&self) -> u64 {
         self.edits
     }
@@ -668,6 +685,7 @@ impl Plan {
     pub fn saved(&mut self, edits: u64, path: PathBuf) {
         self.path = Some(path);
         self.partial = false;
+        self.save_asks = None;
         if self.edits == edits {
             self.unsaved = false;
             KINDS.into_iter().for_each(|k| self.doc_mut(k).dirty = false);
@@ -933,6 +951,7 @@ impl Plan {
     pub fn restore(&mut self, file: PlanFile, path: Option<PathBuf>, unsaved: bool) {
         self.put_file(file, path);
         self.unsaved = unsaved;
+        self.save_asks = Some(SaveAsks::Restored);
         self.history = History::default();
     }
 
@@ -965,6 +984,7 @@ impl Plan {
                 notes: std::mem::replace(&mut self.notes, file.notes),
                 path: std::mem::replace(&mut self.path, path),
                 partial: std::mem::take(&mut self.partial),
+                save_asks: self.save_asks.take(),
                 unsaved: std::mem::take(&mut self.unsaved),
             }),
             ..Step::default()
@@ -1004,6 +1024,7 @@ impl Plan {
         // Without a file, the vehicle has it: nothing would be lost.
         if self.path.is_some() && (self.to_mission(k) != had || self.surveys().len() != surveys) {
             self.changed_file();
+            self.save_asks = Some(SaveAsks::Replaced);
         }
         self.settle();
     }
@@ -1298,7 +1319,9 @@ impl Plan {
     }
 
     pub fn clear(&mut self, k: MissionKind) {
-        self.edit(k, None, |s| s.rows.clear());
+        if self.edit(k, None, |s| s.rows.clear()) {
+            self.save_asks = Some(SaveAsks::Replaced);
+        }
     }
 
     /// Put these rows, together and in their order, before the one that is at `to` now.

@@ -123,6 +123,9 @@ msgstr "Zonas de inclusão"
 msgid "Leave out"
 msgstr "Deixar de fora"
 
+msgid "MCS opened this file again from the last time it ran. Saving replaces what is in it."
+msgstr "O MCS reabriu este arquivo da última vez em que foi executado. Salvar substitui o conteúdo dele."
+
 msgid "Missions, waypoint files, KML and flight logs"
 msgstr "Missões, arquivos de waypoints, KML e logs de voo"
 
@@ -218,8 +221,14 @@ msgstr "Substitui o que está no veículo."
 msgid "Runways, ground\nstations, overlays"
 msgstr "Pistas, estações de\nsolo, sobreposições"
 
+msgid "Save as…"
+msgstr "Salvar como…"
+
 msgid "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
 msgstr "Salvar cria uma cópia sem essas partes, com outro nome. O arquivo original fica como está. Para usar tudo, atualize o MCS e abra o arquivo novamente."
+
+msgid "Save over {name}?"
+msgstr "Sobrescrever {name}?"
 
 msgid "Saved {names}"
 msgstr "Salvo: {names}"
@@ -257,6 +266,9 @@ msgstr "A missão no veículo é idêntica: sem alterações"
 msgid "The mission on the vehicle is identical: no changes. Home matches."
 msgstr "A missão no veículo é idêntica: sem alterações. O home coincide."
 
+msgid "The mission was cleared or read from a vehicle since this file was opened. Saving replaces what is in the file."
+msgstr "A missão foi limpa ou lida de um veículo desde que este arquivo foi aberto. Salvar substitui o conteúdo do arquivo."
+
 msgid "The rally points on the vehicle are identical: no changes"
 msgstr "Os pontos de rally no veículo são idênticos: sem alterações"
 
@@ -271,6 +283,9 @@ msgstr "O veículo só usa a cerca quando ela está ativada (ArduPilot: FENCE_EN
 
 msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
 msgstr "O tipo de veículo para o qual a lista é planejada (o do veículo conectado, quando há um)"
+
+msgid "The version before it couldn't be kept: {error}."
+msgstr "Não foi possível manter a versão anterior: {error}."
 
 msgid "This mission has unsaved changes."
 msgstr "Esta missão tem alterações não salvas."

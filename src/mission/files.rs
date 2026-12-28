@@ -164,6 +164,56 @@ pub fn copy_name(path: &Path) -> PathBuf {
     path.with_file_name(format!("{stem} copy.mission"))
 }
 
+/// So many earlier versions are kept of the files with one name.
+const VERSIONS: usize = 20;
+
+/// Keep what a mission's file has in it, before it is written over: "field 2026-12-08 14-03-22.mission"
+/// in this folder.
+pub fn keep_version(dir: &Path, file: &Path, there: &[u8]) -> std::io::Result<()> {
+    let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let stamp = mcs_util::local_time::now().file_stamp();
+    let mut n = 1;
+    loop {
+        let name = if n == 1 {
+            format!("{stem} {stamp}.mission")
+        } else {
+            format!("{stem} {stamp} {n}.mission")
+        };
+        match mcs_util::file::write_new(&dir.join(name), there) {
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && n < 100 => n += 1,
+            r => break r?,
+        }
+    }
+    let mut old: Vec<PathBuf> = std::fs::read_dir(dir)?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.file_name().is_some_and(|n| is_version(&n.to_string_lossy(), &stem)))
+        .collect();
+    old.sort();
+    for p in old.iter().rev().skip(VERSIONS) {
+        // One more than wanted does no harm.
+        let _ = std::fs::remove_file(p);
+    }
+    Ok(())
+}
+
+/// Whether [`keep_version`] made this name for a file with that stem ("field", not "field 2").
+fn is_version(name: &str, stem: &str) -> bool {
+    let stamp = name
+        .strip_prefix(stem)
+        .and_then(|n| n.strip_prefix(' '))
+        .and_then(|n| n.strip_suffix(".mission"));
+    stamp.is_some_and(|s| {
+        let (time, n) = (s.get(..19), s.get(19..).unwrap_or_default());
+        let shape = |t: &str| {
+            t.bytes()
+                .zip(b"0000-00-00 00-00-00")
+                .all(|(c, as_in)| if *as_in == b'0' { c.is_ascii_digit() } else { c == *as_in })
+        };
+        time.is_some_and(shape) && (n.is_empty() || n.strip_prefix(' ').is_some_and(|n| n.parse::<u32>().is_ok()))
+    })
+}
+
 impl Save {
     pub fn extension(self) -> &'static str {
         match self {
@@ -258,6 +308,27 @@ fn sorted(m: &Mission) -> PlanFile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_newest_versions_of_a_file_are_kept() {
+        let dir = std::env::temp_dir().join(format!("mcs-versions-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let others = ["field 2 2020-01-01 00-00-00.mission", "field notes.mission", "field.mission"];
+        for name in others {
+            std::fs::write(dir.join(name), "other").unwrap();
+        }
+        for day in 1..=VERSIONS {
+            std::fs::write(dir.join(format!("field 2020-01-{day:02} 00-00-00.mission")), "old").unwrap();
+        }
+        keep_version(&dir, Path::new("C:/plans/field.mission"), b"new").unwrap();
+        assert!(!dir.join("field 2020-01-01 00-00-00.mission").exists(), "the oldest goes");
+        assert!(dir.join("field 2020-01-02 00-00-00.mission").exists());
+        assert!(others.iter().all(|n| dir.join(n).exists()), "of other files, or not made here");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), VERSIONS + others.len());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     use mcs_mission::qgcplan::QgcFamily;
 
     const PLANE: QgcVehicle = QgcVehicle {
