@@ -123,6 +123,9 @@ msgstr "包含区域"
 msgid "Leave out"
 msgstr "略过"
 
+msgid "MCS opened this file again from the last time it ran. Saving replaces what is in it."
+msgstr "MCS 重新打开了上次运行时的这个文件。保存会替换其中的内容。"
+
 msgid "Missions, waypoint files, KML and flight logs"
 msgstr "任务、航点文件、KML 和飞行日志"
 
@@ -218,8 +221,14 @@ msgstr "替换载具上的内容。"
 msgid "Runways, ground\nstations, overlays"
 msgstr "跑道、地面站、\n叠加层"
 
+msgid "Save as…"
+msgstr "另存为…"
+
 msgid "Save makes a copy without these parts, under another name. The file itself stays as it is. To use all of it, update MCS and open it again."
 msgstr "保存时会以其他名称创建不含这些部分的副本，原文件保持不变。要使用全部内容，请更新 MCS 后重新打开。"
+
+msgid "Save over {name}?"
+msgstr "覆盖 {name}？"
 
 msgid "Saved {names}"
 msgstr "已保存 {names}"
@@ -257,6 +266,9 @@ msgstr "载具上的任务完全相同：无更改"
 msgid "The mission on the vehicle is identical: no changes. Home matches."
 msgstr "载具上的任务完全相同：无更改。家一致。"
 
+msgid "The mission was cleared or read from a vehicle since this file was opened. Saving replaces what is in the file."
+msgstr "打开此文件后，任务已被清空或从载具读取。保存会替换文件中的内容。"
+
 msgid "The rally points on the vehicle are identical: no changes"
 msgstr "载具上的集结点完全相同：无更改"
 
@@ -271,6 +283,9 @@ msgstr "载具仅在围栏启用时才使用它（ArduPilot：FENCE_ENABLE，且
 
 msgid "The vehicle type the list is planned for (the connected vehicle's when one is connected)"
 msgstr "该列表规划所针对的载具类型（已连接载具时为该载具的类型）"
+
+msgid "The version before it couldn't be kept: {error}."
+msgstr "无法保留之前的版本：{error}。"
 
 msgid "This mission has unsaved changes."
 msgstr "此任务有未保存的更改。"

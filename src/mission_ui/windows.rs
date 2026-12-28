@@ -14,8 +14,8 @@ use super::{Done, Message, MissionPanel, Target, capital, count, english, name_o
 use crate::actions::Commands;
 use crate::confirm::{Confirm, How};
 use crate::mission::files::{self, Contents, Save};
-use crate::plan::{KINDS, Parts, Plan, ShapeAs, Take};
-use crate::platform::{Ask, FileDialog};
+use crate::plan::{KINDS, Parts, Plan, SaveAsks, ShapeAs, Take};
+use crate::platform::{self, Ask, DESKTOP, FileDialog};
 use crate::theme;
 use mcs_ui::bidi::unmarked;
 
@@ -73,6 +73,12 @@ pub(super) enum Question {
     Leave(FileAct),
     /// The same, for a file MCS was started with.
     LeaveFor(PathBuf),
+    /// Save over the mission's file? `other`: under another name instead.
+    Over {
+        path: PathBuf,
+        why: SaveAsks,
+        other: bool,
+    },
     Import(Box<Importing>),
     Move(Moving),
     /// Nothing asked: the file opened, by its name, has parts this MCS doesn't know.
@@ -96,6 +102,16 @@ impl MissionPanel {
         let leaves = matches!(what, FileAct::New | FileAct::Open);
         if leaves && plan.is_unsaved() && !plan.is_empty() {
             self.question = Some(Question::Leave(what));
+            return;
+        }
+        // Not a file opened in part, which Save never writes over, nor in a page, which only downloads.
+        if what == FileAct::Save
+            && DESKTOP
+            && !plan.partial
+            && self.file.is_none()
+            && let Some((path, why)) = plan.path.clone().zip(plan.save_asks())
+        {
+            self.question = Some(Question::Over { path, why, other: false });
             return;
         }
         self.act_now(what, plan, target, ctx);
@@ -164,6 +180,7 @@ impl MissionPanel {
             ui.spacing_mut().item_spacing.y = 6.0;
             let form = |ui: &mut Ui| match &mut q {
                 Question::Leave(_) | Question::LeaveFor(_) => leave(ui, plan),
+                Question::Over { path, why, other } => over(ui, path, *why, other),
                 Question::Import(i) => importing(ui, plan, i),
                 Question::Move(m) => moving(ui, plan, target, m, self.transfer.is_some()),
                 Question::Newer(name, unknown) => newer(ui, name, unknown),
@@ -178,6 +195,7 @@ impl MissionPanel {
                 Question::Newer(..) => {}
                 Question::Leave(what) => self.act_now(what, plan, target, ctx),
                 Question::LeaveFor(path) => self.open_path(path, ctx),
+                Question::Over { other, .. } => self.act_now(if other { FileAct::SaveAs } else { FileAct::Save }, plan, target, ctx),
                 Question::Import(i) => self.import(*i, plan, c),
                 Question::Move(m) => {
                     let lists = KINDS.into_iter().zip(m.lists).filter(|l| l.1).map(|l| l.0);
@@ -278,6 +296,22 @@ fn leave(ui: &mut Ui, plan: &Plan) -> Option<bool> {
     buttons(ui, |ui| {
         let t = theme::of(ui.ctx());
         ui.add(theme::colored(tr!("Discard changes"), t.danger_dim, t.danger)).clicked()
+    })
+}
+
+fn over(ui: &mut Ui, path: &Path, why: SaveAsks, other: &mut bool) -> Option<bool> {
+    title(ui, &tr!("Save over {name}?", name = name_of(path)));
+    ui.label(match why {
+        SaveAsks::Restored => tr!("MCS opened this file again from the last time it ran. Saving replaces what is in it."),
+        SaveAsks::Replaced => {
+            tr!("The mission was cleared or read from a vehicle since this file was opened. Saving replaces what is in the file.")
+        }
+    });
+    ui.weak(platform::shown(path));
+    buttons(ui, |ui| {
+        let save = green(ui, tr!("Save"), true);
+        *other = ui.add(egui::Button::new(tr!("Save as…")).min_size(vec2(90.0, 0.0))).clicked();
+        save || *other
     })
 }
 
@@ -517,6 +551,50 @@ mod tests {
         // One step brings it back.
         h.plan.undo();
         assert_eq!(h.plan.rows().len(), 1);
+    }
+
+    #[test]
+    fn save_asks_once_before_it_writes_over_a_file_of_the_last_run_and_keeps_what_was_in_it() {
+        let c = commands();
+        let ctx = egui::Context::default();
+        let dir = std::env::temp_dir().join(format!("mcs-over-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let (path, versions) = (dir.join("field.mission"), dir.join("versions"));
+        let old = mcs_mission::missionfile::write(&Plan::default().file(), "MCS").unwrap();
+        std::fs::write(&path, &old).unwrap();
+        let mut panel = MissionPanel {
+            versions: Some(versions.clone()),
+            ..Default::default()
+        };
+        let mut h = Hand::new(Plan::default());
+        h.plan.restore(Plan::default().file(), Some(path.clone()), false);
+        h.plan.add_waypoint(41.0, -87.0, true);
+        for (button, saves) in [("Cancel", false), ("Save", true)] {
+            panel.act(FileAct::Save, &mut h.plan, NONE, &ctx);
+            assert!(panel.file.is_none(), "asks first");
+            let draw = &mut |ui: &mut Ui, p: &mut Plan| panel.ask(ui.ctx(), p, &c, NONE);
+            h.idle(draw);
+            assert!(h.shows("Save over field.mission?") && h.shows("Save as…"));
+            h.click(button, draw);
+            assert_eq!((panel.question.is_none(), panel.file.is_some()), (true, saves), "{button}");
+        }
+        let done = panel.file.take().unwrap().done.recv().unwrap();
+        panel.take(done, &mut h.plan, &c, None);
+        assert!(!h.plan.is_unsaved() && files::read_mission(&path).unwrap().0.mission.len() == 1);
+        let kept: Vec<_> = std::fs::read_dir(&versions).unwrap().flatten().map(|e| e.path()).collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(std::fs::read_to_string(&kept[0]).unwrap(), old);
+
+        h.plan.add_waypoint(41.1, -87.0, true);
+        panel.act(FileAct::Save, &mut h.plan, NONE, &ctx);
+        assert!(panel.question.is_none() && panel.file.is_some(), "once");
+        let done = panel.file.take().unwrap().done.recv().unwrap();
+        panel.take(done, &mut h.plan, &c, None);
+        h.plan.clear(MissionKind::Mission);
+        panel.act(FileAct::Save, &mut h.plan, NONE, &ctx);
+        assert!(matches!(panel.question, Some(Question::Over { why: SaveAsks::Replaced, .. })));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// Started by a double click on another file, with changes kept from the last run.

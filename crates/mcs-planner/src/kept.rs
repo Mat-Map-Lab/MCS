@@ -51,6 +51,11 @@ pub fn file() -> Option<PathBuf> {
     find(|n| std::env::var_os(n), mcs_util::app_dir::app_dir())
 }
 
+/// Beside it: the versions of the user's mission files that Save wrote over.
+pub fn versions() -> Option<PathBuf> {
+    Some(file()?.with_file_name("mission-versions"))
+}
+
 fn find(var: impl Fn(&str) -> Option<OsString>, own: Option<PathBuf>) -> Option<PathBuf> {
     let var = |n: &str| var(n).filter(|v| !v.is_empty()).map(PathBuf::from);
     let trial = || Some(var("MCS_NATIVE_LAYOUT")?.with_file_name("plan.mission"));

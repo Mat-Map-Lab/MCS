@@ -203,6 +203,8 @@ pub struct MissionPanel {
     /// Goes up with each change of them.
     pub vehicles_revision: u64,
     question: Option<Question>,
+    /// Where the versions of mission files go that Save writes over. None: they aren't kept.
+    pub versions: Option<PathBuf>,
     /// Lists still to be read, or written (true), one after the other.
     queue: Vec<(u8, MissionKind, bool)>,
     /// What each panel is at, by its screen and copy.
@@ -673,14 +675,16 @@ impl MissionPanel {
         // A file with more in it than MCS could read is never written over: a copy, under a name of its own.
         let own = path.clone().filter(|_| !ask && !plan.partial);
         let offered = path.clone().map(|p| if plan.partial && what == Save::Plan { files::copy_name(&p) } else { p });
+        let versions = self.versions.clone().filter(|_| what == Save::Plan);
         let dialog = if own.is_some() { Ask::Nothing } else { save_dialog(what, offered.as_deref()) };
         let job = start_asking(dialog, "Save", ctx, move |picked, _| {
             let picked = picked.filter(|p| may_replace(what, p));
             let Some(to) = own.or(picked) else { return Done::Canceled };
             // Whatever file it is: opened in part, imported from, or saved by a newer MCS meanwhile. One
             // that can't be read may be any of them.
-            let error = match std::fs::read(&to) {
-                Ok(there) if missionfile::has_more(&there) => {
+            let there = std::fs::read(&to);
+            let error = match &there {
+                Ok(there) if missionfile::has_more(there) => {
                     tr!("the file has parts this version of MCS doesn't know, which would be lost. Save under another name").into()
                 }
                 Err(e) if e.kind() != std::io::ErrorKind::NotFound => e.to_string(),
@@ -689,7 +693,12 @@ impl MissionPanel {
             if !error.is_empty() {
                 return Done::Saved(what, to, at, Err(error));
             }
-            let r = what.write(&to, &file, target.qgc());
+            // Saved all the same when that fails: what is in the plan matters more.
+            let lost = versions.zip(there.ok()).and_then(|(dir, there)| files::keep_version(&dir, &to, &there).err());
+            let mut r = what.write(&to, &file, target.qgc());
+            if let (Some(error), Ok(losses)) = (lost, &mut r) {
+                losses.push(tr!("The version before it couldn't be kept: {error}.", error));
+            }
             Done::Saved(what, to, at, r)
         });
         self.begin(job, false);
