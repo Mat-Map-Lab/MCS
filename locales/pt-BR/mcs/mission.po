@@ -965,6 +965,9 @@ msgstr "Não verificada: ligue Visada da antena nas Camadas de um mapa"
 msgid "Not known"
 msgstr "Desconhecido"
 
+msgid "Not known: choose one"
+msgstr "Desconhecido: escolha um"
+
 msgid "Nowhere along the path"
 msgstr "Em nenhum ponto do trajeto"
 

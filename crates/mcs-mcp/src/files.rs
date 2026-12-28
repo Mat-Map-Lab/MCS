@@ -246,11 +246,15 @@ pub fn convert(a: &Convert, vehicle: Option<u8>) -> Result<Value, String> {
             std::fs::create_dir_all(folder).map_err(|e| format!("{}: {e}", folder.display()))?;
         }
         let _changing = changing(&a.to)?;
-        if a.overwrite && std::fs::read_to_string(&a.to).is_ok_and(|t| missionfile::has_more(&t)) {
-            return Err(format!(
-                "{} has parts this version doesn't know, which would be lost: give another name.",
-                a.to.display()
-            ));
+        match std::fs::read(&a.to) {
+            Ok(there) if a.overwrite && missionfile::has_more(&there) => {
+                return Err(format!(
+                    "{} has parts this version doesn't know, which would be lost: give another name.",
+                    a.to.display()
+                ));
+            }
+            Err(e) if a.overwrite && e.kind() != ErrorKind::NotFound => return Err(format!("{}: {e}", a.to.display())),
+            _ => {}
         }
         write(&a.to, &text, a.overwrite)?;
     }

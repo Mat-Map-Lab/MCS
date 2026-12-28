@@ -35,7 +35,6 @@ use crate::services::Passed;
 use crate::units::{self, Quantity};
 use crate::{theme, toast};
 use mcs_ui::bidi::unmarked;
-use mcs_util::file::same_file;
 
 mod windows;
 pub use windows::FileAct;
@@ -678,10 +677,17 @@ impl MissionPanel {
         let job = start_asking(dialog, "Save", ctx, move |picked, _| {
             let picked = picked.filter(|p| may_replace(what, p));
             let Some(to) = own.or(picked) else { return Done::Canceled };
-            // Read again: a newer MCS may have saved it since it was opened.
-            if path.is_some_and(|p| same_file(&p, &to)) && std::fs::read_to_string(&to).is_ok_and(|t| missionfile::has_more(&t)) {
-                let error = tr!("the file has parts this version of MCS doesn't know, which would be lost. Save under another name");
-                return Done::Saved(what, to, at, Err(error.into()));
+            // Whatever file it is: opened in part, imported from, or saved by a newer MCS meanwhile. One
+            // that can't be read may be any of them.
+            let error = match std::fs::read(&to) {
+                Ok(there) if missionfile::has_more(&there) => {
+                    tr!("the file has parts this version of MCS doesn't know, which would be lost. Save under another name").into()
+                }
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => e.to_string(),
+                _ => String::new(),
+            };
+            if !error.is_empty() {
+                return Done::Saved(what, to, at, Err(error));
             }
             let r = what.write(&to, &file, target.qgc());
             Done::Saved(what, to, at, r)

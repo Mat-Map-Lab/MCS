@@ -29,6 +29,9 @@ msgstr "Altitud asignada a los nuevos puntos de reunión. Los existentes no camb
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Altitud asignada a los nuevos waypoints y comandos. Los existentes no cambian."
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "LOS de antena: nada se muestra como despejado hasta que elijas un criterio (selecciona Home o una estación de tierra en Elementos)"
+
 msgid "Check the mission before you fly it."
 msgstr "Revisa la misión antes de volarla."
 

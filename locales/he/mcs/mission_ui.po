@@ -29,6 +29,9 @@ msgstr "הגובה שניתן לנקודות התכנסות חדשות. הקיי
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "הגובה שניתן לנקודות ציון ופקודות חדשות. הקיימות אינן משתנות."
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "קו ראייה לאנטנה: דבר אינו מוצג כפנוי עד לבחירת קריטריון (יש לבחור את הבית או תחנת קרקע בחלונית הרכיבים)"
+
 msgid "Check the mission before you fly it."
 msgstr "יש לבדוק את המשימה לפני הטיסה."
 

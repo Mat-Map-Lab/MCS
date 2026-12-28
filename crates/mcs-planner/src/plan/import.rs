@@ -93,6 +93,9 @@ impl Plan {
             self.edit_gcs(None, |g| {
                 if !add {
                     *g = file.gcs;
+                } else if !points.is_empty() {
+                    // What isn't known may be of these stations.
+                    g.criterion_unknown |= file.gcs.criterion_unknown;
                 }
                 let ids = new_ids(points.iter().map(|p| p.id), g.points.iter().map(|p| p.id));
                 g.points.extend(points.into_iter().map(|p| GcsPoint {
@@ -273,6 +276,12 @@ mod tests {
         assert_ne!(p.surveys()[0].name, p.surveys()[1].name);
         p.undo();
         assert_eq!(p.file(), was);
+        // Stations whose line of sight isn't fully known keep it so here.
+        assert!(!p.gcs().criterion_unknown);
+        let mut unsure = other.file();
+        unsure.gcs.criterion_unknown = true;
+        p.import(unsure, parts, "north.mission");
+        assert!(p.gcs().criterion_unknown);
     }
 
     #[test]

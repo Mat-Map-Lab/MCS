@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::kml::{AltitudeMode, Shape};
-use crate::missionfile::{LockAttr, LosCriterion, RingOrder, RingTurn, Runway, RunwayAim, Survey, SurveyPattern, SurveyStart};
+use crate::missionfile::{GroundStations, LockAttr, LosCriterion, RingOrder, RingTurn, Runway, RunwayAim, Survey, SurveyPattern, SurveyStart};
 
 /// What a file has that this build doesn't know, and left out.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -28,6 +28,8 @@ pub struct Unknown {
     pub locks: usize,
     /// Shapes of overlays.
     pub shapes: usize,
+    /// What Antenna LOS checks for: nothing passes for clear until the user chooses it.
+    pub line_of_sight: bool,
     /// The names of other fields, each once.
     pub fields: BTreeSet<String>,
 }
@@ -35,7 +37,7 @@ pub struct Unknown {
 impl Unknown {
     /// Everything in the file was read.
     pub fn is_empty(&self) -> bool {
-        (self.surveys, self.runways, self.locks, self.shapes) == (0, 0, 0, 0) && self.fields.is_empty()
+        (self.surveys, self.runways, self.locks, self.shapes) == (0, 0, 0, 0) && !self.line_of_sight && self.fields.is_empty()
     }
 
     /// In English, for the log and the programs without a window: "1 survey, 2 locks". Empty: none.
@@ -47,6 +49,7 @@ impl Unknown {
             one(self.runways, "runway", "runways"),
             one(self.locks, "lock", "locks"),
             one(self.shapes, "overlay shape", "overlay shapes"),
+            self.line_of_sight.then(|| "what Antenna LOS checks for".to_string()),
             one(fields.len(), "other setting", "other settings").map(|n| format!("{n} ({})", fields.join(", "))),
         ]
         .into_iter()
@@ -102,11 +105,21 @@ pub(crate) fn leave_out(file: &mut Value, unknown: &mut Unknown) {
             unknown.shapes += had - shapes.len();
         }
     }
-    if let Some(gcs) = file.get_mut("gcs").and_then(Value::as_object_mut)
-        && is_odd::<LosCriterion>(gcs.get("criterion"))
-    {
-        gcs.remove("criterion");
-        unknown.fields.insert("criterion".into());
+    if let Some(gcs) = file.get_mut("gcs") {
+        let mut odd = false;
+        if let Some(gcs) = gcs.as_object_mut().filter(|g| is_odd::<LosCriterion>(g.get("criterion"))) {
+            gcs.remove("criterion");
+            odd = true;
+        }
+        // Whatever it is, it may make less of the path clear.
+        odd |= has_unread::<GroundStations>(gcs);
+        if odd && let Ok(mut read) = GroundStations::deserialize(&*gcs) {
+            read.criterion_unknown = true;
+            if let Ok(v) = serde_json::to_value(read) {
+                *gcs = v;
+                unknown.line_of_sight = true;
+            }
+        }
     }
 }
 
@@ -128,7 +141,35 @@ pub(crate) fn unread(file: &Value, read: &Value, names: &mut BTreeSet<String>) {
     }
 }
 
+/// The fields that aren't written while they say nothing.
+const LEFT_OUT: [&str; 20] = [
+    "aim",
+    "altitudeMode",
+    "alts",
+    "angle",
+    "circle",
+    "criterionUnknown",
+    "entryPoint",
+    "far",
+    "ground",
+    "height",
+    "heightFrame",
+    "hidden",
+    "holeAlts",
+    "line",
+    "locks",
+    "outerAlts",
+    "runway",
+    "runways",
+    "survey",
+    "tangentEntry",
+];
+
+/// Of a field this build doesn't know, no value says nothing: false may be what isn't its default.
 fn says_nothing(name: &str, v: &Value) -> bool {
+    if !LEFT_OUT.contains(&name) {
+        return false;
+    }
     match v {
         Value::Null | Value::Bool(false) => true,
         Value::Array(a) => a.is_empty(),
@@ -220,6 +261,37 @@ mod tests {
             v["overlays"][0]["shapes"][0]["altitudeMode"] = json!("clampToGround");
         });
         assert!(unknown.is_empty(), "{unknown:?}");
+        // Of others nobody here knows what false means.
+        for nothing in [json!(false), json!(null), json!([])] {
+            let (_, unknown) = changed(|v| v["surveys"][0]["settings"]["terrain"] = nothing);
+            assert_eq!(unknown.surveys, 1);
+        }
+    }
+
+    #[test]
+    fn a_byte_order_mark_or_a_bad_byte_hides_nothing() {
+        let newer = EVERYTHING.replacen('{', "{\"weather\":1,", 1);
+        assert!(has_more(&newer) && has_more(format!("\u{feff}{newer}")) && !has_more(format!("\u{feff}{EVERYTHING}")));
+        let bad: Vec<u8> = newer.replace("Everything", "~").bytes().map(|b| if b == b'~' { 0xff } else { b }).collect();
+        assert!(String::from_utf8(bad.clone()).is_err() && has_more(bad));
+    }
+
+    #[test]
+    fn an_unknown_line_of_sight_check_passes_nothing_for_clear() {
+        let changes: [fn(&mut Value); 3] = [
+            |g| g["criterion"] = json!("f5800"),
+            |g| g["rainFade"] = json!(3.0),
+            |g| g["points"][0]["gain"] = json!(false),
+        ];
+        for change in changes {
+            let (plan, unknown) = changed(|v| change(&mut v["gcs"]));
+            assert!(unknown.line_of_sight && unknown.fields.is_empty() && plan.gcs.criterion_unknown);
+            assert_eq!(plan.gcs.points.len(), 1);
+            // Kept in a copy, which has nothing unknown in it.
+            let (copy, unknown) = open(&missionfile::write(&plan, "MCS test").unwrap()).unwrap();
+            assert!(copy.gcs.criterion_unknown && unknown.is_empty());
+        }
+        assert!(!parse(EVERYTHING).unwrap().gcs.criterion_unknown);
     }
 
     #[test]
@@ -273,7 +345,7 @@ mod tests {
         assert_eq!(
             unknown.warning().unwrap(),
             "The file (written by MCS 0.13.0) has parts this version doesn't know, which were left out: \
-             2 locks, 1 overlay shape, 3 other settings (criterion, tag, weather). Update MCS to read all of it."
+             2 locks, 1 overlay shape, what Antenna LOS checks for, 2 other settings (tag, weather). Update MCS to read all of it."
         );
     }
 
@@ -288,7 +360,7 @@ mod tests {
             *v.pointer_mut(path).unwrap() = bad;
             let e = open(&v.to_string()).unwrap_err();
             assert!(e.starts_with("damaged .mission file"), "{path}: {e}");
-            assert!(!has_more(&v.to_string()));
+            assert!(!has_more(v.to_string()));
         }
     }
 

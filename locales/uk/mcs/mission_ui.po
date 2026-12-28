@@ -29,6 +29,9 @@ msgstr "Висота, яку отримують нові точки збору. 
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Висота, яку отримують нові точки маршруту й команди. Наявні не змінюються."
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "Видимість антен: нічого не позначається як «Вільно», доки ви не виберете критерій (виберіть «Дім» або наземну станцію на панелі «Об’єкти»)"
+
 msgid "Check the mission before you fly it."
 msgstr "Перевірте місію перед польотом."
 

@@ -136,6 +136,10 @@ pub struct GroundStations {
     pub points: Vec<GcsPoint>,
     /// What must be clear of the terrain.
     pub criterion: LosCriterion,
+    /// The file it is from said it in a way this build doesn't know (`crate::newer`): nothing passes
+    /// for clear until one is chosen.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub criterion_unknown: bool,
     /// The custom Fresnel zone: frequency (MHz, as radios are labeled) and % of its radius clear.
     pub custom_mhz: f64,
     pub custom_pct: f64,
@@ -155,6 +159,7 @@ impl Default for GroundStations {
             home_height: 1.524,
             points: Vec::new(),
             criterion: LosCriterion::Geometric,
+            criterion_unknown: false,
             custom_mhz: 2400.0,
             custom_pct: 60.0,
             curvature: true,
@@ -494,6 +499,7 @@ struct Header {
 /// A `.mission` file's text (the caller reads the file: this crate does no I/O), and what in it this
 /// build doesn't know. If there is any, the file must not be written over ([`has_more`]).
 pub fn open(text: &str) -> Result<(PlanFile, Unknown), String> {
+    let text = without_bom(text);
     let mut value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("not a .mission file: {e}"))?;
     let header = Header::deserialize(&value).map_err(|_| "not a .mission file".to_string())?;
     if header.format.as_deref() != Some(FORMAT) {
@@ -528,8 +534,15 @@ pub fn parse(text: &str) -> Result<PlanFile, String> {
     open(text).map(|(plan, _)| plan)
 }
 
-/// Whether a file has something this build can't read, which writing over it would lose.
-pub fn has_more(text: &str) -> bool {
+fn without_bom(text: &str) -> &str {
+    text.strip_prefix('\u{feff}').unwrap_or(text)
+}
+
+/// Whether a file has something this build can't read, which writing over it would lose. Of its bytes:
+/// one that isn't quite text may have more in it too.
+pub fn has_more(file: impl AsRef<[u8]>) -> bool {
+    let text = String::from_utf8_lossy(file.as_ref());
+    let text = without_bom(&text);
     match open(text) {
         Ok((_, unknown)) => !unknown.is_empty(),
         Err(_) => serde_json::from_str::<Header>(text)
@@ -587,7 +600,7 @@ pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate:
 /// A file opened as a plan, told apart by its contents (not its name): JSON is a `.mission` or a
 /// QGroundControl `.plan` file (`"fileType": "Plan"`), anything else is read as `.waypoints`.
 pub fn parse_any(text: &str) -> Result<LoadedFile, String> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let text = without_bom(text);
     if text.trim_start().starts_with('{') {
         if serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| crate::qgcplan::is_qgc_plan(&v)) {
             return crate::qgcplan::parse(text).map(|(plan, warnings)| LoadedFile::Qgc { plan, warnings });

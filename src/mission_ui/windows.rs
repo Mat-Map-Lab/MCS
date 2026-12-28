@@ -290,6 +290,10 @@ fn left_out(ui: &mut Ui, name: &str, u: &Unknown) {
             tr!("{n} runway: waypoints held on it are held no longer" | "{n} runways: waypoints held on them are held no longer" % u.runways),
         ),
         (u.locks, tr!("{n} lock" | "{n} locks" % u.locks)),
+        (
+            usize::from(u.line_of_sight),
+            tr!("Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)").into(),
+        ),
         (u.shapes, tr!("{n} overlay shape" | "{n} overlay shapes" % u.shapes)),
         (u.fields.len(), tr!("{n} other setting" | "{n} other settings" % u.fields.len())),
     ];
@@ -534,6 +538,14 @@ mod tests {
 
         // Imported: said before it is chosen what to take, and the mission stays in its own file.
         let mut h = Hand::new(Plan::default());
+        h.plan.path = Some(path.clone());
+        std::fs::remove_file(&path).unwrap();
+        std::fs::create_dir(&path).unwrap();
+        panel.save(Save::Plan, &h.plan, NONE, false, &egui::Context::default());
+        let done = panel.file.take().unwrap().done.recv().unwrap();
+        assert!(matches!(&done, Done::Saved(.., Err(_))) && path.is_dir(), "can't be read: not replaced");
+        std::fs::remove_dir(&path).unwrap();
+        std::fs::write(&path, &whole).unwrap();
         h.plan.path = Some("mine.mission".into());
         panel.take(Done::Parts(path.clone(), files::read_parts(&path)), &mut h.plan, &c, None);
         let draw = &mut |ui: &mut Ui, p: &mut Plan| panel.ask(ui.ctx(), p, &c, NONE);

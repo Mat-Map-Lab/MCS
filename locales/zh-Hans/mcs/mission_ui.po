@@ -29,6 +29,9 @@ msgstr "新集结点的高度。已有集结点不变。"
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "新航点和命令使用的高度。现有的不会更改。"
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "天线视线：在您选择判据之前，不会显示任何“通畅”（在元素面板中选择家或地面站）"
+
 msgid "Check the mission before you fly it."
 msgstr "飞行前请检查任务。"
 

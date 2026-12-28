@@ -965,6 +965,9 @@ msgstr "Sin comprobar: activa LOS de antena en las Capas de un mapa"
 msgid "Not known"
 msgstr "Desconocido"
 
+msgid "Not known: choose one"
+msgstr "Desconocido: elige uno"
+
 msgid "Nowhere along the path"
 msgstr "En ningún punto de la ruta"
 

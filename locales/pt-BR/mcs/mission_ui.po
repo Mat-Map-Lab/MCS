@@ -29,6 +29,9 @@ msgstr "Altitude dada a novos pontos de rally. Os existentes não são alterados
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "Altitude dada a novos waypoints e comandos. Os existentes não são alterados."
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "Visada da antena: nada aparece como livre até você escolher um critério (selecione Home ou uma estação de solo em Elementos)"
+
 msgid "Check the mission before you fly it."
 msgstr "Confira a missão antes de voar."
 

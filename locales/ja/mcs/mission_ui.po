@@ -29,6 +29,9 @@ msgstr "新しいラリーポイントに設定する高度。既存のものは
 msgid "Altitude given to new waypoints and commands. Existing ones are not changed."
 msgstr "新しいウェイポイントとコマンドに設定する高度。既存のものは変更されません。"
 
+msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
+msgstr "アンテナLOS: 判定基準を選ぶまで、どこも「良好」とは表示されません(要素パネルでホームまたは地上局を選択)"
+
 msgid "Check the mission before you fly it."
 msgstr "飛行前にミッションを確認してください。"
 

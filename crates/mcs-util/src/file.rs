@@ -15,11 +15,6 @@ pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&part, path)
 }
 
-/// Whether two names are of one file that is there.
-pub fn same_file(a: &Path, b: &Path) -> bool {
-    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
-}
-
 /// Whole and on the disk before it takes the old one's place: after a power cut there is one or the
 /// other. Slower: for what can't be made again, such as a user's plans.
 pub fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
