@@ -3,8 +3,7 @@
 A fast, crash-resistant ground control station for ArduPilot and PX4 vehicles, laid out like
 Mission Planner so it feels familiar.
 
-**Status:** early development, made for Windows; Linux packages and a macOS app are built too,
-untested and without the simulator. Working screens:
+**Status:** early development, made for Windows; Linux packages are built too. Working screens:
 
 - **FLIGHT:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
   live graphs of any telemetry value (Data Graph) and of every onboard gyro and accelerometer compared,
@@ -25,6 +24,22 @@ any use, and it comes with no warranty (see [LICENSE](LICENSE)). It commands rea
 vehicles: test every change in the simulator first, keep a way to take control that doesn't
 depend on MCS (an RC transmitter, or another ground station), and follow the rules where you
 operate. You are responsible for the safe operation of your vehicle.
+
+## Website and guide
+
+The [MCS website](https://mat-map-lab.github.io/MCS/) has downloads, the getting-started guide,
+screen documentation and links to the browser-based [planner](https://mat-map-lab.github.io/MCS/plan/)
+and [demo](https://mat-map-lab.github.io/MCS/demo/).
+
+The website source is in [`site/`](site/). Its landing page and guide are built with VitePress:
+
+```sh
+cd site
+npm ci
+npm run dev
+```
+
+`npm run build` builds the complete static site locally.
 
 ## Trying it
 
@@ -238,10 +253,13 @@ system's certificate settings do. Nothing is checked while MCS is offline or a r
 ## Building an installer
 
 ```
-npm run tauri build
+node scripts/fetch-sitl.mjs --update
+node scripts/package.mjs nsis
 ```
 
-The installer is written to `target/release/bundle/nsis/`. Running it asks:
+The installer is written to `target/package/nsis/MCS_<version>_x64-setup.exe`. The build also writes
+the other packages for this PC: `node scripts/package.mjs` with no kind makes the Windows installer
+and portable zip, or `node scripts/package.mjs nsis portable` to choose both. Running the installer asks:
 
 1. **Just me or all users.** "Just me" needs no administrator rights and installs into
    `%LOCALAPPDATA%\MCS`; "all users" installs into `C:\Program Files\MCS`.
@@ -249,27 +267,14 @@ The installer is written to `target/release/bundle/nsis/`. Running it asks:
 3. After installing, the **map and terrain data folder** (see above). Silent installs (`/S`) use
    the default.
 
-The build also fetches the stable ArduPlane / ArduCopter / ArduRover SITL simulators into
-`src-tauri/sitl-bundle/` (`scripts/fetch-sitl.mjs`; about 40 MB, kept for later builds) and puts
-them in the installer. `node scripts/fetch-sitl.mjs --update` refreshes them to the current
-stable release.
+The build fetches the stable ArduPlane / ArduCopter / ArduRover SITL simulators into
+`packaging/sitl-bundle/` and puts them in the installer. `node scripts/fetch-sitl.mjs --update`
+refreshes them to the current stable release.
 
-`mcs.exe` (`target/release/`) also runs on its own without installing, as long as the
-PC has the Microsoft Edge WebView2 Runtime (built into Windows 11 and up-to-date Windows 10). It
-then has no bundled simulators and uses the default data folder.
-
-**PCs without internet.** MCS turns off WebView2's own calls to Microsoft (SmartScreen) and
-otherwise sends nothing while offline, but the WebView2 Runtime's updates (Chromium security
-fixes) come from Microsoft. On an air-gapped network they are the administrator's job, in one of
-two ways ([Microsoft's guide](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)):
-
-- **Evergreen runtime** (what MCS uses): install it with Microsoft's standalone installer
-  (`MicrosoftEdgeWebView2RuntimeInstallerX64.exe /silent /install`), and keep it current with
-  Microsoft Edge update policies, WSUS or Configuration Manager
-  ([WebView2 in the enterprise](https://learn.microsoft.com/en-us/deployedge/webview2-enterprise)),
-  or by running newer standalone installers.
-- **Fixed Version runtime**: a copy of the runtime shipped with the program, never updated by
-  Windows; whoever ships it ships its security updates. MCS doesn't offer this build today.
+`node scripts/package.mjs portable` makes `target/package/portable/MCS_<version>_x64-portable.zip`.
+It runs without installing and starts in offline mode, with the default map and terrain data folder.
+The native `mcs.exe` built with `cargo build --profile dist --bin mcs` or found in
+`target/dist/` has no WebView2 dependency.
 
 ## License
 
