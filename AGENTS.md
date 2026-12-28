@@ -19,7 +19,7 @@ The earlier React / Tauri app is the tag `react-reference`: comments naming `.ts
   flight takes the pilot's panel or link away: CONTRIBUTING.md (4), clippy in CI.
 - Everything internal is SI; convert only where shown or typed (`crates/ui/mcs-ui/src/units.rs`); parameters are never
   converted: `mcs-ui-controls`, review.
-- UI text: `tr!` with plain American English; code changes never edit `locales/`; never respell what
+- UI text: `tr!` with plain American English; agents translate what they add; never respell what
   isn't ours or is stored: `mcs-i18n`.
 - Waypoint table columns have fixed meanings, never relabeled per command: tests in
   `crates/mcs-mission/src/mission_commands.rs`.

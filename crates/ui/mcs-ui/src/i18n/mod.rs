@@ -8,8 +8,8 @@
 //! msg!("Everything")                                    // for a table; `.tr()` where it is shown
 //! ```
 //!
-//! A text no catalog has is shown in English, so new text needs no entry anywhere: translations are
-//! added later, in locales/ (`node scripts/i18n.mjs`).
+//! A text no catalog has is shown in English, so new text compiles without an entry anywhere:
+//! translations are in locales/ (`node scripts/i18n.mjs`).
 //!
 //! What can be done while MCS compiles is: the macros check the placeholders and find the text's
 //! place in the translations, which build.rs packed. Showing it reads that place, no search.
