@@ -15,7 +15,7 @@ pub enum Service {
     UsgsMaps,
     GoogleMaps,
     BingMaps,
-    /// Tile servers the user added (SETTINGS > General), loop overlays included.
+    /// Tile servers the user added (SETTINGS > Online services), loop overlays included.
     UserTileServers,
     /// FAA VFR sectional tiles and the check of their edition.
     FaaChart,

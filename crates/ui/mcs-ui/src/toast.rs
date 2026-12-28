@@ -27,6 +27,12 @@ struct Toast {
     until: Instant,
 }
 
+impl Toast {
+    fn is(&self, other: &Self) -> bool {
+        self.severity == other.severity && self.text == other.text
+    }
+}
+
 fn stays(s: Severity) -> Duration {
     Duration::from_secs(match s {
         Severity::Info => 4,
@@ -105,6 +111,7 @@ pub fn ui(ctx: &Context) {
     if all.is_empty() {
         return;
     }
+    let before = all.clone();
     let t = theme::of(ctx);
     let now = Instant::now();
     egui::Area::new(id())
@@ -137,17 +144,48 @@ pub fn ui(ctx: &Context) {
         ctx.request_repaint_after(next - now);
     }
     ctx.data_mut(|d| {
-        // Said meanwhile by another thread.
         let kept: &mut Vec<Toast> = d.get_temp_mut_or_default(id());
-        let new: Vec<_> = kept.iter().filter(|k| k.until > now + stays(k.severity)).cloned().collect();
+        let new = said_meanwhile(&before, kept);
+        all.retain(|t| !new.iter().any(|n| n.is(t)));
         *kept = all;
         kept.extend(new);
     });
 }
 
+/// What another thread said, or said again, while `before` was drawn.
+fn said_meanwhile(before: &[Toast], now: &[Toast]) -> Vec<Toast> {
+    let drawn = |n: &Toast| before.iter().any(|b| b.is(n) && b.until == n.until);
+    now.iter().filter(|n| !drawn(n)).cloned().collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One told to stay longer than its kind does was added again by every frame.
+    #[test]
+    fn a_long_one_is_shown_once() {
+        let ctx = Context::default();
+        show(&ctx, Severity::Info, "long", Duration::from_secs(8));
+        for _ in 0..5 {
+            ctx.run_ui(egui::RawInput::default(), |c| ui(c.ctx())).textures_delta.clear();
+            assert_eq!(texts(&ctx), ["long"]);
+        }
+    }
+
+    #[test]
+    fn what_is_said_while_drawing_is_kept() {
+        let until = Instant::now();
+        let toast = |text: &str, secs| Toast {
+            severity: Severity::Info,
+            text: text.into(),
+            until: until + Duration::from_secs(secs),
+        };
+        let before = [toast("old", 1), toast("again", 1)];
+        let now = [toast("old", 1), toast("again", 4), toast("new", 2)];
+        let new: Vec<_> = said_meanwhile(&before, &now).into_iter().map(|t| t.text).collect();
+        assert_eq!(new, ["again", "new"]);
+    }
 
     /// The window each frame says it is shown in, as frames of the main one (0) and a panel's (1).
     #[test]

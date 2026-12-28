@@ -13,13 +13,13 @@
 //! Open layers (Sentinel-2 cloudless, USGS, OpenStreetMap, the FAA chart) are free to use with
 //! attribution (the maps show it). Google and Bing ([`Layer::commercial`]) are not offered for
 //! other programs: their tiles already in the cache are always shown, but they are downloaded
-//! only when the user turns that on (SETTINGS > General, [`TileStore::set_commercial_downloads`]:
+//! only when the user turns that on (SETTINGS > Online services, [`TileStore::set_commercial_downloads`]:
 //! the gate's Google and Bing groups), and never when an administrator has locked it off for the
 //! PC (`mcs_net::policy`, registry `CommercialTileDownloads` = 0 as before).
 //! Requests go through the gate (`mcs-net`), which says who MCS is, as OpenStreetMap's
 //! tile policy requires; each layer names its service ([`Layer::service`]).
 //!
-//! Users can add their own tile servers ([`CustomTileServer`], SETTINGS > General), e.g. their
+//! Users can add their own tile servers ([`CustomTileServer`], SETTINGS > Online services), e.g. their
 //! organization's imagery or a server on an air-gapped network; each is cached in its own folder
 //! (`Custom-<id>`) like the built-in layers.
 
@@ -496,7 +496,7 @@ impl TileStore {
     }
 
     /// Google / Bing downloads: the gate's settings for their groups (SETTINGS > Online services
-    /// edits each; SETTINGS > General both).
+    /// edits them).
     pub fn tile_policy(&self) -> TilePolicy {
         let [g, b] = COMMERCIAL_GROUPS.map(net::config::group_setting);
         let off = |m: &net::Managed<net::GroupSetting>| m.value == net::GroupSetting::Off;

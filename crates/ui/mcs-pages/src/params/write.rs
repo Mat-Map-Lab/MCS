@@ -258,11 +258,11 @@ impl Params {
         if !warnings.is_empty() {
             text += &format!("\n\n{}", warnings.join("\n"));
         }
-        if v.armed() {
+        if v.list_armed() {
             text += "\n\n";
             text += tr!("The vehicle is ARMED.");
         }
-        if warnings.is_empty() && !v.armed() {
+        if warnings.is_empty() && !v.list_armed() {
             self.write_pending();
         } else {
             self.ask(TITLE.tr(), text, Params::write_pending);
@@ -331,7 +331,7 @@ impl Params {
             if enabled {
                 let component = v.list.component.clone();
                 let read = move |p: &Params| p.refresh(of, component);
-                if me.view().armed() {
+                if me.view().list_armed() {
                     let text = tr!("New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?");
                     me.ask(tr!("Refresh Params"), text, read);
                 } else {

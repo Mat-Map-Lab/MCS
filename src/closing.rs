@@ -117,7 +117,7 @@ impl Closing {
         });
         let (yes, no) = r.inner;
         // The window lies over the X too: a click there is not one beside the question.
-        let on_x = ctx.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| x.contains(p)));
+        let on_x = ctx.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p| x.contains(p)));
         if yes || on_x && open >= AGAIN {
             self.asked = None;
             self.answered = true;
@@ -195,9 +195,13 @@ mod tests {
         }
 
         fn click(&mut self, at: Pos2) -> After {
+            self.click_with(PointerButton::Primary, at)
+        }
+
+        fn click_with(&mut self, button: PointerButton, at: Pos2) -> After {
             let button = |pressed| Event::PointerButton {
                 pos: at,
-                button: PointerButton::Primary,
+                button,
                 pressed,
                 modifiers: Modifiers::NONE,
             };
@@ -261,6 +265,8 @@ mod tests {
         let mut w = Window::new(ARMED);
         w.frame(true, vec![]);
         std::thread::sleep(AGAIN);
+        assert_eq!(w.click_with(PointerButton::Secondary, X.center()), After::Nothing);
+        assert_eq!(w.click_with(PointerButton::Middle, X.center()), After::Nothing);
         assert_eq!(w.click(X.center()), After::Closes, "the X, under the question");
     }
 

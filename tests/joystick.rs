@@ -341,8 +341,8 @@ fn another_range_or_vehicle_releases() {
 fn another_sub_selected_releases_the_first() {
     let mut r = rig_of(apm::MavType::MAV_TYPE_SUBMARINE);
     r.on();
-    let neutral = |m: &MavMessage| matches!(m, MavMessage::MANUAL_CONTROL(c) if (c.x, c.y, c.z, c.r) == (0, 0, 500, 0));
-    let driven = |m: &MavMessage| matches!(m, MavMessage::MANUAL_CONTROL(c) if c.z > 900);
+    let neutral = |m: &MavMessage| matches!(m, MavMessage::MANUAL_CONTROL(c) if (c.target, c.x, c.y, c.z, c.r) == (SYSID, 0, 0, 500, 0));
+    let driven = |m: &MavMessage| matches!(m, MavMessage::MANUAL_CONTROL(c) if c.target == SYSID && c.z > 900);
     r.pads.set(PAD, sticks(1.0, &[]));
     assert!(r.heard(driven), "no stick at the vehicle");
     let snapshot = r.commands.hub.snapshot();

@@ -26,7 +26,7 @@ pub enum LoopSource {
     Iem,
     /// NOAA / NWS MRMS radar (continental US, Alaska, Hawaii, Caribbean, Guam).
     Noaa,
-    /// A user's tile server added as "Overlay (loop)" (SETTINGS > General).
+    /// A user's tile server added as "Overlay (loop)" (SETTINGS > Online services).
     Custom { id: String },
 }
 

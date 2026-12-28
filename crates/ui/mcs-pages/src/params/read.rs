@@ -244,6 +244,10 @@ impl Params {
         if *s.view.on_link != on_link {
             s.view.on_link = Arc::new(on_link);
         }
+        let armed: Vec<u8> = snapshot.vehicles.iter().filter(|v| v.armed).map(|v| v.sysid).collect();
+        if *s.view.armed_ids != armed {
+            s.view.armed_ids = Arc::new(armed);
+        }
         let shown = snapshot.vehicles.iter().find(|v| Some(v.sysid) == selected).map(|v| Shown {
             sysid: v.sysid,
             compid: v.compid,
