@@ -21,8 +21,8 @@ msgstr "Хост"
 msgid "Listen port"
 msgstr "Порт прослуховування"
 
-msgid "Pull params on connect"
-msgstr "Читати параметри при під’єднанні"
+msgid "Pull params"
+msgstr "Читати параметри"
 
 msgid "RECONNECTING"
 msgstr "ВІДНОВЛЕННЯ ЗВ’ЯЗКУ"

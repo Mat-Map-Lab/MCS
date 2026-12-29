@@ -21,8 +21,8 @@ msgstr "מארח"
 msgid "Listen port"
 msgstr "יציאת האזנה"
 
-msgid "Pull params on connect"
-msgstr "משיכת פרמטרים בהתחברות"
+msgid "Pull params"
+msgstr "משיכת פרמטרים"
 
 msgid "RECONNECTING"
 msgstr "מתחבר מחדש"

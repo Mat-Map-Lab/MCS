@@ -197,7 +197,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **LINK-4** CONNECT is red, DISCONNECT green, borders to match, in both built-in themes; DISCONNECT asking to confirm is solid red; saved themes keep their own colors (#139)
 - **LINK-5** A failed connect shows a toast and a line in Messages (commit f9ee7cb8, #69)
 - **LINK-6** DISCONNECT asks first while armed (default: double click, "DISCONNECT?"), and is always allowed; disarmed it runs on the first click; CONNECT and ending a log's playback never ask (#120)
-- **LINK-7** "Pull params on connect" checkbox under the connection fields (default on); if armed at connect, the read waits until disarmed (commit f83be0c9)
+- **LINK-7** "Pull params" checkbox beside the vehicle, under the connection fields (default on); if armed at connect, the read waits until disarmed (commit f83be0c9)
 - **LINK-8** A log that can't be read leaves the open vehicle link open (#170)
 - **LINK-9** MCS_AUTOCONNECT=tlog:<path>.bin plays that log at start (developer variable) (#170)
 
@@ -1178,7 +1178,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 
 ### Reading
 - **PAR-8** Fast read by MAVFTP with defaults, else the normal list with gaps asked again; also falls back to the list when a file transfer is running (commit 2ed3bc30, #103)
-- **PAR-9** The full list is never read on its own except by "Pull params on connect" (on by default; an armed vehicle is read once it disarms) and the re-read after an `_ENABLE` write, which asks first while armed (commit f83be0c9, #346)
+- **PAR-9** The full list is never read on its own except by "Pull params" (on by default; an armed vehicle is read once it disarms) and the re-read after an `_ENABLE` write, which asks first while armed (commit f83be0c9, #346)
 - **PAR-10** The list belongs to the connection it was read on: after a reconnect it is marked "read on an earlier connection: Refresh Params" and writes are refused until read again (#120)
 - **PAR-11** The parameter pages work on the component picked in the connection bar (ADS-B receiver, mLRS radio): Refresh / Write / Commit, plain list, no descriptions; picking never starts a read: "1-ADSB is picked: Refresh Params reads its parameters" (#45)
 - **PAR-12** Setup pages, Actions, map and logic use only the autopilot's parameters, whatever is picked (#45)
