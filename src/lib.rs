@@ -982,7 +982,7 @@ impl App {
             ui.ctx().request_repaint();
         }
         if wish == Some(elements_ui::Wish::OverlayFile) {
-            mission.act(FileAct::ImportShapes, plan, target, ui.ctx());
+            mission.act(FileAct::ImportKml, plan, target, ui.ctx());
         }
         if let Some((screen, p, host)) = detail {
             dock.show_on(screen, p, &hud::DETAILS_BESIDE, host);

@@ -32,9 +32,6 @@ msgstr "Altitud asignada a los nuevos waypoints y comandos. Los existentes no ca
 msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
 msgstr "LOS de antena: nada se muestra como despejado hasta que elijas un criterio (selecciona Home o una estación de tierra en Elementos)"
 
-msgid "Areas and lines (KML, GeoJSON, shapefile)"
-msgstr "Áreas y líneas (KML, GeoJSON, shapefile)"
-
 msgid "Check the mission before you fly it."
 msgstr "Revisa la misión antes de volarla."
 
@@ -105,6 +102,9 @@ msgctxt "the vehicle the mission is for"
 msgid "For"
 msgstr "Para"
 
+msgid "Google Earth (KML / KMZ)"
+msgstr "Google Earth (KML / KMZ)"
+
 msgid "Import"
 msgstr "Importar"
 
@@ -126,8 +126,8 @@ msgstr "Omitir"
 msgid "MCS opened this file again from the last time it ran. Saving replaces what is in it."
 msgstr "MCS volvió a abrir este archivo de la última vez que se ejecutó. Al guardar se reemplaza su contenido."
 
-msgid "Missions, waypoint files, areas and flight logs"
-msgstr "Misiones, archivos de waypoints, áreas y registros de vuelo"
+msgid "Missions, waypoint files, KML and flight logs"
+msgstr "Misiones, archivos de waypoints, KML y registros de vuelo"
 
 msgid "None in the mission"
 msgstr "Nada en la misión"
@@ -238,10 +238,6 @@ msgstr "Fijar Home en la posición Home del vehículo (o clic derecho en el mapa
 
 msgid "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle"
 msgstr "Mostrar los parámetros MAVLink sin procesar P1-P4 exactamente como se envían al vehículo"
-
-msgctxt "import: make a survey of each shape"
-msgid "Surveys"
-msgstr "Levantamientos"
 
 msgid "The commands: waypoints and what is done along the way"
 msgstr "Los comandos: waypoints y lo que se hace por el camino"

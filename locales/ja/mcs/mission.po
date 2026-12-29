@@ -804,8 +804,8 @@ msgstr "参照用の線: 機体には送信しません"
 msgid "Lines from KML files, for reference"
 msgstr "KMLファイルの線(参照用)"
 
-msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
-msgstr "KML、GeoJSON、シェープファイルの線(参照用: 空域、境界、道路)"
+msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
+msgstr "Google Earthの.kml / .kmzファイルの線(参照用: 空域、境界、道路)"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "次の通過までにスキップする直線の数。旋回を広くするためで、スキップした直線は後で飛行します(0 = 順番どおり、最大{MAX_SKIP})。直線が少ない範囲では可能な数だけスキップします"
@@ -1694,10 +1694,6 @@ msgctxt "a turn's direction, after its angle"
 msgid "right"
 msgstr "右"
 
-msgctxt "file format: ESRI shapefile"
-msgid "shapefile"
-msgstr "シェープファイル"
-
 msgctxt "overlap of each line with the one beside it"
 msgid "side"
 msgstr "左右"
@@ -1813,10 +1809,6 @@ msgid "{n} hole made an exclusion zone"
 msgid_plural "{n} holes made exclusion zones"
 msgstr[0] "穴{n}個を除外ゾーンにしました"
 
-msgid "{n} hole that its survey flies over"
-msgid_plural "{n} holes that their surveys fly over"
-msgstr[0] "サーベイが上空を飛ぶ穴{n}個"
-
 msgid "{n} lap"
 msgid_plural "{n} laps"
 msgstr[0] "{n}周"
@@ -1887,10 +1879,6 @@ msgstr[0] "{n}区間、最短{handover}"
 msgid "{n} stretch, ~{time} in all"
 msgid_plural "{n} stretches, ~{time} in all"
 msgstr[0] "{n}区間、合計 約{time}"
-
-msgid "{n} survey"
-msgid_plural "{n} surveys"
-msgstr[0] "サーベイ{n}件"
 
 msgid "{n} waypoint"
 msgid_plural "{n} waypoints"

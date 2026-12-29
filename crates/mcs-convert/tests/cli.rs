@@ -58,17 +58,6 @@ fn qgc_plan_and_kml_out() {
 }
 
 #[test]
-fn geojson_areas_make_a_fence() {
-    let d = scratch("geojson");
-    let area = r#"{"type":"Polygon","coordinates":[[[-87,41],[-86,41],[-86,42],[-87,41]]]}"#;
-    std::fs::write(d.join("area.geojson"), area).unwrap();
-    let o = run(&d, &["area.geojson", "area.fence", "--kml-as", "inclusion"]);
-    assert!(o.status.success(), "{}", text(&o.stderr));
-    assert_eq!(std::fs::read_to_string(d.join("area.fence")).unwrap().matches("\t5001\t").count(), 3);
-    let _ = std::fs::remove_dir_all(d);
-}
-
-#[test]
 fn warns_about_losses_and_strict_stops() {
     let d = scratch("strict");
     let o = run(&d, &["all.waypoints", "only.fence"]);
@@ -153,10 +142,8 @@ fn refuses_to_overwrite_and_explains_bad_input() {
     assert_eq!(o.status.code(), Some(1));
     assert!(text(&o.stderr).contains("--force"));
     assert!(run(&d, &["all.waypoints", "a.mission", "--force"]).status.success());
-    let o = run(&d, &["all.waypoints", "a.xyz"]);
+    let o = run(&d, &["all.waypoints", "a.json"]);
     assert!(text(&o.stderr).contains("unknown output format"));
-    let o = run(&d, &["all.waypoints", "a.geojson"]);
-    assert!(text(&o.stderr).contains("read, not written") && !d.join("a.geojson").exists());
     let o = run(&d, &["all.waypoints", "a.kmz"]);
     assert!(text(&o.stderr).contains("write a .kml") && !d.join("a.kmz").exists());
     let o = run(&d, &["all.waypoints", "a.mission", "--only", "boats"]);

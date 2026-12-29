@@ -1,12 +1,11 @@
 ---
-description: Draw field boundaries, airspace or a site plan from a KML, GeoJSON or shapefile on MCS's maps.
+description: Draw field boundaries, airspace or a site plan from a KML or KMZ file on MCS's maps.
 ---
 
 # Overlays
 
-An overlay draws the shapes of a file on the maps, such as a field boundary, airspace or a site plan. It can
-be a `.kml` or `.kmz` file from Google Earth, or a
-[GeoJSON or shapefile](/guide/surveys#areas-from-a-gis-program). It's only for reference: it is never sent to the vehicle, and nothing stops the vehicle
+An overlay draws the shapes of a `.kml` or `.kmz` file on the maps, such as a field boundary, airspace or a
+site plan from Google Earth. It's only for reference: it is never sent to the vehicle, and nothing stops the vehicle
 from crossing its lines. To keep the vehicle inside an area, make it a [fence](/guide/fence-rally).
 
 ## Add an overlay
@@ -19,7 +18,7 @@ from crossing its lines. To keep the vehicle inside an area, make it a [fence](/
 
 The shapes show on the Flight Map too. They are saved in the `.mission` file.
 
-The same window can turn polygons into fence areas or surveys instead: see
+The same window can turn polygons into fence areas instead: see
 [Import a KML file](/guide/fence-rally#import-a-kml-file).
 
 ## Change it

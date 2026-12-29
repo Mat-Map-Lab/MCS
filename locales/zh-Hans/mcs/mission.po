@@ -804,8 +804,8 @@ msgstr "参考线：从不发送到载具"
 msgid "Lines from KML files, for reference"
 msgstr "来自 KML 文件的线，供参考"
 
-msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
-msgstr "来自 KML、GeoJSON 或 shapefile 文件的线条，供参考（空域、边界、道路）"
+msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
+msgstr "来自 Google Earth .kml / .kmz 文件的线，供参考（空域、边界、道路）"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "相邻两次飞行之间跳过的线数，使转弯更宽；跳过的线稍后飞行（0 = 按顺序，最多 {MAX_SKIP}）。线较少的区域会尽可能多地跳过"
@@ -1694,10 +1694,6 @@ msgctxt "a turn's direction, after its angle"
 msgid "right"
 msgstr "向右"
 
-msgctxt "file format: ESRI shapefile"
-msgid "shapefile"
-msgstr "shapefile"
-
 msgctxt "overlap of each line with the one beside it"
 msgid "side"
 msgstr "旁向"
@@ -1813,10 +1809,6 @@ msgid "{n} hole made an exclusion zone"
 msgid_plural "{n} holes made exclusion zones"
 msgstr[0] "{n} 个孔洞已转为排除区"
 
-msgid "{n} hole that its survey flies over"
-msgid_plural "{n} holes that their surveys fly over"
-msgstr[0] "{n} 个孔洞仍会被测绘飞越"
-
 msgid "{n} lap"
 msgid_plural "{n} laps"
 msgstr[0] "{n} 圈"
@@ -1887,10 +1879,6 @@ msgstr[0] "{n} 段，最短 {handover}"
 msgid "{n} stretch, ~{time} in all"
 msgid_plural "{n} stretches, ~{time} in all"
 msgstr[0] "{n} 段，共约 {time}"
-
-msgid "{n} survey"
-msgid_plural "{n} surveys"
-msgstr[0] "{n} 个测绘"
 
 msgid "{n} waypoint"
 msgid_plural "{n} waypoints"

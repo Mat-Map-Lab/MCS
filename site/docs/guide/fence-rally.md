@@ -124,8 +124,7 @@ places inside your fence, with clear air on the way in, and set a height that cl
 
 ## Import a KML file
 
-MCS reads `.kml` and `.kmz` files, such as an area drawn in Google Earth, and
-[files from a GIS program](/guide/surveys#areas-from-a-gis-program): GeoJSON and shapefiles.
+MCS reads `.kml` and `.kmz` files, such as an area drawn in Google Earth.
 
 1. Choose **File** > **Import into mission…** and pick the file.
 2. For its polygons, lines and points, choose what becomes of them, then press **Import**.
@@ -134,11 +133,10 @@ MCS reads `.kml` and `.kmz` files, such as an area drawn in Google Earth, and
 | ------------------- | --------------------------------------------------------------------------------- |
 | **Inclusion zones** | Each polygon becomes an inclusion area. Holes in it become exclusion areas        |
 | **Exclusion zones** | Each polygon becomes an exclusion area                                            |
-| **Surveys**         | Each polygon and each line becomes a [survey](/guide/surveys)                     |
 | **Overlay**         | The shapes are drawn on the maps for reference. They're never sent to the vehicle |
 | **Leave out**       | Nothing                                                                           |
 
-Lines can become surveys or an overlay, points only an overlay. A fence you import is added to the list like one you drew, so
+Lines and points can only become an overlay. A fence you import is added to the list like one you drew, so
 press **⇧ Write** on the **Fence** tab to send it.
 
 To change, hide or remove an overlay, see [Overlays](/guide/overlays).

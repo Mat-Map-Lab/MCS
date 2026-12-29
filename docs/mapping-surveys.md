@@ -9,9 +9,9 @@ flown. Making the map from the photos, showing GIS layers and keeping records of
 
 They start from the ground resolution the map needs (GSD: how much ground one pixel covers) and how much
 the photos must overlap, so that software can match them. From these and the camera come the height, the
-distance between lines and the distance between photos. The area usually comes out of a GIS program.
+distance between lines and the distance between photos.
 
-So MCS has two pieces: **From camera** in a survey's settings, and areas from GIS files.
+That is **From camera** in a survey's settings.
 
 ## From camera (`crates/mcs-planner/src/photos.rs`, `src/mission/camera_ui.rs`)
 
@@ -46,24 +46,8 @@ button is pressed. The `.mission` format is unchanged, and any MCS or other prog
 **For patterns with lines or rings side by side:** Lines, Crosshatch, Concentric and Spiral. A zigzag's
 legs aren't parallel, so its overlap changes along each leg.
 
-## Areas from GIS files (`crates/mcs-mission/src/gis.rs`)
-
-| Format | Read by | Source |
-|---|---|---|
-| GeoJSON | every kind of shape; a feature's `name` | RFC 7946 [6] |
-| Shapefile, alone with its .prj or in a .zip | points, lines and polygons, also with Z and M; not the names, which are in the .dbf | ESRI's description [7] |
-
-- **Only WGS 84 latitude and longitude.** Anything else is refused by name, with what to do: save it as
-  EPSG:4326. Degrees of another datum look the same and are off by meters to hundreds of meters, so a
-  shapefile without a .prj is refused too.
-- Heights are left out: a mission couldn't tell what they are measured from.
-- **Surveys** in the import window makes a survey of each polygon and line, 50 at most. A survey has no
-  holes: it flies over them, and the message after the import says how many.
-
 ## Not done
 
-- **UTM and other projections.** Common in GIS files. MCS has UTM for typed positions
-  (`crates/ui/mcs-ui/src/coords.rs`), in a crate this one can't use.
 - **A list of cameras.** Each one's numbers would need a source.
 - **Whether the camera keeps up.** Pix4D [2]: the time between photos is their distance / the speed over the
   ground. MCS doesn't know the camera's shortest interval.
@@ -80,8 +64,6 @@ Read on 2026-12-28.
 3. Pix4D, selecting the image acquisition plan type: <https://support.pix4d.com/hc/en-us/articles/202557459>
 4. QGroundControl's guide, Survey: <https://docs.qgroundcontrol.com/master/en/qgc-user-guide/plan_view/pattern_survey.html>
 5. ArduPilot, Terrain Following: <https://ardupilot.org/copter/docs/terrain-following.html>
-6. RFC 7946, The GeoJSON Format: <https://www.rfc-editor.org/rfc/rfc7946>
-7. ESRI Shapefile Technical Description, July 1998: <https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf>
 
 ArduPilot's page on Mission Planner's Survey (Grid) says that it takes the camera and the overlap and
 works out the photo distance, but not how:
