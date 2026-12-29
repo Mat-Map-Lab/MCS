@@ -1,14 +1,20 @@
-//! An overlay's settings in the Elements panel: lines from a KML file, for reference: nothing here
-//! touches the commands, fence or rally points. Also the text and field helpers its neighbors use.
+//! An overlay's settings in the Elements panel, and its shapes: from a file or drawn on a map, for
+//! reference until a survey or a fence is made from one. Also the text and field helpers its neighbors use.
 
 use eframe::egui::{self, FontId, Grid, TextFormat, Ui, vec2};
 use mcs_mission::kml::Shape;
+use mcs_mission::missionfile::MapOverlay;
 use mcs_ui::tr;
 
 use super::elements_ui::shapes;
 use super::runway_ui::step;
+use super::simplify_ui;
 use super::survey_rows::overlay_areas;
-use crate::plan::{Plan, shape_points};
+use super::survey_ui::corners_button;
+use super::tools::add_survey;
+use crate::map_edit::MOST_HANDLES;
+use crate::plan::drawn::{corners, kind_of, name_of, rings};
+use crate::plan::{Drawing, Plan, ShapeKey, ShapeKind, shape_points};
 use crate::theme;
 
 /// The panel's text (13 is the rest of the app's).
@@ -109,10 +115,12 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
         ui.weak(tr!("Contents"));
         ui.label(describe(&o.shapes));
         ui.end_row();
-        ui.weak(tr!("File"));
-        let name = o.file.rsplit(['/', '\\']).next().unwrap_or_default();
-        ui.label(name).on_hover_text(&o.file);
-        ui.end_row();
+        if !o.file.is_empty() {
+            ui.weak(tr!("File"));
+            let name = o.file.rsplit(['/', '\\']).next().unwrap_or_default();
+            ui.label(name).on_hover_text(&o.file);
+            ui.end_row();
+        }
     });
     if new != o {
         let live = step(ui, plan, ui.scope_id().with("overlay changed"));
@@ -134,8 +142,117 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
                 .on_disabled_hover_text(tr!("It has no polygons or lines to start from"));
         });
     });
+    if !o.shapes.is_empty() {
+        list(ui, plan, &o);
+    }
+    if let Some(k) = plan.shape() {
+        shape(ui, plan, k);
+    }
     ui.add_space(4.0);
     ui.weak(tr!("Lines for reference: never sent to the vehicle"));
+}
+
+/// What a shape is called: its name, else its kind and place in the overlay.
+pub(super) fn title(s: &Shape, i: usize) -> String {
+    let n = i + 1;
+    match (name_of(s), kind_of(s)) {
+        ("", ShapeKind::Polygon) => tr!("Area {n}", n),
+        ("", ShapeKind::Line) => tr!("Line {n}", n),
+        ("", ShapeKind::Point) => tr!("Point {n}", n),
+        (name, _) => name.into(),
+    }
+}
+
+/// Its shapes: a click selects one.
+fn list(ui: &mut Ui, plan: &mut Plan, o: &MapOverlay) {
+    ui.add_space(6.0);
+    let high = ui.spacing().interact_size.y;
+    // Files have thousands: only those seen are drawn.
+    let area = egui::ScrollArea::vertical().id_salt("shapes").max_height(140.0).auto_shrink([false, true]);
+    area.show_rows(ui, high, o.shapes.len(), |ui, seen| {
+        for i in seen {
+            let Some(s) = o.shapes.get(i) else { continue };
+            let k = ShapeKey { overlay: o.id, shape: i };
+            let n = corners(s);
+            let text = match kind_of(s) {
+                ShapeKind::Point => title(s, i),
+                ShapeKind::Line => format!("{} · {}", title(s, i), tr!("{n} point" | "{n} points" % n)),
+                ShapeKind::Polygon => format!("{} · {}", title(s, i), tr!("{n} corner" | "{n} corners" % n)),
+            };
+            if ui.selectable_label(plan.shape() == Some(k), text).clicked() {
+                plan.select_shape(k);
+            }
+        }
+    });
+}
+
+/// The shape selected.
+fn shape(ui: &mut Ui, plan: &mut Plan, k: ShapeKey) {
+    let Some(s) = plan.shape_of(k).cloned() else { return };
+    let kind = kind_of(&s);
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        ui.weak(tr!("Name"));
+        let salt = (k.overlay, k.shape);
+        if let Some(new) = name_cell(ui, salt, name_of(&s), 160.0) {
+            plan.edit_shape(k, None, |s| {
+                let (Shape::Polygon { name, .. } | Shape::Line { name, .. } | Shape::Point { name, .. }) = s;
+                *name = new;
+            });
+        }
+        if kind != ShapeKind::Point {
+            let on = plan.drawing() == Some(Drawing::Shape(k));
+            let r = corners_button(ui, on, kind == ShapeKind::Line);
+            if on && r.is_pointer_button_down_on() {
+                plan.keep_tool();
+            }
+            if r.clicked() {
+                if on {
+                    plan.put_down();
+                } else {
+                    plan.draw(Drawing::Shape(k));
+                }
+            }
+        }
+    });
+    if corners(&s) > MOST_HANDLES {
+        ui.weak(tr!("Over {n} corners: simplify it to move them on the map", n = MOST_HANDLES));
+    }
+    if kind != ShapeKind::Point && plan.drawing().is_none() {
+        simplify_ui::ui(ui, plan, simplify_ui::Target::Shape(k), kind.least());
+    }
+    ui.horizontal_wrapped(|ui| uses(ui, plan, k));
+}
+
+/// What can be made of a shape, and deleting it: in the panel and in a map's menu.
+pub(super) fn uses(ui: &mut Ui, plan: &mut Plan, k: ShapeKey) {
+    let Some(s) = plan.shape_of(k) else { return };
+    let kind = kind_of(s);
+    let whole = corners(s) >= kind.least();
+    if kind != ShapeKind::Point {
+        let hint = tr!("Start a survey from it (it is copied)");
+        if ui.add_enabled(whole, egui::Button::new(tr!("New survey"))).on_hover_text(hint).clicked()
+            && let Some(points) = rings(s).into_iter().next()
+        {
+            add_survey(plan, points, kind == ShapeKind::Line);
+            return;
+        }
+    }
+    if kind == ShapeKind::Polygon {
+        let zones = [
+            (tr!("Inclusion fence"), tr!("Make a fence polygon to stay inside from it (it is copied)"), true),
+            (tr!("Exclusion fence"), tr!("Make a fence polygon to stay out of from it (it is copied)"), false),
+        ];
+        for (text, hint, inclusion) in zones {
+            if ui.add_enabled(whole, egui::Button::new(text)).on_hover_text(hint).clicked() {
+                plan.fence_from_shape(k, inclusion);
+                return;
+            }
+        }
+    }
+    if ui.button(tr!("Delete shape")).clicked() {
+        plan.remove_shape(k);
+    }
 }
 
 #[cfg(test)]
@@ -294,5 +411,31 @@ pub(crate) mod tests {
         h.click("Void", draw);
         h.click("Zoom", draw);
         assert_eq!(h.plan.fit, Some(Vec::new()), "an empty overlay is nowhere: still the survey's");
+    }
+
+    #[test]
+    fn a_shape_is_picked_named_made_a_fence_and_deleted() {
+        let mut plan = Plan::default();
+        plan.set_home(41.0, -87.0, None, None);
+        let area = |name: &str, west: f64| Shape::Polygon {
+            name: name.into(),
+            outer: vec![[41.0, west], [41.0, west + 0.01], [41.01, west]],
+            holes: Vec::new(),
+            outer_alts: Vec::new(),
+            hole_alts: Vec::new(),
+            altitude_mode: Default::default(),
+        };
+        plan.add_overlay("Farm".into(), "farm.kml".into(), vec![area("North", -87.0), area("", -87.1)]);
+        let mut h = Hand::new(plan);
+        let draw = &mut |u: &mut Ui, p: &mut Plan| ui(u, p, 1);
+        h.idle(draw);
+        assert!(h.shows("North · 3 corners") && !h.shows("Inclusion fence"));
+        h.click("Area 2 · 3 corners", draw);
+        assert_eq!(h.plan.shape(), Some(ShapeKey { overlay: 1, shape: 1 }));
+        h.click("Exclusion fence", draw);
+        assert_eq!(h.plan.doc(mcs_mission::MissionKind::Fence).rows().len(), 3);
+        h.click("North · 3 corners", draw);
+        h.click("Delete shape", draw);
+        assert!(h.plan.overlay(1).unwrap().shapes == [area("", -87.1)] && h.plan.shape().is_none());
     }
 }

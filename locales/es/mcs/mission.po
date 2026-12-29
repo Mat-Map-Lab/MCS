@@ -145,6 +145,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "Área"
 
+msgid "Area {n}"
+msgstr "Área {n}"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "Rumbo (°)"
@@ -168,6 +171,9 @@ msgstr "Cámara cada ({shortUnit})"
 
 msgid "Can't compare these altitude frames"
 msgstr "No se pueden comparar estos marcos de altitud"
+
+msgid "Cancel"
+msgstr "Cancelar"
 
 msgctxt "survey area"
 msgid "Center"
@@ -220,6 +226,9 @@ msgstr "Haz clic en el mapa a lo largo de una carretera, un río o una costa, y 
 msgid "Click the map for each corner, then Finish (or Esc)"
 msgstr "Haz clic en el mapa para cada esquina, y luego Terminar (o Esc)"
 
+msgid "Click the map for each point, then Finish (or Esc)"
+msgstr "Haga clic en el mapa para cada punto y luego Finalizar (o Esc)"
+
 msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
 msgstr "Haz clic en el mapa para añadir esquinas al final de esta área (arrastra una esquina para moverla; ⊕ en un borde inserta una; clic derecho en una esquina para eliminarla)"
 
@@ -228,6 +237,9 @@ msgstr "Haz clic en el mapa para añadir puntos al final de esta línea (arrastr
 
 msgid "Click the map where another crew's antenna is, for Antenna LOS"
 msgstr "Haz clic en el mapa donde está la antena de otro equipo, para la LOS de antena"
+
+msgid "Click the map where it is"
+msgstr "Haga clic en el mapa donde está"
 
 msgid "Click the runway's far end"
 msgstr "Haz clic en el extremo opuesto de la pista"
@@ -321,6 +333,9 @@ msgstr "Eliminar punto de retorno"
 msgid "Delete selected"
 msgstr "Eliminar seleccionados"
 
+msgid "Delete shape"
+msgstr "Eliminar forma"
+
 msgid "Delete the survey and its waypoints (Undo brings them back)"
 msgstr "Eliminar el levantamiento y sus waypoints (Deshacer los recupera)"
 
@@ -392,11 +407,20 @@ msgstr "Distancia del centro al borde (o arrastra el control del borde este del 
 msgid "Distance from the previous waypoint"
 msgstr "Distancia desde el waypoint anterior"
 
+msgid "Done"
+msgstr "Hecho"
+
 msgid "Drag to change the radius"
 msgstr "Arrastrar para cambiar el radio"
 
 msgid "Drag to give the list more or less room; double-click: as it was"
 msgstr "Arrastra para dar más o menos espacio a la lista; doble clic: como estaba"
+
+msgid "Draw a line into the selected overlay, or a new one: click the map for each point, then Finish. It is for reference, until you make a survey from it"
+msgstr "Dibujar una línea en la superposición seleccionada, o en una nueva: haga clic en el mapa para cada punto y luego Finalizar. Es solo de referencia, hasta que haga un levantamiento con ella"
+
+msgid "Draw an area into the selected overlay, or a new one: click the map for each corner, then Finish. It is for reference, until you make a survey or fence from it"
+msgstr "Dibujar un área en la superposición seleccionada, o en una nueva: haga clic en el mapa para cada vértice y luego Finalizar. Es solo de referencia, hasta que haga un levantamiento o una geocerca con ella"
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "Dibuja en los mapas a qué distancia está cada waypoint mantenido en una aproximación del extremo más cercano de la pista"
@@ -446,6 +470,9 @@ msgstr "Círculo de exclusión (arrastrar para mover)"
 
 msgid "Exclusion circle here"
 msgstr "Círculo de exclusión aquí"
+
+msgid "Exclusion fence"
+msgstr "Geocerca de exclusión"
 
 msgid "Exclusion polygon {polygon}, corner {corner}"
 msgstr "Polígono de exclusión {polygon}, vértice {corner}"
@@ -501,6 +528,9 @@ msgstr "Terminar puntos"
 
 msgid "Finish polygon"
 msgstr "Terminar polígono"
+
+msgid "Finish this line (Esc); the next click starts a new one"
+msgstr "Finalizar esta línea (Esc); el siguiente clic empieza otra"
 
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "Terminar este polígono (Esc); el siguiente clic empieza uno nuevo"
@@ -653,6 +683,9 @@ msgstr "Círculo de inclusión (arrastrar para mover)"
 msgid "Inclusion circle here"
 msgstr "Círculo de inclusión aquí"
 
+msgid "Inclusion fence"
+msgstr "Geocerca de inclusión"
+
 msgid "Inclusion polygon {polygon}, corner {corner}"
 msgstr "Polígono de inclusión {polygon}, vértice {corner}"
 
@@ -661,6 +694,9 @@ msgstr "Insertar waypoint después del seleccionado"
 
 msgid "Inside to outside"
 msgstr "De dentro hacia fuera"
+
+msgid "It has no corners to spare"
+msgstr "No le sobra ningún vértice"
 
 msgid "It has no polygons or lines to start from"
 msgstr "No tiene polígonos ni líneas desde los que empezar"
@@ -728,6 +764,9 @@ msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "Lat"
 
+msgid "Leave out the corners it can do without: you choose how far its lines may move"
+msgstr "Quitar los vértices prescindibles: usted elige cuánto pueden moverse sus líneas"
+
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "Tramo"
@@ -754,6 +793,9 @@ msgstr "Línea de visión desde las estaciones de tierra de la misión (MISIÓN,
 msgid "Line of sight not known here"
 msgstr "Línea de visión desconocida aquí"
 
+msgid "Line {n}"
+msgstr "Línea {n}"
+
 msgctxt "survey pattern"
 msgid "Lines"
 msgstr "Líneas"
@@ -764,11 +806,11 @@ msgstr "Líneas a lo largo del borde más largo del área: normalmente la menor 
 msgid "Lines for reference: never sent to the vehicle"
 msgstr "Líneas de referencia: nunca se envían al vehículo"
 
-msgid "Lines from KML files, for reference"
-msgstr "Líneas de archivos KML, como referencia"
-
 msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
 msgstr "Líneas de un archivo KML, GPX, GeoJSON o shapefile, como referencia (espacio aéreo, límites, carreteras)"
+
+msgid "Lines from files or drawn here, for reference"
+msgstr "Líneas de archivos o dibujadas aquí, como referencia"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "Líneas que se saltan entre una pasada y la siguiente, para giros más amplios; se vuelan después (0 = en orden, hasta {MAX_SKIP}). Un área con pocas líneas salta tantas como puede"
@@ -867,6 +909,12 @@ msgstr "Vueltas"
 msgid "MCS mission"
 msgstr "Misión de MCS"
 
+msgid "Make a fence polygon to stay inside from it (it is copied)"
+msgstr "Hacer con ella un polígono de geocerca del que no salir (se copia)"
+
+msgid "Make a fence polygon to stay out of from it (it is copied)"
+msgstr "Hacer con ella un polígono de geocerca en el que no entrar (se copia)"
+
 msgid "Make it an exclusion circle"
 msgstr "Convertir en círculo de exclusión"
 
@@ -911,8 +959,14 @@ msgstr "Subir"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "El más cercano al waypoint anterior (o a Home)"
 
+msgid "New survey"
+msgstr "Nuevo levantamiento"
+
 msgid "New survey from it…"
 msgstr "Nuevo levantamiento a partir de esto…"
+
+msgid "No corner left out is farther than this from the new lines"
+msgstr "Ningún vértice quitado está más lejos que esto de las líneas nuevas"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "No hay polígonos de valla ni polígonos o líneas de superposición desde los que empezar"
@@ -990,11 +1044,29 @@ msgstr "Una trayectoria continua que gira hacia dentro desde el límite (o hacia
 msgid "Outside to inside"
 msgstr "De fuera hacia dentro"
 
+msgid "Over {n} corners: simplify it to move them on the map"
+msgstr "Más de {n} vértices: simplifíquela para moverlos en el mapa"
+
 msgid "Overlap"
 msgstr "Solapamiento"
 
+msgid "Overlay"
+msgstr "Superposición"
+
+msgid "Overlay area"
+msgstr "Área de superposición"
+
 msgid "Overlay from a file…"
 msgstr "Superposición desde un archivo…"
+
+msgid "Overlay line"
+msgstr "Línea de superposición"
+
+msgid "Overlay point"
+msgstr "Punto de superposición"
+
+msgid "Overlay point here"
+msgstr "Punto de superposición aquí"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1040,6 +1112,9 @@ msgstr "Coloca el centro con un clic en un mapa"
 msgid "Plugin drawings"
 msgstr "Dibujos de complementos"
 
+msgid "Point {n}"
+msgstr "Punto {n}"
+
 msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "Polígono"
@@ -1056,6 +1131,9 @@ msgstr "Posición"
 
 msgid "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format."
 msgstr "Posición como {posLabel} (AJUSTES > General > Posición). Clic derecho en una celda para introducirla o copiarla en otro formato."
+
+msgid "Put a point into the selected overlay, or a new one, for reference: click the map"
+msgstr "Poner un punto en la superposición seleccionada, o en una nueva, como referencia: haga clic en el mapa"
 
 msgid "P{s} = {v} (not used by this command on this vehicle; kept as-is)"
 msgstr "P{s} = {v} (este comando no lo usa en este vehículo; se mantiene tal cual)"
@@ -1218,6 +1296,9 @@ msgstr "Mostrar {name}"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "Se muestra en el panel Misión: muestra otra lista allí (Comando, Geovalla, Reunión) para ocultar esta"
 
+msgid "Simplify…"
+msgstr "Simplificar…"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "Saltar líneas"
@@ -1242,11 +1323,20 @@ msgstr "Iniciar una pista aquí"
 msgid "Start a survey area here"
 msgstr "Empezar un área de levantamiento aquí"
 
+msgid "Start a survey from it (it is copied)"
+msgstr "Empezar un levantamiento a partir de ella (se copia)"
+
 msgid "Start a survey from one of its polygons or lines (it is copied)"
 msgstr "Empezar un levantamiento a partir de uno de sus polígonos o líneas (se copia)"
 
 msgid "Start a survey line here"
 msgstr "Empezar una línea de levantamiento aquí"
+
+msgid "Start an overlay area here"
+msgstr "Empezar un área de superposición aquí"
+
+msgid "Start an overlay line here"
+msgstr "Empezar una línea de superposición aquí"
 
 msgid "Start exclusion polygon here"
 msgstr "Empezar polígono de exclusión aquí"
@@ -1566,6 +1656,10 @@ msgstr "Anchura ({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Anchura de la franja a lo largo de la línea, la mitad a cada lado; las vueltas y las búsquedas son igual de anchas. Rueda del ratón con el foco: lo ajusta por pasos (Mayús ×10, Ctrl ×0.1)"
 
+msgctxt "simplify a line: how far it may move"
+msgid "Within"
+msgstr "Hasta"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "Zigzag"
@@ -1630,6 +1724,15 @@ msgstr "{acres} acres"
 
 msgid "{commandLabel} (not for this vehicle)"
 msgstr "{commandLabel} (no para este vehículo)"
+
+msgid "{from} points of long lines simplified to {to}"
+msgstr "{from} puntos de líneas largas simplificados a {to}"
+
+msgid "{from} → {to} corners"
+msgstr "{from} → {to} vértices"
+
+msgid "{from} → {to} points"
+msgstr "{from} → {to} puntos"
 
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint} (P{slot}). 0: muestra {source}"

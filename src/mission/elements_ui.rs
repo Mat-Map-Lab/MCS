@@ -339,6 +339,16 @@ fn add_menu(ui: &mut Ui, plan: &mut Plan) -> Option<Wish> {
         ];
         tools(ui, plan, &others);
         ui.separator();
+        let drawn = [
+            (
+                Tool::ShapePolygon,
+                tr!("Overlay area"),
+                tr!("Click the map for each corner, then Finish (or Esc)"),
+            ),
+            (Tool::ShapeLine, tr!("Overlay line"), tr!("Click the map for each point, then Finish (or Esc)")),
+            (Tool::ShapePoint, tr!("Overlay point"), tr!("Click the map where it is")),
+        ];
+        tools(ui, plan, &drawn);
         let hint = tr!("Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)");
         if ui.button(tr!("Overlay from a file…")).on_hover_text(hint).clicked() {
             wish = Some(Wish::OverlayFile);

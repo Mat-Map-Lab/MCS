@@ -13,7 +13,8 @@ use super::survey_rows;
 use crate::map_edit::MissionLayer;
 use crate::map_ui::controls::{TOOL, tool_button};
 use crate::map_ui::icons::{self, Icon};
-use crate::plan::{DEFAULT_ALT, DEFAULT_FRAME, Drawing, Element, KINDS, Plan, Tool, is_inclusion};
+use crate::plan::drawn::{corners, kind_of};
+use crate::plan::{DEFAULT_ALT, DEFAULT_FRAME, Drawing, Element, KINDS, Plan, ShapeKind, Tool, is_inclusion};
 use crate::theme;
 
 /// Between two tools, and around them.
@@ -48,7 +49,7 @@ fn arrange(groups: &[usize], height: f32) -> (Vec<Vec<(usize, f32)>>, usize, f32
 
 /// The tools in groups, as the column has them. `clear`: with Clear track.
 fn groups(clear: bool) -> &'static [usize] {
-    const ALL: [usize; 5] = [ADD.len(), SURVEY.len(), FENCE.len(), AREAS.len(), 1];
+    const ALL: [usize; 6] = [ADD.len(), SURVEY.len(), FENCE.len(), SHAPES.len(), AREAS.len(), 1];
     if clear { &ALL } else { ALL.split_last().map_or(&[], |(_, tools)| tools) }
 }
 
@@ -154,6 +155,30 @@ const FENCE: [Row; 5] = [
         ),
     ),
 ];
+const SHAPES: [Row; 3] = [
+    (
+        Tool::ShapePolygon,
+        icons::DRAW_POLYGON,
+        msg!("Overlay area"),
+        msg!(
+            "Draw an area into the selected overlay, or a new one: click the map for each corner, then Finish. It is for reference, until you make a survey or fence from it"
+        ),
+    ),
+    (
+        Tool::ShapeLine,
+        icons::DRAW_LINE,
+        msg!("Overlay line"),
+        msg!(
+            "Draw a line into the selected overlay, or a new one: click the map for each point, then Finish. It is for reference, until you make a survey from it"
+        ),
+    ),
+    (
+        Tool::ShapePoint,
+        icons::DRAW_POINT,
+        msg!("Overlay point"),
+        msg!("Put a point into the selected overlay, or a new one, for reference: click the map"),
+    ),
+];
 /// Not a tool to pick: on a 3D map, which shows the vehicle's track while the plan is edited.
 const CLEAR: (Icon, Msg, Msg) = (icons::CLEAR, msg!("Clear track"), crate::map_ui::CLEAR_TRACK);
 
@@ -181,6 +206,8 @@ pub enum Adds {
     Survey,
     Station,
     Runway,
+    /// Of an overlay.
+    Shape,
 }
 
 pub fn adds(tool: Tool) -> Option<Adds> {
@@ -190,6 +217,7 @@ pub fn adds(tool: Tool) -> Option<Adds> {
         Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine | Tool::Center(_) => Adds::Survey,
         Tool::Gcs | Tool::Place(_) => Adds::Station,
         Tool::Runway => Adds::Runway,
+        Tool::ShapePolygon | Tool::ShapeLine | Tool::ShapePoint => Adds::Shape,
         Tool::PolyIn | Tool::PolyOut | Tool::CircleIn | Tool::CircleOut | Tool::Return => Adds::List(MissionKind::Fence),
         Tool::Box | Tool::Lasso => return None,
     })
@@ -289,12 +317,16 @@ impl MissionLayer {
                     survey_rows::add_corner(v, [at.0, at.1], None);
                 });
             }
+            Some(Drawing::Shape(k)) => return plan.add_shape_corner(k, None, at, None),
             Some(Drawing::Fence(_)) => return Self::click_fence(plan, at, tool.unwrap_or(Tool::PolyIn)),
             None => {}
         }
         let on_survey = matches!(tool, Some(Tool::Waypoint | Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine));
         if let Some(e) = under.filter(|e| tool.is_none() || (on_survey && matches!(e, Element::Survey(_)))) {
-            return plan.select_element(Some(e));
+            return match e {
+                Element::Overlay(id) => plan.select_shape_near(id, at),
+                _ => plan.select_element(Some(e)),
+            };
         }
         let Some(tool) = tool else { return };
         match tool {
@@ -318,6 +350,9 @@ impl MissionLayer {
             Tool::Place(id) => {
                 plan.edit_station(id, None, |p| (p.lat, p.lon) = at);
             }
+            Tool::ShapePolygon => _ = plan.start_shape(ShapeKind::Polygon, at),
+            Tool::ShapeLine => _ = plan.start_shape(ShapeKind::Line, at),
+            Tool::ShapePoint => _ = plan.start_shape(ShapeKind::Point, at),
             Tool::Box | Tool::Lasso => {}
         }
         plan.used_tool();
@@ -345,7 +380,7 @@ impl MissionLayer {
             let line = egui::Stroke::new(1.0, t.border);
             ui.painter().hline(left..=left + TOOL.x + PAD * 2.0, back.top() + y - 3.0, line);
         }
-        for (rows, spots) in [&ADD[..], &SURVEY[..], &FENCE[..], &AREAS[..]].into_iter().zip(&spots) {
+        for (rows, spots) in [&ADD[..], &SURVEY[..], &FENCE[..], &SHAPES[..], &AREAS[..]].into_iter().zip(&spots) {
             for ((tool, icon, name, hint), spot) in rows.iter().zip(spots) {
                 let on = picked == Some(*tool);
                 let hint = format!(
@@ -362,7 +397,7 @@ impl MissionLayer {
                 }
             }
         }
-        if let Some((clear, spot)) = clear.zip(spots.get(4).and_then(|g| g.first())) {
+        if let Some((clear, spot)) = clear.zip(spots.get(5).and_then(|g| g.first())) {
             let (icon, name, hint) = CLEAR;
             *clear = tool_button(ui, place(*spot), icon, name.tr(), false, hint.tr(), None);
         }
@@ -380,6 +415,15 @@ impl MissionLayer {
                     tr!("Finish this survey area (Esc); drag its corners to change it")
                 };
                 status(ui, beside(1), survey_handles(v).len(), line, hint)
+            }),
+            Some(Drawing::Shape(k)) => plan.shape_of(k).is_some_and(|s| {
+                let line = kind_of(s) == ShapeKind::Line;
+                let hint = if line {
+                    tr!("Finish this line (Esc); the next click starts a new one")
+                } else {
+                    tr!("Finish this polygon (Esc); the next click starts a new one")
+                };
+                status(ui, beside(3), corners(s), line, hint)
             }),
             Some(Drawing::Fence(_)) => {
                 let hint = tr!("Finish this polygon (Esc); the next click starts a new one");
@@ -510,7 +554,7 @@ mod tests {
 
     #[test]
     fn tools_take_more_columns_on_a_low_map() {
-        let groups = [5, 3, 5, 2];
+        let groups = [5, 3, 5, 3, 2];
         for height in [1000.0, 480.0, 240.0, 160.0, 60.0] {
             let (spots, columns, high) = arrange(&groups, height);
             assert_eq!(spots.iter().map(Vec::len).collect::<Vec<_>>(), groups);
@@ -518,7 +562,7 @@ mod tests {
             let mut all: Vec<_> = spots.into_iter().flatten().map(|(c, y)| (c, y as i32)).collect();
             assert!(all.iter().all(|s| s.0 < columns));
             all.dedup();
-            assert_eq!(all.len(), 15, "{height}: each has a place of its own");
+            assert_eq!(all.len(), 18, "{height}: each has a place of its own");
         }
         assert_eq!([1000.0, 480.0].map(|h| arrange(&groups, h).1), [1, 2]);
     }

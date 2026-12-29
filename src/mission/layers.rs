@@ -72,7 +72,7 @@ const OVERLAYS: Layer = list(
     "kml",
     msg!("map layer: KML overlays" => "Overlays"),
     None,
-    msg!("Lines from KML files, for reference"),
+    msg!("Lines from files or drawn here, for reference"),
 );
 const PLUGINS: Layer = list(
     "plugins",
@@ -100,6 +100,8 @@ pub fn show_for(tool: Tool, three_d: bool, hidden: &mut Vec<String>) {
         (Some(Adds::Survey), false) => Some(&SURVEYS),
         (Some(Adds::Runway), false) => Some(&RUNWAYS),
         (Some(Adds::Station), false) => Some(&STATIONS),
+        (Some(Adds::Shape), false) => Some(&OVERLAYS),
+        (Some(Adds::Shape), true) => Some(&OVERLAYS_3D),
         // In 3D always drawn.
         _ => None,
     };
@@ -216,7 +218,7 @@ const OVERLAYS_3D: Layer = list(
     "kml",
     msg!("map layer: KML overlays" => "Overlays"),
     None,
-    msg!("Lines from KML files, for reference"),
+    msg!("Lines from files or drawn here, for reference"),
 );
 
 /// What the 3D view draws. `hidden`: its own setting.

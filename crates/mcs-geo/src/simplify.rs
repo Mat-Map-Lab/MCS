@@ -26,6 +26,32 @@ pub fn douglas_peucker(line: &[(LatLon, f64)], tolerance_m: f64) -> Vec<(LatLon,
     out
 }
 
+/// The same for a closed line, given without its first point again at the end: at least 3 points are kept,
+/// if it has them. It can come to cross itself where two parts of it are closer than the tolerance.
+pub fn douglas_peucker_ring(ring: &[(LatLon, f64)], tolerance_m: f64) -> Vec<(LatLon, f64)> {
+    let Some(&first) = ring.first().filter(|_| ring.len() > 3) else {
+        return ring.to_vec();
+    };
+    // Between points far from each other: the first, the farthest from it, the farthest from both.
+    let far = |from: &[LatLon]| {
+        let off = |p: LatLon| from.iter().map(|f| super::distance_m(*f, p)).fold(f64::INFINITY, f64::min);
+        let all = ring.iter().enumerate().map(|(i, p)| (i, off(p.0)));
+        all.max_by(|a, b| a.1.total_cmp(&b.1)).map_or(0, |m| m.0)
+    };
+    let a = far(&[first.0]);
+    let b = far(&[first.0, ring.get(a).map_or(first.0, |p| p.0)]);
+    let closed: Vec<_> = ring.iter().copied().chain([first]).collect();
+    let (one, two) = (a.min(b), a.max(b));
+    let parts = [closed.get(..=one), closed.get(one..=two), closed.get(two..)];
+    let mut out = Vec::new();
+    for part in parts.into_iter().flatten() {
+        out.extend(douglas_peucker(part, tolerance_m));
+        // The next part begins with it.
+        out.pop();
+    }
+    out
+}
+
 /// Which points of a run stay.
 fn kept(run: &[(LatLon, f64)], tolerance_m: f64) -> Vec<bool> {
     let last = run.len().saturating_sub(1);
@@ -90,6 +116,35 @@ mod tests {
         // Out and back: past the end of the line between the ends.
         let back = [at(0.0, 0.0, 0.0), at(100.0, 0.0, 0.0), at(0.0, 0.0, 0.0)];
         assert_eq!(douglas_peucker(&back, 5.0), back);
+    }
+
+    #[test]
+    fn a_ring_keeps_three_wherever_it_begins() {
+        // A square, 10 points to a side, each 1 m off.
+        let side = |k: usize| (0..10).map(move |i| (k, f64::from(i) * 100.0, f64::from(i % 2)));
+        let square: Vec<_> = (0..4)
+            .flat_map(side)
+            .map(|(k, along, off)| match k {
+                0 => at(0.0 + off, along, 0.0),
+                1 => at(along, 1000.0 - off, 0.0),
+                2 => at(1000.0 - off, 1000.0 - along, 0.0),
+                _ => at(1000.0 - along, off, 0.0),
+            })
+            .collect();
+        for start in 0..square.len() {
+            let mut ring = square.clone();
+            ring.rotate_left(start);
+            let less = douglas_peucker_ring(&ring, 2.0);
+            // Its four corners, and where it begins and is divided.
+            assert!((4..=6).contains(&less.len()), "{start}: {}", less.len());
+            assert_eq!(less[0], ring[0]);
+            assert_eq!(douglas_peucker_ring(&ring, 1e6).len(), 3);
+        }
+        for n in 0..=3 {
+            assert_eq!(douglas_peucker_ring(&square[..n], 1e6), square[..n]);
+        }
+        // All in one place: nothing to tell apart, nothing to fail on.
+        assert!(douglas_peucker_ring(&[square[0]; 9], 1.0).len() <= 3);
     }
 
     #[test]

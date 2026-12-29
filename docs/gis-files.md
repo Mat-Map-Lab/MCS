@@ -30,6 +30,15 @@ it from there. Showing GIS layers for their own sake and keeping records of a fl
 - **A survey along a line of more than 300 points** (a recorded track) starts with fewer: first those within
   2 m of the line go, then more until 300 are left. Each pass has a waypoint for every point, so the 2,000
   waypoints a survey can have would soon be used up. An overlay keeps all of them.
+- **Shapes can be drawn and changed too** (`crates/mcs-planner/src/plan/drawn.rs`), into any overlay. That is in
+  scope because a survey or a fence can be made from one. Colors for each shape, labels and measuring aren't.
+- **An overlay holds only what KML and GeoJSON can**: polygons, lines and points, so the two stay interchangeable.
+  **File > Export** to `.kml` writes each overlay in a folder of its own, and it reads back the same.
+  No circles: neither format has them (GeoJSON: RFC 7946, 1.4). Other programs write one as a polygon of many
+  corners, which is read as that.
+- **Simplify** (`src/mission/simplify_ui.rs`) is for overlays and surveys, not for fences: leaving out a corner can
+  move an edge outward, past what the vehicle must stay inside. It would need a version that only shrinks an
+  inclusion zone and only grows an exclusion zone.
 - Heights are left out: a mission couldn't tell what they are measured from.
 - **Surveys** in the import window makes a survey of each polygon and line, 50 at most. A survey has no
   holes: it flies over them, and the message after the import says how many.

@@ -26,6 +26,7 @@ pub mod map_menu;
 pub mod overlay_ui;
 pub mod runway_ui;
 pub mod selection;
+pub mod simplify_ui;
 pub mod survey_ui;
 pub mod table;
 pub mod tools;

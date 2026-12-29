@@ -123,6 +123,17 @@ impl Plan {
         self.show_change(false);
     }
 
+    /// Take back what this drag or slider has changed, as if it never was. False: it changed nothing, or
+    /// something else was changed since.
+    pub fn cancel_live(&mut self, live: u64) -> bool {
+        if self.history.live != Some(live) {
+            return false;
+        }
+        self.undo();
+        self.history.future.pop();
+        true
+    }
+
     /// Undo or redo until this many steps are done.
     pub fn go_to(&mut self, done: usize) {
         while self.history.past.len() > done {
@@ -158,7 +169,11 @@ impl Plan {
             }
         }
         if let Some(o) = &mut s.overlays {
+            // The one selected may be another by its number.
+            let of = |all: &[MapOverlay], id| all.iter().find(|o| o.id == id).map(|o| o.shapes.len());
+            self.picked_shape = self.picked_shape.filter(|k| of(&self.overlays, k.overlay) == of(o, k.overlay));
             std::mem::swap(&mut self.overlays, o);
+            self.overlays_changed += 1;
         }
         if let Some(g) = &mut s.gcs {
             std::mem::swap(&mut self.gcs, g);

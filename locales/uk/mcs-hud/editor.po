@@ -70,9 +70,6 @@ msgstr "Ширина смуги"
 msgid "Blue below"
 msgstr "Синій нижче"
 
-msgid "Cancel"
-msgstr "Скасувати"
-
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "Центрувати"

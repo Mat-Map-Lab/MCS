@@ -48,7 +48,7 @@ fn new_ids(from: impl Iterator<Item = u32>, taken: impl Iterator<Item = u32>) ->
 /// More surveys than this from one file are left out: each is flown.
 pub const MAX_SURVEYS: usize = 50;
 
-fn name_beside(name: &str, taken: &[String]) -> String {
+pub(super) fn name_beside(name: &str, taken: &[String]) -> String {
     let numbered = (2..).map(|n| format!("{name} ({n})"));
     std::iter::once(name.to_string())
         .chain(numbered)
@@ -205,7 +205,13 @@ impl Plan {
                         surveys.push(named(survey_rows::new_survey(&surveys, outer, alt, frame), name));
                     }
                     (ShapeAs::Survey, Shape::Line { name, points, .. }) => {
-                        surveys.push(named(survey_rows::new_line_survey(&surveys, points, alt, frame), name));
+                        let had = points.len();
+                        let v = survey_rows::new_line_survey(&surveys, points, alt, frame);
+                        let has = v.line.as_ref().map_or(had, |l| l.points.len());
+                        if has < had {
+                            made.simplified = (made.simplified.0 + had, made.simplified.1 + has);
+                        }
+                        surveys.push(named(v, name));
                     }
                     (_, Shape::Polygon { outer, holes, .. }) => {
                         rows.extend(p.new_polygon_rows(&outer, inclusion));
@@ -252,6 +258,8 @@ pub struct ShapesTaken {
     pub surveys: usize,
     /// Holes in those surveys' areas: they are flown over, as a survey has none.
     pub survey_holes: usize,
+    /// Points of the lines too long to survey as they are, and how many of them were kept.
+    pub simplified: (usize, usize),
     /// Shapes in the overlay made.
     pub overlay: usize,
     pub left: usize,

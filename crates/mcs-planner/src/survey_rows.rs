@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
-use mcs_geo::simplify::douglas_peucker;
+use mcs_geo::simplify::{douglas_peucker, douglas_peucker_ring};
 use mcs_mission::MissionItem;
 use mcs_mission::kml::Shape;
 use mcs_mission::mav_cmd::NAV_LOITER_TURNS as LOITER_TURNS;
@@ -529,6 +529,19 @@ pub fn move_handle(v: &mut Survey, i: usize, at: Point) -> bool {
     i < survey_handles(v).len() && (set_circle(v, put) || set_corners(v, put_corner))
 }
 
+/// The survey with the corners its area (or the points its line) can do without left out: none of them is
+/// farther than `m` meters from it. A circle is as it was.
+pub fn simplified(v: &Survey, m: f64) -> Survey {
+    let mut out = v.clone();
+    let line = v.line.is_some();
+    set_corners(&mut out, |a| {
+        let all: Vec<_> = a.iter().map(|p| ((p[0], p[1]), 0.0)).collect();
+        let less = if line { douglas_peucker(&all, m) } else { douglas_peucker_ring(&all, m) };
+        *a = less.into_iter().map(|((lat, lon), _)| [lat, lon]).collect();
+    });
+    out
+}
+
 /// Most waypoints whose rows follow a drag as it moves: past it, only a draft of the survey does
 /// until it is let go (the table, the ground check and the graph work through the whole mission
 /// after each change).
@@ -625,6 +638,20 @@ mod tests {
     const M: f64 = 111_319.49;
     fn pt(e: f64, n: f64) -> Point {
         [LAT0 + n / M, LON0 + e / (M * LAT0.to_radians().cos())]
+    }
+
+    #[test]
+    fn an_area_and_a_line_are_simplified_and_a_circle_isnt() {
+        let mut area = square();
+        area.insert(1, [f64::midpoint(area[0][0], area[1][0]), f64::midpoint(area[0][1], area[1][1])]);
+        let v = new_survey(&[], area.clone(), 100.0, 3);
+        assert_eq!(simplified(&v, 1.0).area, square());
+        let v = new_line_survey(&[], area, 100.0, 3);
+        let less = simplified(&v, 1.0);
+        assert_eq!(less.line.as_ref().unwrap().points, square());
+        assert_eq!(less.area, line_area(less.line.as_ref().unwrap()));
+        let v = new_circle_survey(&[], [LAT0, LON0], 100.0, 3);
+        assert_eq!(simplified(&v, 1e5), v);
     }
 
     #[test]

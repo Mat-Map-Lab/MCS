@@ -78,6 +78,23 @@ pub const RETURN: Icon = &[
     Line("M7.5 11V5h2a1.6 1.6 0 0 1 0 3.2h-2M9.5 8.2l1.5 2.8", 1.3),
 ];
 pub const OVERLAY: Icon = &[Line("m2.5 13 4-7 4 5.5 5-8", W)];
+/// Drawn into an overlay: with their corners.
+pub const DRAW_POLYGON: Icon = &[
+    Line("M3.5 6 9.5 3 15 7l-2 7.5H5Z", W),
+    Dot(3.5, 6.0, 2.0),
+    Dot(9.5, 3.0, 2.0),
+    Dot(15.0, 7.0, 2.0),
+    Dot(13.0, 14.5, 2.0),
+    Dot(5.0, 14.5, 2.0),
+];
+pub const DRAW_LINE: Icon = &[
+    Line("M3 14 7 6l4 5.5L15 4", W),
+    Dot(3.0, 14.0, 2.0),
+    Dot(7.0, 6.0, 2.0),
+    Dot(11.0, 11.5, 2.0),
+    Dot(15.0, 4.0, 2.0),
+];
+pub const DRAW_POINT: Icon = &[Circle(9.0, 9.0, 5.5), Dot(9.0, 9.0, 2.2)];
 pub const BOX: Icon = &[Dashed("M2.5 3.5h13v11h-13Z", 2.5, 2.0)];
 pub const LASSO: Icon = &[
     Dashed("M3 7a6.5 4.5 0 1 0 13 0a6.5 4.5 0 1 0-13 0", 2.5, 2.0),

@@ -70,9 +70,6 @@ msgstr "רוחב הפס"
 msgid "Blue below"
 msgstr "כחול מתחת"
 
-msgid "Cancel"
-msgstr "ביטול"
-
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "מירכוז"

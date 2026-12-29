@@ -64,9 +64,6 @@ msgstr "ArduPilotのアーム前チェックと同じ方法でIMUを比較しま
 msgid "Differences"
 msgstr "差"
 
-msgid "Done"
-msgstr "完了"
-
 msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
 msgstr "直近{seconds}秒間の、各IMUとプライマリ(IMU {imu})との最大の差と、ArduPilotの限界({unit})。"
 

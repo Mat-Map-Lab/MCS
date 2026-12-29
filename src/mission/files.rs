@@ -130,6 +130,10 @@ pub fn taken(t: &ShapesTaken) -> String {
             t.survey_holes,
             tr!("{n} hole that its survey flies over" | "{n} holes that their surveys fly over" % t.survey_holes),
         ),
+        (
+            t.simplified.0,
+            tr!("{from} points of long lines simplified to {to}", from = t.simplified.0, to = t.simplified.1),
+        ),
         (t.overlay, tr!("{n} shape in an overlay" | "{n} shapes in an overlay" % t.overlay)),
         (t.left, tr!("{n} shape left out" | "{n} shapes left out" % t.left)),
     ];
@@ -145,6 +149,10 @@ pub fn taken_in_english(t: &ShapesTaken) -> String {
         (
             t.survey_holes,
             plural(t.survey_holes, "hole that its survey flies over", "holes that their surveys fly over"),
+        ),
+        (
+            t.simplified.0,
+            format!("{} points of long lines simplified to {}", t.simplified.0, t.simplified.1),
         ),
         (t.overlay, plural(t.overlay, "shape in an overlay", "shapes in an overlay")),
         (t.left, plural(t.left, "shape left out", "shapes left out")),

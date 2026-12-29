@@ -145,6 +145,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "אזור"
 
+msgid "Area {n}"
+msgstr "שטח {n}"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "כיוון (°)"
@@ -168,6 +171,9 @@ msgstr "מצלמה כל ({shortUnit})"
 
 msgid "Can't compare these altitude frames"
 msgstr "לא ניתן להשוות בין מסגרות גובה אלה"
+
+msgid "Cancel"
+msgstr "ביטול"
 
 msgctxt "survey area"
 msgid "Center"
@@ -220,6 +226,9 @@ msgstr "לחץ על המפה לאורך כביש, נהר או חוף, ואז ס�
 msgid "Click the map for each corner, then Finish (or Esc)"
 msgstr "לחץ על המפה לכל פינה, ואז סיום (או Esc)"
 
+msgid "Click the map for each point, then Finish (or Esc)"
+msgstr "לחצו על המפה לכל נקודה, ואז סיום (או Esc)"
+
 msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
 msgstr "לחץ על המפה כדי להוסיף פינות בסוף אזור זה (גרור פינה להזזה; ⊕ על צלע מוסיף פינה; לחיצה ימנית על פינה מוחקת אותה)"
 
@@ -228,6 +237,9 @@ msgstr "לחץ על המפה כדי להוסיף נקודות בסוף הקו ה
 
 msgid "Click the map where another crew's antenna is, for Antenna LOS"
 msgstr "לחץ על המפה היכן שנמצאת האנטנה של צוות אחר, עבור קו ראייה לאנטנה"
+
+msgid "Click the map where it is"
+msgstr "לחצו על המפה במקום שלה"
 
 msgid "Click the runway's far end"
 msgstr "לחצו על הקצה הרחוק של המסלול"
@@ -321,6 +333,9 @@ msgstr "מחיקת נקודת החזרה"
 msgid "Delete selected"
 msgstr "מחיקת הנבחרים"
 
+msgid "Delete shape"
+msgstr "מחיקת הצורה"
+
 msgid "Delete the survey and its waypoints (Undo brings them back)"
 msgstr "מחיקת הסקר ונקודות הציון שלו (ביטול פעולה מחזיר אותם)"
 
@@ -392,11 +407,20 @@ msgstr "המרחק מהמרכז לקצה (או גרור את הידית שבקצ
 msgid "Distance from the previous waypoint"
 msgstr "מרחק מנקודת הציון הקודמת"
 
+msgid "Done"
+msgstr "סיום"
+
 msgid "Drag to change the radius"
 msgstr "גרור כדי לשנות את הרדיוס"
 
 msgid "Drag to give the list more or less room; double-click: as it was"
 msgstr "גרור כדי לתת לרשימה יותר או פחות מקום; לחיצה כפולה: כפי שהיה"
+
+msgid "Draw a line into the selected overlay, or a new one: click the map for each point, then Finish. It is for reference, until you make a survey from it"
+msgstr "ציור קו בשכבת-העל שנבחרה, או בחדשה: לחצו על המפה לכל נקודה, ואז סיום. הוא לעיון בלבד, עד שיוצרים ממנו סקר"
+
+msgid "Draw an area into the selected overlay, or a new one: click the map for each corner, then Finish. It is for reference, until you make a survey or fence from it"
+msgstr "ציור שטח בשכבת-העל שנבחרה, או בחדשה: לחצו על המפה לכל פינה, ואז סיום. הוא לעיון בלבד, עד שיוצרים ממנו סקר או גדר"
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "ציור על המפות של המרחק מכל נקודת ציון המוחזקת על גישה אל הקצה הקרוב של המסלול"
@@ -446,6 +470,9 @@ msgstr "מעגל החרגה (גרור כדי להזיז)"
 
 msgid "Exclusion circle here"
 msgstr "עיגול החרגה כאן"
+
+msgid "Exclusion fence"
+msgstr "גדר החרגה"
 
 msgid "Exclusion polygon {polygon}, corner {corner}"
 msgstr "פוליגון החרגה {polygon}, פינה {corner}"
@@ -501,6 +528,9 @@ msgstr "סיום נקודות"
 
 msgid "Finish polygon"
 msgstr "סיום מצולע"
+
+msgid "Finish this line (Esc); the next click starts a new one"
+msgstr "סיום הקו הזה (Esc); הלחיצה הבאה מתחילה קו חדש"
 
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "סיום המצולע הזה (Esc); הלחיצה הבאה מתחילה חדש"
@@ -653,6 +683,9 @@ msgstr "מעגל הכללה (גרור כדי להזיז)"
 msgid "Inclusion circle here"
 msgstr "עיגול הכללה כאן"
 
+msgid "Inclusion fence"
+msgstr "גדר הכללה"
+
 msgid "Inclusion polygon {polygon}, corner {corner}"
 msgstr "פוליגון הכללה {polygon}, פינה {corner}"
 
@@ -661,6 +694,9 @@ msgstr "הוספת נקודת ציון אחרי הנבחרת"
 
 msgid "Inside to outside"
 msgstr "מבפנים החוצה"
+
+msgid "It has no corners to spare"
+msgstr "אין לה פינות מיותרות"
 
 msgid "It has no polygons or lines to start from"
 msgstr "אין לה מצולעים או קווים להתחיל מהם"
@@ -728,6 +764,9 @@ msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "קו רוחב"
 
+msgid "Leave out the corners it can do without: you choose how far its lines may move"
+msgstr "השמטת הפינות שאפשר לוותר עליהן: אתם בוחרים עד כמה הקווים יכולים לזוז"
+
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "קטע"
@@ -754,6 +793,9 @@ msgstr "קו ראייה מתחנות הקרקע של המשימה (משימה, �
 msgid "Line of sight not known here"
 msgstr "קו הראייה אינו ידוע כאן"
 
+msgid "Line {n}"
+msgstr "קו {n}"
+
 msgctxt "survey pattern"
 msgid "Lines"
 msgstr "קווים"
@@ -764,11 +806,11 @@ msgstr "קווים לאורך הצלע הארוכה ביותר של האזור: 
 msgid "Lines for reference: never sent to the vehicle"
 msgstr "קווים לעיון: לעולם לא נשלחים לכלי"
 
-msgid "Lines from KML files, for reference"
-msgstr "קווים מקובצי KML, לעיון"
-
 msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
 msgstr "קווים מקובץ KML,‏ GPX,‏ GeoJSON או shapefile, לעיון (מרחב אווירי, גבולות, כבישים)"
+
+msgid "Lines from files or drawn here, for reference"
+msgstr "קווים מקבצים או שצוירו כאן, לעיון"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "מספר הקווים שמדלגים עליהם בין מעבר למעבר, לפניות רחבות יותר; הם נטוסים מאוחר יותר (0 = לפי הסדר, עד {MAX_SKIP}). באזור עם מעט קווים מדלגים על כמה שאפשר"
@@ -867,6 +909,12 @@ msgstr "לולאות"
 msgid "MCS mission"
 msgstr "משימת MCS"
 
+msgid "Make a fence polygon to stay inside from it (it is copied)"
+msgstr "יצירת מצולע גדר שיש להישאר בתוכו (הצורה מועתקת)"
+
+msgid "Make a fence polygon to stay out of from it (it is copied)"
+msgstr "יצירת מצולע גדר שיש להישאר מחוצה לו (הצורה מועתקת)"
+
 msgid "Make it an exclusion circle"
 msgstr "הפיכה לעיגול החרגה"
 
@@ -911,8 +959,14 @@ msgstr "הזזה למעלה"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "הקרובה ביותר לנקודת הציון שלפניו (או לבית)"
 
+msgid "New survey"
+msgstr "סקר חדש"
+
 msgid "New survey from it…"
 msgstr "סקר חדש ממנה…"
+
+msgid "No corner left out is farther than this from the new lines"
+msgstr "שום פינה שהושמטה אינה רחוקה מזה מהקווים החדשים"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "אין מצולעי גדר, מצולעי שכבת-על או קווים להתחיל מהם"
@@ -990,11 +1044,29 @@ msgstr "מסלול רציף אחד שמתפתל פנימה מהגבול (או ה
 msgid "Outside to inside"
 msgstr "מבחוץ פנימה"
 
+msgid "Over {n} corners: simplify it to move them on the map"
+msgstr "יותר מ-{n} פינות: פשטו אותה כדי להזיז אותן במפה"
+
 msgid "Overlap"
 msgstr "חפיפה"
 
+msgid "Overlay"
+msgstr "שכבת-על"
+
+msgid "Overlay area"
+msgstr "שטח בשכבת-על"
+
 msgid "Overlay from a file…"
 msgstr "שכבת-על מקובץ…"
+
+msgid "Overlay line"
+msgstr "קו בשכבת-על"
+
+msgid "Overlay point"
+msgstr "נקודה בשכבת-על"
+
+msgid "Overlay point here"
+msgstr "נקודה בשכבת-על כאן"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1040,6 +1112,9 @@ msgstr "מיקום המרכז בלחיצה על מפה"
 msgid "Plugin drawings"
 msgstr "ציורי תוספים"
 
+msgid "Point {n}"
+msgstr "נקודה {n}"
+
 msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "מצולע"
@@ -1056,6 +1131,9 @@ msgstr "מיקום"
 
 msgid "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format."
 msgstr "מיקום כ-{posLabel} (הגדרות > כללי > מיקום). לחיצה ימנית על תא כדי להזין או להעתיק אותו בפורמט אחר."
+
+msgid "Put a point into the selected overlay, or a new one, for reference: click the map"
+msgstr "הוספת נקודה לשכבת-העל שנבחרה, או לחדשה, לעיון: לחצו על המפה"
 
 msgid "P{s} = {v} (not used by this command on this vehicle; kept as-is)"
 msgstr "P{s} = {v} (לא בשימוש בפקודה זו בכלי זה; נשמר כמו שהוא)"
@@ -1218,6 +1296,9 @@ msgstr "הצגת {name}"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "מוצג בחלונית המשימה: הצג שם רשימה אחרת (פקודה, גדר, התכנסות) כדי להסתיר את זו"
 
+msgid "Simplify…"
+msgstr "פישוט…"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "דילוג על קווים"
@@ -1242,11 +1323,20 @@ msgstr "התחלת מסלול כאן"
 msgid "Start a survey area here"
 msgstr "התחלת אזור סקר כאן"
 
+msgid "Start a survey from it (it is copied)"
+msgstr "התחלת סקר ממנה (הצורה מועתקת)"
+
 msgid "Start a survey from one of its polygons or lines (it is copied)"
 msgstr "התחלת סקר מאחד המצולעים או הקווים שלה (נוצר עותק)"
 
 msgid "Start a survey line here"
 msgstr "התחלת קו סקר כאן"
+
+msgid "Start an overlay area here"
+msgstr "התחלת שטח בשכבת-על כאן"
+
+msgid "Start an overlay line here"
+msgstr "התחלת קו בשכבת-על כאן"
 
 msgid "Start exclusion polygon here"
 msgstr "התחלת מצולע החרגה כאן"
@@ -1566,6 +1656,10 @@ msgstr "רוחב ({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "רוחב הרצועה לאורך הקו, חצי בכל צד; הלולאות והחיפושים רחבים כמוה. גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
 
+msgctxt "simplify a line: how far it may move"
+msgid "Within"
+msgstr "עד"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "זיגזג"
@@ -1630,6 +1724,15 @@ msgstr "{acres} אקר"
 
 msgid "{commandLabel} (not for this vehicle)"
 msgstr "{commandLabel} (לא לכלי זה)"
+
+msgid "{from} points of long lines simplified to {to}"
+msgstr "{from} נקודות של קווים ארוכים פושטו ל-{to}"
+
+msgid "{from} → {to} corners"
+msgstr "{from} ← {to} פינות"
+
+msgid "{from} → {to} points"
+msgstr "{from} ← {to} נקודות"
 
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint} (P{slot}). 0: מציג {source}"

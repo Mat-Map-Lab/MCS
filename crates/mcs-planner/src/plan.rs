@@ -2,6 +2,7 @@
 //! own selection, and what goes with them. No UI here. Rules as the app's src/mission/planStore.ts
 //! and catalog.ts.
 
+pub mod drawn;
 mod elements;
 mod hand;
 mod history;
@@ -30,6 +31,7 @@ use hand::Hand;
 use history::{History, Origin, Step};
 
 pub use crate::geo::PathPoint;
+pub use drawn::{Corner, ShapeKey, ShapeKind};
 pub use elements::Element;
 pub use hand::{Drawing, Tool};
 pub use import::{Parts, ShapeAs, ShapesTaken, Take};
@@ -217,9 +219,13 @@ pub struct Plan {
     next_uid: Uid,
     next_poly: u32,
     overlays: Vec<MapOverlay>,
+    /// Changes with them: a shape is changed in its place.
+    pub(crate) overlays_changed: u64,
     gcs: GroundStations,
     /// The one selected.
     element: Option<Element>,
+    /// The shape selected, of the overlay selected ([`Plan::shape`]).
+    picked_shape: Option<ShapeKey>,
     hand: Hand,
     pub name: String,
     pub notes: String,
@@ -272,8 +278,10 @@ impl Default for Plan {
             next_uid: 1,
             next_poly: 1,
             overlays: Vec::new(),
+            overlays_changed: 0,
             gcs: GroundStations::default(),
             element: None,
+            picked_shape: None,
             hand: Hand::default(),
             name: String::new(),
             notes: String::new(),
@@ -986,7 +994,8 @@ impl Plan {
             ..Step::default()
         };
         self.edits += 1;
-        self.put_down();
+        self.overlays_changed += 1;
+        self.forget_hand();
         self.element = self.surveys().first().map(|v| Element::Survey(v.id));
         self.settle();
         was
