@@ -17,7 +17,6 @@
 #[cfg(target_arch = "wasm32")]
 extern crate mcs_web_std as std;
 
-pub mod geo;
 pub mod nmea;
 pub mod ntrip;
 pub mod packets;
@@ -34,6 +33,8 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+
+use mcs_geo::ecef;
 
 use crate::ntrip::Caster;
 use crate::packets::{Packet, Splitter};
@@ -147,7 +148,7 @@ impl BasePosition {
     /// None for a point that isn't a position: Earth's center (a survey-in's mean before its first
     /// observation) converts to NaN, which would reach the page as null.
     fn from_ecef(ecef: [f64; 3], accuracy_m: f64) -> Option<Self> {
-        let (lat, lon, height_m) = geo::ecef_to_llh(ecef);
+        let (lat, lon, height_m) = ecef::ecef_to_llh(ecef);
         [lat, lon, height_m, accuracy_m].iter().all(|v| v.is_finite()).then_some(BasePosition {
             lat,
             lon,
@@ -510,7 +511,7 @@ impl Rtk {
         if !(-90.0..=90.0).contains(&position.lat) || !(-180.0..=180.0).contains(&position.lon) || !position.height_m.is_finite() {
             return Err("that isn't a position".into());
         }
-        let ecef = geo::llh_to_ecef(position.lat, position.lon, position.height_m);
+        let ecef = ecef::llh_to_ecef(position.lat, position.lon, position.height_m);
         self.write_base(&[ubx::fixed(ecef, position.accuracy_m)])?;
         let mut live = self.shared.live.lock().unwrap_or_else(PoisonError::into_inner);
         live.survey_in = None;
@@ -1056,7 +1057,7 @@ mod tests {
     #[test]
     fn a_survey_in_with_observations_has_its_position() {
         let mut l = Live::new(RtkState::Connected, None);
-        let mean = geo::llh_to_ecef(41.8586, -87.6081, 180.0);
+        let mean = ecef::llh_to_ecef(41.8586, -87.6081, 180.0);
         survey_in_report(&mut l, &report(75, mean, true), Instant::now());
         let p = l.survey_in.as_ref().unwrap().position.clone().unwrap();
         assert!((p.lat - 41.8586).abs() < 1e-9 && (p.height_m - 180.0).abs() < 1e-4);
@@ -1071,7 +1072,7 @@ mod tests {
     fn finished(duration_s: u32) -> ubx::SurveyIn {
         ubx::SurveyIn {
             duration_s,
-            mean: geo::llh_to_ecef(39.4937868, -76.1571128, -11.668),
+            mean: ecef::llh_to_ecef(39.4937868, -76.1571128, -11.668),
             accuracy_m: 1.99,
             observations: duration_s,
             valid: true,

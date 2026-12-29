@@ -9,6 +9,7 @@
 //! off; a start whose radio isn't calibrated clears it without calibrating; brushed motors and
 //! helicopters don't calibrate.
 
+use mcs_vehicle::ardupilot::plane;
 use mcs_vehicle::modes::Firmware;
 
 use crate::vehicle::status::Get;
@@ -76,9 +77,6 @@ pub fn uncalibrated_output(output: u8, get: Get) -> Option<NoCal> {
     let dshot = get("SERVO_BLH_OTYPE").is_some_and(|t| (4.0..=7.0).contains(&t));
     (dshot && bit("SERVO_BLH_MASK")).then_some(NoCal::DShot)
 }
-
-/// ArduPlane's and Rover's MANUAL (FLTMODE1 / MODE1 in their parameter lists).
-pub const MANUAL_MODE: u32 = 0;
 
 /// Where a PWM value sits in its MIN…MAX range.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -158,7 +156,7 @@ pub fn step(live: &Live, p: &Progress) -> Step {
         Progress { props_off: false, .. } => Step::Prep,
         Progress { lowered: true, .. } => Step::Check,
         Progress { battery: true, .. } => Step::StickLow,
-        _ if live.mode != MANUAL_MODE => Step::Manual,
+        _ if live.mode != plane::MODE_MANUAL => Step::Manual,
         _ if live.outputs_active == Some(false) => Step::Safety,
         _ if !live.armed => Step::Arm,
         _ if live.at(End::High) => Step::Battery,
@@ -225,7 +223,7 @@ mod tests {
         assert_eq!(step(&live, &p), Step::Prep);
         p.props_off = true;
         assert_eq!(step(&live, &p), Step::Manual);
-        live.mode = MANUAL_MODE;
+        live.mode = plane::MODE_MANUAL;
         assert_eq!(step(&live, &p), Step::Safety);
         live.outputs_active = Some(true);
         assert_eq!(step(&live, &p), Step::Arm);

@@ -1,13 +1,7 @@
 //! Distances, bearings and great circles on the map (src/mission/greatCircle.ts, core/fields.ts).
 
 use mcs_geo::EARTH_M;
-pub use mcs_geo::{bearing_deg, distance_m};
-
-pub const M_PER_DEG: f64 = 111_320.0;
-
-pub fn wrap180(deg: f64) -> f64 {
-    (deg + 540.0).rem_euclid(360.0) - 180.0
-}
+pub use mcs_geo::{EQUATOR_M_PER_DEG as M_PER_DEG, bearing_deg, distance_m, great_circle_point as between, wrap180};
 
 /// The point this far away on this bearing (near: a flat piece of the Earth).
 pub fn offset(from: (f64, f64), bearing_deg: f64, m: f64) -> (f64, f64) {
@@ -29,30 +23,11 @@ pub fn ring(center: (f64, f64), radius_m: f64, clockwise: bool) -> Vec<(f64, f64
         .collect()
 }
 
-fn vector(p: (f64, f64)) -> [f64; 3] {
-    let ((sa, ca), (so, co)) = (p.0.to_radians().sin_cos(), p.1.to_radians().sin_cos());
-    [ca * co, ca * so, sa]
-}
-
 /// The way from `a` to `b` along the Earth, `a` left out, with a point every 0.1°.
 pub fn great_circle(a: (f64, f64), b: (f64, f64)) -> impl Iterator<Item = (f64, f64)> {
     let d = distance_m(a, b) / EARTH_M;
     let steps = ((d.to_degrees() / 0.1).ceil() as usize).clamp(1, 512);
     (1..=steps).map(move |i| if i == steps { b } else { between(a, b, i as f64 / steps as f64) })
-}
-
-/// A share `t` of the way from `a` to `b`.
-pub fn between(a: (f64, f64), b: (f64, f64), t: f64) -> (f64, f64) {
-    let ([ax, ay, az], [bx, by, bz]) = (vector(a), vector(b));
-    let d = distance_m(a, b) / EARTH_M;
-    if d < 1e-12 {
-        return a;
-    }
-    // Opposite points: any way is as short; the straight one through the middle has no direction.
-    let s = d.sin().max(1e-9);
-    let (wa, wb) = (((1.0 - t) * d).sin() / s, (t * d).sin() / s);
-    let (x, y, z) = (wa * ax + wb * bx, wa * ay + wb * by, wa * az + wb * bz);
-    (z.atan2(x.hypot(y)).to_degrees(), y.atan2(x).to_degrees())
 }
 
 #[cfg(test)]

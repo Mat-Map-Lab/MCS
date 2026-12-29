@@ -1,6 +1,7 @@
 //! The tiles of the Actions tab (src/panels/actions/actionTiles.tsx). Each fills its cells. Text
 //! is as large as fits its place, to be read in sunlight.
 
+use mcs_mission::mav_cmd;
 use mcs_ui::i18n::Msg;
 use mcs_ui::{msg, tr};
 use std::collections::HashMap;
@@ -240,8 +241,6 @@ fn mode_of(t: &GridTile, fw: Firmware) -> Option<&'static ModeInfo> {
 }
 
 const Z: f32 = 0.0;
-/// MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN; its first parameter 1: restart the autopilot.
-const REBOOT: u16 = 246;
 
 /// What Do Action offers: the ready-made commands of buttons and logic functions, but the
 /// auxiliary function, which needs a number of its own.
@@ -792,7 +791,7 @@ impl Tiles {
                 });
                 if let Some(a) = picked.filter(|_| sent) {
                     let (command, p) = (a.command, a.params.map(|n| n as f32));
-                    if command == REBOOT && a.params[0] == 1.0 {
+                    if command == mav_cmd::PREFLIGHT_REBOOT_SHUTDOWN && a.params[0] == 1.0 {
                         view.reboot_asked("doAction", a.label.english());
                     } else {
                         view.run_asked("doAction", a.label.english(), move |hub| hub.command_by_number(sysid, command, p));

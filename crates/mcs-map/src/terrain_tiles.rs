@@ -469,10 +469,7 @@ pub fn pixel_of(z: u32, lat: f64, lon: f64) -> Option<TilePixel> {
         return None;
     }
     let n = f64::from(1u32 << z);
-    let lon = (lon + 180.0).rem_euclid(360.0) - 180.0;
-    let fx = (lon + 180.0) / 360.0 * n;
-    let r = lat.to_radians();
-    let fy = (1.0 - (r.tan() + 1.0 / r.cos()).ln() / std::f64::consts::PI) / 2.0 * n;
+    let [fx, fy] = mcs_geo::mercator::world(lat, mcs_geo::wrap180(lon)).map(|v| v * n);
     let (tx, ty) = ((fx.floor() as u32).min((1 << z) - 1), (fy.floor().max(0.0) as u32).min((1 << z) - 1));
     Some(TilePixel {
         key: (z, tx, ty),

@@ -1,9 +1,9 @@
 //! WGS84 positions: Earth-centered (ECEF, what a u-blox base reports and is given) and latitude,
 //! longitude, height above the ellipsoid (what the page shows and the user types). Meters and
-//! degrees. The ellipsoid is WGS84's defining a = 6378137 m, 1/f = 298.257223563.
+//! degrees.
 
-const A: f64 = 6_378_137.0;
-const F: f64 = 1.0 / 298.257_223_563;
+use crate::wgs84::{A, F};
+
 const E2: f64 = F * (2.0 - F);
 
 /// Latitude, longitude (degrees) and height above the ellipsoid (m) → ECEF (m).

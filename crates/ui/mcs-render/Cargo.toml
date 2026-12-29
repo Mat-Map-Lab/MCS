@@ -7,6 +7,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 description = "Drawing on the graphics card for MCS: map tiles, lines, markers, terrain, cameras, vehicle models"
 
 [dependencies]
+mcs-geo = { path = "../../mcs-geo" }
 mcs-map = { path = "../../mcs-map" }
 mcs-net = { path = "../../mcs-net" }
 mcs-platform = { path = "../../mcs-platform" }

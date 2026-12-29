@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::sync::Arc;
 
+use mcs_geo::{EQUATOR_M_PER_DEG as M_PER_DEG, wrap180};
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::LockAttr;
@@ -17,8 +18,9 @@ use super::ground_check::{Ground, GroundCheckResult, GroundMark, MarkKind, Marks
 use super::jumps::mission_jumps;
 use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::mission_radii;
-use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
+use super::terrain_legs::{ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
 use super::worker::Worker;
+use crate::ardupilot::plane;
 use crate::plan::{Item, has_altitude, has_position, is_made};
 
 /// Saved in the panel's setting `plan.graph`: never rename one.
@@ -312,7 +314,6 @@ pub struct RouteMark {
 /// check sampled, and not on a pass that went elsewhere. A loiter's mark goes on every lap of its
 /// circle: a lap's points needn't be near the check's.
 const MARK_NEAR_M: f64 = 100.0;
-const M_PER_DEG: f64 = 111_320.0;
 
 /// Each leg's own points.
 fn leg_points(p: &RouteProfile) -> Vec<Range<usize>> {
@@ -356,7 +357,7 @@ pub fn route_marks(p: &RouteProfile, marks: &Marks) -> Vec<RouteMark> {
             let off = |k: usize| {
                 let Some(q) = p.points.get(k).map(|q| q.at) else { return f64::INFINITY };
                 // The short way round across the antimeridian.
-                let dlon = (q.1 - at.1 + 540.0).rem_euclid(360.0) - 180.0;
+                let dlon = wrap180(q.1 - at.1);
                 (q.0 - at.0).hypot(dlon * cos)
             };
             let Some(best) = pts.min_by(|a, b| off(*a).total_cmp(&off(*b))) else {
@@ -458,7 +459,7 @@ pub struct Shown {
 impl Shown {
     pub fn new(r: &Request, legs: Vec<RouteLeg>, ground: &Ground) -> Self {
         let input = r.input.clone();
-        let slope_min = (input.family == PLANE).then(|| input.params.get("ALT_SLOPE_MIN").copied().unwrap_or(ALT_SLOPE_MIN_DEFAULT));
+        let slope_min = (input.family == PLANE).then(|| input.params.get("ALT_SLOPE_MIN").copied().unwrap_or(plane::ALT_SLOPE_MIN_M));
         let home_alt = legs.first().map(|l| l.a.alt);
         let profile = route_profile(legs, home_alt, &|p| ground.at(p), slope_min, &|p| ground.near(p));
         let graph = build_graph(r.kind, &profile, input.limits.as_ref(), &r.caution, r.dataset);

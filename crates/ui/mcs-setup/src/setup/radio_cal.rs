@@ -6,8 +6,7 @@ use crate::vehicle::status::Get;
 use mcs_ui::i18n::Msg;
 use mcs_ui::{msg, tr};
 
-/// ArduPilot reads up to 16 RC input channels.
-pub const MAX_RC: usize = 16;
+pub const MAX_RC: usize = mcs_vehicle::ardupilot::RC_CHANNELS;
 /// A channel that moved less than this (µs) wasn't touched: its parameters stay as they are.
 const MIN_SPAN: u16 = 100;
 /// A stick that moves less than this is probably limited on the transmitter (rates, end points

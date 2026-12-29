@@ -2440,6 +2440,7 @@ dependencies = [
 name = "mcs-mission"
 version = "0.1.0"
 dependencies = [
+ "mcs-geo",
  "mcs-util",
  "roxmltree",
  "serde",
@@ -2470,6 +2471,7 @@ version = "0.1.0"
 dependencies = [
  "egui",
  "log",
+ "mcs-geo",
  "mcs-net",
  "mcs-param-docs",
  "mcs-platform",
@@ -2569,6 +2571,7 @@ dependencies = [
  "egui-wgpu",
  "image",
  "log",
+ "mcs-geo",
  "mcs-map",
  "mcs-net",
  "mcs-platform",
@@ -2603,6 +2606,7 @@ name = "mcs-rtk"
 version = "0.1.0"
 dependencies = [
  "log",
+ "mcs-geo",
  "mcs-net",
  "mcs-web-std",
  "serde",
@@ -2692,6 +2696,7 @@ dependencies = [
  "brotli-decompressor",
  "egui",
  "log",
+ "mcs-geo",
  "mcs-platform",
  "mcs-vehicle",
  "mcs-web-std",

@@ -6,6 +6,7 @@
 use std::collections::HashSet;
 
 use mcs_mission::DO_JUMP;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{PLANE, ROVER};
 
 use super::fallbacks::{Lookup, assumed_param, loiter_radius_flown, param_radius, radius_ignored};
@@ -54,9 +55,6 @@ pub struct RadiusCircle {
 /// The vehicle's own loiter radius, in meters (negative: counter-clockwise).
 pub const LOITER_RADIUS_PARAMS: [&str; 2] = ["WP_LOITER_RAD", "LOIT_RADIUS"];
 
-/// NAV_LOITER_TURNS.
-const LOITER_TURNS: u16 = 18;
-
 pub fn mission_radii(rows: &[Item], family: u8, param: Lookup) -> Vec<RadiusCircle> {
     let mut out = Vec::new();
     for (index, row) in rows.iter().enumerate().filter(|(_, r)| has_position(&r.item)) {
@@ -82,7 +80,7 @@ pub fn mission_radii(rows: &[Item], family: u8, param: Lookup) -> Vec<RadiusCirc
             out.push(RadiusCircle {
                 index,
                 at: (it.x, it.y),
-                radius: if from_param.is_none() && family == PLANE && it.command == LOITER_TURNS {
+                radius: if from_param.is_none() && family == PLANE && it.command == mav_cmd::NAV_LOITER_TURNS {
                     loiter_radius_flown(signed.abs())
                 } else {
                     signed.abs()
@@ -160,8 +158,6 @@ mod tests {
 
     use super::*;
 
-    const WAYPOINT: u16 = 16;
-    const LOITER_TIME: u16 = 19;
     const AT: LatLon = (41.86, -87.6);
 
     fn row(command: u16, lat: f64, radius: f64, exit: f64) -> Item {
@@ -194,17 +190,17 @@ mod tests {
     #[test]
     fn arduplane_loiter_radius_rules() {
         // LOITER_TIME always flies WP_LOITER_RAD; only a negative radius changes its direction.
-        assert_eq!(circle(LOITER_TIME, 200.0, Some(80.0)), (80.0, false, true, false));
-        assert_eq!(circle(LOITER_TIME, -200.0, Some(80.0)), (80.0, true, true, false));
-        assert_eq!(circle(LOITER_TIME, 1.0, Some(-80.0)), (80.0, true, true, false));
-        assert_eq!(circle(LOITER_TIME, -200.0, None), (60.0, true, true, true));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TIME, 200.0, Some(80.0)), (80.0, false, true, false));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TIME, -200.0, Some(80.0)), (80.0, true, true, false));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TIME, 1.0, Some(-80.0)), (80.0, true, true, false));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TIME, -200.0, None), (60.0, true, true, true));
         // 1 m or less flies it too (60 m when that is 1 or less).
-        assert_eq!(circle(LOITER_TURNS, -1.0, Some(80.0)), (80.0, true, true, false));
-        assert_eq!(circle(LOITER_TURNS, 0.0, Some(0.0)), (60.0, false, true, false));
-        assert_eq!(circle(LOITER_TURNS, 0.0, None), (60.0, false, true, true));
-        assert_eq!(circle(LOITER_TURNS, 150.0, Some(80.0)), (150.0, false, false, false));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TURNS, -1.0, Some(80.0)), (80.0, true, true, false));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TURNS, 0.0, Some(0.0)), (60.0, false, true, false));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TURNS, 0.0, None), (60.0, false, true, true));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TURNS, 150.0, Some(80.0)), (150.0, false, false, false));
         // An acceptance radius of 0: WP_RADIUS, or nothing when it isn't known.
-        let wp = [row(WAYPOINT, AT.0, 0.0, 0.0)];
+        let wp = [row(mav_cmd::NAV_WAYPOINT, AT.0, 0.0, 0.0)];
         let c = mission_radii(&wp, PLANE, &|_| Some(30.0));
         assert!(c.len() == 1 && c[0].kind == RadiusKind::Accept && c[0].radius == 30.0 && c[0].direction.is_none());
         assert!(mission_radii(&wp, PLANE, &|_| None).is_empty());
@@ -224,7 +220,7 @@ mod tests {
     #[test]
     fn tangents() {
         let next = (41.87, AT.1);
-        let of = |radius| tangent_exit(&mission_radii(&[row(LOITER_TURNS, AT.0, radius, 1.0)], PLANE, &|_| None)[0], next);
+        let of = |radius| tangent_exit(&mission_radii(&[row(mav_cmd::NAV_LOITER_TURNS, AT.0, radius, 1.0)], PLANE, &|_| None)[0], next);
         assert!(of(2000.0).is_none(), "inside the circle");
         for (radius, west) in [(100.0, true), (-100.0, false)] {
             let from = of(radius).unwrap();
@@ -243,7 +239,10 @@ mod tests {
             (j.item.y, j.item.param1, j.item.param2) = (0.0, to, repeat);
             j
         };
-        let (wp, loiter) = (|lat| row(WAYPOINT, lat, 0.0, 0.0), row(LOITER_TURNS, AT.0, 100.0, 0.0));
+        let (wp, loiter) = (
+            |lat| row(mav_cmd::NAV_WAYPOINT, lat, 0.0, 0.0),
+            row(mav_cmd::NAV_LOITER_TURNS, AT.0, 100.0, 0.0),
+        );
         let next = |j: Item| next_waypoint(&[wp(41.8), loiter.clone(), j, wp(41.9)], 1, PLANE).map(|r| r.item.x);
         assert_eq!(next(jump(1.0, 2.0)), Some(41.8));
         assert_eq!(next(jump(1.0, 0.0)), Some(41.9));
@@ -254,7 +253,7 @@ mod tests {
 
     #[test]
     fn a_plane_keeps_whole_tens_of_meters_over_255() {
-        assert_eq!(circle(LOITER_TURNS, 263.0, None), (260.0, false, false, false));
-        assert_eq!(circle(LOITER_TURNS, 100.6, None).0, loiter_radius_flown(100.6));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TURNS, 263.0, None), (260.0, false, false, false));
+        assert_eq!(circle(mav_cmd::NAV_LOITER_TURNS, 100.6, None).0, loiter_radius_flown(100.6));
     }
 }

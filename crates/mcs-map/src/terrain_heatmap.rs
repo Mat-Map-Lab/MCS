@@ -25,7 +25,8 @@ use serde::Serialize;
 use crate::srtm::{Terrain, tile_name};
 use crate::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
 use crate::terrain_tiles::{self, Heights, TileAnswer, TileKey};
-use mcs_geo::{EARTH_M, distance_m};
+use mcs_geo::mercator::lat_at;
+use mcs_geo::{EARTH_M, distance_m, wrap180};
 
 /// The layer name its tiles are asked for under (`mcstile://localhost/TerrainHeatmap/z/x/y`).
 pub const LAYER: &str = "TerrainHeatmap";
@@ -264,7 +265,7 @@ impl TerrainHeatmap {
     /// so every tile agrees; water SRTM leaves out as the 3D tiles read it), else 0 until it is
     /// known.
     pub fn plane_3d(&self, focus: (f64, f64)) -> f64 {
-        self.height_in(&mut self.seen_3d(MIN_LEVEL_3D), focus.0, wrap_lon(focus.1))
+        self.height_in(&mut self.seen_3d(MIN_LEVEL_3D), focus.0, wrap180(focus.1))
             .unwrap_or(0.0)
             .round()
     }
@@ -285,7 +286,7 @@ impl TerrainHeatmap {
         let lons: Vec<f64> = (0..TILE_PX)
             .map(|c| ((x as usize * TILE_PX + c) as f64 + 0.5) / world * 360.0 - 180.0)
             .collect();
-        let lats: Vec<f64> = (0..TILE_PX).map(|r| mercator_lat(((y as usize * TILE_PX + r) as f64 + 0.5) / world)).collect();
+        let lats: Vec<f64> = (0..TILE_PX).map(|r| lat_at(((y as usize * TILE_PX + r) as f64 + 0.5) / world)).collect();
         let mut seen = if focus.is_some() { self.seen_3d(z) } else { self.seen(k, z) };
         let mut rgb = Vec::with_capacity(TILE_PX * TILE_PX * 3);
         let mut known = false;
@@ -387,7 +388,7 @@ impl TerrainHeatmap {
                     continue;
                 }
                 asked += 1;
-                if let Some(h) = self.height_in(seen, lat, wrap_lon(lon)) {
+                if let Some(h) = self.height_in(seen, lat, wrap180(lon)) {
                     found += 1;
                     out.min = Some(out.min.map_or(h, |m| m.min(h)));
                     out.max = Some(out.max.map_or(h, |m| m.max(h)));
@@ -717,15 +718,6 @@ impl Grid {
     }
 }
 
-/// Latitude of a point `t` of the way down a Web Mercator world (0 = north edge).
-fn mercator_lat(t: f64) -> f64 {
-    (std::f64::consts::PI * (1.0 - 2.0 * t)).sinh().atan().to_degrees()
-}
-
-fn wrap_lon(lon: f64) -> f64 {
-    (lon + 180.0).rem_euclid(360.0) - 180.0
-}
-
 /// Ground `h` eased into the `plane` over the last
 /// [`Radius3d::fade`] of the radius: `edge` is [`Radius3d::edge`] there (0 within, 1 at the edge).
 fn faded(h: f64, plane: f64, edge: f64) -> f64 {
@@ -736,7 +728,7 @@ fn faded(h: f64, plane: f64, edge: f64) -> f64 {
 fn beyond_3d(focus: (f64, f64), radius: Radius3d, z: u32, x: u32, y: u32) -> bool {
     let n = f64::from(1u32 << z);
     // The tile's nearest point to the focus (close enough at these distances).
-    let (north, south) = (mercator_lat(f64::from(y) / n), mercator_lat(f64::from(y + 1) / n));
+    let (north, south) = (lat_at(f64::from(y) / n), lat_at(f64::from(y + 1) / n));
     let (west, east) = (f64::from(x) / n * 360.0 - 180.0, f64::from(x + 1) / n * 360.0 - 180.0);
     // The tile's copy nearest the focus: across the antimeridian it is a world away.
     let shift = ((focus.1 - (west + east) / 2.0) / 360.0).round() * 360.0;
@@ -982,7 +974,7 @@ mod tests {
         let col = ((focus.1 + 180.0) / 360.0 * world - 65.0 * 256.0) as usize;
         let row = (0..TILE_PX)
             .min_by(|&a, &b| {
-                let lat = |r: usize| (mercator_lat((95.0 * 256.0 + r as f64 + 0.5) / world) - focus.0).abs();
+                let lat = |r: usize| (lat_at((95.0 * 256.0 + r as f64 + 0.5) / world) - focus.0).abs();
                 lat(a).total_cmp(&lat(b))
             })
             .unwrap();

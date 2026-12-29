@@ -21,9 +21,9 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | Crate                   | Holds                                                                                                                                                                                                                                         | Depends on                                                                                                                                                                     |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `mcs-util`              | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle)                                                                                                                                                           | nothing of ours                                                                                                                                                                |
-| `mcs-geo` | distances, bearings and great circles on the Earth; arithmetic only | nothing of ours |
+| `mcs-geo` | distances, bearings and great circles on the Earth, UTM / MGRS, Earth-centered positions, Web Mercator; arithmetic only | nothing of ours |
 | `mcs-net`               | the one gate for requests to outside services: the service table, the HTTP client (RFC #148)                                                                                                                                                  | nothing of ours                                                                                                                                                                |
-| `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files                                                                                                                                     | `mcs-util`                                                                                                                                                                     |
+| `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files                                                                                                                                     | `mcs-geo`, `mcs-util`                                                                                                                                                          |
 | `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params | `mcs-geo`, `mcs-util`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back) |
 | `mcs-relay` | the GCS relay: other ground stations sharing the vehicle link, what each may send, and what MCS answers them itself | `mcs-util`, `mcs-vehicle` (whose Hub knows only its `LinkTap`) |
 | `mcs-dronecan` | DroneCAN: nodes, their parameters, firmware updates, over MAVLink, SLCAN or multicast; the fake vehicle for development | `mcs-firmware` (.apj files and the manifest), `mcs-net`, `mcs-vehicle` |
@@ -34,18 +34,18 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-platform` | what MCS does with the PC it runs on, alike on the desktop and in a browser: work beside the UI, file dialogs, saved settings; no egui | `mcs-util` |
 | `mcs-planner` | the plan being edited, and what follows from it: legs and loiters as flown, surveys, runways, constraints, the ground check, line of sight, the expected path; no egui and no vehicle link: texts and colors are made where they are shown | `mcs-geo`, `mcs-map`, `mcs-mission`, `mcs-platform`, `mcs-util` |
 | `mcs-video-ui` (`crates/ui/`) | video on screen: the Video panel, the user's streams, their players, decoding with Windows' own decoders; not in a browser | `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-video` |
-| `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
+| `mcs-render` (`crates/ui/`) | drawing on the graphics card: map tiles, lines, markers, the 3D view's terrain, cameras and vehicle models; what a map shows and why is the app's | `mcs-geo`, `mcs-map`, `mcs-net`, `mcs-platform`, `mcs-ui`, `mcs-vehicle` (a vehicle's class) |
 | `mcs-review` (`crates/ui/`) | REVIEW's panels: a flight log's graph, fields, parameters and messages, its search and summary, playback; its map is the app's | `mcs-dataflash`, `mcs-mission`, `mcs-pages`, `mcs-param-docs`, `mcs-platform`, `mcs-setup` (downloading a log), `mcs-ui`, `mcs-ulog`, `mcs-util`, `mcs-vehicle` |
 | `mcs-hud` (`crates/ui/`) | the flight panels: the HUD and its editor, live graphs (Data Graph, Gyro / Accel), Quick and Status, Link Stats | `mcs-pages`, `mcs-platform`, `mcs-setup` (PID loops), `mcs-ui`, `mcs-util`, `mcs-vehicle`, `mcs-video-ui` (not in a browser) |
 | `mcs-services` (`crates/ui/`) | what runs beside flying, with its pages and panels: logic functions, joystick, RTK, relay, plugins, AI assistants, the Actions tab, the simulator, the voice | `mcs-geo`, `mcs-joystick`, `mcs-logic`, `mcs-map`, `mcs-mcp`, `mcs-mission`, `mcs-pages`, `mcs-planner`, `mcs-platform`, `mcs-plugin`, `mcs-relay`, `mcs-rtk`, `mcs-sitl`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
 | `mcs-setup` (`crates/ui/`) | the VEHICLE pages: parameters, failsafes, calibrations, motor test, firmware, files, DroneCAN; what keeps the vehicle from arming | `mcs-dronecan`, `mcs-firmware`, `mcs-net`, `mcs-pages`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
-| `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, opening outside links, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-net`, `mcs-param-docs`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
-| `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text and its translations (`locales/`, packed by build.rs); no panel or map | `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
+| `mcs-pages` (`crates/ui/`) | what the pages and panels share: the vehicle's parameters, sending commands, messages, live graphs, opening outside links, where telemetry logs go, the frame of the setup screens; no page itself | `mcs-geo`, `mcs-net`, `mcs-param-docs`, `mcs-platform`, `mcs-ui`, `mcs-util`, `mcs-vehicle` |
+| `mcs-ui` (`crates/ui/`) | what every part of the window is made of: theme, confirmations, toasts, units, text and its translations (`locales/`, packed by build.rs); no panel or map | `mcs-geo`, `mcs-platform`, `mcs-vehicle` (which quantity a readout is) |
 | `mcs-plugin`            | plugins: programs outside MCS that it starts and supervises; their panels' views, and their pages for the browser                                                                                                                              | `mcs-util`                                                                                                                                                                     |
 | `mcs-dataflash`         | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows                                                                                                  | `mcs-mission`                                                                                                                                                                  |
 | `mcs-ulog`              | reading PX4 ULog files (.ulg): the index, fields' values, parameters, texts, flight paths; answers with `mcs-dataflash`'s REVIEW types                                                                                                        | `mcs-dataflash`                                                                                                                                                                |
 | `mcs-joystick`          | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages)                                                             | nothing of ours                                                                                                                                                                |
-| `mcs-rtk`               | RTK corrections for the vehicle's GPS: RTCM 3 from a base GPS (serial; u-blox survey-in and fixed position), an NTRIP caster (through `mcs-net`), TCP or UDP; no MAVLink (the Hub sends GPS_RTCM_DATA)                                        | `mcs-net`                                                                                                                                                                      |
+| `mcs-rtk`               | RTK corrections for the vehicle's GPS: RTCM 3 from a base GPS (serial; u-blox survey-in and fixed position), an NTRIP caster (through `mcs-net`), TCP or UDP; no MAVLink (the Hub sends GPS_RTCM_DATA)                                        | `mcs-geo`, `mcs-net`                                                                                                                                                           |
 | `mcs-video`             | receiving video for the Video panel and the HUD: RTSP cameras, RTP over UDP, WebRTC (WHEP), MJPEG, and the HTTP requests of HLS and video files; nothing is decoded here                                                                            | `mcs-net`                                                                                                                                                                      |
 | `mcs-firmware`          | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`)                                                                                                         |
 | `mcs-flash`             | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online                                                                                   | `mcs-firmware` (without `net`)                                                                                                                                                 |
@@ -126,6 +126,7 @@ crates/mcs-platform/   the PC it runs on; the app has it as `crate::platform` an
   src/settings.rs       saved settings: `Key`, each declared once with its default
 crates/mcs-planner/   the plan and what follows from it; the app has it as `crate::plan` and in `crate::mission`
   src/plan.rs, plan/    `Plan`: the lists being edited, each with its selection, one undo history; its runways
+  src/ardupilot.rs      ArduPilot's own numbers that missions are flown by (defaults, limits), and where they are from
   src/analysis.rs       `Analysis`: everything worked out from a plan, once per change
   src/terrain_legs.rs, radii.rs, jumps.rs, spline.rs, tangent.rs, route.rs   legs and circles as flown
   src/survey.rs, survey_rows.rs   surveys, and the rows made from them
@@ -140,7 +141,8 @@ crates/mcs-util/   helpers with no MCS knowledge
   src/file.rs           writing a file whole, never half; `write_synced` also survives a power cut
   src/sync.rs           `lock`: a mutex's value also after a panic
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
-crates/mcs-geo/    distances, bearings, great circles (one file)
+crates/mcs-geo/    distances, bearings, great circles, wrapping angles (lib.rs); utm.rs (with MGRS), ecef.rs (WGS84 ECEF ↔
+                   latitude / longitude / height), wgs84.rs (its ellipsoid), mercator.rs (web maps)
 crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links never use it
   src/lib.rs            the HTTP agent, the honest User-Agent (`set_app_version`), each service's
                         timeouts, refusals (`NetError`), request counts (`stats`)
@@ -156,6 +158,7 @@ crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links n
   tests/crate_layers.rs  fails if a crate depends on one of ours, or on egui / wgpu, that isn't listed for it
 crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
+  src/mav_cmd.rs, mav_frame.rs   MAVLink's command and frame numbers, under its names
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
                         the plan written as .kml (export)
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
@@ -194,6 +197,7 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/wait.rs           waits for the vehicle that block a thread on the desktop and are awaited in a page (missions,
                         parameters, setup commands)
   src/vehicle.rs        VehicleState: telemetry decoded into SI units and degrees (≈ MP CurrentState)
+  src/ardupilot.rs      ArduPilot's own numbers that MCS has to match, and where they are from
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
   src/modes.rs          flight-mode tables per firmware
@@ -377,7 +381,7 @@ crates/mcs-rtk/  RTK corrections, no MAVLink (the app wires it to the Hub)
   src/rtcm.rs           message numbers in words, their satellite systems
   src/ubx.rs            u-blox base setup (CFG-TMODE3, CFG-MSG), NAV-SVIN
   src/ntrip.rs          NTRIP client (Ntrip 1.0 request, 1.0 or 2.0 answer, chunked), the source table
-  src/nmea.rs, geo.rs   GGA for casters; WGS84 ECEF ↔ latitude / longitude / height
+  src/nmea.rs           GGA for casters
 crates/mcs-video/  video for the Video panel and the HUD, nothing decoded here (`mcs-video-ui` does)
   src/hls.rs, nal.rs    HLS: which pieces to fetch when; H.264 / H.265 setup data as decoders want it
   src/lib.rs            `Videos`: the open streams, each received on its own thread, once for all that show it

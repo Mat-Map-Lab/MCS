@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use std::f64::consts::TAU;
 
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::PLANE;
 
 use super::analysis::Analysis;
@@ -22,10 +23,10 @@ use super::ground_check::GroundAt;
 use super::jumps::JumpLine;
 use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::LoiterDirection;
-use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, LoiterPath, LoiterPaths, VehicleModel};
+use super::terrain_legs::{LoiterPath, LoiterPaths, VehicleModel};
+use crate::ardupilot::plane;
 use crate::plan::{Item, TERRAIN};
 
-const LOITER_TO_ALT: u16 = 31;
 /// Farther (m) than this from its sample, a point worked out isn't on that leg (a copter's spline):
 /// the sample is drawn. Samples are up to ~8 m off, on the grid the ground is looked up on.
 const OFF_GRID_M: f64 = 12.0;
@@ -70,7 +71,7 @@ pub fn flown_path(
     let vehicle = VehicleModel { family, param: &param, rally };
     let legs = route_legs(home, rows, &a.jumps, &a.loiters, Some(&vehicle));
     let home_alt = legs.first()?.a.alt;
-    let slope_min = (family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(ALT_SLOPE_MIN_DEFAULT));
+    let slope_min = (family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(plane::ALT_SLOPE_MIN_M));
     let follows = legs.iter().any(|l| l.a.frame == TERRAIN || l.b.frame == TERRAIN);
     let look = |p: LatLon| match follows {
         true => GroundAt::Height(ground(p).unwrap_or(home_alt)),
@@ -96,7 +97,7 @@ pub fn known_path(
     let vehicle = VehicleModel { family, param, rally };
     let legs = route_legs(home, rows, jumps, loiters, Some(&vehicle));
     let home_alt = legs.first()?.a.alt;
-    let slope_min = (family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(ALT_SLOPE_MIN_DEFAULT));
+    let slope_min = (family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(plane::ALT_SLOPE_MIN_M));
     // Not between two known ones either, where it is still loading.
     let sure = |p: LatLon| ground(p).height().map_or(GroundAt::Missing, GroundAt::Height);
     let drawn = |p: LatLon| GroundAt::Height(ground(p).height().unwrap_or(home_alt));
@@ -136,7 +137,7 @@ fn pieces(profile: &RouteProfile, rows: &[Item], loiters: &LoiterPaths, param: L
         // The profile leaves out a first sample that is the last leg's end.
         let flown = points.get(first.saturating_sub(1)..n).unwrap_or_default();
         let mut line: Vec<(LatLon, Option<f64>)> = flown.iter().map(|q| (exact(profile, q, loiters), q.alt)).collect();
-        let to = rows.get(leg.to).filter(|r| leg.lap && r.item.command == LOITER_TO_ALT);
+        let to = rows.get(leg.to).filter(|r| leg.lap && r.item.command == mav_cmd::NAV_LOITER_TO_ALT);
         if let Some((l, to)) = loiters.get(&leg.to).zip(to) {
             // A Terrain one holds its height over the ground below it.
             let terrain = to.item.frame == TERRAIN;

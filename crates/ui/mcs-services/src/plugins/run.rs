@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_map::srtm::{self, Srtm, Terrain};
 use mcs_plugin::manifest::{self, PluginInput, PluginManifest, PluginUi};
 use mcs_plugin::registry::PluginInfo;
@@ -289,8 +290,8 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &Ato
     for &(lat, lon) in points {
         (s, n, w, e) = (s.min(lat), n.max(lat), w.min(lon), e.max(lon));
     }
-    let pad_lat = margin_m / 111_320.0;
-    let pad_lon = margin_m / (111_320.0 * f64::midpoint(s, n).to_radians().cos().max(0.05));
+    let pad_lat = margin_m / M_PER_DEG;
+    let pad_lon = margin_m / (M_PER_DEG * f64::midpoint(s, n).to_radians().cos().max(0.05));
     let (s, n, w, e) = ((s - pad_lat).max(-90.0), (n + pad_lat).min(89.999), w - pad_lon, e + pad_lon);
     let mut ocean = false;
     let mut offline = Vec::new();

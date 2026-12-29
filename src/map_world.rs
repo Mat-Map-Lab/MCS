@@ -333,7 +333,7 @@ fn cut(points: &mut Vec<TrackPoint>, ms: f64) {
 fn world_m(a: [f64; 2], b: [f64; 2]) -> f64 {
     let dx = b[0] - a[0];
     let cos = 1.0 / (std::f64::consts::PI * (1.0 - 2.0 * a[1])).cosh();
-    (dx - dx.round()).hypot(b[1] - a[1]) * 40_075_016.686 * cos
+    (dx - dx.round()).hypot(b[1] - a[1]) * mcs_geo::mercator::AROUND_M * cos
 }
 
 #[cfg(test)]

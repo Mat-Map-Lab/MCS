@@ -16,14 +16,12 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use mcs_geo::{EARTH_M, M_PER_DEG, wrap180};
 use serde::{Deserialize, Serialize};
 
 use crate::srtm::Terrain;
 
-/// Mean Earth radius, m (IUGG), as the plugin.
-const EARTH_RADIUS_M: f64 = 6_371_008.8;
 const LIGHT_SPEED_M_S: f64 = 299_792_458.0;
-const M_PER_DEG: f64 = EARTH_RADIUS_M * std::f64::consts::PI / 180.0;
 /// The line to the aircraft is sampled this often (SRTM's spacing, ~30 m)…
 pub const RAY_STEP_M: f64 = 30.0;
 /// …but at most this many times (a longer line is sampled more sparsely).
@@ -115,10 +113,6 @@ fn height(t: Terrain, pending: &mut bool) -> Option<f64> {
         }
         Terrain::Missing | Terrain::Offline => None,
     }
-}
-
-fn wrap180(d: f64) -> f64 {
-    (d + 540.0).rem_euclid(360.0) - 180.0
 }
 
 /// Checks every path (points: lat, lon, m MSL) from `antenna`, with `ground` giving the terrain
@@ -291,7 +285,7 @@ fn check_ray<F: Fn(f64, f64) -> Terrain>(
             continue;
         };
         let (d1, d2) = (d * t, d * (1.0 - t));
-        let bulge = radio.k_factor.map_or(0.0, |k| d1 * d2 / (2.0 * k * EARTH_RADIUS_M));
+        let bulge = radio.k_factor.map_or(0.0, |k| d1 * d2 / (2.0 * k * EARTH_M));
         let g = top + (alt - top) * t - h - bulge;
         let c = match (radio.fresnel, lambda) {
             (Some(f), Some(l)) => g - f.clearance * (l * d1 * d2 / d).sqrt(),

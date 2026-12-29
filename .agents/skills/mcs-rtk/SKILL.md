@@ -11,7 +11,7 @@ position saved and used again; an NTRIP caster; TCP or UDP.
 
 - `crates/mcs-rtk/src/` (no MAVLink): `lib.rs` (`Rtk`: one source at a time on its own thread; open, read,
   send on, open again after `RETRY_AFTER`), `packets.rs` (RTCM 3, UBX), `ubx.rs`, `ntrip.rs`, `nmea.rs`,
-  `geo.rs`, `rtcm.rs`. Each module cites its source.
+  `rtcm.rs`; Earth-centered positions are `mcs-geo`'s `ecef`. Each module cites its source.
 - `crates/ui/mcs-services/src/rtk/`: `page.rs`, `plot.rs` (the GPS plots), `settings.rs`, `track.rs`. The sink is
   `Hub::send_rtcm`; it works whether or not the window draws.
 

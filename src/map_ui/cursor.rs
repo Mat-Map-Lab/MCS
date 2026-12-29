@@ -228,9 +228,8 @@ fn start(ctx: egui::Context, heights: Arc<dyn HeightSource>, ground: Arc<Mutex<O
 
 /// Meters on the ground per point at the view's center.
 pub fn meters_per_point(c: &Camera, ppp: f64) -> f64 {
-    const AROUND: f64 = 40_075_016.686;
     let lat = crate::camera::lat_lon([c.x, c.y]).0;
-    AROUND * lat.to_radians().cos() / c.scale() * ppp
+    mcs_geo::mercator::AROUND_M * lat.to_radians().cos() / c.scale() * ppp
 }
 
 /// The longest round distance not over `most`: 1, 2, 3 or 5 and zeros.
