@@ -94,6 +94,8 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 - `crates/mcs-net`: the one gate every request to an outside service goes through (the
   service table, the HTTP client); no other crate makes HTTP requests.
 - Which crate a new module goes in: `docs/architecture.md` ("Which crate a module goes in").
+- Numbers from ArduPilot, MAVLink or a standard: named for their source and cited, in one place
+  (`.agents/skills/mcs-constants/SKILL.md`).
 - `src/`: the app: window, screens, panels, map ([docs/frontend.md](docs/frontend.md)).
 
 Data flows one way: link → `Hub` → a snapshot → UI. The UI never waits on the link; commands go

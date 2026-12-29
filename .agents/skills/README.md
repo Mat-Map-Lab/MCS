@@ -12,6 +12,7 @@ and check it out again); otherwise it's a small text file and agents read the sk
 | Skill | Loads when the agent |
 |---|---|
 | [`mcs-features`](mcs-features/SKILL.md) | adds or changes anything shown, used or edited on more than one page (read first) |
+| [`mcs-constants`](mcs-constants/SKILL.md) | writes a number from outside MCS, shared math, or a citation |
 | [`mcs-ui`](mcs-ui/SKILL.md) | writes UI code: a panel, a page, state, saved settings, work off the UI thread, startup, a dependency |
 | [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a color, a shown or typed quantity, a toast, or wording |
 | [`mcs-i18n`](mcs-i18n/SKILL.md) | adds or changes text the user reads, or translates it |
