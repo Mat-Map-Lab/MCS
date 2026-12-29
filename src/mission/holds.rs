@@ -9,14 +9,13 @@
 //! makes of the plan's; anything else is a difference.
 
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands as catalog;
 use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 
 use super::geo::distance_m;
 use crate::units::{Quantity, Units};
-
-const RALLY_POINT: u16 = 5100;
 
 /// Equal as the 32-bit floats MAVLink carries. NaN: not set.
 fn near(a: f64, b: f64) -> bool {
@@ -63,7 +62,7 @@ fn stored_params(it: &MissionItem, plane: bool) -> Option<[f64; 4]> {
 
 /// Cut (not rounded) to centimeters, in 32-bit floats; a rally point's to meters.
 fn stored_alt(it: &MissionItem) -> f64 {
-    if it.command == RALLY_POINT {
+    if it.command == mav_cmd::NAV_RALLY_POINT {
         it.z.trunc()
     } else {
         f64::from(it.z as f32 * 100.0).trunc() / 100.0

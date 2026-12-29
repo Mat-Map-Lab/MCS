@@ -3,20 +3,15 @@
 //! src/mission/fallbacks.ts. Each follows the firmware's own behavior (ArduPlane); add one only
 //! where it really does it. Copter and Rover have none: a 0 loiter radius there is a 0 radius.
 
+use crate::ardupilot::plane;
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 
 use crate::plan::Item;
 
 /// A vehicle parameter's value; None: not read.
 pub type Lookup<'a> = &'a dyn Fn(&str) -> Option<f64>;
-
-const WAYPOINT: u16 = 16;
-const LOITER_TIME: u16 = 19;
-const LAND: u16 = 21;
-const TAKEOFF: u16 = 22;
-/// ArduPlane's loiter circle when WP_LOITER_RAD is 1 m or less.
-const PLANE_LOITER_DEFAULT: f64 = 60.0;
 
 /// What a field left at 0 becomes.
 #[derive(Clone, Debug, PartialEq)]
@@ -38,9 +33,9 @@ fn fallback(command: u16, field: &str, family: u8) -> Option<Fallback> {
         _ if family != PLANE => None,
         // LOITER_UNLIM, LOITER_TURNS, LOITER_TIME, LOITER_TO_ALT (a fence circle has none).
         (17..=19 | 31, "radius") => Some(Fallback::Param("WP_LOITER_RAD")),
-        (WAYPOINT, "acceptRadius") => Some(Fallback::Param("WP_RADIUS")),
-        (TAKEOFF, "takeoffPitch") => Some(Fallback::TakeoffPitch),
-        (LAND, "abortAlt") => Some(Fallback::AbortAlt),
+        (mav_cmd::NAV_WAYPOINT, "acceptRadius") => Some(Fallback::Param("WP_RADIUS")),
+        (mav_cmd::NAV_TAKEOFF, "takeoffPitch") => Some(Fallback::TakeoffPitch),
+        (mav_cmd::NAV_LAND, "abortAlt") => Some(Fallback::AbortAlt),
         _ => None,
     }
 }
@@ -56,13 +51,13 @@ pub fn fallback_param(command: u16, field: &str, family: u8) -> Option<&'static 
 /// The firmware's default for a parameter a fallback reads, assumed until the vehicle's own is
 /// read: drawn faint and said to be assumed, never saved.
 pub fn assumed_param(name: &str) -> Option<f64> {
-    (name == "WP_LOITER_RAD").then_some(PLANE_LOITER_DEFAULT)
+    (name == "WP_LOITER_RAD").then_some(plane::LOITER_RADIUS_DEFAULT_M)
 }
 
 /// ArduPlane never reads a LOITER_TIME radius (no room for it in its mission storage): it always
 /// flies WP_LOITER_RAD, and only a negative value is used, as counter-clockwise.
 pub fn radius_ignored(command: u16, field: &str, family: u8) -> bool {
-    command == LOITER_TIME && field == "radius" && family == PLANE
+    command == mav_cmd::NAV_LOITER_TIME && field == "radius" && family == PLANE
 }
 
 /// The radius (m) of a LOITER_TURNS as ArduPlane keeps it: whole tens of meters over 255 m, 2550 m
@@ -73,7 +68,7 @@ pub fn loiter_radius_flown(r: f64) -> f64 {
 
 fn plane_loiter(wp_loiter_rad: f64) -> f64 {
     let r = wp_loiter_rad.abs();
-    if r <= 1.0 { PLANE_LOITER_DEFAULT } else { r }
+    if r <= 1.0 { plane::LOITER_RADIUS_DEFAULT_M } else { r }
 }
 
 /// A plane's LOITER_TIME radius says something the vehicle won't fly (marked in the table): a
@@ -118,7 +113,7 @@ pub fn field_fallback(rows: &[Item], row: usize, home: Option<&MissionItem>, fie
     let command = rows.get(row)?.item.command;
     let (value, source) = match fallback(command, field, family)? {
         Fallback::TakeoffPitch => (4.0, "ArduPlane's default takeoff pitch".into()),
-        Fallback::AbortAlt => match rows.iter().enumerate().take(row).rfind(|(_, r)| r.item.command == TAKEOFF) {
+        Fallback::AbortAlt => match rows.iter().enumerate().take(row).rfind(|(_, r)| r.item.command == mav_cmd::NAV_TAKEOFF) {
             Some((i, r)) => (
                 above_home(&r.item, home),
                 format!("the altitude of the TAKEOFF before it (row {}), above home", i + 1),
@@ -187,8 +182,6 @@ pub fn fallback_params(family: u8) -> &'static [&'static str] {
 mod tests {
     use super::*;
 
-    const LOITER_TURNS: u16 = 18;
-
     fn row(command: u16, frame: u8, z: f64) -> Item {
         let item = MissionItem {
             command,
@@ -210,11 +203,11 @@ mod tests {
 
     #[test]
     fn only_a_planes_fields_fall_back() {
-        assert_eq!(fallback_param(LOITER_TURNS, "radius", PLANE), Some("WP_LOITER_RAD"));
-        assert_eq!(fallback_param(WAYPOINT, "acceptRadius", PLANE), Some("WP_RADIUS"));
+        assert_eq!(fallback_param(mav_cmd::NAV_LOITER_TURNS, "radius", PLANE), Some("WP_LOITER_RAD"));
+        assert_eq!(fallback_param(mav_cmd::NAV_WAYPOINT, "acceptRadius", PLANE), Some("WP_RADIUS"));
         assert_eq!(fallback_param(5004, "radius", PLANE), None); // a fence circle's 0 is just 0
-        assert_eq!(fallback_param(LOITER_TURNS, "radius", COPTER), None);
-        assert!(radius_ignored(LOITER_TIME, "radius", PLANE) && !radius_ignored(LOITER_TIME, "radius", COPTER));
+        assert_eq!(fallback_param(mav_cmd::NAV_LOITER_TURNS, "radius", COPTER), None);
+        assert!(radius_ignored(mav_cmd::NAV_LOITER_TIME, "radius", PLANE) && !radius_ignored(mav_cmd::NAV_LOITER_TIME, "radius", COPTER));
     }
 
     #[test]
@@ -222,15 +215,18 @@ mod tests {
         let home = MissionItem::home(41.86, -87.6, 180.0);
         let get = |rows: &[Item], row, field, family| field_fallback(rows, row, Some(&home), field, family, &|_| None);
         let value = |rows: &[Item], row, field| get(rows, row, field, PLANE).map(|f| f.value);
-        assert_eq!(value(&[row(TAKEOFF, 3, 0.0)], 0, "takeoffPitch"), Some(4.0));
-        assert_eq!(get(&[row(TAKEOFF, 3, 0.0)], 0, "takeoffPitch", COPTER), None);
-        let (land, wp) = (row(LAND, 3, 0.0), row(WAYPOINT, 3, 100.0));
-        assert_eq!(value(&[row(TAKEOFF, 3, 60.0), wp.clone(), land.clone()], 2, "abortAlt"), Some(60.0));
-        assert_eq!(value(&[row(TAKEOFF, 0, 250.0), land.clone()], 1, "abortAlt"), Some(70.0));
-        assert_eq!(value(&[land, row(TAKEOFF, 3, 60.0)], 0, "abortAlt"), Some(30.0)); // only one before it
+        assert_eq!(value(&[row(mav_cmd::NAV_TAKEOFF, 3, 0.0)], 0, "takeoffPitch"), Some(4.0));
+        assert_eq!(get(&[row(mav_cmd::NAV_TAKEOFF, 3, 0.0)], 0, "takeoffPitch", COPTER), None);
+        let (land, wp) = (row(mav_cmd::NAV_LAND, 3, 0.0), row(mav_cmd::NAV_WAYPOINT, 3, 100.0));
+        assert_eq!(
+            value(&[row(mav_cmd::NAV_TAKEOFF, 3, 60.0), wp.clone(), land.clone()], 2, "abortAlt"),
+            Some(60.0)
+        );
+        assert_eq!(value(&[row(mav_cmd::NAV_TAKEOFF, 0, 250.0), land.clone()], 1, "abortAlt"), Some(70.0));
+        assert_eq!(value(&[land, row(mav_cmd::NAV_TAKEOFF, 3, 60.0)], 0, "abortAlt"), Some(30.0)); // only one before it
         assert_eq!(value(&[wp], 0, "acceptRadius"), None); // no default assumed
 
-        let turns = [row(LOITER_TURNS, 3, 100.0)];
+        let turns = [row(mav_cmd::NAV_LOITER_TURNS, 3, 100.0)];
         let text = |value, source: &str| Some(FallbackValue { value, source: source.into() });
         assert_eq!(
             get(&turns, 0, "radius", PLANE),

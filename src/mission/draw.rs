@@ -613,7 +613,7 @@ impl PlanLayer {
             self.circle_alts.push(z);
             if let Some(way) = c.direction {
                 let arc = a.arcs.get(&c.index).filter(|_| c.kind == RadiusKind::Loiter);
-                let turned = |&[p, q]: &[LatLon; 2]| (bearing_deg(c.at, q) - bearing_deg(c.at, p) + 540.0).rem_euclid(360.0) - 180.0;
+                let turned = |&[p, q]: &[LatLon; 2]| mcs_geo::wrap180(bearing_deg(c.at, q) - bearing_deg(c.at, p));
                 let whole = if way == LoiterDirection::Ccw { -360.0 } else { 360.0 };
                 let flown = arc.and_then(|p| Some((bearing_deg(c.at, *p.first()?), p.array_windows().map(turned).sum())));
                 let (from, sweep) = flown.unwrap_or((0.0, whole));
@@ -821,7 +821,7 @@ impl PlanLayer {
         let mut points: Vec<LatLon> = rows.iter().map(|r| r.at()).filter(|p| placed(*p)).collect();
         points.sort_by(|a, b| a.0.total_cmp(&b.0));
         let near = |p: LatLon| {
-            let by = AT_WAYPOINT / 111_320.0;
+            let by = AT_WAYPOINT / mcs_geo::EQUATOR_M_PER_DEG;
             let from = points.partition_point(|q| q.0 < p.0 - by);
             points
                 .get(from..)

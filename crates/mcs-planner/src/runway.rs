@@ -177,7 +177,7 @@ pub fn end_labels(r: &Runway) -> [String; 2] {
     let Some((a, n, b)) = pair else {
         return [r.name.clone(), String::new()];
     };
-    let off = ((heading(r) - f64::from(n) * 10.0 + 540.0).rem_euclid(360.0) - 180.0).abs();
+    let off = mcs_geo::wrap180(heading(r) - f64::from(n) * 10.0).abs();
     if off <= 90.0 { [a, b] } else { [b, a] }
 }
 

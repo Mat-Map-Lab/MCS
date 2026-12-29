@@ -9,9 +9,12 @@
 pub mod contour;
 mod loiters;
 
+pub use mcs_mission::mav_cmd::DO_SET_CAM_TRIGG_DIST as CAM_TRIGG_DIST;
 use std::f64::consts::{PI, TAU};
 
+use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd::{DO_CHANGE_SPEED as CHANGE_SPEED, NAV_WAYPOINT};
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyContour, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
@@ -100,7 +103,6 @@ const CIRCLE_CORNERS: usize = 36;
 
 /// Meters east, north.
 type Xy = [f64; 2];
-const M_PER_DEG: f64 = 111_319.49;
 
 struct Frame {
     lat0: f64,
@@ -1384,10 +1386,6 @@ fn fly_area(poly: &[Xy], disc: Option<Disc>, s: &SurveySettings, margin: f64, fr
 }
 
 // ---------------------------------------------------------------- mission items
-
-pub const CAM_TRIGG_DIST: u16 = 206;
-const NAV_WAYPOINT: u16 = 16;
-const CHANGE_SPEED: u16 = 178;
 
 /// The survey as mission items: a waypoint per path point, and with a camera distance
 /// DO_SET_CAM_TRIGG_DIST right after the first waypoint and DO_SET_CAM_TRIGG_DIST 0 after the last.

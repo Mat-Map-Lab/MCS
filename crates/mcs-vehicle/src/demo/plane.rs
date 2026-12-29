@@ -4,7 +4,8 @@
 
 use std::collections::HashMap;
 
-use mcs_mission::MissionItem;
+use mcs_geo::{EQUATOR_M_PER_DEG as M_PER_DEG, wrap180};
+use mcs_mission::{MissionItem, mav_cmd, mav_frame};
 
 use super::params::Params;
 
@@ -14,7 +15,6 @@ pub const HOME: (f64, f64, f64) = (41.8594298, -87.6086869, 181.1);
 pub const WIND: (f64, f64) = (250.0, 4.0);
 const G: f64 = 9.81;
 pub const MAX_BANK: f64 = 45.0;
-const M_PER_DEG: f64 = 111_320.0;
 
 /// ArduPlane's mode numbers.
 pub mod mode {
@@ -27,28 +27,6 @@ pub mod mode {
     pub const GUIDED: u32 = 15;
     /// The ones it flies: no Q modes, it isn't a VTOL.
     pub const ALL: [u32; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 15];
-}
-
-/// MAV_CMD numbers.
-mod cmd {
-    pub const WAYPOINT: u16 = 16;
-    pub const LOITER_UNLIM: u16 = 17;
-    pub const LOITER_TURNS: u16 = 18;
-    pub const LOITER_TIME: u16 = 19;
-    pub const RTL: u16 = 20;
-    pub const LAND: u16 = 21;
-    pub const TAKEOFF: u16 = 22;
-    pub const LOITER_TO_ALT: u16 = 31;
-    /// Up to here they go somewhere; the rest are done at once.
-    pub const LAST_NAV: u16 = 95;
-    pub const DO_JUMP: u16 = 177;
-}
-
-/// MAV_FRAME_GLOBAL: above sea level.
-const ABSOLUTE: u8 = 0;
-
-fn wrap180(a: f64) -> f64 {
-    (a + 180.0).rem_euclid(360.0) - 180.0
 }
 
 /// `m` meters along `bearing`. The earth is flat: the demo stays within a few km.
@@ -174,7 +152,7 @@ impl Plane {
 
     /// In the air on its way to the first waypoint: something to watch from the start.
     pub fn fly(&mut self, mission: Vec<MissionItem>, p: &Params) {
-        self.current = mission.iter().position(|i| i.command == cmd::WAYPOINT).map_or(1, |i| i + 1);
+        self.current = mission.iter().position(|i| i.command == mav_cmd::NAV_WAYPOINT).map_or(1, |i| i + 1);
         if let Some(wp) = mission.get(self.current - 1) {
             self.heading = toward(self.at, (wp.x, wp.y)).1;
         }
@@ -424,14 +402,18 @@ impl Plane {
                 self.set_mode(mode::RTL);
                 return self.guidance(p);
             };
-            let alt = if item.frame == ABSOLUTE { item.z } else { self.home.2 + item.z };
+            let alt = if item.frame == mav_frame::GLOBAL { item.z } else { self.home.2 + item.z };
             let to = (item.x, item.y);
             let (d, bearing) = toward(self.at, to);
             match item.command {
-                cmd::TAKEOFF if self.alt < alt - 2.0 => return Some(Target { course: self.heading, alt }),
-                cmd::TAKEOFF => self.done(d, &item),
-                cmd::LOITER_UNLIM | cmd::LOITER_TURNS | cmd::LOITER_TIME | cmd::LOITER_TO_ALT => {
-                    let r = if item.command == cmd::LOITER_TO_ALT { item.param2 } else { item.param3 };
+                mav_cmd::NAV_TAKEOFF if self.alt < alt - 2.0 => return Some(Target { course: self.heading, alt }),
+                mav_cmd::NAV_TAKEOFF => self.done(d, &item),
+                mav_cmd::NAV_LOITER_UNLIM | mav_cmd::NAV_LOITER_TURNS | mav_cmd::NAV_LOITER_TIME | mav_cmd::NAV_LOITER_TO_ALT => {
+                    let r = if item.command == mav_cmd::NAV_LOITER_TO_ALT {
+                        item.param2
+                    } else {
+                        item.param3
+                    };
                     let orbit = Orbit {
                         at: to,
                         radius: if r == 0.0 { loiter_radius(p) } else { r.abs() },
@@ -443,9 +425,9 @@ impl Plane {
                     }
                     let lap = std::f64::consts::TAU * orbit.radius / p.get("AIRSPEED_CRUISE").max(1.0);
                     let over = self.loiter_since.map(|t| self.time - t).is_some_and(|so_far| match item.command {
-                        cmd::LOITER_TIME => so_far >= item.param1,
-                        cmd::LOITER_TURNS => so_far >= item.param1 * lap,
-                        cmd::LOITER_TO_ALT => (self.alt - alt).abs() < 5.0,
+                        mav_cmd::NAV_LOITER_TIME => so_far >= item.param1,
+                        mav_cmd::NAV_LOITER_TURNS => so_far >= item.param1 * lap,
+                        mav_cmd::NAV_LOITER_TO_ALT => (self.alt - alt).abs() < 5.0,
                         _ => false,
                     });
                     if !over {
@@ -453,7 +435,7 @@ impl Plane {
                     }
                     self.done(d, &item);
                 }
-                cmd::DO_JUMP => {
+                mav_cmd::DO_JUMP => {
                     let to = item.param1 as usize;
                     let left = *self.jumps.entry(self.current).or_insert(item.param2 as i64);
                     if left != 0 && (1..=self.mission.len()).contains(&to) {
@@ -465,16 +447,16 @@ impl Plane {
                         self.current += 1;
                     }
                 }
-                cmd::RTL => {
+                mav_cmd::NAV_RETURN_TO_LAUNCH => {
                     self.set_mode(mode::RTL);
                     return self.guidance(p);
                 }
-                cmd::LAND => {
+                mav_cmd::NAV_LAND => {
                     // Down a slope of 3°, from wherever it is.
                     let alt = alt + d * 3f64.to_radians().tan() - 1.0;
                     return Some(self.straight(d, bearing, alt.min(self.alt)));
                 }
-                c if c > cmd::LAST_NAV || (item.x == 0.0 && item.y == 0.0) => self.current += 1,
+                c if c > mav_cmd::NAV_LAST || (item.x == 0.0 && item.y == 0.0) => self.current += 1,
                 _ if d < p.get("WP_RADIUS") => self.done(d, &item),
                 _ => {
                     let alt = self.other_alt.unwrap_or(alt);
@@ -536,16 +518,61 @@ fn loiter_radius(p: &Params) -> f64 {
 /// As ArduPilot's "Mission: 3 WP" names them.
 fn name(command: u16) -> String {
     let known = match command {
-        cmd::WAYPOINT => "WP",
-        cmd::LOITER_UNLIM => "LoitUnlim",
-        cmd::LOITER_TURNS => "LoitTurns",
-        cmd::LOITER_TIME => "LoitTime",
-        cmd::RTL => "RTL",
-        cmd::LAND => "Land",
-        cmd::TAKEOFF => "Takeoff",
-        cmd::LOITER_TO_ALT => "LoitAltitude",
-        cmd::DO_JUMP => "Jump",
+        mav_cmd::NAV_WAYPOINT => "WP",
+        mav_cmd::NAV_LOITER_UNLIM => "LoitUnlim",
+        mav_cmd::NAV_LOITER_TURNS => "LoitTurns",
+        mav_cmd::NAV_LOITER_TIME => "LoitTime",
+        mav_cmd::NAV_RETURN_TO_LAUNCH => "RTL",
+        mav_cmd::NAV_LAND => "Land",
+        mav_cmd::NAV_TAKEOFF => "Takeoff",
+        mav_cmd::NAV_LOITER_TO_ALT => "LoitAltitude",
+        mav_cmd::DO_JUMP => "Jump",
         c => return format!("Cmd {c}"),
     };
     known.into()
+}
+
+#[cfg(test)]
+mod tests {
+    use mavlink::dialects::ardupilotmega::{MavCmd, MavFrame};
+    use mcs_mission::{mav_cmd, mav_frame};
+
+    #[test]
+    fn mcs_missions_numbers_are_mavlinks() {
+        macro_rules! same {
+            ($($ours:ident = $theirs:ident),* $(,)?) => { $(assert_eq!(u32::from(mav_cmd::$ours), MavCmd::$theirs as u32, stringify!($ours));)* };
+        }
+        same!(
+            NAV_WAYPOINT = MAV_CMD_NAV_WAYPOINT,
+            NAV_LOITER_UNLIM = MAV_CMD_NAV_LOITER_UNLIM,
+            NAV_LOITER_TURNS = MAV_CMD_NAV_LOITER_TURNS,
+            NAV_LOITER_TIME = MAV_CMD_NAV_LOITER_TIME,
+            NAV_RETURN_TO_LAUNCH = MAV_CMD_NAV_RETURN_TO_LAUNCH,
+            NAV_LAND = MAV_CMD_NAV_LAND,
+            NAV_TAKEOFF = MAV_CMD_NAV_TAKEOFF,
+            NAV_CONTINUE_AND_CHANGE_ALT = MAV_CMD_NAV_CONTINUE_AND_CHANGE_ALT,
+            NAV_LOITER_TO_ALT = MAV_CMD_NAV_LOITER_TO_ALT,
+            NAV_SPLINE_WAYPOINT = MAV_CMD_NAV_SPLINE_WAYPOINT,
+            NAV_VTOL_TAKEOFF = MAV_CMD_NAV_VTOL_TAKEOFF,
+            NAV_VTOL_LAND = MAV_CMD_NAV_VTOL_LAND,
+            NAV_LAST = MAV_CMD_NAV_LAST,
+            DO_JUMP = MAV_CMD_DO_JUMP,
+            DO_CHANGE_SPEED = MAV_CMD_DO_CHANGE_SPEED,
+            DO_SET_CAM_TRIGG_DIST = MAV_CMD_DO_SET_CAM_TRIGG_DIST,
+            PREFLIGHT_REBOOT_SHUTDOWN = MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN,
+            NAV_FENCE_RETURN_POINT = MAV_CMD_NAV_FENCE_RETURN_POINT,
+            NAV_FENCE_POLYGON_VERTEX_INCLUSION = MAV_CMD_NAV_FENCE_POLYGON_VERTEX_INCLUSION,
+            NAV_FENCE_POLYGON_VERTEX_EXCLUSION = MAV_CMD_NAV_FENCE_POLYGON_VERTEX_EXCLUSION,
+            NAV_FENCE_CIRCLE_INCLUSION = MAV_CMD_NAV_FENCE_CIRCLE_INCLUSION,
+            NAV_FENCE_CIRCLE_EXCLUSION = MAV_CMD_NAV_FENCE_CIRCLE_EXCLUSION,
+            NAV_RALLY_POINT = MAV_CMD_NAV_RALLY_POINT,
+        );
+        for (ours, theirs) in [
+            (mav_frame::GLOBAL, MavFrame::MAV_FRAME_GLOBAL),
+            (mav_frame::GLOBAL_RELATIVE_ALT, MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT),
+            (mav_frame::GLOBAL_TERRAIN_ALT, MavFrame::MAV_FRAME_GLOBAL_TERRAIN_ALT),
+        ] {
+            assert_eq!(u32::from(ours), theirs as u32);
+        }
+    }
 }

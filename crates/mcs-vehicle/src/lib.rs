@@ -10,6 +10,7 @@
 extern crate mcs_web_std as std;
 
 pub mod adsb;
+pub mod ardupilot;
 pub mod calibration;
 pub mod dataflash_playback;
 #[cfg(any(test, target_arch = "wasm32"))]

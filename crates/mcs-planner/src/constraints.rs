@@ -11,6 +11,8 @@
 
 use mcs_mission::missionfile::LockAttr;
 
+use mcs_geo::{M_PER_DEG, wrap180};
+
 use super::geo::{EARTH_M as R, bearing_deg, distance_m};
 use crate::plan::{ABSOLUTE, RELATIVE, TERRAIN};
 
@@ -86,7 +88,6 @@ pub struct Solved {
     pub moved: Vec<usize>,
 }
 
-const M_PER_DEG: f64 = R * std::f64::consts::PI / 180.0;
 /// Movement weights: what an edit prefers to move costs little, a drag target a lot.
 const W_NORMAL: f64 = 1.0;
 const W_CHEAP: f64 = 1e-6;
@@ -122,10 +123,6 @@ pub fn alt_offsets(a: u8, b: u8, home_alt: Option<f64>) -> Option<(f64, f64)> {
         false if a == b => Some((0.0, 0.0)),
         false => off(a).zip(off(b)),
     }
-}
-
-fn wrap180(d: f64) -> f64 {
-    (d + 180.0).rem_euclid(360.0) - 180.0
 }
 
 // ---------------------------------------------------------------- derivatives

@@ -10,12 +10,14 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 
 use super::geo::{LatLon, bearing_deg, destination, distance_m, great_circle_point, home_set, wrap_lon};
 use super::jumps::JumpLine;
 use super::radii::{LoiterDirection, RadiusCircle, RadiusKind, next_waypoint, tangent_exit};
-use super::spline::{SPLINE_WAYPOINT, SplineEnd, flown_through, spline_curve};
+use super::spline::{SplineEnd, flown_through, spline_curve};
+use crate::ardupilot::{copter, plane};
 use crate::plan::{ABSOLUTE, Item, RELATIVE, TERRAIN, get_field, has_position};
 
 /// One end of a leg, as the mission stores it.
@@ -269,9 +271,6 @@ pub fn lowest_clearance(samples: &[Sample], z: &[f64], ground: &[Option<f64>], c
     Some(Clearance { m, lowest: spot(q), impacts })
 }
 
-/// ArduPlane's ALT_SLOPE_MIN default (m): a smaller altitude change isn't sloped.
-pub const ALT_SLOPE_MIN_DEFAULT: f64 = 15.0;
-
 /// A plane takes a descent under ALT_SLOPE_MIN (or any, when that is <= 0) at once: `z` becomes the
 /// lower altitude all along. `slope_min` None: not a plane.
 pub fn drop_small_descent(z: &mut [f64], slope_min: Option<f64>) {
@@ -327,12 +326,6 @@ pub fn above_home_leg(a: &LegEnd, b: &LegEnd, samples: &[Sample], ground: &[Opti
 }
 
 // ---------------------------------------------------------------- the mission as flown
-
-const LOITER_TURNS: u16 = 18;
-const LOITER_TO_ALT: u16 = 31;
-/// Flown to at the altitude it is at, then straight down.
-const VTOL_LAND: u16 = 85;
-pub const RTL: u16 = 20;
 
 /// Takeoff and land items: their legs leave or reach the ground on purpose.
 pub fn is_ground_end(command: u16) -> bool {
@@ -410,7 +403,7 @@ pub fn loiter_paths(rows: &[Item], family: u8, circles: &[RadiusCircle]) -> Loit
         let mut l = LoiterPath {
             circle: *c,
             exit: None,
-            turns: field("turns").filter(|n| family == PLANE && it.command == LOITER_TURNS && (0.0..1.0).contains(n)),
+            turns: field("turns").filter(|n| family == PLANE && it.command == mav_cmd::NAV_LOITER_TURNS && (0.0..1.0).contains(n)),
             on_tangent: field("exitTangent").is_some_and(|v| v != 0.0),
             crosses: family == PLANE,
         };
@@ -453,15 +446,6 @@ pub struct VehicleModel<'a> {
     pub rally: &'a [Item],
 }
 
-/// Defaults until read: ArduPlane's ALT_HOLD_RTL (cm above home), ArduCopter's RTL_ALT_M (m above
-/// home) and RTL_CONE_SLOPE.
-const ALT_HOLD_RTL_CM: f64 = 10_000.0;
-const RTL_ALT_M: f64 = 15.0;
-const RTL_CONE_SLOPE: f64 = 3.0;
-/// ArduCopter: the lowest RTL altitude (m), and the least cone slope it uses.
-const RTL_ALT_MIN_M: f64 = 0.3;
-const RTL_MIN_CONE_SLOPE: f64 = 0.5;
-
 /// Where a RETURN_TO_LAUNCH goes (AP_Rally): the nearest rally point (with its index), or home when
 /// there is none, it is farther than RALLY_LIMIT_KM (0: no limit), or home counts
 /// (RALLY_INCL_HOME) and is nearer.
@@ -502,7 +486,7 @@ pub fn rtl_leg(from: &LegEnd, home: &LegEnd, v: &VehicleModel) -> Option<(LegEnd
         rally,
     );
     if v.family == PLANE {
-        let cm = (v.param)("ALT_HOLD_RTL").unwrap_or(ALT_HOLD_RTL_CM);
+        let cm = (v.param)("ALT_HOLD_RTL").unwrap_or(plane::ALT_HOLD_RTL_CM);
         return Some(match rally {
             Some(_) => (*from, end, rally),
             None if cm < 0.0 => keep,
@@ -511,14 +495,17 @@ pub fn rtl_leg(from: &LegEnd, home: &LegEnd, v: &VehicleModel) -> Option<(LegEnd
     }
     // Copter 4.7 renamed the parameters in cm to ones in m.
     let meters = |m: &str, cm: &str| (v.param)(m).or_else(|| (v.param)(cm).map(|c| c / 100.0));
-    let rtl_alt = meters("RTL_ALT_M", "RTL_ALT").unwrap_or(RTL_ALT_M);
+    let rtl_alt = meters("RTL_ALT_M", "RTL_ALT").unwrap_or(copter::RTL_ALT_M);
     let climb_min = meters("RTL_CLIMB_MIN_M", "RTL_CLIMB_MIN").unwrap_or(0.0);
-    let slope = (v.param)("RTL_CONE_SLOPE").unwrap_or(RTL_CONE_SLOPE);
-    let cone = (slope >= RTL_MIN_CONE_SLOPE).then(|| distance_m(from.at, end.at) * slope);
+    let slope = (v.param)("RTL_CONE_SLOPE").unwrap_or(copter::RTL_CONE_SLOPE);
+    let cone = (slope >= copter::RTL_MIN_CONE_SLOPE).then(|| distance_m(from.at, end.at) * slope);
     let level = |alt, frame| Some((LegEnd::new(from.at, alt, frame), LegEnd::new(end.at, alt, frame), rally));
     if (v.param)("RTL_ALT_TYPE") == Some(1.0) {
         // Its own height above the ground isn't known here: the least it flies.
-        return level(cone.map_or(rtl_alt.max(RTL_ALT_MIN_M), |c| rtl_alt.min(c.max(RTL_ALT_MIN_M))), TERRAIN);
+        return level(
+            cone.map_or(rtl_alt.max(copter::RTL_ALT_MIN_M), |c| rtl_alt.min(c.max(copter::RTL_ALT_MIN_M))),
+            TERRAIN,
+        );
     }
     let above_home = |e: &LegEnd| match e.frame {
         ABSOLUTE => Some(e.alt - home.alt),
@@ -527,7 +514,7 @@ pub fn rtl_leg(from: &LegEnd, home: &LegEnd, v: &VehicleModel) -> Option<(LegEnd
     };
     // A Terrain altitude can't be compared with those here: kept.
     let Some(own) = above_home(from) else { return Some(keep) };
-    let least = RTL_ALT_MIN_M.max(own + climb_min.max(0.0));
+    let least = copter::RTL_ALT_MIN_M.max(own + climb_min.max(0.0));
     let target = rally.and_then(|_| above_home(&end)).unwrap_or(0.0).max(0.0);
     let alt = target.max(rtl_alt).max(least);
     level(cone.map_or(alt, |c| alt.min(c.max(least))).max(own), RELATIVE)
@@ -609,7 +596,7 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
             i = target;
             continue;
         }
-        if it.command == RTL {
+        if it.command == mav_cmd::NAV_RETURN_TO_LAUNCH {
             let from = prev.as_ref().filter(|p| p.row.is_some());
             if let (Some(p), Some(h), Some(v)) = (from, &home, vehicle)
                 && let Some((a, b, rally)) = rtl_leg(&p.end, h, v)
@@ -645,7 +632,8 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
                 };
                 let assumed = l.is_some_and(|l| l.circle.assumed);
                 if let Some(p) = &prev {
-                    let hold = matches!(it.command, LOITER_TO_ALT | VTOL_LAND);
+                    // A VTOL_LAND is flown to at the altitude it is at, then straight down.
+                    let hold = matches!(it.command, mav_cmd::NAV_LOITER_TO_ALT | mav_cmd::NAV_VTOL_LAND);
                     let b = LegEnd {
                         at: entry.map_or(end.at, |e| e.0),
                         hold,
@@ -683,7 +671,7 @@ pub fn flown_visits(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine
 
 /// A copter's spline waypoints: the leg to each is a curve, aimed on toward the leg after it.
 fn curve_splines(legs: &mut [Visit], rows: &[Item]) {
-    let is_spline = |v: &Visit| !v.rtl && rows.get(v.to).is_some_and(|r| r.item.command == SPLINE_WAYPOINT);
+    let is_spline = |v: &Visit| !v.rtl && rows.get(v.to).is_some_and(|r| r.item.command == mav_cmd::NAV_SPLINE_WAYPOINT);
     let through = |row: Option<usize>| row.and_then(|r| rows.get(r)).is_some_and(|r| flown_through(&r.item));
     let end = |e: &LegEnd, spline, through| SplineEnd {
         at: e.at,
@@ -714,8 +702,11 @@ fn curve_splines(legs: &mut [Visit], rows: &[Item]) {
 pub fn reached_rows(home: Option<&MissionItem>, rows: &[Item], visits: &[Visit]) -> BTreeSet<usize> {
     let mut out: BTreeSet<usize> = visits.iter().map(|v| v.to).collect();
     if home_set(home).is_none() {
-        let first = rows.iter().enumerate().find(|(_, r)| has_position(&r.item) || r.item.command == RTL);
-        out.extend(first.filter(|(_, r)| r.item.command != RTL).map(|(i, _)| i));
+        let first = rows
+            .iter()
+            .enumerate()
+            .find(|(_, r)| has_position(&r.item) || r.item.command == mav_cmd::NAV_RETURN_TO_LAUNCH);
+        out.extend(first.filter(|(_, r)| r.item.command != mav_cmd::NAV_RETURN_TO_LAUNCH).map(|(i, _)| i));
     }
     out
 }
@@ -752,7 +743,7 @@ pub fn loiters_of(home: Option<&MissionItem>, rows: &[Item], circles: &[RadiusCi
     let want = |c: &RadiusCircle| {
         let it = &rows.get(c.index)?.item;
         let at = LegEnd::of(it);
-        let arrivals = visits.iter().filter(|v| it.command == LOITER_TO_ALT && v.to == c.index);
+        let arrivals = visits.iter().filter(|v| it.command == mav_cmd::NAV_LOITER_TO_ALT && v.to == c.index);
         let from: Vec<LegEnd> = arrivals.map(|v| v.a).collect();
         let any = |f: fn(u8) -> bool| f(at.frame) || from.iter().any(|e| f(e.frame));
         Some(LoiterWant {
@@ -829,8 +820,7 @@ pub fn legs_of(rows: &[Item], visits: &[Visit], check: bool) -> Vec<Want> {
     let mut had = HashSet::new();
     let mut out = Vec::new();
     // A row that isn't there counts as a waypoint, so its legs are checked against the ground.
-    const WAYPOINT: u16 = 16;
-    let command = |r: usize| rows.get(r).map_or(WAYPOINT, |r| r.item.command);
+    let command = |r: usize| rows.get(r).map_or(mav_cmd::NAV_WAYPOINT, |r| r.item.command);
     let key = |e: &LegEnd| (e.at.0.to_bits(), e.at.1.to_bits(), e.alt.to_bits(), e.frame, e.hold);
     for v in visits {
         let to = v.jump.unwrap_or(v.to);
@@ -845,7 +835,7 @@ pub fn legs_of(rows: &[Item], visits: &[Visit], check: bool) -> Vec<Want> {
         let follows = !v.b.hold && v.b.frame == TERRAIN;
         let terrain = v.a.frame == TERRAIN || v.b.frame == TERRAIN;
         let from_air = from.is_some_and(|c| !is_ground_end(c) || is_takeoff(c));
-        let to_air = !is_ground_end(target) || target == VTOL_LAND;
+        let to_air = !is_ground_end(target) || target == mav_cmd::NAV_VTOL_LAND;
         let checked = check && from_air && to_air && !follows && (v.b.hold || matches!(v.b.frame, ABSOLUTE | RELATIVE));
         if terrain || checked {
             out.push(Want {
@@ -1354,7 +1344,13 @@ mod tests {
         land[0].item.command = 21;
         assert!(!has(&land, j));
         // A jump to a RETURN_TO_LAUNCH returns from there, and the mission ends.
-        let rows = [wp(40.0, -86.99, 100.0), cmd(177), wp(40.02, -86.99, 100.0), cmd(RTL), wp(40.03, -86.99, 100.0)];
+        let rows = [
+            wp(40.0, -86.99, 100.0),
+            cmd(177),
+            wp(40.02, -86.99, 100.0),
+            cmd(mav_cmd::NAV_RETURN_TO_LAUNCH),
+            wp(40.03, -86.99, 100.0),
+        ];
         let v = flown_visits(Some(&home()), &rows, &[jump(&rows, 1, 0, 3)], &none, Some(&model(PLANE)));
         assert_eq!(
             v.iter().map(|v| (v.from, v.to, v.rtl)).collect::<Vec<_>>(),
@@ -1479,7 +1475,7 @@ mod tests {
         assert!(wants(&rows, &circles, &[jump(&rows, 1, 0, 3)]).is_empty());
         // Without home the first item is reached with no leg in, unless the mission ended before it.
         assert!(reached_rows(None, &rows[2..], &[]).contains(&0));
-        assert!(reached_rows(None, &[cmd(RTL), rows[2].clone()], &[]).is_empty());
+        assert!(reached_rows(None, &[cmd(mav_cmd::NAV_RETURN_TO_LAUNCH), rows[2].clone()], &[]).is_empty());
     }
 
     #[test]
@@ -1534,7 +1530,7 @@ mod tests {
 
     #[test]
     fn the_leg_home() {
-        let rows = [wp(40.0, -86.99, 100.0), cmd(RTL), wp(40.02, -86.99, 100.0)];
+        let rows = [wp(40.0, -86.99, 100.0), cmd(mav_cmd::NAV_RETURN_TO_LAUNCH), wp(40.02, -86.99, 100.0)];
         let none = LoiterPaths::new();
         let legs = walk(&rows, &[], &none, Some(&model(PLANE)));
         assert!(legs.len() == 1 && legs[0].to == 1 && legs[0].checked);
@@ -1616,7 +1612,7 @@ mod tests {
 
     #[test]
     fn splines_are_checked_along_their_curve() {
-        let spline = |lat, lon| item(SPLINE_WAYPOINT, lat, lon, 100.0, RELATIVE);
+        let spline = |lat, lon| item(mav_cmd::NAV_SPLINE_WAYPOINT, lat, lon, 100.0, RELATIVE);
         let none = LoiterPaths::new();
         let rows = [wp(40.01, -87.0, 100.0), spline(40.01, -86.98), wp(39.99, -86.98, 100.0)];
         let off = |family| {
@@ -1661,7 +1657,7 @@ mod tests {
             wp(40.0, -87.01, 100.0),
             item(18, 40.0, -86.99, 100.0, RELATIVE),
             wp(40.02, -86.99, 100.0),
-            cmd(RTL),
+            cmd(mav_cmd::NAV_RETURN_TO_LAUNCH),
         ];
         let c = RadiusCircle {
             assumed: true,
@@ -1669,7 +1665,7 @@ mod tests {
         };
         let legs = walk(&rows, &[], &paths(&[c], false), Some(&model(PLANE)));
         assert_eq!(legs.iter().filter(|w| w.assumed).map(|w| w.to).collect::<Vec<_>>(), [1, 2]);
-        let rows = [rows[0].clone(), rows[1].clone(), cmd(RTL)];
+        let rows = [rows[0].clone(), rows[1].clone(), cmd(mav_cmd::NAV_RETURN_TO_LAUNCH)];
         assert!(to(&walk(&rows, &[], &paths(&[c], false), Some(&model(PLANE))), 2).assumed);
     }
 

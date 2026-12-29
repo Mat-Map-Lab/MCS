@@ -33,6 +33,8 @@
 
 use std::time::Duration;
 
+use crate::ardupilot;
+
 use mavlink::dialects::ardupilotmega::{self as apm, MavCmd};
 use serde::{Deserialize, Serialize};
 
@@ -375,12 +377,6 @@ pub enum SetupCommand {
     },
 }
 
-/// MAV_CMD_FLASH_BOOTLOADER's magic number (param 5).
-pub const FLASH_BOOTLOADER_MAGIC: f32 = 290_876.0;
-
-/// ArduPilot's longest motor test, in seconds (MOTOR_TEST_TIMEOUT_SEC).
-pub const MOTOR_TEST_MAX_S: f32 = 600.0;
-
 /// The manual throttle's PWM range, µs: what ArduPilot's servo parameters allow for MAX and TRIM
 /// (SERVOn_MAX, SERVOn_TRIM: 800-2200).
 pub const MOTOR_PWM_RANGE: (f32, f32) = (800.0, 2200.0);
@@ -420,7 +416,11 @@ impl SetupCommand {
                     f32::from(motor.max(1)),
                     0.,
                     if throttle.is_finite() { throttle.clamp(0., 100.) } else { 0. },
-                    if duration.is_finite() { duration.clamp(0., MOTOR_TEST_MAX_S) } else { 0. },
+                    if duration.is_finite() {
+                        duration.clamp(0., ardupilot::copter::MOTOR_TEST_MAX_S)
+                    } else {
+                        0.
+                    },
                     f32::from(count),
                     0.,
                     0.,
@@ -437,7 +437,11 @@ impl SetupCommand {
                     } else {
                         MOTOR_PWM_RANGE.0
                     },
-                    if timeout.is_finite() { timeout.clamp(0., MOTOR_TEST_MAX_S) } else { 0. },
+                    if timeout.is_finite() {
+                        timeout.clamp(0., ardupilot::copter::MOTOR_TEST_MAX_S)
+                    } else {
+                        0.
+                    },
                     1.,
                     0.,
                     0.,
@@ -446,7 +450,7 @@ impl SetupCommand {
             // A 0 s test of one motor: the autopilot stops the test on its next loop, also in
             // the middle of a sequence (the new count of 1 replaces the old).
             Self::MotorTestStop => (MavCmd::MAV_CMD_DO_MOTOR_TEST, p([1., 0., 0., 0., 1., 0., 0.])),
-            Self::FlashBootloader => (MavCmd::MAV_CMD_FLASH_BOOTLOADER, p([0., 0., 0., 0., FLASH_BOOTLOADER_MAGIC, 0., 0.])),
+            Self::FlashBootloader => (MavCmd::MAV_CMD_FLASH_BOOTLOADER, p([0., 0., 0., 0., ardupilot::FLASH_BOOTLOADER_MAGIC, 0., 0.])),
             // P1 RC_TYPE_SPEKTRUM, P2 RC_SUB_TYPE.
             Self::SpektrumBind { protocol } => (MavCmd::MAV_CMD_START_RX_PAIR, p([0., protocol.sub_type(), 0., 0., 0., 0., 0.])),
             Self::RcFast { .. } => return None,
@@ -556,7 +560,7 @@ mod tests {
         }
         .command_long()
         .unwrap();
-        assert_eq!(&p[..4], &[1., 0., 100., MOTOR_TEST_MAX_S]);
+        assert_eq!(&p[..4], &[1., 0., 100., ardupilot::copter::MOTOR_TEST_MAX_S]);
         let (_, p) = SetupCommand::MotorTest {
             motor: 1,
             throttle: f32::NAN,

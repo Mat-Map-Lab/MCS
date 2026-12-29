@@ -13,6 +13,7 @@ use mcs_ui::tr;
 use std::time::{Duration, Instant};
 
 use egui::{self, Align2, Color32, Context, FontId, Rect, RichText, Sense, Shape, Slider, Stroke, TextEdit, Ui, pos2, vec2};
+use mcs_vehicle::ardupilot;
 use mcs_vehicle::calibration::SetupCommand;
 use mcs_vehicle::modes::Firmware;
 
@@ -25,12 +26,6 @@ use mcs_ui::job::Job;
 use mcs_ui::theme::{self, Theme};
 use mcs_ui::toast;
 
-/// Longest test per motor, s: ArduCopter's (calibration.rs MOTOR_TEST_MAX_S), ArduPlane's
-/// (QuadPlane, MOTOR_TEST_TIMEOUT_MS_MAX).
-const MAX_COPTER: f64 = 600.0;
-const MAX_PLANE: f64 = 30.0;
-/// ArduPlane runs at most this many motors in one sequence.
-const PLANE_SEQUENCE: u8 = 8;
 /// Still armed this long after Stop: not confirmed.
 const CONFIRM: Duration = Duration::from_millis(4000);
 
@@ -379,7 +374,11 @@ impl MotorTest {
         let t = now.t;
         let sysid = cx.vehicle.map(|v| v.sysid);
         let armed = cx.vehicle.is_some_and(|v| v.armed);
-        let max = if now.plane { MAX_PLANE } else { MAX_COPTER };
+        let max = if now.plane {
+            f64::from(ardupilot::plane::MOTOR_TEST_MAX_S)
+        } else {
+            f64::from(ardupilot::copter::MOTOR_TEST_MAX_S)
+        };
         kit::section(ui, tr!("Test"), |ui| {
             let (throttle, each) = (number(&self.throttle), number(&self.duration));
             let throttle_ok = (0.0..=100.0).contains(&throttle);
@@ -436,7 +435,11 @@ impl MotorTest {
                 }
             });
             ui.horizontal_wrapped(|ui| {
-                let count = if now.plane { now.count.min(PLANE_SEQUENCE) } else { now.count };
+                let count = if now.plane {
+                    now.count.min(ardupilot::plane::MOTOR_TEST_MAX_COUNT)
+                } else {
+                    now.count
+                };
                 let why = why.or((count == 0).then_some(""));
                 let id = ("motorTestAll", sysid, throttle.to_bits(), each.to_bits());
                 let hint = tr!(

@@ -14,6 +14,7 @@ use std::rc::Rc;
 
 use mcs_mission::MissionItem;
 use mcs_mission::kml::Shape;
+use mcs_mission::mav_cmd::NAV_LOITER_TURNS as LOITER_TURNS;
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{MapOverlay, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
@@ -35,8 +36,6 @@ pub struct RowMaker<'a> {
     /// survey has its own.
     pub loiter_radius: f64,
 }
-
-const LOITER_TURNS: u16 = 18;
 
 impl RowMaker<'_> {
     fn row(&mut self, item: MissionItem, uid: Option<Uid>, survey: u32) -> Item {

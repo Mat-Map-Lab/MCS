@@ -6,14 +6,13 @@
 //! round, a leg of its own, on to the exit point when it has one.
 
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 
 use super::geo::{LatLon, bearing_deg, distance_m, home_set};
 use super::ground_check::GroundAt;
 use super::jumps::JumpLine;
 use super::terrain_legs::*;
 use crate::plan::{ABSOLUTE, Item, TERRAIN};
-
-const LOITER_TO_ALT: u16 = 31;
 
 #[derive(Clone, PartialEq, Debug)]
 pub struct RouteLeg {
@@ -96,7 +95,7 @@ pub fn route_legs(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine],
             jump: None,
             rtl: false,
             lap: true,
-            from_arrival: it.command == LOITER_TO_ALT,
+            from_arrival: it.command == mav_cmd::NAV_LOITER_TO_ALT,
             curve_id: None,
         };
         s0 += lap.length();
@@ -468,7 +467,13 @@ mod tests {
             param: &|_| None,
             rally: &[],
         };
-        let l = route_legs(Some(&home()), &[wp(40.0, -86.99, 110.0), cmd(RTL)], &[], &LoiterPaths::new(), Some(&v));
+        let l = route_legs(
+            Some(&home()),
+            &[wp(40.0, -86.99, 110.0), cmd(mav_cmd::NAV_RETURN_TO_LAUNCH)],
+            &[],
+            &LoiterPaths::new(),
+            Some(&v),
+        );
         assert!(l[1].rtl && l[1].slope_drop);
     }
 

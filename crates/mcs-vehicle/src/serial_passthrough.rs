@@ -25,6 +25,7 @@ use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::MavMessage;
 use serde::{Deserialize, Serialize};
 
+use crate::ardupilot;
 use crate::hub::{Hub, Subscription};
 use crate::link::LinkConfig;
 use crate::modes::Firmware;
@@ -33,11 +34,8 @@ use crate::params::{self, id_str};
 const PASS1: &str = "SERIAL_PASS1";
 const PASS2: &str = "SERIAL_PASS2";
 const TIMEOUT: &str = "SERIAL_PASSTIMO";
-/// SERIALn_PROTOCOL of a board's second USB port as ArduPilot sets it up (SLCAN).
-const PROTOCOL_SLCAN: f64 = 22.0;
 
-/// SERIAL_PASSTIMO's documented top, s.
-pub const MAX_TIMEOUT_S: u8 = 120;
+pub const MAX_TIMEOUT_S: u8 = ardupilot::SERIAL_PASSTIMO_MAX_S;
 /// Less leaves no time to open the port in the other program, s.
 pub const MIN_TIMEOUT_S: u8 = 10;
 
@@ -202,7 +200,7 @@ pub fn start(hub: &Hub, o: &PassthroughOptions, keep: &mut dyn FnMut(&[Passthrou
     params::read_one(hub, o.sysid, &format!("SERIAL{}_PROTOCOL", o.port)).map_err(|_| format!("This autopilot has no SERIAL{} port.", o.port))?;
     if let Some(n) = o.second_usb {
         let (protocol, _) = params::read_one(hub, o.sysid, &format!("SERIAL{n}_PROTOCOL"))?;
-        if !same(protocol, PROTOCOL_SLCAN) {
+        if !same(protocol, ardupilot::serial_protocol::SLCAN) {
             return Err(format!(
                 "SERIAL{n} isn't set to SLCAN (SERIAL{n}_PROTOCOL = {protocol}): MCS can't tell that it is the second USB port."
             ));

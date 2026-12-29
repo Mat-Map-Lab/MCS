@@ -7,10 +7,11 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use mcs_geo::ecef;
 use mcs_rtk::ntrip::{self, Caster};
 use mcs_rtk::packets::{rtcm_frame, ubx_frame};
+use mcs_rtk::ubx;
 use mcs_rtk::{RoverPosition, Rtk, RtkConnect, RtkSource, RtkState, RtkStatus, SurveyInSettings};
-use mcs_rtk::{geo, ubx};
 
 fn payload(number: u16, len: usize) -> Vec<u8> {
     let mut p = vec![0u8; len];
@@ -279,7 +280,7 @@ fn ublox_base_survey_in_from_start_to_finish() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let (next, go) = std::sync::mpsc::channel::<()>();
-    let here = geo::llh_to_ecef(41.8586, -87.6081, 150.25);
+    let here = ecef::llh_to_ecef(41.8586, -87.6081, 150.25);
     std::thread::spawn(move || {
         let (mut sock, _) = listener.accept().unwrap();
         sock.write_all(&nav_svin(0, [0.0; 3], 0.0, 0, false, true)).unwrap();

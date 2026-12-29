@@ -16,6 +16,7 @@ mod sightings;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{self as catalog, ParamMap};
 use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, PlanFile, PlanRow, Runway, RunwayApproach, Survey, SurveyStart};
 use mcs_mission::{Mission, MissionItem, MissionKind};
@@ -51,20 +52,15 @@ pub const FAMILY: Key<u8> = Key::new("plan.family", || catalog::PLANE);
 /// The list the Mission panel shows.
 const TAB: Key<MissionKind> = Key::new("plan.mode", || MissionKind::Mission);
 
-pub const RELATIVE: u8 = 3;
-pub const ABSOLUTE: u8 = 0;
-pub const TERRAIN: u8 = 10;
-const WAYPOINT: u16 = 16;
+pub use mcs_mission::mav_frame::{GLOBAL as ABSOLUTE, GLOBAL_RELATIVE_ALT as RELATIVE, GLOBAL_TERRAIN_ALT as TERRAIN};
 const WP_LOITER_RAD: &str = "WP_LOITER_RAD";
 
 /// The fence's and rally points' commands.
 pub mod cmd {
-    pub const RETURN: u16 = 5000;
-    pub const POLY_IN: u16 = 5001;
-    pub const POLY_OUT: u16 = 5002;
-    pub const CIRCLE_IN: u16 = 5003;
-    pub const CIRCLE_OUT: u16 = 5004;
-    pub const RALLY: u16 = 5100;
+    pub use mcs_mission::mav_cmd::{
+        NAV_FENCE_CIRCLE_EXCLUSION as CIRCLE_OUT, NAV_FENCE_CIRCLE_INCLUSION as CIRCLE_IN, NAV_FENCE_POLYGON_VERTEX_EXCLUSION as POLY_OUT,
+        NAV_FENCE_POLYGON_VERTEX_INCLUSION as POLY_IN, NAV_FENCE_RETURN_POINT as RETURN, NAV_RALLY_POINT as RALLY,
+    };
 }
 
 pub fn is_vertex(command: u16) -> bool {
@@ -382,7 +378,7 @@ fn with_defaults(mut it: MissionItem, family: u8) -> MissionItem {
 /// A waypoint with the planning defaults as they are now.
 pub fn new_waypoint(lat: f64, lon: f64, family: u8) -> MissionItem {
     let it = MissionItem {
-        command: WAYPOINT,
+        command: mav_cmd::NAV_WAYPOINT,
         frame: DEFAULT_FRAME.get(),
         ..MissionItem::home(lat, lon, DEFAULT_ALT.get())
     };
