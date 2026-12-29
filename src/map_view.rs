@@ -717,7 +717,7 @@ impl MapView {
             .collect();
     }
 
-    /// Where a point (altitude: m AMSL) is in the picture last drawn in `rect`.
+    /// Where a point (altitude: m MSL) is in the picture last drawn in `rect`.
     pub fn place(&self, rect: egui::Rect, ppp: f64, w: [f64; 2], alt: f64) -> Option<Pos2> {
         let Some(f) = self.frame.filter(|_| self.three_d.is_some()) else {
             let camera = self.camera;

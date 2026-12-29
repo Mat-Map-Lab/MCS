@@ -28,7 +28,7 @@ const MAX_CARRY_PITCH: f64 = 80.0;
 pub struct Fix {
     pub lat: f64,
     pub lon: f64,
-    /// m AMSL
+    /// m MSL
     pub alt: f64,
     /// North, east, down, m/s.
     pub velocity: [f64; 3],

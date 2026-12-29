@@ -34,8 +34,8 @@ pub struct Cursor {
     ground: Arc<Mutex<Option<Terrain>>>,
     /// Where the pictures' credit was drawn last.
     pub credit: Option<Rect>,
-    /// Where the tools were drawn last: the lines over the credit go beside them, not under them.
-    pub covered: Option<Rect>,
+    /// The top of the lines over the credit, as drawn last: the tools end above it.
+    pub top: Option<f32>,
 }
 
 /// Whose pictures these are, along the bottom of `rect`; where it was drawn.
@@ -169,15 +169,13 @@ impl Cursor {
         self.credit = Some(r);
         let mut bottom = r.top() - 3.0;
 
-        const LINES: f32 = 66.0;
-        let covered = self.covered.filter(|c| c.bottom() > bottom - LINES);
-        let left = covered.map_or(rect.left(), |c| c.right()) + 8.0;
+        let left = rect.left() + 8.0;
         let meters = |m: f64| u.format(Quantity::Alt, m, 0);
         let elevation = match (self.at, ground) {
             (None, _) => "—".into(),
             (_, None) => "…".into(),
-            (_, Some(Terrain::Height(h))) => tr!("{elevation} AMSL", elevation = meters(h)),
-            (_, Some(Terrain::Ocean)) => tr!("{elevation} AMSL (sea)", elevation = meters(0.0)),
+            (_, Some(Terrain::Height(h))) => tr!("{elevation} MSL", elevation = meters(h)),
+            (_, Some(Terrain::Ocean)) => tr!("{elevation} MSL (sea)", elevation = meters(0.0)),
             (_, Some(Terrain::Downloading)) => tr!("downloading terrain…").into(),
             (_, Some(Terrain::Offline)) => tr!("no terrain data (offline)").into(),
             (_, Some(Terrain::Missing)) if self.zoom.round() < FETCH_ZOOM => tr!("zoom in for terrain").into(),
@@ -193,6 +191,7 @@ impl Cursor {
             let r = Rect::from_min_size(pos2(left, bottom - g.size().y - 4.0), g.size() + vec2(10.0, 4.0));
             p.rect_filled(r, 3.0, back);
             p.galley(r.min + vec2(5.0, 2.0), g, text);
+            self.top = Some(r.top());
             bottom = r.top() - 3.0;
             let r = ui.interact(r, ui.scope_id().with(id), egui::Sense::hover());
             match self.at {
@@ -208,7 +207,7 @@ impl Cursor {
             }
         }
         if let Some(m) = meters_per_point {
-            scale(p, pos2(left, bottom), m);
+            self.top = Some(scale(p, pos2(left, bottom), m));
         }
     }
 }
@@ -241,8 +240,8 @@ fn round_number(most: f64) -> f64 {
     ten * [10.0, 5.0, 3.0, 2.0].into_iter().find(|n| d >= *n).unwrap_or(1.0)
 }
 
-/// A ruler of at most 100 points, its bottom left at `at`.
-fn scale(p: &egui::Painter, at: Pos2, m: f64) {
+/// A ruler of at most 100 points, its bottom left at `at`; its top.
+fn scale(p: &egui::Painter, at: Pos2, m: f64) -> f32 {
     let long = round_number(100.0 * m);
     let text = if long >= 1000.0 {
         format!("{} km", long / 1000.0)
@@ -255,6 +254,7 @@ fn scale(p: &egui::Painter, at: Pos2, m: f64) {
     p.galley(pos2(r.left() + 5.0, r.top() + 1.0), g, Color32::from_gray(230));
     let line = [r.left_top(), r.left_bottom(), r.right_bottom(), r.right_top()];
     p.add(egui::Shape::line(line.to_vec(), Stroke::new(2.0, Color32::from_gray(200))));
+    r.top()
 }
 
 #[cfg(test)]

@@ -44,7 +44,7 @@ const MAX_BYTES: u64 = 4 << 20;
 /// A tile: level, column, row.
 pub type TileKey = (u32, u32, u32);
 
-/// A tile's heights, m AMSL, [`TILE_PX`]² rows north → south (sea floor as negative heights).
+/// A tile's heights, m MSL, [`TILE_PX`]² rows north → south (sea floor as negative heights).
 pub struct Heights {
     data: Vec<f32>,
 }
@@ -838,7 +838,7 @@ pub(crate) mod tests {
     fn downloads_from_aws() {
         let dir = scratch("live");
         let t = TerrainTiles::new(dir.clone());
-        // Meigs Field, Chicago: about 177 m AMSL.
+        // Meigs Field, Chicago: about 177 m MSL.
         match wait_for(&t, 41.8586, -87.6081) {
             Terrain::Height(h) => assert!((150.0..200.0).contains(&h), "{h}"),
             other => panic!("{other:?}"),

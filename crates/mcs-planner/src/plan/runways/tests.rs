@@ -262,9 +262,9 @@ fn on_the_glide_path() {
 #[test]
 fn it_follows_home_and_the_frame() {
     let (mut p, id, a, b) = glide();
-    let amsl = z(&p, a) + 100.0;
+    let msl = z(&p, a) + 100.0;
     p.set_home(40.01, -87.0, Some(70.0), None);
-    near(z(&p, a), amsl - 70.0, 0.05);
+    near(z(&p, a), msl - 70.0, 0.05);
     p.update(M, b, None, |it| it.frame = ABSOLUTE);
     near(z(&p, b), 120.0 + tan(3.0) * -far(&p, b), 0.05);
     p.set_runway_angle(id, 0, None, None);

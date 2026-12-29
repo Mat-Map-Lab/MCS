@@ -105,7 +105,7 @@ pub struct RunwayApproach {
     /// 10 the ground at the aim point. None: the ground.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub height_frame: Option<u8>,
-    /// The ground at the aim point, m AMSL, as looked up.
+    /// The ground at the aim point, m MSL, as looked up.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ground: Option<f64>,
 }

@@ -115,7 +115,7 @@ pub fn holds<'a>(plan: impl ExactSizeIterator<Item = &'a MissionItem>, read: imp
     plan.len() == read.len() && plan.zip(read).all(|(a, b)| same_item(a, b, fw))
 }
 
-/// Latitude, longitude, m AMSL.
+/// Latitude, longitude, m MSL.
 pub type Home = (f64, f64, f64);
 
 /// How the vehicle's home compares with the plan's: relative altitudes are measured from it.

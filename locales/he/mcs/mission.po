@@ -43,8 +43,8 @@ msgid "Abs"
 msgstr "מוחלט"
 
 msgctxt "altitude frame: above mean sea level"
-msgid "Absolute (AMSL)"
-msgstr "מוחלט (AMSL)"
+msgid "Absolute (MSL)"
+msgstr "מוחלט (MSL)"
 
 msgid "Add corner here"
 msgstr "הוספת פינה כאן"
@@ -105,8 +105,8 @@ msgstr "הגובה של כל נקודת ציון בסקר"
 msgid "Altitude of every survey waypoint, in the frame next to it"
 msgstr "הגובה של כל נקודת ציון בסקר, במסגרת שלצדו"
 
-msgid "Altitude {alt} AMSL"
-msgstr "גובה {alt} AMSL"
+msgid "Altitude {alt} MSL"
+msgstr "גובה {alt} MSL"
 
 msgid "An area needs at least 3 corners"
 msgstr "אזור דורש לפחות 3 פינות"

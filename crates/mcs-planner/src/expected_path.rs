@@ -211,7 +211,7 @@ pub fn aircraft_of(param: Lookup) -> Option<Aircraft> {
     })
 }
 
-/// A point of the line and its altitude (m AMSL).
+/// A point of the line and its altitude (m MSL).
 pub type Point = (LatLon, f64);
 
 #[derive(Clone, PartialEq, Debug, Default)]
@@ -250,7 +250,7 @@ pub struct Route<'a> {
     pub rally: &'a [Item],
 }
 
-/// An altitude to fly at: m AMSL, or above the ground.
+/// An altitude to fly at: m MSL, or above the ground.
 #[derive(Clone, Copy, Debug)]
 struct Alt {
     z: f64,
@@ -399,13 +399,13 @@ impl Flight<'_> {
         (self.ground_at)(at)
     }
 
-    fn amsl(&mut self, t: Target) -> Option<f64> {
+    fn msl(&mut self, t: Target) -> Option<f64> {
         if t.alt.terrain { Some(self.ground(t.at)? + t.alt.z) } else { Some(t.alt.z) }
     }
 
     /// The altitude now for a fixed target: a Terrain one over the ground under the aircraft.
     fn fixed(&mut self, alt: Alt) -> Option<f64> {
-        self.amsl(Target { at: self.pos, alt })
+        self.msl(Target { at: self.pos, alt })
     }
 
     fn record(&mut self) {
@@ -428,7 +428,7 @@ impl Flight<'_> {
         self.record();
     }
 
-    /// One step with sideways acceleration `acc` (m/s², + right) toward `target` (m AMSL; None: not
+    /// One step with sideways acceleration `acc` (m/s², + right) toward `target` (m MSL; None: not
     /// known).
     fn step(&mut self, acc: f64, target: Option<f64>, dt: f64, how: Climb) {
         self.steps += 1;
@@ -668,7 +668,7 @@ fn sloped(change: f64, least: f64) -> f64 {
 
 impl Slope {
     fn new(f: &mut Flight, from: Target, to: Target, leg: Leg, home: f64) -> Self {
-        let start = f.amsl(from);
+        let start = f.msl(from);
         if to.alt.terrain {
             let ground = f.ground(from.at);
             return Slope::Terrain {
@@ -769,7 +769,7 @@ fn thin(line: &[Point]) -> Vec<Point> {
 }
 
 /// Fly the mission: its expected path; None without home or the parameters it takes. `ground`: m
-/// AMSL, None while not known.
+/// MSL, None while not known.
 pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option<f64>) -> Option<ExpectedPath> {
     let a = aircraft_of(param)?;
     let home = home_set(r.home)?;
@@ -824,7 +824,7 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
     let mut check = |f: &mut Flight, index: usize, c: &Circle, goal: Target| {
         let least = f.wanted_speed.powi(2) / (G * a.bank.tan());
         if c.radius < least {
-            let z = f.amsl(goal).unwrap_or(f.alt);
+            let z = f.msl(goal).unwrap_or(f.alt);
             let own = TightLoiter {
                 index,
                 at: (c.at, z),

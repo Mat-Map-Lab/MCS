@@ -43,7 +43,7 @@ impl Tile {
 /// What a lookup found.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Terrain {
-    /// Ground elevation, m AMSL.
+    /// Ground elevation, m MSL.
     Height(f64),
     /// No land tile exists for this square (the server has none): sea level.
     Ocean,
@@ -222,7 +222,7 @@ impl Srtm {
         }
     }
 
-    /// Ground elevation (m AMSL) at a point, bilinearly interpolated, from tiles already in the
+    /// Ground elevation (m MSL) at a point, bilinearly interpolated, from tiles already in the
     /// folder (never downloads). `None` if the tile isn't there or the samples are voids.
     pub fn elevation(&self, lat: f64, lon: f64) -> Option<f64> {
         let tile = self.tile((lat.floor() as i32, lon.floor() as i32))?;
@@ -718,7 +718,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mcs-srtm-live-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let s = Srtm::new(dir.clone());
-        // Meigs Field, Chicago: about 177 m AMSL.
+        // Meigs Field, Chicago: about 177 m MSL.
         match wait_for(&s, 41.8586, -87.6081) {
             Terrain::Height(h) => assert!((150.0..200.0).contains(&h), "{h}"),
             other => panic!("{other:?}"),

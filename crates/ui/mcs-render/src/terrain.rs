@@ -47,7 +47,7 @@ pub type Mat4 = [[f32; 4]; 4];
 pub struct Orbit {
     /// World coordinates.
     pub pivot: [f64; 2],
-    /// m AMSL.
+    /// m MSL.
     pub alt: f64,
     /// The way the camera looks, degrees clockwise from north.
     pub bearing: f64,
@@ -191,12 +191,12 @@ impl Frame {
 
 impl Frame {
     /// The world point where the ground is seen at `px` (physical, from the view's center, y
-    /// down). `height`: the terrain there, m AMSL. None: the sky.
+    /// down). `height`: the terrain there, m MSL. None: the sky.
     pub fn ground_at(&self, px: [f64; 2], height: impl Fn([f64; 2]) -> f64) -> Option<[f64; 2]> {
         self.ground_away(px, height).map(|s| self.along(px, s).0)
     }
 
-    /// The point seen at `px`, `away` from the eye: world, m AMSL.
+    /// The point seen at `px`, `away` from the eye: world, m MSL.
     pub fn point_at(&self, px: [f64; 2], away: f64) -> ([f64; 2], f64) {
         let (w, z) = self.along(px, away);
         (w, (z + self.z0) / self.exaggeration)
@@ -235,7 +235,7 @@ impl Frame {
         None
     }
 
-    /// The world point `alt` m AMSL high that is seen at `px`, over whatever ground, also from
+    /// The world point `alt` m MSL high that is seen at `px`, over whatever ground, also from
     /// below. None: that height is never reached there.
     pub fn level_at(&self, px: [f64; 2], alt: f64) -> Option<[f64; 2]> {
         let dir = self.ray(px);

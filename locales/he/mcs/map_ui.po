@@ -747,11 +747,11 @@ msgstr "התקרב לנתוני פני שטח"
 msgid "{count} pts"
 msgstr "{count} נק׳"
 
-msgid "{elevation} AMSL"
-msgstr "{elevation} AMSL"
+msgid "{elevation} MSL"
+msgstr "{elevation} MSL"
 
-msgid "{elevation} AMSL (sea)"
-msgstr "{elevation} AMSL (ים)"
+msgid "{elevation} MSL (sea)"
+msgstr "{elevation} MSL (ים)"
 
 msgid "{names}: cached only"
 msgstr "{names}: מהמטמון בלבד"

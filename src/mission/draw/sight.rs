@@ -29,7 +29,7 @@ type Top = ([f64; 2], f64);
 
 /// The path under the mouse, as this frame draws it.
 pub struct Sight {
-    /// Lines from the stations: from, to (world points, m AMSL).
+    /// Lines from the stations: from, to (world points, m MSL).
     pub rays: Vec<(Top, Top, Color32)>,
     spot: Option<Spot>,
     /// In 2D.

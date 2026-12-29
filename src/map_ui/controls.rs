@@ -10,6 +10,7 @@ use super::view_3d::Seat;
 use crate::map_view::MapView;
 use crate::map_world::{MapWorld, Offer};
 use crate::mission::layers::Role;
+use crate::mission::tools;
 use crate::plan::Plan;
 use crate::theme;
 use crate::units::{self, Quantity};
@@ -122,18 +123,26 @@ impl MapView {
         self.hud(w, ui, rect, cx);
         let (flight, editing) = (self.flight, self.role() == Role::Plan);
         let left = Rect::from_min_size(rect.min + vec2(EDGE, EDGE), vec2(TOOL.x, rect.height()));
-        let (mut beside, mut covered) = (None, None);
+        let mut beside = None;
         if editing {
-            // Never over whose pictures these are.
-            let bottom = self.over.cursor.credit.map_or(rect.bottom() - EDGE, |c| c.top() - 4.0);
-            let room = Rect::from_min_max(left.min, pos2(rect.right() - EDGE, bottom));
             let mut clear = false;
             let shows_track = self.three_d.is_some() && has_vehicles();
-            let (tools, notes) = self.mission.toolbar(ui, room, plan, shows_track.then_some(&mut clear));
+            let cursor = &self.over.cursor;
+            let down_to = |top: Option<f32>| {
+                let bottom = top.map_or(rect.bottom() - EDGE, |y| y - 4.0);
+                Rect::from_min_max(left.min, pos2(rect.right() - 2.0 * EDGE - VIEW, bottom))
+            };
+            // Above the scale and the lines under it. On a map too low for that only above whose
+            // pictures these are: every tool can be reached.
+            let mut room = down_to(cursor.top);
+            if tools::width(room.height(), shows_track) > room.width() {
+                room = down_to(cursor.credit.map(|c| c.top()));
+            }
+            let notes = self.mission.toolbar(ui, room, plan, shows_track.then_some(&mut clear));
             if clear {
                 w.clear_tracks();
             }
-            (beside, covered) = (Some(notes), Some(tools));
+            beside = Some(notes);
         }
         let under = column(ui, left, |ui| {
             if let Some(log) = &mut self.log {
@@ -161,7 +170,6 @@ impl MapView {
             });
             under += if used > 1.0 { used + 4.0 } else { 0.0 };
         }
-        self.over.cursor.covered = covered;
         self.notes(w, ui, rect, beside.unwrap_or(pos2(left.left(), under + 4.0)));
 
         let right = Rect::from_min_size(rect.right_top() + vec2(-EDGE - VIEW, EDGE), vec2(VIEW, rect.height()));

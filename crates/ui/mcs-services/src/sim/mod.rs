@@ -252,7 +252,7 @@ impl Sim {
 
         let u = units::of(ui.ctx());
         let unit = u.label(Quantity::Alt);
-        label(ui, t, &tr!("Ground altitude ({altUnit} AMSL)", altUnit = unit), "");
+        label(ui, t, &tr!("Ground altitude ({altUnit} MSL)", altUnit = unit), "");
         ui.horizontal(|ui| {
             let terrain = self.ground.height.map(|h| u.number(Quantity::Alt, h, 0));
             let empty = terrain.map_or("0".into(), |h| tr!("{height} (terrain)", height = h));

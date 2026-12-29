@@ -389,7 +389,7 @@ pub struct SitlOptions {
     pub channel: SitlChannel,
     pub home_lat: f64,
     pub home_lon: f64,
-    /// Ground altitude AMSL; `None` = look it up in the SRTM cache (0 if missing).
+    /// Ground altitude MSL; `None` = look it up in the SRTM cache (0 if missing).
     pub home_alt: Option<f64>,
     /// Degrees true the vehicle starts facing. With RealFlight, the way RealFlight's aircraft faces at
     /// its start: the relay turns RealFlight's world to it (`flightaxis_relay.rs`).

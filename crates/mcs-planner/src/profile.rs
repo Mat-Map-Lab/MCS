@@ -110,9 +110,9 @@ pub struct ProfilePoint {
     /// Meters along the route.
     pub s: f64,
     pub at: LatLon,
-    /// Ground (m AMSL); None while not known.
+    /// Ground (m MSL); None while not known.
     pub ground: Option<f64>,
-    /// The altitude the autopilot aims for (m AMSL); None when it can't be placed (a Terrain end
+    /// The altitude the autopilot aims for (m MSL); None when it can't be placed (a Terrain end
     /// over unknown ground, Relative without home).
     pub alt: Option<f64>,
     /// Index into `legs`.
@@ -511,7 +511,7 @@ mod tests {
 
     #[test]
     fn loiter_to_alt_climbs_over_its_lap() {
-        // Terrain 50 over 200 m ground (250 AMSL), then a Relative 200 LOITER_TO_ALT over 400 m.
+        // Terrain 50 over 200 m ground (250 MSL), then a Relative 200 LOITER_TO_ALT over 400 m.
         let rows = [item(16, 40.0, -86.99, 50.0, TERRAIN), item(31, 40.0, -86.98, 200.0, RELATIVE)];
         let l = legs(&rows, &[], &paths(&[circle(&rows, 1, 300.0)], false));
         let p = fly(l.clone(), |p| if p.1 < -86.985 { 200.0 } else { 400.0 }, None);

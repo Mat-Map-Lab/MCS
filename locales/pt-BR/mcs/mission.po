@@ -43,8 +43,8 @@ msgid "Abs"
 msgstr "Abs"
 
 msgctxt "altitude frame: above mean sea level"
-msgid "Absolute (AMSL)"
-msgstr "Absoluta (AMSL)"
+msgid "Absolute (MSL)"
+msgstr "Absoluta (MSL)"
 
 msgid "Add corner here"
 msgstr "Adicionar vértice aqui"
@@ -105,8 +105,8 @@ msgstr "Altitude de todos os waypoints do mapeamento"
 msgid "Altitude of every survey waypoint, in the frame next to it"
 msgstr "Altitude de todos os waypoints do mapeamento, na referência ao lado"
 
-msgid "Altitude {alt} AMSL"
-msgstr "Altitude {alt} AMSL"
+msgid "Altitude {alt} MSL"
+msgstr "Altitude {alt} MSL"
 
 msgid "An area needs at least 3 corners"
 msgstr "Uma área precisa de pelo menos 3 vértices"

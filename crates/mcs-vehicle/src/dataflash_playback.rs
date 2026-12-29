@@ -915,7 +915,7 @@ mod tests {
         assert!((atts[0].pitch + 5f32.to_radians()).abs() < 1e-4);
         assert!((atts[0].yaw + 90f32.to_radians()).abs() < 1e-4);
         // Position: the GPS's until the EKF's (POS) first comes (logged just after it here), then
-        // POS only: AMSL and above home in mm; ground velocity east at 5 m/s.
+        // POS only: MSL and above home in mm; ground velocity east at 5 m/s.
         let positions: Vec<_> = msgs
             .iter()
             .filter_map(|(_, _, m)| if let MavMessage::GLOBAL_POSITION_INT(p) = m { Some(p.clone()) } else { None })

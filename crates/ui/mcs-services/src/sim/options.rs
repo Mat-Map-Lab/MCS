@@ -47,7 +47,7 @@ pub struct SimOptions {
     pub channel: SitlChannel,
     pub home_lat: f64,
     pub home_lon: f64,
-    /// m AMSL; None: from terrain.
+    /// m MSL; None: from terrain.
     pub home_alt: Option<f64>,
     pub heading: f64,
     pub speedup: u32,

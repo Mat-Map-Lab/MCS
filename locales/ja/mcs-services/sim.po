@@ -60,8 +60,8 @@ msgstr "RealFlightの物理モデルで飛行します(RealFlight 8.00.055以降
 msgid "Flying site (RealFlight)"
 msgstr "飛行場（RealFlight）"
 
-msgid "Ground altitude ({altUnit} AMSL)"
-msgstr "地面の高度({altUnit} AMSL)"
+msgid "Ground altitude ({altUnit} MSL)"
+msgstr "地面の高度({altUnit} MSL)"
 
 msgid "Heading (°)"
 msgstr "機首方位(°)"

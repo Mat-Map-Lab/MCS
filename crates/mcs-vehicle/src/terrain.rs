@@ -5,7 +5,7 @@
 //! points: at most one TERRAIN_REQUEST every 2 s per link, each a grid corner (south-west, 1e-7°),
 //! a spacing (m, `TERRAIN_SPACING`) and a 56-bit mask of the 4×4 blocks it still lacks. Bit `b`
 //! is the block `b / 8` blocks north and `b % 8` blocks east of the corner; TERRAIN_DATA carries
-//! one block, heights in m AMSL, `data[x * 4 + y]` with x north and y east. The vehicle asks again
+//! one block, heights in m MSL, `data[x * 4 + y]` with x north and y east. The vehicle asks again
 //! for whatever didn't arrive, so a block MCS can't answer yet (its terrain square is still
 //! downloading) is simply left out. Built from the MAVLink spec (`common.xml`) and ArduPilot's
 //! documented behavior.
@@ -93,7 +93,7 @@ pub struct TerrainSupply {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainReport {
-    /// Ground height under the vehicle, m AMSL; None when its database has none there.
+    /// Ground height under the vehicle, m MSL; None when its database has none there.
     pub terrain_height: Option<f32>,
     /// The vehicle's height above that ground, m; None when its database has none there.
     pub current_height: Option<f32>,

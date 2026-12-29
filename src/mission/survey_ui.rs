@@ -90,7 +90,7 @@ const PATTERNS: [(SurveyPattern, Msg, Msg); 10] = [
 
 const FRAMES: [(u8, Msg); 3] = [
     (RELATIVE, msg!("altitude frame: above home" => "Relative")),
-    (ABSOLUTE, msg!("altitude frame: above mean sea level" => "Absolute (AMSL)")),
+    (ABSOLUTE, msg!("altitude frame: above mean sea level" => "Absolute (MSL)")),
     (TERRAIN, msg!("altitude frame: above the ground" => "Terrain")),
 ];
 

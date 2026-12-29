@@ -43,8 +43,8 @@ msgid "Abs"
 msgstr "Абс."
 
 msgctxt "altitude frame: above mean sea level"
-msgid "Absolute (AMSL)"
-msgstr "Абсолютна (AMSL)"
+msgid "Absolute (MSL)"
+msgstr "Абсолютна (MSL)"
 
 msgid "Add corner here"
 msgstr "Додати кут тут"
@@ -105,8 +105,8 @@ msgstr "Висота кожної точки маршруту зйомки"
 msgid "Altitude of every survey waypoint, in the frame next to it"
 msgstr "Висота кожної точки маршруту зйомки в системі відліку, вказаній поруч"
 
-msgid "Altitude {alt} AMSL"
-msgstr "Висота {alt} AMSL"
+msgid "Altitude {alt} MSL"
+msgstr "Висота {alt} MSL"
 
 msgid "An area needs at least 3 corners"
 msgstr "Ділянка повинна мати щонайменше 3 кути"

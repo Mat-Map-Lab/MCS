@@ -103,9 +103,9 @@ pub struct Mover {
     held: bool,
     idle: f64,
     glide: Option<Glide>,
-    /// The height a view moved off the vehicle stays at (m AMSL), not on the ground.
+    /// The height a view moved off the vehicle stays at (m MSL), not on the ground.
     level: Option<f64>,
-    /// What it zooms about (world coordinates, m AMSL). None: the point it turns around.
+    /// What it zooms about (world coordinates, m MSL). None: the point it turns around.
     about: Option<([f64; 2], f64)>,
     /// Zoomed about something else: the point it turns around has left the ground, or the ground
     /// seen in the middle.
@@ -156,7 +156,7 @@ impl Mover {
         g[2] = if levels > 0.0 { to.min(g[2]) } else { to.max(g[2]) };
     }
 
-    /// Zoomed so that this point (world coordinates, m AMSL) stays where it is on the screen.
+    /// Zoomed so that this point (world coordinates, m MSL) stays where it is on the screen.
     pub fn zoom_about(&mut self, o: &Orbit, levels: f64, at: ([f64; 2], f64)) {
         self.zoom(o, levels);
         // On the way to another point it stops here: both would move the point it turns around.
@@ -374,7 +374,7 @@ mod tests {
         assert_eq!(o.pivot, [0.51, 0.5]);
     }
 
-    /// From the eye to a point (world coordinates, m AMSL), a unit long.
+    /// From the eye to a point (world coordinates, m MSL), a unit long.
     fn seen(o: &Orbit, at: ([f64; 2], f64)) -> [f64; 3] {
         let (eye, k) = (o.eye(), meters_per_world(o.pivot));
         let d = [(at.0[0] - o.pivot[0]) * k - eye[0], (o.pivot[1] - at.0[1]) * k - eye[1], at.1 - o.alt - eye[2]];
