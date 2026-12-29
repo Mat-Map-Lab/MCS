@@ -1067,7 +1067,7 @@ pub fn terrain_off_for(family: u8, param: Param) -> Option<TerrainOff> {
         COPTER if off("TERRAIN_ENABLE") && off("WPNAV_RFND_USE") => Some(TerrainOff {
             plane: false,
             text: "Terrain following is off on this copter (TERRAIN_ENABLE = 0, WPNAV_RFND_USE = 0): at a Terrain waypoint it triggers its terrain \
-                   failsafe (\"Failsafe: Terrain data missing\") and returns home (mav_cmd::NAV_RETURN_TO_LAUNCH) or lands. Turn on TERRAIN_ENABLE or a rangefinder, or give these \
+                   failsafe (\"Failsafe: Terrain data missing\") and returns home (RTL) or lands. Turn on TERRAIN_ENABLE or a rangefinder, or give these \
                    waypoints Absolute or Relative altitudes.",
         }),
         _ => None,
