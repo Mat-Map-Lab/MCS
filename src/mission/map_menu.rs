@@ -13,7 +13,7 @@ use super::geo::LatLon;
 use super::runway_ui::REVERSE;
 use super::survey::{Point, survey_handles};
 use super::tools::{add_circle_survey, start_survey};
-use super::{runway, selection, survey_rows};
+use super::{runway, search_ui, selection, survey_rows};
 use crate::map_edit::{Hit, MissionLayer, Space};
 use crate::plan::{Drawing, Element, Plan, Tool, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_made, is_vertex, leg_touches_survey};
 
@@ -330,6 +330,12 @@ pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
     };
     if ui.button(if hidden { tr!("Show") } else { tr!("Hide") }).on_hover_text(hint).clicked() {
         plan.set_hidden(e, !hidden);
+        ui.close();
+    }
+    if let Element::Survey(id) = e
+        && let Some(v) = plan.survey_of(id).cloned()
+        && search_ui::search_again(ui, plan, &v)
+    {
         ui.close();
     }
     if let Element::Survey(id) = e

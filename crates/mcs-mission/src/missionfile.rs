@@ -276,6 +276,10 @@ pub struct Survey {
     /// made from it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub line: Option<SurveyLine>,
+    /// A contour search's path, which comes from the terrain and not only from the settings: kept, so
+    /// that a file opens the same where the terrain isn't known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contour: Option<SurveyContour>,
     #[serde(default)]
     pub settings: SurveySettings,
     /// Not drawn on the maps.
@@ -304,12 +308,30 @@ pub struct SurveyLine {
     pub width: f64,
 }
 
+/// The path of a contour search, and what it was worked out for: it is worked out again when that is
+/// no longer what the survey says.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SurveyContour {
+    /// In the order flown: degrees, and the height (m above mean sea level) that the survey's altitude
+    /// is measured from there.
+    pub points: Vec<[f64; 3]>,
+    pub circuits: u32,
+    /// The survey's then.
+    pub area: Vec<[f64; 2]>,
+    pub spacing: f64,
+    pub margin: f64,
+    pub alt: f64,
+    pub turn: RingTurn,
+}
+
 /// How a survey covers its area (the UI's mission/survey.ts makes the path from these).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SurveySettings {
     pub pattern: SurveyPattern,
-    /// Distance between lines / rings (m); zigzag: between turns on the same side.
+    /// Distance between lines / rings (m); zigzag: between turns on the same side; contour: how much
+    /// lower each circuit is.
     pub spacing: f64,
     /// Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90;
     /// zigzag legs run diagonally across it. Sector and square: the first leg out from the center.
@@ -336,7 +358,15 @@ pub struct SurveySettings {
     pub drift_speed: f64,
     /// Degrees true the center drifts toward.
     pub drift_dir: f64,
-    /// Waypoint altitude (m) in `frame`.
+    /// Sector and square searches: while they drift, the first leg goes where the drift
+    /// does, not along `angle` (why: docs/search-patterns.md). Missing: false, as in files from before it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub angle_follows_drift: bool,
+    /// Lines and crosshatch over an area: they drift too, by the three above. Its own switch, since a
+    /// file from before it can have a drift that its lines are not to follow.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub lines_drift: bool,
+    /// Waypoint altitude (m) in `frame`. Contour: above the ground, always.
     pub alt: f64,
     /// MAV_FRAME of the waypoints: 3 relative, 0 absolute, 10 terrain.
     pub frame: u8,
@@ -374,6 +404,8 @@ impl Default for SurveySettings {
             speed: 0.0,
             drift_speed: 0.0,
             drift_dir: 0.0,
+            angle_follows_drift: false,
+            lines_drift: false,
             alt: 100.0,
             frame: 3,
             cam_dist: 0.0,
@@ -412,6 +444,8 @@ pub enum SurveyPattern {
     /// Along a line only: a racetrack whose loiters turn opposite ways, so its legs cross in the
     /// middle (the circles' inner tangents), between the line's two ends.
     Figure8,
+    /// Round a mountain along its contours, from the top down (contour search).
+    Contour,
 }
 
 /// Concentric rings and spiral: flown from the boundary in, or from the middle out.
@@ -671,6 +705,7 @@ mod tests {
                 name: "Survey 1".into(),
                 area: vec![[-35.36, 149.16], [-35.361, 149.16], [-35.361, 149.161]],
                 circle: None,
+                contour: None,
                 line: None,
                 settings: SurveySettings {
                     pattern: SurveyPattern::Concentric,
@@ -852,7 +887,29 @@ mod tests {
         plan.surveys[0].settings.speed = 12.0;
         plan.surveys[0].settings.drift_speed = 1.5;
         plan.surveys[0].settings.drift_dir = 90.0;
+        assert!(!write(&plan, "MCS test").unwrap().contains("angleFollowsDrift"), "only where it is on");
+        plan.surveys[0].settings.angle_follows_drift = true;
         assert_eq!(parse(&write(&plan, "MCS test").unwrap()).unwrap(), plan);
+    }
+
+    #[test]
+    fn a_contour_search_keeps_its_path_and_lines_their_drift() {
+        let mut plan = sample();
+        let plain = write(&plan, "MCS test").unwrap();
+        assert!(!plain.contains("contour") && !plain.contains("linesDrift"), "only where they are used");
+        let v = &mut plan.surveys[0];
+        v.settings.lines_drift = true;
+        v.contour = Some(SurveyContour {
+            points: vec![[-35.36, 149.16, 812.5], [-35.37, 149.17, 812.5]],
+            circuits: 1,
+            area: v.area.clone(),
+            spacing: 30.0,
+            margin: 0.0,
+            alt: 100.0,
+            turn: RingTurn::Ccw,
+        });
+        let (read, unknown) = open(&write(&plan, "MCS test").unwrap()).unwrap();
+        assert!(read == plan && unknown.is_empty());
     }
 
     #[test]
@@ -933,6 +990,7 @@ mod tests {
             (SurveyPattern::Loops, "\"loops\""),
             (SurveyPattern::Racetrack, "\"racetrack\""),
             (SurveyPattern::Figure8, "\"figure8\""),
+            (SurveyPattern::Contour, "\"contour\""),
         ] {
             assert_eq!(serde_json::to_string(&p).unwrap(), name);
             assert_eq!(serde_json::from_str::<SurveyPattern>(name).unwrap(), p);

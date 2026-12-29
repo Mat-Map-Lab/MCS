@@ -49,14 +49,15 @@ square, Loops.
 | **Spiral**           | One continuous path winding in or out                                     | Covering an area without sharp turns back       |
 | **Sector**           | Passes through the center at even angles                                  | Searching around a known point                  |
 | **Expanding square** | From the center outward in growing legs, until a leg would leave the area | Searching outward from a last known position    |
+| **Contour**          | Round a mountain along its contours, from the top down                    | Searching a mountainside                        |
 | **Loops**            | Circles one after another along a line                                    | Looking at each part of a strip from all sides  |
 | **Racetrack**        | A long oval along a line, lapped                                          | Holding a plane over a stretch                  |
 | **Figure 8**         | An 8 along a line, lapped                                                 | Holding a plane over a point, turning both ways |
 
 What you drew decides which patterns you can pick:
 
-- **Survey polygon** and **Survey circle**: Lines, Crosshatch, Zigzag, Concentric, Spiral, Sector and
-  Expanding square. A polygon starts as **Lines**, a circle as **Sector**.
+- **Survey polygon** and **Survey circle**: Lines, Crosshatch, Zigzag, Concentric, Spiral, Sector,
+  Expanding square and Contour. A polygon starts as **Lines**, a circle as **Sector**.
 - **Survey line**: Lines, Zigzag, Sector, Expanding square, Loops, Racetrack and Figure 8.
 
 ## Settings
@@ -67,12 +68,15 @@ You see only the settings that the pattern uses.
 
 | Setting              | What it does                                                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Spacing**          | The distance between lines, rings or loops                                                                                                 |
+| **Spacing**          | The distance between lines, rings or loops. For a search, see [Spacing from what you can see](#spacing-from-what-you-can-see)              |
+| **Height step**      | Contour only: how much lower each circuit is than the one before                                                                           |
 | **Skip lines**       | How many lines to skip between one pass and the next, up to 20, so turns are wider. The skipped lines are flown later. Useful for planes   |
 | **Passes**           | Sector only: how many times it crosses the center. 3 is the standard sector search                                                         |
+| **Follow a drift**   | Lines and crosshatch over an area: the lines move with something that drifts. Shows the three settings below                               |
 | **Angle**            | The direction of the lines, or of the first leg, in degrees true. **Along longest edge** usually gives the fewest turns                    |
-| **Search speed**     | Sector and expanding square: the speed to fly, set at the first waypoint and **kept after the search**. 0 leaves the speed alone           |
+| **Search speed**     | Searches: the speed to fly, set at the first waypoint and **kept after the search**. 0 leaves the speed alone                              |
 | **Drift**            | Moves the pattern along with something that drifts, such as a boat. Set how fast, and which way. It needs a search speed                   |
+| **Along the drift**  | The first leg, or the lines, go the way the drift goes. On in new surveys                                                                  |
 | **Overshoot**        | Carries each line past the edge, so the turn is made outside the area                                                                      |
 | **Edge margin**      | Keeps the path this far inside the boundary                                                                                                |
 | **Start**            | Where to begin. By default, the place nearest the waypoint before it, or home                                                              |
@@ -85,7 +89,7 @@ You see only the settings that the pattern uses.
 | **Altitude**         | The height of every survey waypoint, and what it's measured from                                                                           |
 | **Camera every**     | Triggers the camera each time the vehicle has flown this far, from the first survey waypoint to the last. 0 adds no camera commands        |
 
-MCS doesn't work out spacing from your camera. Get the spacing and photo distance from your camera's
+For mapping, MCS doesn't work out spacing from your camera. Get the spacing and photo distance from your camera's
 field of view, the height, and the overlap you want.
 
 Under the settings you see the result: the number of waypoints, lines or rings, the length, and the time
@@ -228,6 +232,117 @@ Before each end there's a waypoint on its circle, so the plane arrives already o
 Laps are flown with a **DO_JUMP** back to the start. Its repeat is one less than **Laps**, or −1 for forever.
 With 1 lap, or 0, there's no DO_JUMP.
 :::
+
+## Search for something that drifts
+
+A person or a boat in the water moves while you search. With **Sector** or **Expanding square**, MCS moves the
+pattern along with it. **Lines** and **Crosshatch** do the same once you tick **Follow a drift**. Set it on the map:
+
+1. Put the survey's center where the object should be **when the vehicle gets there**, not where it was last seen.
+   MCS can [work it out](#start-from-where-it-was-last-seen).
+2. Type a **Search speed** in **Elements**. MCS needs it to work out where the center drifts to.
+3. Drag the arrow at the center to where the object drifts. The farther out, the faster. Pull it back to the center
+   for no drift. Hold **Ctrl** for finer steps.
+4. Check the dashed line. It ends where the center will be when the search is over.
+
+The first leg follows the arrow, because search and rescue crews normally fly it down the drift. To fly it another
+way, for example out of the sun, drag the round grip on the ring. Drag it back beside the arrow and it follows again.
+
+Drifts are slow. In the U.S. Coast Guard's
+[SAR manual](https://media.defense.gov/2022/Nov/02/2003107036/-1/-1/0/CI_16130_2G.PDF), examples of the wind's part
+alone are 0.1 to 0.3 m/s; a current adds to that. If you can, measure it. If you can't, work it out from wind and current.
+
+### Measure the drift
+
+You need two places where the object, or something that floats like it, was seen, and the time between.
+
+1. Press **Measure drift**, under **Drift** in **Elements**.
+2. Click the map where it was first seen, then where it was seen again. Or type the positions, for example from
+   the radio, and press Enter.
+3. Type the **Minutes between**. More time makes the result better: a few meters of error in the places matter less.
+4. Check the result and press **Set drift**. Nothing changes before that, and undo takes it back.
+
+### Work the drift out from wind and current
+
+1. Press **Wind and current**, under **Drift** in **Elements**.
+2. Pick the **Object**. A raft catches more wind than a swimmer.
+3. Type the **Wind** and where it comes **from**, then the **Current** and where it goes **toward**. Use the average since
+   the object began to drift, measured over open water if you can.
+4. Check the result and press **Set drift**.
+
+How fast the wind pushes each object comes from the Coast Guard's manual. The wind rarely pushes it straight downwind:
+MCS shows how far to either side it may go. For a person that's up to 30°. If the first search finds nothing, look to both sides.
+
+In a river, pick **Only the current**: the manual's wind numbers aren't meant for rivers.
+
+### Start from where it was last seen
+
+Set the drift first. Then:
+
+1. Press **Last seen**, under **Drift** in **Elements**.
+2. Click the map where the object was last seen, or type the position and press Enter. If you've just measured the
+   drift, the second sighting is already filled in.
+3. Type the **Minutes to start**: from that sighting until the vehicle starts the search. Count the time that has
+   passed, the launch and the flight there.
+4. The dashed line goes to where the object will be by then. Press **Set center** to move the search there.
+
+![A sector search over the lake with its drift arrow; a dashed line leads from where the object was last seen to where it will be in 20 minutes](./images/surveys/last-seen.webp)
+
+### Launching late?
+
+The search is worked out for one start time. If the vehicle starts later, the object has drifted on: at 0.5 m/s, 300 m
+in 10 minutes.
+
+1. Press **Late start**, under **Drift** in **Elements**.
+2. Type the **Minutes late**, and press **Move**. The whole search moves with the drift.
+3. **Write the mission to the vehicle again.** Until you do, it flies the old one.
+
+### Spacing from what you can see
+
+The sweep width is how wide a strip you can see the object in, to both sides together. It depends on your camera, the
+height, the light and the object. No manual gives it for drones, so measure it: put out a test object of the same size, and
+fly past it at different distances.
+
+1. Press **From sweep width**, beside **Spacing**. It's there for Lines, Concentric, Spiral and Expanding square.
+2. Type the **Sweep width**.
+3. Set the **Coverage**. At 1, the strips you see just touch. More finds more, and takes longer.
+4. Press **Set spacing**.
+
+MCS shows how often such a search finds the object: 63 times in 100 at a coverage of 1. That's **only if the object is in
+the area**, and in normal conditions.
+
+### Nothing found? Search again
+
+For a **Sector** search, press **Search again**, beside **Passes**. MCS adds a second search right after the first:
+
+- It starts where the drift has taken the center by then.
+- It's turned so that it passes between the first one's legs. For 3 passes that's 30°, as the Coast Guard flies it.
+
+It's a survey of its own. If you change the first one afterward, delete the second and press **Search again** once more.
+**Search again** is also in the survey's right-click menu. It isn't there for a search along a line.
+
+## Search a mountainside
+
+**Contour** goes round a mountain at one height, then lower, and so on from the top down. That way the vehicle doesn't have
+to climb and dive along the slope.
+
+1. Draw a **Survey polygon** or **Survey circle** round **one** mountain, or one side of it.
+2. Pick **Contour**. MCS works out the circuits from its terrain data. It may have to download that first.
+3. Set the **Height step**. Crewed aircraft typically go 500 ft lower each time; a drone's camera needs far less.
+4. Set the **Altitude**: how far above the ground each circuit is.
+
+![A contour search round a mountain in Scotland: nine circuits, each following the slope at one height](./images/surveys/contour.webp)
+
+Each circuit is level. Its waypoints are altitudes above mean sea level, whatever the mission's other waypoints use. Where the
+path crosses from one part of the slope to another, it climbs over the ground between.
+
+::: danger
+The terrain data doesn't know trees, masts or cables, and it smooths out cliffs and narrow ridges. Leave plenty of
+height. Check **Height above terrain** in the **Mission Graph**, also for the way to the first waypoint and home from the last:
+that part isn't the survey's, and may lead through the mountain.
+:::
+
+On flat ground there are no contours to follow, and gentle slopes get few circuits. Use **Lines** there.
 
 ## Check the path before you fly
 

@@ -86,6 +86,10 @@ msgstr "所有跑道"
 msgid "Along longest edge"
 msgstr "沿最长边"
 
+msgctxt "search: the first leg's direction"
+msgid "Along the drift"
+msgstr "沿漂移方向"
+
 msgctxt "mission table column: altitude"
 msgid "Alt ({altUnit})"
 msgstr "高度（{altUnit}）"
@@ -145,6 +149,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "面积"
 
+msgid "Average wind over the water, 10 m above it, since the object began to drift"
+msgstr "自目标物开始漂移以来，水面上方 10 m 处的平均风速"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "方位角（°）"
@@ -162,6 +169,10 @@ msgstr "框选"
 
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
 msgstr "框选：拖出矩形以选中其中的点，对显示的所有列表有效（按住 Ctrl 可添加到选择）。不选此工具时，也可用 Shift+拖动来框选。"
+
+msgctxt "how far a thing has drifted when the search starts"
+msgid "By then"
+msgstr "届时"
 
 msgid "Camera every ({shortUnit})"
 msgstr "相机间隔（{shortUnit}）"
@@ -255,12 +266,23 @@ msgstr "同心环"
 msgid "Contents"
 msgstr "内容"
 
+msgctxt "survey pattern"
+msgid "Contour"
+msgstr "等高线"
+
+msgid "Contour search: round a mountain at one height, then lower by the height step, from the top down. Worked out from the terrain data"
+msgstr "等高线搜索：在同一高度绕山飞行，然后按高度步长逐圈降低，自上而下。根据地形数据计算"
+
 msgctxt "copy a position"
 msgid "Copy {format}: {text}"
 msgstr "复制 {format}：{text}"
 
 msgid "Counterclockwise"
 msgstr "逆时针"
+
+msgctxt "search: sweep width by spacing"
+msgid "Coverage"
+msgstr "覆盖率"
 
 msgid "Criterion"
 msgstr "判据"
@@ -272,6 +294,9 @@ msgstr "交叉网格"
 msgctxt "cruise speed, with its unit"
 msgid "Cruise ({speedUnit})"
 msgstr "巡航（{speedUnit}）"
+
+msgid "Current ({speedUnit})"
+msgstr "水流 ({speedUnit})"
 
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -288,6 +313,9 @@ msgstr "DO_JUMP（第 {jumpItem} 项）：从第 {fromItem} 项跳回第 {target
 
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
 msgstr "DO_SET_CAM_TRIGG_DIST：从第一个航点到最后一个航点，每隔此距离触发一次相机（之后重设为 0）。0 = 无相机命令"
+
+msgid "Debris from a fishing vessel"
+msgstr "渔船残骸"
 
 msgctxt "button: turn a survey into plain rows"
 msgid "Decompose"
@@ -355,6 +383,9 @@ msgstr "地图上所见的绕中心方向（顺时针 = 右转，标准方式）
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
 msgstr "地图上所见的第一个盘旋的方向；第二个方向相反"
 
+msgid "Direction around the mountain, as seen on the map"
+msgstr "地图上所见的绕山方向"
+
 msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
 msgstr "漂移的方向，真北度数（90 = 向东）。获得焦点时滚动鼠标滚轮可步进调整"
 
@@ -367,8 +398,14 @@ msgstr "从中心出发的第一个航段的方向，真北度数；对同一区
 msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
 msgstr "线的方向，真北度数（0 = 南北向飞行，90 = 东西向）。获得焦点时滚动鼠标滚轮可步进调整"
 
+msgid "Direction the current goes toward, degrees true (90 = to the east)"
+msgstr "水流去往的方向，真北度数（90 = 向东）"
+
 msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
 msgstr "航段穿越区域的方向，真北度数（0 = 南北向，90 = 东西向）；每个航段会偏离该方向以到达下一个转弯点。获得焦点时滚动鼠标滚轮可步进调整"
+
+msgid "Direction the wind comes from, degrees true (90 = from the east)"
+msgstr "风吹来的方向，真北度数（90 = 来自东方）"
 
 msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
@@ -400,6 +437,10 @@ msgstr "拖动以增大或减小列表空间；双击：恢复原状"
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "在地图上绘制保持在进近航道上的每个航点到跑道较近一端的距离"
+
+msgctxt "the drift worked out"
+msgid "Drift"
+msgstr "漂移"
 
 msgid "Drift ({speedUnit})"
 msgstr "漂移 ({speedUnit})"
@@ -487,6 +528,9 @@ msgstr "文件 > 打开任务"
 msgid "Find"
 msgstr "查找"
 
+msgid "Finds it {percent} times in 100, if it is in the area"
+msgstr "如果在该区域内，100 次中能找到 {percent} 次"
+
 msgid "Finish area"
 msgstr "完成区域"
 
@@ -520,6 +564,13 @@ msgstr "第一个点，左侧"
 msgid "First point, right side"
 msgstr "第一个点，右侧"
 
+msgctxt "where a drifting thing was seen"
+msgid "First seen"
+msgstr "首次发现"
+
+msgid "Fishing vessel"
+msgstr "渔船"
+
 msgid "Fit all columns"
 msgstr "所有列适应宽度"
 
@@ -544,8 +595,15 @@ msgstr "以 LOITER_TURNS 飞行这些圆。关闭：由航点组成的环"
 msgid "Fly the rings from the boundary in, or from the middle out"
 msgstr "从边界向内飞各圈，或从中心向外"
 
+msgctxt "survey: the lines move with what drifts"
+msgid "Follow a drift"
+msgstr "跟随漂移"
+
 msgid "Follows the ground (with terrain data on board)"
 msgstr "跟随地面（机载地形数据）"
+
+msgid "For a search: work out the spacing from how far to the sides the object can be seen"
+msgstr "用于搜索：根据两侧能看到目标物的距离计算间距"
 
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -566,6 +624,16 @@ msgstr "菲涅耳区受阻"
 msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
 msgstr "来自围栏多边形，或叠加层的多边形或线（为复制：更改其中一个不会影响另一个）"
 
+msgctxt "button: spacing from how wide a strip is seen"
+msgid "From sweep width"
+msgstr "按扫视宽度"
+
+msgid "From the first time it was seen to the second. The longer, the less an error in the places matters"
+msgstr "从首次发现到再次发现的时间。时间越长，位置误差的影响越小"
+
+msgid "From when it was last seen to when the vehicle starts the search: the time that has passed, the launch and the flight there"
+msgstr "从最后一次目击到载具开始搜索的时间：已经过去的时间、起飞以及飞往该处的时间"
+
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -585,6 +653,9 @@ msgstr "家"
 
 msgid "Height ({altUnit})"
 msgstr "高度（{altUnit}）"
+
+msgid "Height step ({altUnit})"
+msgstr "高度步长（{altUnit}）"
 
 msgid "Hide it on the maps: what it does in the mission stays"
 msgstr "在地图上隐藏它：它在任务中的作用不变"
@@ -618,6 +689,15 @@ msgstr "家工具：点击地图将任务的家设在该处的地面上"
 msgid "Home: the vehicle's, else the mission's"
 msgstr "家：载具的家，否则为任务的家"
 
+msgid "How far above the ground each circuit is flown. It is level: its altitude above mean sea level is worked out from the terrain data. Leave room for trees and for errors in the data"
+msgstr "每圈距地面的飞行高度。每圈保持水平：其海拔高度根据地形数据计算。请为树木和数据误差留出余量"
+
+msgid "How fast the water itself moves"
+msgstr "水本身流动的速度"
+
+msgid "How fast the wind pushes it is from the table in the U.S. Coast Guard's search and rescue manual"
+msgstr "风推动它的速度取自美国海岸警卫队搜救手册中的表格"
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "搜索目标的漂移速度（0 = 不漂移）：从搜索开始起，每个航点都会移到届时其在图案中的位置。需要设置搜索速度"
 
@@ -627,6 +707,15 @@ msgstr "搜索目标从线的第一个点起沿线漂移的速度（0 = 不漂�
 msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
 msgstr "进近角在瞄准点处的高度，以旁边的基准计。相对地形为 0：在该处接地；15：从其上方 15 处通过"
 
+msgid "How much later the vehicle starts the search than the place of the search was worked out for"
+msgstr "载具开始搜索的时间比计算搜索位置时所依据的时间晚多少"
+
+msgid "How much lower each circuit is than the one before. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "每圈比上一圈低多少。获得焦点时滚动鼠标滚轮可步进调整（Shift ×10，Ctrl ×0.1）"
+
+msgid "How wide a strip the object is seen in, both sides together. No book has it for drones: measure it with your camera, at the search's height and speed, with a test object"
+msgstr "能看到目标物的条带宽度，两侧合计。没有任何手册给出无人机的数值：请用自己的相机，以搜索时的高度和速度，用测试物体实测"
+
 msgid "In MCS"
 msgstr "MCS 中"
 
@@ -635,6 +724,9 @@ msgstr "MCS 可读取的任意格式（十进制度、度分秒、UTM、MGRS）�
 
 msgid "In line of sight: {names}"
 msgstr "视线内：{names}"
+
+msgid "In normal conditions, by the U.S. Coast Guard's search and rescue manual. It says nothing about whether the object is in the area"
+msgstr "在正常条件下，依据美国海岸警卫队搜救手册。它不说明目标物是否在该区域内"
 
 msgid "In the mission: one row, items {items}"
 msgstr "在任务中：一行，第 {items} 项"
@@ -724,9 +816,20 @@ msgstr "最后一个点，左侧"
 msgid "Last point, right side"
 msgstr "最后一个点，右侧"
 
+msgctxt "button: a search's center from where the thing was last seen"
+msgid "Last seen"
+msgstr "最后目击"
+
+msgctxt "where a drifting thing was seen"
+msgid "Last seen"
+msgstr "最后目击"
+
 msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "纬度"
+
+msgid "Late start"
+msgstr "延迟开始"
 
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
@@ -744,6 +847,15 @@ msgstr "第一个航段的长度及相邻航段之间的距离（至少 {MIN_SPA
 
 msgid "Length {lengthText}"
 msgstr "长度 {lengthText}"
+
+msgid "Life raft without ballast"
+msgstr "救生筏，无压载"
+
+msgid "Life raft, deep ballast, canopy"
+msgstr "救生筏，深压载，带顶篷"
+
+msgid "Life raft, shallow ballast, canopy"
+msgstr "救生筏，浅压载，带顶篷"
 
 msgid "Line color"
 msgstr "线条颜色"
@@ -879,12 +991,28 @@ msgstr "改为包含圆"
 msgid "Make it an inclusion polygon"
 msgstr "改为包含多边形"
 
+msgid "Measure drift"
+msgstr "测量漂移"
+
+msgctxt "the drift worked out"
+msgid "Measured"
+msgstr "测量结果"
+
 msgctxt "aim point: halfway down the runway"
 msgid "Midpoint"
 msgstr "跑道中点"
 
 msgid "Min turn radius ({shortUnit})"
 msgstr "最小转弯半径（{shortUnit}）"
+
+msgid "Minutes between"
+msgstr "间隔分钟数"
+
+msgid "Minutes late"
+msgstr "延迟分钟数"
+
+msgid "Minutes to start"
+msgstr "距开始分钟数"
 
 msgid "Mission"
 msgstr "任务"
@@ -902,8 +1030,18 @@ msgctxt "altitude frames that differ"
 msgid "Mixed"
 msgstr "混合"
 
+msgctxt "button: move the search"
+msgid "Move"
+msgstr "移动"
+
 msgid "Move down"
 msgstr "下移"
+
+msgid "Move the search there"
+msgstr "将搜索移到该处"
+
+msgid "Move the search there. Then write the mission to the vehicle again"
+msgstr "将搜索移到该处。然后重新将任务写入载具"
 
 msgid "Move up"
 msgstr "上移"
@@ -911,8 +1049,29 @@ msgstr "上移"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "最接近其前一个航点（或家）"
 
+msgid "Needs a path, and with a drift the search speed"
+msgstr "需要有路径；有漂移时还需要搜索速度"
+
+msgid "Needs both places and the time"
+msgstr "需要两处位置和时间"
+
+msgid "Needs the place and the time"
+msgstr "需要位置和时间"
+
+msgid "Needs the sweep width"
+msgstr "需要扫视宽度"
+
+msgid "Needs the time"
+msgstr "需要时间"
+
+msgid "Needs wind or current"
+msgstr "需要风或水流"
+
 msgid "New survey from it…"
 msgstr "由此新建测绘…"
+
+msgid "No drift set"
+msgstr "未设置漂移"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "没有可作为起点的围栏多边形、叠加层多边形或线"
@@ -950,6 +1109,9 @@ msgstr "载具尚无家"
 msgid "No vehicle home yet: heights from the mission's home"
 msgstr "载具尚无家：高度从任务的家算起"
 
+msgid "Nobody knows to which side. If the first search finds nothing, look to both sides of downwind"
+msgstr "无法预知偏向哪一侧。如果第一次搜索没有发现，请在下风方向的两侧搜索"
+
 msgid "None found, altitude or terrain not known for part of the path"
 msgstr "未发现，部分路径的高度或地形未知"
 
@@ -961,6 +1123,9 @@ msgstr "尚未检查"
 
 msgid "Not checked: turn Antenna LOS on in the Layers of a map"
 msgstr "未检查：请在地图的“图层”中开启天线视线"
+
+msgid "Not found? Adds a second search after this one: it starts where the drift has taken the center by then, and is turned to pass between the first one's legs (30° for 3 passes)"
+msgstr "没有找到？在此搜索之后添加第二次搜索：从届时漂移把中心带到的位置开始，并转动方向，从第一次的航段之间穿过（穿过 3 次时为 30°）"
 
 msgid "Not known"
 msgstr "未知"
@@ -974,6 +1139,10 @@ msgstr "路径上无此情况"
 msgid "Numbered markers at the waypoints, each on a line down to the ground"
 msgstr "航点处的编号标记，每个都有一条连到地面的线"
 
+msgctxt "what is searched for"
+msgid "Object"
+msgstr "目标物"
+
 msgid "Obstructed"
 msgstr "受阻"
 
@@ -986,6 +1155,9 @@ msgstr "载具上"
 
 msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
 msgstr "从边界向内盘旋（或向外盘旋至边界）的一条连续路径，各圈不闭合"
+
+msgid "Only the current"
+msgstr "仅水流"
 
 msgid "Outside to inside"
 msgstr "由外向内"
@@ -1020,6 +1192,24 @@ msgstr "路径"
 msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "图案"
+
+msgid "Person in a scuba suit"
+msgstr "穿潜水服的人"
+
+msgid "Person in a survival suit"
+msgstr "穿救生服的人"
+
+msgid "Person in the water"
+msgstr "落水者"
+
+msgid "Person, deceased"
+msgstr "人，已死亡"
+
+msgid "Person, sitting"
+msgstr "人，坐姿"
+
+msgid "Person, upright"
+msgstr "人，直立"
 
 msgctxt "button: pick a position on the map"
 msgid "Pick"
@@ -1101,6 +1291,9 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "读取"
 
+msgid "Read the terrain data once more"
+msgstr "重新读取地形数据"
+
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
 msgstr "相对"
@@ -1163,6 +1356,21 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "测绘"
 
+msgid "Sailboat, fin keel"
+msgstr "帆船，鳍龙骨"
+
+msgid "Sailboat, full keel"
+msgstr "帆船，长龙骨"
+
+msgid "Sea kayak with a person"
+msgstr "海上皮划艇，有人"
+
+msgid "Search again"
+msgstr "再次搜索"
+
+msgid "Search lines for something in the water: they move along with it as they are flown"
+msgstr "用于搜索水中目标的航线：飞行时随目标一起移动"
+
 msgid "Search speed ({speedUnit})"
 msgstr "搜索速度 ({speedUnit})"
 
@@ -1173,6 +1381,10 @@ msgstr "扇形"
 msgid "Sector search: passes through the area's center at even angles, starting and ending there"
 msgstr "扇形搜索：以相等的角度间隔多次穿过区域中心，并在中心开始和结束"
 
+msgctxt "where a drifting thing was seen"
+msgid "Seen again"
+msgstr "再次发现"
+
 msgid "Select an element here or on the map to change it."
 msgstr "在此处或地图上选择一个元素以进行更改。"
 
@@ -1182,6 +1394,12 @@ msgstr "由 {runwayName} 决定：两个航点都保持在其进近角上。请�
 msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
 msgstr "由 {runwayName} 决定：两个航点都保持在其进近航道上。要更改，请转动跑道，或将其中一个移出进近航道。"
 
+msgid "Set center"
+msgstr "设定中心"
+
+msgid "Set drift"
+msgstr "设定漂移"
+
 msgid "Set home to draw the mission along its route."
 msgstr "设置家位置后即可沿航线绘制任务。"
 
@@ -1190,6 +1408,12 @@ msgstr "设置家位置以计算其坡度。"
 
 msgid "Set return point here"
 msgstr "在此设置返回点"
+
+msgid "Set spacing"
+msgstr "设定间距"
+
+msgid "Set the place with a click on a map"
+msgstr "在地图上单击以设定位置"
 
 msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
 msgstr "经过所选行的最短路径（测绘算作一站，从其最佳角点开始飞行）"
@@ -1218,6 +1442,15 @@ msgstr "显示 {name}"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "已在任务面板中显示：在那里显示其他列表（命令、围栏、集结点）即可隐藏此列表"
 
+msgid "Skiff, V-hull"
+msgstr "小艇，V 型船体"
+
+msgid "Skiff, V-hull, swamped"
+msgstr "小艇，V 型船体，已进水"
+
+msgid "Skiff, flat bottom"
+msgstr "小艇，平底"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "跳过线数"
@@ -1231,6 +1464,12 @@ msgstr "飞行搜索的速度，在第一个航点处设置到载具（DO_CHANGE
 msgctxt "survey pattern"
 msgid "Spiral"
 msgstr "螺旋"
+
+msgid "Sport boat, cuddy cabin"
+msgstr "运动艇，小舱室"
+
+msgid "Sport fishing boat, center console"
+msgstr "运动钓鱼艇，中控台"
 
 msgctxt "where a survey starts"
 msgid "Start"
@@ -1259,6 +1498,9 @@ msgstr "停止添加角点（Esc）"
 
 msgid "Stop adding points (Esc)"
 msgstr "停止添加点（Esc）"
+
+msgid "Surfboard with a person"
+msgstr "冲浪板，有人"
 
 msgid "Survey"
 msgstr "测绘"
@@ -1317,6 +1559,12 @@ msgstr "交换所选"
 msgid "Swap the two selected rows"
 msgstr "交换所选的两行"
 
+msgid "Sweep width ({shortUnit})"
+msgstr "扫视宽度（{shortUnit}）"
+
+msgid "Sweep width divided by spacing. 1 = the strips seen just touch; more = they overlap, and the search takes longer"
+msgstr "扫视宽度除以间距。1 = 所见条带刚好相接；更大 = 条带重叠，搜索耗时更长"
+
 msgid "Take these out of the selection"
 msgstr "从选择中移除这些"
 
@@ -1357,11 +1605,17 @@ msgstr "相对水平面的进近角：保持在进近航道上的航点由此得
 msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "中心位置，可用 MCS 能识别的任意格式（十进制度、度分秒、UTM、MGRS）；按 Enter 设置"
 
+msgid "The circuits stay at least this far inside the boundary (0 = up to it)"
+msgstr "各圈至少距边界向内这么远（0 = 直到边界）"
+
 msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
 msgstr "多旋翼会在此处停下：高度参考系在地形与非地形之间切换，ArduCopter 无法以样条曲线飞过这种切换。要连续飞过，请两侧都使用地形，或两侧都使用绝对 / 相对高度。"
 
 msgid "The end landed over"
 msgstr "着陆时飞越的一端"
+
+msgid "The first leg goes where the drift goes, as search and rescue crews fly it: the pattern keeps its shape best around something that drifts. Without a drift, the angle is as set"
+msgstr "第一段航线朝漂移方向飞，与搜救人员的飞法相同：围绕漂移目标时，这样最能保持航线形状。没有漂移时，按设定的角度"
 
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "第一条线距边界向内的距离（0 = 在边界上）"
@@ -1383,6 +1637,9 @@ msgstr "航段的两个航点"
 
 msgid "The line of sight to the vehicle now"
 msgstr "当前到载具的视线"
+
+msgid "The lines go the way the drift goes. Without a drift, the angle is as set"
+msgstr "航线沿漂移方向。没有漂移时，角度按设置"
 
 msgid "The lines, then a second set at 90° to them"
 msgstr "平行线，再加一组与之成 90° 的线"
@@ -1429,6 +1686,9 @@ msgstr "所选载具的任务，从载具读取"
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "所选载具的集结点，从载具读取"
 
+msgid "The spacing would be under {least}"
+msgstr "间距会小于 {least}"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "计算受阻路段时间所用的速度"
 
@@ -1440,6 +1700,12 @@ msgstr "以盘旋方式飞行的最小圆（0 = 飞机的 WP_LOITER_RAD）；更
 
 msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
 msgstr "线与线之间的最小转弯（0 = 飞机的 WP_LOITER_RAD）：间距更近的线使用此半径的水滴形转弯。不要小于飞机能转的半径：它可能一直盘旋下去"
+
+msgid "The vehicle starts later than planned? Move the search to where the drift has taken the object by then"
+msgstr "载具比计划晚开始？将搜索移到届时目标物漂移到的位置"
+
+msgid "The wind may push it up to {deg}° to either side"
+msgstr "风可能使其向任一侧偏离最多 {deg}°"
 
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "此航段跟随地面（终点为地形高度）：无法锁定其爬升角"
@@ -1457,6 +1723,9 @@ msgstr "任务继续之前飞行的圈数。与 DO_JUMP 的重复次数相同：
 
 msgid "Too tight: min ~{least}"
 msgstr "过小：最小约 {least}"
+
+msgid "Try again"
+msgstr "重试"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "在区域外用 LOITER_TURNS 从一条线转到下一条线，并在下一条线开始之前回到线上。关闭：每条线的两端各一个航点"
@@ -1542,6 +1811,9 @@ msgstr "具有地图权限的插件所绘制的内容（设置 > 插件）"
 msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
 msgstr "标高的基准：家 (Rel)、海平面 (Abs) 或瞄准点处的地面（地形）。更改后进近航道保持原位"
 
+msgid "Where it was, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "目击位置，可用 MCS 能读取的任何格式（十进制度、度分秒、UTM、MGRS）；按 Enter 设定"
+
 msgid "Where no ground station sees the path clearly"
 msgstr "没有地面站能清晰看到路径的地方"
 
@@ -1566,6 +1838,27 @@ msgstr "宽度 ({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "沿线条带的宽度，线两侧各一半；绕圈和搜索与其同宽。获得焦点时滚动鼠标滚轮可步进调整（Shift ×10，Ctrl ×0.1）"
 
+msgid "Wind ({speedUnit})"
+msgstr "风 ({speedUnit})"
+
+msgid "Wind and current"
+msgstr "风和水流"
+
+msgid "Windsurfer, sail in the water"
+msgstr "风帆冲浪者，帆在水中"
+
+msgid "Work out the center from where it was last seen, the drift, and the time until the search starts"
+msgstr "根据最后目击位置、漂移和距搜索开始的时间计算中心"
+
+msgid "Work out the drift from the wind, the current and what is searched for"
+msgstr "根据风、水流和搜索目标计算漂移"
+
+msgid "Work out the drift from two places where it was seen, and the time between them"
+msgstr "根据两处目击位置及其间隔时间计算漂移"
+
+msgid "Working out the contours from the terrain data"
+msgstr "正在根据地形数据计算等高线"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "锯齿形"
@@ -1577,6 +1870,9 @@ msgstr "缩放"
 msgid "Zoom the maps to this overlay"
 msgstr "将地图缩放到此叠加层"
 
+msgid "above the ground"
+msgstr "距地面"
+
 msgid "along the line"
 msgstr "沿线"
 
@@ -1586,6 +1882,10 @@ msgstr "飞行日志"
 msgctxt "laps of a racetrack: without end"
 msgid "forever"
 msgstr "无限"
+
+msgctxt "wind: from this direction"
+msgid "from"
+msgstr "来自"
 
 msgctxt "a runway's waypoints, by number"
 msgid "holds {waypoints}"
@@ -1694,6 +1994,10 @@ msgstr "{name}：第 {first}–{last} 项"
 msgid "{n} camera command"
 msgid_plural "{n} camera commands"
 msgstr[0] "{n} 条相机命令"
+
+msgid "{n} circuit"
+msgid_plural "{n} circuits"
+msgstr[0] "{n} 圈"
 
 msgid "{n} corner"
 msgid_plural "{n} corners"

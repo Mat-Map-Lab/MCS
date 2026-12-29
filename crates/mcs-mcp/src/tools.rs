@@ -277,10 +277,10 @@ fn survey_settings() -> Value {
         json!({
             "pattern": {
                 "type": "string",
-                "enum": ["lines", "crosshatch", "zigzag", "concentric", "spiral", "sector", "square", "loops", "racetrack", "figure8"],
-                "description": "lines (the default of a polygon and a line), sector (of a circle). crosshatch, concentric and spiral cover an area; loops, racetrack and figure8 need a line"
+                "enum": ["lines", "crosshatch", "zigzag", "concentric", "spiral", "sector", "square", "contour", "loops", "racetrack", "figure8"],
+                "description": "lines (the default of a polygon and a line), sector (of a circle). crosshatch, concentric, spiral and contour cover an area (contour: round a mountain from the top down, alt is above the ground, only for \"live\"); loops, racetrack and figure8 need a line"
             },
-            "spacing": number("Between lines or rings, meters"),
+            "spacing": number("Between lines or rings, meters; contour: how much lower each circuit is"),
             "angle": number("Direction of the lines, degrees true; 0 is north / south"),
             "overshoot": number("How far lines go past the edge, to turn outside it, meters"),
             "margin": number("How far inside the edge the first line or ring is, meters"),
@@ -289,9 +289,11 @@ fn survey_settings() -> Value {
             "sectors": whole("Sector search: passes through the center, an odd number from 3 to 15"),
             "rings": list(&["inward", "outward"]),
             "turn": list(&["cw", "ccw"]),
-            "speed": number("Sector and square searches: m/s; 0 is the vehicle's own"),
+            "speed": number("Searches, and lines with linesDrift: m/s; 0 is the vehicle's own"),
             "driftSpeed": number("Searches: how fast the center drifts, m/s"),
             "driftDir": number("Searches: where it drifts, degrees true"),
+            "angleFollowsDrift": on("Searches: while it drifts, the first leg goes where the drift does, not along angle, as search crews fly it. On in a new survey unless angle is given"),
+            "linesDrift": on("Lines and crosshatch over an area: they move with the drift too, along it unless angle is given. Needs speed"),
             "camDist": number("Trigger the camera every so many meters; 0: no camera commands"),
             "laps": whole("Racetrack and figure8: times round; -1 is forever"),
             "tangentEntry": on("Loiters are flown into on a tangent"),
@@ -400,7 +402,12 @@ mod tests {
     /// A setting added to surveys is offered here too.
     #[test]
     fn surveys_have_all_their_settings() {
-        let has = serde_json::to_value(SurveySettings::default()).unwrap();
+        let has = serde_json::to_value(SurveySettings {
+            angle_follows_drift: true,
+            lines_drift: true,
+            ..Default::default()
+        })
+        .unwrap();
         let mut has: Vec<&String> = has.as_object().unwrap().keys().filter(|k| *k != "alt" && *k != "frame").collect();
         let offered = survey_settings();
         let mut offered: Vec<&String> = offered["properties"].as_object().unwrap().keys().collect();

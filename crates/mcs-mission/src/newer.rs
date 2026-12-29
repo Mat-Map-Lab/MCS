@@ -152,7 +152,8 @@ fn left_out(place: &str) -> &'static [&'static str] {
     match place {
         "" => &["runways"],
         "home" | "mission" | "fence" | "rally" => &["locks", "survey", "runway", "tangentEntry", "entryPoint"],
-        "surveys" => &["circle", "line", "hidden"],
+        "surveys" => &["circle", "line", "contour", "hidden"],
+        "surveys/settings" => &["angleFollowsDrift", "linesDrift"],
         "runways" => &["angle", "aim", "height", "heightFrame", "ground", "far", "hidden"],
         "runways/far" => &["angle", "aim", "height", "heightFrame", "ground"],
         "gcs" => &["criterionUnknown"],
@@ -255,6 +256,8 @@ mod tests {
         let (_, unknown) = changed(|v| {
             v["rally"][0]["locks"] = json!([]);
             v["runways"][0]["hidden"] = json!(false);
+            v["surveys"][0]["settings"]["angleFollowsDrift"] = json!(false);
+            v["surveys"][0]["settings"]["linesDrift"] = json!(false);
             v["overlays"][0]["shapes"][0]["altitudeMode"] = json!("clampToGround");
         });
         assert!(unknown.is_empty(), "{unknown:?}");

@@ -1246,6 +1246,7 @@ pub(super) fn pattern_name(p: SurveyPattern) -> &'static str {
         SurveyPattern::Spiral => tr!("survey pattern" => "Spiral"),
         SurveyPattern::Sector => tr!("survey pattern" => "Sector"),
         SurveyPattern::Square => tr!("survey pattern" => "Expanding square"),
+        SurveyPattern::Contour => tr!("survey pattern" => "Contour"),
         SurveyPattern::Loops => tr!("survey pattern" => "Loops"),
         SurveyPattern::Racetrack => tr!("survey pattern" => "Racetrack"),
         SurveyPattern::Figure8 => tr!("survey pattern" => "Figure 8"),

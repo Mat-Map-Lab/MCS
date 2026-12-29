@@ -12,7 +12,7 @@ use crate::units::{self, Quantity};
 
 pub use mcs_planner::{
     analysis, constraints, declination, expected_path, fallbacks, flown_path, geo, graphs, ground_check, home_ground, jumps, kept, los, profile, radii, route,
-    runway, spline, survey, survey_rows, tangent, terrain_legs, worker,
+    runway, search, spline, survey, survey_rows, tangent, terrain_legs, worker,
 };
 
 pub mod draw;
@@ -25,6 +25,7 @@ pub mod layers;
 pub mod map_menu;
 pub mod overlay_ui;
 pub mod runway_ui;
+pub mod search_ui;
 pub mod selection;
 pub mod survey_ui;
 pub mod table;

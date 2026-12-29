@@ -6,6 +6,7 @@
 //! area a vehicle surveys. Lines cut a concave area where it is crossed and are flown end to end
 //! across any gap.
 
+pub mod contour;
 mod loiters;
 
 pub use mcs_mission::mav_cmd::DO_SET_CAM_TRIGG_DIST as CAM_TRIGG_DIST;
@@ -15,11 +16,11 @@ use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_mission::MissionItem;
 use mcs_mission::mav_cmd::{DO_CHANGE_SPEED as CHANGE_SPEED, NAV_WAYPOINT};
 use mcs_mission::mission_commands::PLANE;
-use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
+use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyContour, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
 use super::fallbacks::loiter_radius_flown;
 use super::geo::{unwrap_lon, wrap_lon};
-use crate::plan::set_field;
+use crate::plan::{ABSOLUTE, set_field};
 
 pub use loiters::{MAX_LAPS, MAX_TURN_RADIUS, MIN_TURN_RADIUS, Maker, Stop, line_items, loiter_flies, loop_items, racetrack_items, ring_items};
 use loiters::{figure8, hand_of, racetrack};
@@ -32,6 +33,8 @@ pub fn default_settings(alt: f64, frame: u8) -> SurveySettings {
     SurveySettings {
         alt,
         frame,
+        // New ones only: a search in an older file keeps the direction it was saved with.
+        angle_follows_drift: true,
         ..Default::default()
     }
 }
@@ -48,10 +51,19 @@ pub fn is_rings(p: SurveyPattern) -> bool {
 pub fn is_search(p: SurveyPattern) -> bool {
     matches!(p, SurveyPattern::Sector | SurveyPattern::Square)
 }
-/// Whether a survey can fly a pattern: loops go along a line; crosshatch and rings cover an area.
+/// What drifts while it is flown, once it has a drift: a search, or lines set to.
+fn follows(s: &SurveySettings) -> bool {
+    is_search(s.pattern) || (s.lines_drift && matches!(s.pattern, SurveyPattern::Lines | SurveyPattern::Crosshatch))
+}
+/// The same of a survey: lines along a line stay on it.
+pub fn can_drift(v: &Survey) -> bool {
+    follows(&v.settings) && (v.line.is_none() || is_search(v.settings.pattern))
+}
+/// Whether a survey can fly a pattern: loops go along a line; crosshatch, rings and contours cover
+/// an area.
 pub fn flies_pattern(v: &Survey, p: SurveyPattern) -> bool {
     match v.line {
-        Some(_) => p != SurveyPattern::Crosshatch && !is_rings(p),
+        Some(_) => !matches!(p, SurveyPattern::Crosshatch | SurveyPattern::Contour) && !is_rings(p),
         None => !ends_only(p),
     }
 }
@@ -234,6 +246,68 @@ pub fn survey_handles(v: &Survey) -> Vec<Point> {
         (None, Some(c)) => vec![[c.lat, c.lon], Frame::at(&[[c.lat, c.lon]]).lat_lon([c.radius, 0.0])],
         (None, None) => v.area.clone(),
     }
+}
+
+/// Where a search drifts toward, degrees true: along a line as that starts out.
+pub fn drift_toward(v: &Survey) -> f64 {
+    match v.line.as_ref().map(|l| l.points.as_slice()) {
+        Some([a, b, ..]) => crate::geo::bearing_deg((a[0], a[1]), (b[0], b[1])),
+        _ => v.settings.drift_dir,
+    }
+}
+
+/// The direction of a survey's lines or first leg as flown, degrees true: a drifting search's first
+/// leg, and lines that drift, go down the drift unless it was set apart from it. Why: docs/search-patterns.md.
+pub fn first_leg(v: &Survey) -> f64 {
+    let s = &v.settings;
+    if s.angle_follows_drift && can_drift(v) && s.drift_speed > 0.0 {
+        drift_toward(v)
+    } else {
+        s.angle
+    }
+}
+
+/// Set that direction. A search's then stays there, whichever way it drifts.
+pub fn set_first_leg(v: &mut Survey, deg: f64) {
+    v.settings.angle = deg.rem_euclid(360.0);
+    if can_drift(v) {
+        v.settings.angle_follows_drift = false;
+    }
+}
+
+/// The first leg goes down the drift, or stays where it is now.
+pub fn follow_drift(v: &mut Survey, on: bool) {
+    v.settings.angle = first_leg(v);
+    v.settings.angle_follows_drift = on;
+}
+
+/// Where a search starts and what drifts is then (its datum): a circle's center, an area's, or a
+/// line's first point. None: nothing that drifts, or nothing drawn yet.
+pub fn search_center(v: &Survey) -> Option<Point> {
+    if !can_drift(v) {
+        return None;
+    }
+    if let Some(l) = &v.line {
+        return l.points.first().copied();
+    }
+    if let Some(c) = &v.circle {
+        return Some([c.lat, c.lon]);
+    }
+    let a = clean_area(&v.area);
+    let f = Frame::at(&a);
+    let c = (a.len() >= 3).then(|| centroid(&f.all_xy(&a)))?;
+    c.iter().all(|x| x.is_finite()).then(|| f.lat_lon(c))
+}
+
+/// Where the center of a search over an area has drifted to when its `path` is flown, and how long
+/// that takes, s.
+pub fn drift_end(v: &Survey, path: &SurveyPath) -> Option<(Point, f64)> {
+    let s = &v.settings;
+    let [lat, lon] = search_center(v).filter(|_| v.line.is_none() && s.speed > 0.0 && s.drift_speed > 0.0)?;
+    let legs = path.points.array_windows().map(|[a, b]| crate::geo::distance_m((a[0], a[1]), (b[0], b[1])));
+    let seconds = legs.sum::<f64>() / s.speed;
+    let end = crate::geo::destination((lat, lon), s.drift_dir, s.drift_speed * seconds);
+    (seconds > 0.0).then_some(([end.0, end.1], seconds))
 }
 
 /// The radius that puts a circle's edge at `p`, in whole meters.
@@ -477,7 +551,7 @@ fn fly_loops(way: &[Xy], s: &SurveySettings, r: f64, length: f64) -> Option<Alon
 
 // ---------------------------------------------------------------- drift
 
-/// A search's waypoints moved with its drifting center: each to where its place in the pattern is
+/// The waypoints of a search or of lines moved with their drifting center: each to where its place in the pattern is
 /// by the time the vehicle gets there, flying straight at `speed`. The center is where it was drawn
 /// when the search starts (at the first waypoint). `moved`: how far it has gone after it drifted
 /// that many meters. `drift` is slower than `speed`. `far`: the search is flown again and again
@@ -1141,7 +1215,10 @@ pub fn path_for(v: &Survey, from: Option<Point>) -> SurveyPath {
 fn fly(v: &Survey, from: Option<Point>) -> Result<SurveyPath, String> {
     let too_many = || format!("Over {MAX_POINTS} waypoints: widen the spacing");
     let no_room = "Nothing fits inside the area: lower the edge margin";
-    let s = &v.settings;
+    let s = &SurveySettings {
+        angle: first_leg(v),
+        ..v.settings.clone()
+    };
     let corners = v.line.as_ref().map_or_else(|| clean_area(&v.area), |l| l.points.clone());
     if corners.len() < if v.line.is_some() { 2 } else { 3 } {
         return Err(if v.line.is_some() {
@@ -1150,6 +1227,15 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<SurveyPath, String> {
             "Draw at least 3 corners"
         }
         .into());
+    }
+    if s.pattern == SurveyPattern::Contour {
+        // Worked out from the terrain (`contour`), off this thread.
+        let c = v.contour.as_ref().ok_or("Working out the contours from the terrain")?;
+        return Ok(SurveyPath {
+            points: c.points.iter().map(|[lat, lon, _]| [*lat, *lon]).collect(),
+            passes: c.circuits as usize,
+            ..Default::default()
+        });
     }
     let track = is_loiter_track(s.pattern);
     if s.pattern != SurveyPattern::Sector && !track && !spacing_ok(s) {
@@ -1163,7 +1249,7 @@ fn fly(v: &Survey, from: Option<Point>) -> Result<SurveyPath, String> {
     let from = from.map(|p| f.xy(p));
     let margin = s.margin.max(0.0);
     let search = is_search(s.pattern);
-    let drifts = search && s.drift_speed > 0.0;
+    let drifts = can_drift(v) && s.drift_speed > 0.0;
     if drifts && s.speed <= 0.0 {
         return Err("Set the search speed: where the center has drifted to depends on it".into());
     }
@@ -1312,13 +1398,26 @@ fn fly_area(poly: &[Xy], disc: Option<Disc>, s: &SurveySettings, margin: f64, fr
 pub fn survey_items(points: &[Point], s: &SurveySettings, family: u8, waypoint: &dyn Fn(f64, f64) -> MissionItem) -> Vec<MissionItem> {
     let mk = Maker { s, family, waypoint };
     let mut items: Vec<MissionItem> = points.iter().map(|p| mk.at(*p)).collect();
-    if !items.is_empty() && is_search(s.pattern) && s.speed > 0.0 {
+    if !items.is_empty() && follows(s) && s.speed > 0.0 {
         // After the first waypoint: a DO command runs once the waypoint before it is reached. A
         // plane's airspeed, the others' ground speed; its throttle unchanged.
         let kind = if family == PLANE { 0.0 } else { 1.0 };
         items.insert(1, mk.command(CHANGE_SPEED, &[("speedType", kind), ("throttle", -1.0), ("speed", s.speed)]));
     }
     mk.camera(items)
+}
+
+/// A contour search's waypoints. Each circuit is level, so they are altitudes above mean sea level,
+/// worked out from the terrain: also for vehicles that can't follow it themselves. They are at the
+/// altitude the path was worked out for: at a lower one its straight legs could go through the ground.
+pub fn contour_items(c: &SurveyContour, s: &SurveySettings, family: u8, waypoint: &dyn Fn(f64, f64) -> MissionItem) -> Vec<MissionItem> {
+    let mk = Maker { s, family, waypoint };
+    let at = |[lat, lon, base]: &[f64; 3]| MissionItem {
+        frame: ABSOLUTE,
+        z: base + c.alt,
+        ..mk.at([*lat, *lon])
+    };
+    mk.camera(c.points.iter().map(at).collect())
 }
 
 #[cfg(test)]
@@ -1366,6 +1465,7 @@ mod tests {
             area,
             circle: None,
             line: None,
+            contour: None,
             settings,
             hidden: false,
         }
@@ -1382,8 +1482,43 @@ mod tests {
         Survey {
             area: line_area(&l),
             line: Some(l),
+            contour: None,
             ..survey(vec![], settings)
         }
+    }
+    /// Lines that drift are the lines drawn, as seen from what drifts; without their switch nothing
+    /// changes, whatever drift an older file has.
+    #[test]
+    fn lines_follow_the_drift_when_they_are_set_to() {
+        let still = |s: &mut SurveySettings| (s.speed, s.drift_speed, s.drift_dir, s.angle_follows_drift) = (10.0, 0.5, 90.0, true);
+        let (old, plain) = (
+            survey(square(), with(SurveyPattern::Lines, still)),
+            survey(square(), settings(SurveyPattern::Lines)),
+        );
+        assert_eq!(path_for(&old, None).points, path_for(&plain, None).points);
+        assert!(search_center(&old).is_none());
+
+        let mut v = old.clone();
+        v.settings.lines_drift = true;
+        let drawn = Survey {
+            settings: with(SurveyPattern::Lines, |s| s.angle = 90.0),
+            ..v.clone()
+        };
+        let (moved, drawn) = (xy(&v, None), xy(&drawn, None));
+        assert_eq!(moved.len(), drawn.len());
+        let mut t = 0.0;
+        for (i, (m, d)) in moved.iter().zip(&drawn).enumerate() {
+            t += i.checked_sub(1).map_or(0.0, |k| dist(moved[k], *m) / 10.0);
+            near(m[0] - d[0], 0.5 * t, 0.05);
+            near(m[1], d[1], 0.05);
+        }
+        let end = drift_end(&v, &path_for(&v, None)).unwrap();
+        // Measured round the earth, not in the flat frame.
+        near(end.1, t, 0.5);
+        let items = survey_items(&path_for(&v, None).points, &v.settings, 2, &|x, y| crate::plan::new_waypoint(x, y, 2));
+        assert_eq!(items[1].command, CHANGE_SPEED);
+        v.settings.speed = 0.0;
+        assert!(problem(&v).contains("search speed"));
     }
     fn xy(v: &Survey, from: Option<Point>) -> Vec<Xy> {
         let p = path_for(v, from);
@@ -1803,14 +1938,18 @@ mod tests {
     fn searches_drift() {
         for pattern in [Sector, Square] {
             let still = xy(&round(250.0, settings(pattern)), None);
-            let s = with(pattern, |s| (s.speed, s.drift_speed, s.drift_dir) = (10.0, 3.0, 90.0));
+            let s = with(pattern, |s| {
+                (s.speed, s.drift_speed, s.drift_dir, s.angle_follows_drift) = (10.0, 3.0, 90.0, false)
+            });
             let p = path_for(&round(250.0, s), None).points;
             assert_eq!(p.len(), still.len());
             assert!(from_center(&p, 10.0, |t| [3.0 * t, 0.0]).iter().zip(&still).all(|(a, b)| dist(*a, *b) < 2.0));
         }
         // Along a line: again and again to its end, the last one finished round it.
         let points = pts(&[0., 0., 300., 0., 300., 4000.]);
-        let s = with(Sector, |s| (s.speed, s.drift_speed, s.drift_dir) = (10.0, 2.0, 200.0));
+        let s = with(Sector, |s| {
+            (s.speed, s.drift_speed, s.drift_dir, s.angle_follows_drift) = (10.0, 2.0, 200.0, false)
+        });
         let p = path_for(&along(points.clone(), 500.0, s.clone()), None);
         let still = xy(&along(points.clone(), 500.0, SurveySettings { drift_speed: 0.0, ..s.clone() }), None);
         let lap = still.len() - 1;
@@ -1833,6 +1972,45 @@ mod tests {
         assert!(problem(&at(Sector, 0.0, 2.0)).contains("search speed"));
         assert!(problem(&at(Sector, 5.0, 5.0)).contains("slower"));
         assert_eq!(path_for(&at(Lines, 0.0, 5.0), None), path_for(&at(Lines, 0.0, 0.0), None));
+    }
+
+    /// The first leg goes down the drift, until it is set apart from it.
+    #[test]
+    fn the_first_leg_follows_the_drift() {
+        let s = with(Square, |s| {
+            (s.angle, s.speed, s.drift_speed, s.drift_dir, s.angle_follows_drift) = (20.0, 10.0, 1.0, 120.0, true);
+        });
+        let mut v = round(250.0, s);
+        let leg = |v: &Survey| {
+            let p = path_for(v, None).points;
+            bearing_deg(ll(p[0]), ll(p[1]))
+        };
+        near(leg(&v), 120.0, 0.5);
+        let path = path_for(&v, None);
+        let (end, seconds) = drift_end(&v, &path).unwrap();
+        let center = search_center(&v).unwrap();
+        near(bearing_deg(ll(center), ll(end)), 120.0, 0.1);
+        near(distance_m(ll(center), ll(end)), seconds, 1.0); // at 1 m/s
+        // Without a drift there is nothing to follow.
+        v.settings.drift_speed = 0.0;
+        near(leg(&v), 20.0, 0.5);
+        assert!(drift_end(&v, &path).is_none());
+        v.settings.drift_speed = 1.0;
+        // Unticked, it stays where it is.
+        follow_drift(&mut v, false);
+        v.settings.drift_dir = 300.0;
+        assert_eq!(first_leg(&v), 120.0);
+        follow_drift(&mut v, true);
+        assert_eq!(first_leg(&v), 300.0);
+        set_first_leg(&mut v, -30.0);
+        assert_eq!((first_leg(&v), v.settings.angle_follows_drift), (330.0, false));
+        // Along a line it is the line that says where it drifts.
+        let line = along(
+            pts(&[0., 0., 300., 0.]),
+            100.0,
+            with(Sector, |s| (s.drift_speed, s.drift_dir, s.angle_follows_drift) = (1.0, 200.0, true)),
+        );
+        near(first_leg(&line), 90.0, 0.1);
     }
 
     #[test]

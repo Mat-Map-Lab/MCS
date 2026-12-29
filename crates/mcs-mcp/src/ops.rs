@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mcs_mission::mission_commands::{self as catalog, COPTER, CommandDef, PLANE, ROVER, SUB};
-use mcs_mission::missionfile::{LockAttr, SurveyCircle, SurveyLine, SurveySettings};
+use mcs_mission::missionfile::{LockAttr, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings};
 use mcs_mission::{MissionItem, MissionKind};
 use mcs_planner::ground_check::GroundCheckResult;
 use mcs_planner::plan::{self, ABSOLUTE, Plan, RELATIVE, TERRAIN, Uid, has_position, is_circle, is_made, is_vertex};
@@ -96,7 +96,7 @@ pub fn run(plan: &mut Plan, call: &Call, revision: &str, live: bool, ground: &Gr
             if a.after.is_some() {
                 named()?;
             }
-            add_survey(plan, &a)
+            add_survey(plan, &a, live)
         }
         "undo" => read::<Nothing>(args).and_then(|_| undo(plan, live)),
         other => Err(format!("Unknown tool: {other}")),
@@ -648,6 +648,12 @@ struct AddSurvey {
 fn settings(of: &SurveySettings, given: &Map<String, Value>) -> Result<SurveySettings, String> {
     let bad = |e: serde_json::Error| format!("settings: {e}");
     let mut all = serde_json::to_value(of).map_err(bad)?;
+    if let Some(all) = all.as_object_mut() {
+        // Files have it only where it is on. A direction that was asked for is flown.
+        let on = of.angle_follows_drift && !given.contains_key("angle");
+        all.insert("angleFollowsDrift".into(), on.into());
+        all.insert("linesDrift".into(), of.lines_drift.into());
+    }
     for (key, value) in given {
         let Some(slot) = all.get_mut(key).filter(|_| key != "alt" && key != "frame") else {
             return Err(format!("settings has no {key} (alt and frame go beside it)."));
@@ -676,7 +682,7 @@ fn settings(of: &SurveySettings, given: &Map<String, Value>) -> Result<SurveySet
     Ok(s)
 }
 
-fn add_survey(plan: &mut Plan, a: &AddSurvey) -> Result<Value, String> {
+fn add_survey(plan: &mut Plan, a: &AddSurvey, live: bool) -> Result<Value, String> {
     let frame = a.frame.unwrap_or(Frame::Relative).number();
     let had = plan.surveys();
     let mut v = match &a.area {
@@ -711,6 +717,11 @@ fn add_survey(plan: &mut Plan, a: &AddSurvey) -> Result<Value, String> {
             "That pattern is flown along a line: give the area as a line.".into()
         });
     }
+    // Its path comes from the terrain, which MCS reads for the mission it has open.
+    let contour = v.settings.pattern == SurveyPattern::Contour;
+    if contour && !live {
+        return Err("A contour search is worked out from the terrain: only the mission open in MCS (\"live\") can get one.".into());
+    }
     if let Some(name) = a.name.as_ref().filter(|n| !n.trim().is_empty()) {
         v.name.clone_from(name);
     }
@@ -732,6 +743,10 @@ fn add_survey(plan: &mut Plan, a: &AddSurvey) -> Result<Value, String> {
             .map(|(i, _)| i + 1)
             .collect();
         let (Some(first), Some(last)) = (rows.first(), rows.last()) else {
+            if contour {
+                let note = "MCS is working out its rows from the terrain: read them with get_mission in a moment.";
+                return Ok(json!({ "survey": v.name, "note": note }));
+            }
             let path = survey_rows::path_of(&v, p.home(), p.rows(), None);
             return Err(path
                 .problem
@@ -790,6 +805,26 @@ mod tests {
         let r = go(&mut p, "add_items", json!({ "items": items })).unwrap();
         assert_eq!((&r["firstRow"], &r["lastRow"]), (&json!(1), &json!(3)));
         p
+    }
+
+    /// A new search's first leg follows its drift, but not where a direction is asked for.
+    #[test]
+    fn an_angle_given_is_flown() {
+        let new = survey::default_settings(100.0, 3);
+        let follows = |given: Value| settings(&new, given.as_object().unwrap()).unwrap().angle_follows_drift;
+        assert!(follows(json!({ "pattern": "sector", "driftSpeed": 1 })));
+        assert!(!follows(json!({ "pattern": "sector", "driftSpeed": 1, "angle": 40 })));
+        assert!(follows(json!({ "angle": 40, "angleFollowsDrift": true })));
+    }
+
+    #[test]
+    fn a_contour_search_waits_for_the_terrain() {
+        let args = json!({ "area": { "circle": { "lat": 46.0, "lon": 8.0, "radius": 400 } }, "alt": 60, "settings": { "pattern": "contour" } });
+        let mut p = Plan::default();
+        let r = go(&mut p, "add_survey", args.clone()).unwrap();
+        assert!(r["note"].as_str().unwrap().contains("get_mission") && p.surveys().len() == 1 && !p.contours_asked().is_empty());
+        let e = run(&mut p, &call("add_survey", args), "r", false, &Ground::Unknown).unwrap_err();
+        assert!(e.contains("terrain"), "{e}");
     }
 
     #[test]

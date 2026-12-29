@@ -27,10 +27,15 @@ use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows;
 use crate::mission::tools::{selects, survey_at};
 use crate::mission::{layers, table};
-use crate::plan::{self, Element, KINDS, Plan, Tool, Uid, is_circle, is_made};
+use crate::plan::{self, Element, KINDS, Plan, Sightings, Tool, Uid, is_circle, is_made};
 use crate::platform;
 use crate::theme;
+use crate::toast;
 use crate::units::{self, Quantity};
+
+mod search_dial;
+
+use search_dial::Dial;
 
 pub use crate::mission::home_ground::HomeGround;
 
@@ -140,6 +145,9 @@ pub enum Hit {
     Rally(usize),
     /// A survey's corner (point, center, edge).
     Survey(u32, usize),
+    /// The tip of a search's drift arrow, and its first leg's direction (`search_dial`).
+    Drift(u32),
+    FirstLeg(u32),
     Station(u32),
     /// A runway's end (0: the threshold).
     Runway(u32, End),
@@ -173,6 +181,7 @@ impl Hit {
             Self::Runway(..) => 12.0,
             Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..) => 11.0,
             Self::Fence(_) | Self::Survey(..) => 9.0,
+            Self::Drift(_) | Self::FirstLeg(_) => search_dial::REACH,
             Self::FenceRadius(_) => 8.0,
         }
     }
@@ -216,6 +225,8 @@ enum Drag {
         /// The mission's revision the corner's number is of: undone or loaded meanwhile, the drag ends.
         of: u64,
     },
+    Drift(u32, Vec2),
+    FirstLeg(u32, Vec2),
     Station(u32, Vec2),
     Runway(u32, End, Vec2),
     /// Of the screen: a box's two corners, or a lasso's points.
@@ -352,6 +363,12 @@ pub struct MissionLayer {
     /// The vehicle's waypoints and home, and where they are on the screen.
     theirs: Vec<Grip>,
     theirs_of: Option<u64>,
+    /// Of the selected survey, if it is a search.
+    dial: Option<Dial>,
+    /// Its drift being measured.
+    sightings: Option<Sightings>,
+    /// Where what it searches for was last seen, and will be when the search starts.
+    last_seen: Option<(LatLon, Option<LatLon>)>,
     drag: Option<Drag>,
     lift: Option<Lift>,
     drags: u64,
@@ -466,6 +483,7 @@ impl MissionLayer {
         self.grips_of = Some(of);
         self.grips.clear();
         self.plusses.clear();
+        self.dial = None;
         if show.mission {
             self.grips = waypoints(plan, heights.is_some(), &ground);
             if self.editing {
@@ -522,6 +540,8 @@ impl MissionLayer {
                 let at = (p[0], p[1]);
                 grip(Hit::Survey(v.id, i), at, on_ground(at));
             }
+            let path = survey_rows::path_of(v, plan.home(), plan.rows(), plan.doc(MissionKind::Mission).anchor);
+            self.dial = Dial::new(v, &path, &on_ground);
         }
         self.edge_plusses(plan, &on_ground);
     }
@@ -597,6 +617,9 @@ impl MissionLayer {
             let hidden = !waypoints && matches!(g.hit, Hit::Home | Hit::Row(_));
             g.screen = (space.screen)(g.world, g.alt).filter(|_| !hidden);
         }
+        if let Some(d) = &mut self.dial {
+            d.place(space);
+        }
     }
 
     fn plusses_near(&mut self, plan: &Plan, at: Option<Pos2>, space: &Space<'_>) {
@@ -632,7 +655,11 @@ impl MissionLayer {
             return None;
         }
         let grip = self.grips.iter().rev().find(|g| !g.made && g.screen.is_some_and(|p| near(g.hit, p)));
-        grip.map(|g| g.hit)
+        // Over what else is there: they keep their distance from the survey's own handles.
+        let on_dial = self.dial.iter().flat_map(Dial::grips).filter(|(h, p)| near(*h, *p));
+        let dial = on_dial.min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at)));
+        dial.map(|d| d.0)
+            .or(grip.map(|g| g.hit))
             .or_else(|| self.near.iter().find(|(h, p, _)| near(*h, *p)).map(|(h, ..)| *h))
     }
 
@@ -669,6 +696,11 @@ impl MissionLayer {
             return false;
         }
         self.keys(ui.ctx(), plan);
+        self.sightings = shown_survey(plan).and_then(|v| plan.sightings(v.id)).cloned();
+        self.last_seen = shown_survey(plan).and_then(|v| {
+            let s = plan.last_seen(v.id)?;
+            Some((s.place?, s.datum(v)))
+        });
         let (pointer, m) = (response.hover_pos(), ui.input(|i| i.modifiers));
         let over = response.contains_pointer();
         ui.input(|i| self.finger.follow(&i.events, i.time, response.rect, over));
@@ -677,7 +709,7 @@ impl MissionLayer {
         let hit = hovered.and_then(|p| self.hit(p));
         self.pointed = hit.filter(|h| h.is_plus());
         let tool = self.tool(plan);
-        let picking = matches!(tool, Some(Tool::Center(_) | Tool::Place(_)));
+        let picking = matches!(tool, Some(Tool::Center(_) | Tool::Place(_) | Tool::Sighting(..) | Tool::LastSeen(_)));
         let mark = hovered.and_then(|p| self.layers[1].mark_at(p));
         // With another tool a leg is only in its way.
         let legs = self.takes_legs(plan);
@@ -691,6 +723,9 @@ impl MissionLayer {
             }
         }
         if let Some(text) = hovered.and_then(|p| self.layers.iter().rev().find_map(|l| l.label_at(p))) {
+            response.clone().on_hover_text_at_pointer(text);
+        }
+        if let Some(text) = self.dial.as_ref().zip(hit).and_then(|(d, h)| d.hint(h)) {
             response.clone().on_hover_text_at_pointer(text);
         }
         if picking || selects(tool) {
@@ -710,6 +745,10 @@ impl MissionLayer {
             && let Some(from) = ui.input(|i| i.pointer.press_origin())
         {
             self.start_drag(m, plan, space, from);
+            if matches!(self.drag, Some(Drag::Drift(..))) && self.dial.as_ref().is_some_and(|d| !d.has_speed()) {
+                // Still held, or the map would move instead; it changes nothing.
+                toast::warn(ui.ctx(), search_dial::needs_speed());
+            }
         }
         // Ended by a frame that didn't see it stop (the window lost the mouse).
         if !response.dragged() && !response.drag_stopped() && self.drag.take().is_some() {
@@ -732,7 +771,7 @@ impl MissionLayer {
 
     fn clicked(&mut self, plan: &mut Plan, p: Pos2, mark: Option<Uid>, m: egui::Modifiers, space: &Space<'_>) {
         let tool = self.tool(plan);
-        if matches!(tool, Some(Tool::Center(_) | Tool::Place(_))) {
+        if matches!(tool, Some(Tool::Center(_) | Tool::Place(_) | Tool::Sighting(..) | Tool::LastSeen(_))) {
             if let Some(at) = (space.ground)(p) {
                 self.click_ground(plan, at, None);
             }
@@ -750,7 +789,7 @@ impl MissionLayer {
         }
         match self.hit(p) {
             Some(Hit::Home) => return plan.show_list(MissionKind::Mission),
-            Some(Hit::Survey(id, _)) => return plan.select_element(Some(Element::Survey(id))),
+            Some(Hit::Survey(id, _) | Hit::Drift(id) | Hit::FirstLeg(id)) => return plan.select_element(Some(Element::Survey(id))),
             Some(Hit::Station(id)) => return plan.select_element(Some(Element::Station(id))),
             Some(Hit::Runway(id, _)) => return plan.select_element(Some(Element::Runway(id))),
             Some(h) if h.is_plus() => {
@@ -832,6 +871,13 @@ impl MissionLayer {
                 _ => Above::Ground(0.0),
             };
             return self.insert(plan, hit, Some((space.at(from, above)?, self.live())));
+        }
+        if let Some((_, at)) = self.dial.iter().flat_map(Dial::grips).find(|g| g.0 == hit) {
+            return match hit {
+                Hit::Drift(id) => Some(Drag::Drift(id, from - at)),
+                Hit::FirstLeg(id) => Some(Drag::FirstLeg(id, from - at)),
+                _ => None,
+            };
         }
         let grip = self.grips.iter().find(|g| g.hit == hit)?;
         let (at, off) = (grip.at, from - grip.screen?);
@@ -1023,6 +1069,7 @@ impl MissionLayer {
         let add = m.command;
         let live = self.live();
         let above = self.held_above(plan);
+        let dial = self.dial.as_ref();
         let Some(drag) = &mut self.drag else { return };
         // Where the thing itself is then, not the ground behind it.
         let to = |off: &Vec2| space.at(p - *off, above);
@@ -1061,6 +1108,16 @@ impl MissionLayer {
                 if let Some(at) = to(off) {
                     plan.drag_survey(*id, *corner, [at.0, at.1], live);
                     *of = plan.doc(MissionKind::Mission).revision;
+                }
+            }
+            Drag::Drift(id, off) => {
+                if let Some((d, at)) = dial.zip(space.at(p - *off, dial.map_or(above, Dial::above))) {
+                    plan.drag_survey_by(*id, live, |v| d.pull_drift(v, at, add));
+                }
+            }
+            Drag::FirstLeg(id, off) => {
+                if let Some((d, at)) = dial.zip(space.at(p - *off, dial.map_or(above, Dial::above))) {
+                    plan.drag_survey_by(*id, live, |v| d.turn_first_leg(v, at, add));
                 }
             }
             Drag::Station(id, off) => {
@@ -1180,6 +1237,20 @@ impl MissionLayer {
                 painter.line_segment([*p - vec2(4.0, 0.0), *p + vec2(4.0, 0.0)], bar);
                 painter.line_segment([*p - vec2(0.0, 4.0), *p + vec2(0.0, 4.0)], bar);
             }
+        }
+        if let Some(d) = self.dial.as_ref().filter(|_| self.editing) {
+            let held = match self.drag {
+                Some(Drag::Drift(id, _)) => Some(Hit::Drift(id)),
+                Some(Drag::FirstLeg(id, _)) => Some(Hit::FirstLeg(id)),
+                _ => None,
+            };
+            d.paint(painter, space, held);
+        }
+        if let Some(s) = self.sightings.as_ref().filter(|_| self.editing) {
+            search_dial::paint_sightings(painter, s, |at| (space.screen)(world(at.0, at.1), ground(at)));
+        }
+        if let Some((seen, datum)) = self.last_seen.filter(|_| self.editing) {
+            search_dial::paint_last_seen(painter, seen, datum, |at| (space.screen)(world(at.0, at.1), ground(at)));
         }
         if let Some(p) = s.graph.and_then(|at| (space.screen)(world(at.0, at.1), ground(at))) {
             painter.circle_filled(p, 8.0, Color32::from_black_alpha(153));

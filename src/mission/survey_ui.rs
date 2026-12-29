@@ -15,9 +15,10 @@ use super::elements_ui::tool_toggle;
 use super::gcs_ui::position_input;
 use super::geo::{distance_m, wrap_lon};
 use super::overlay_ui::{FONT, bold, rich};
+use super::search_ui;
 use super::survey::{
-    MAX_LAPS, MAX_RADIUS, MAX_SKIP, MAX_TURN_RADIUS, MAX_WIDTH, MIN_RADIUS, MIN_SPACING, MIN_TURN_RADIUS, MIN_WIDTH, Point, SECTOR_PASSES, area_m2, ends_only,
-    flies_pattern, is_grid, is_loiter_track, is_rings, is_search, longest_edge_angle, start_corner_names,
+    MAX_LAPS, MAX_RADIUS, MAX_SKIP, MAX_TURN_RADIUS, MAX_WIDTH, MIN_RADIUS, MIN_SPACING, MIN_TURN_RADIUS, MIN_WIDTH, Point, SECTOR_PASSES, area_m2, can_drift,
+    ends_only, first_leg, flies_pattern, follow_drift, is_grid, is_loiter_track, is_rings, is_search, longest_edge_angle, set_first_leg, start_corner_names,
 };
 use super::survey_rows::{self, AreaSource, FencePolygon};
 use crate::plan::{ABSOLUTE, Drawing, Plan, RELATIVE, TERRAIN, Tool, is_inclusion, is_vertex};
@@ -29,7 +30,7 @@ const MISSION: MissionKind = MissionKind::Mission;
 const WHEEL_BURST: f64 = 1.0;
 
 /// In the order offered, with their tooltips.
-const PATTERNS: [(SurveyPattern, Msg, Msg); 10] = [
+const PATTERNS: [(SurveyPattern, Msg, Msg); 11] = [
     (
         SurveyPattern::Lines,
         msg!("survey pattern" => "Lines"),
@@ -64,6 +65,11 @@ const PATTERNS: [(SurveyPattern, Msg, Msg); 10] = [
         SurveyPattern::Square,
         msg!("survey pattern" => "Expanding square"),
         msg!("Expanding square search: from the area's center outward in legs of 1, 1, 2, 2, 3, 3… spacings with 90° turns, until a leg would leave the area"),
+    ),
+    (
+        SurveyPattern::Contour,
+        msg!("survey pattern" => "Contour"),
+        msg!("Contour search: round a mountain at one height, then lower by the height step, from the top down. Worked out from the terrain data"),
     ),
     (
         SurveyPattern::Loops,
@@ -141,7 +147,9 @@ fn between_lines(p: SurveyPattern) -> bool {
 /// A plane can fly its loops, its rings over a circle, or its turns between lines as loiters.
 fn can_loiter(v: &Survey, family: u8) -> bool {
     let p = v.settings.pattern;
-    family == PLANE && (p == SurveyPattern::Loops || between_lines(p) || (is_rings(p) && v.circle.is_some()))
+    // Lines that drift are flown by waypoints: their time is worked out.
+    let drifts = can_drift(v) && v.settings.drift_speed > 0.0;
+    family == PLANE && !drifts && (p == SurveyPattern::Loops || between_lines(p) || (is_rings(p) && v.circle.is_some()))
 }
 
 fn length_of(points: &[Point]) -> f64 {
@@ -187,7 +195,7 @@ impl SurveyPanel {
         }
         let Some(facts) = &self.facts else { return };
         editor(ui, plan, &v, facts, right);
-        summary(ui, &v, facts, right);
+        summary(ui, plan, &v, facts, right);
     }
 }
 
@@ -307,7 +315,7 @@ impl Num {
 // ---------------------------------------------------------------- the editor
 
 /// A drop-down as wide as its widest choice, up to the panel's edge (`right`). The one chosen now.
-fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: T, all: &[(T, String)], right: f32, hint: &str) -> Option<T> {
+pub(super) fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: T, all: &[(T, String)], right: f32, hint: &str) -> Option<T> {
     let font = FontId::proportional(FONT);
     let wide = |s: &String| ui.painter().layout_no_wrap(s.clone(), font.clone(), Color32::WHITE).size().x;
     let width = all.iter().map(|(_, s)| wide(s)).fold(0.0, f32::max) + 34.0;
@@ -623,7 +631,16 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: 
 
     let track = is_loiter_track(p);
 
-    if p != P::Sector && !track {
+    if p == P::Contour {
+        ui.weak(tr!("Height step ({altUnit})", altUnit = units.label(Quantity::Alt)));
+        let hint = tr!("How much lower each circuit is than the one before. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)");
+        let step = Num {
+            q: Some(Quantity::Alt),
+            ..Num::length(MIN_SPACING, f64::INFINITY)
+        };
+        step.ui(ui, plan, v.id, ("spacing", s.spacing), hint, |s, m| s.settings.spacing = m);
+        ui.end_row();
+    } else if p != P::Sector && !track {
         ui.weak(tr!("Spacing ({shortUnit})", shortUnit = short));
         let hint = match p {
             P::Zigzag => tr!(
@@ -647,8 +664,12 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: 
                 MIN_SPACING
             ),
         };
-        Num::length(MIN_SPACING, f64::INFINITY).ui(ui, plan, v.id, ("spacing", s.spacing), &hint, |s, m| s.settings.spacing = m);
+        ui.horizontal(|ui| {
+            Num::length(MIN_SPACING, f64::INFINITY).ui(ui, plan, v.id, ("spacing", s.spacing), &hint, |s, m| s.settings.spacing = m);
+            search_ui::sweep_button(ui, v);
+        });
         ui.end_row();
+        search_ui::sweep_rows(ui, plan, v, right);
     }
 
     if matches!(p, P::Lines | P::Crosshatch) {
@@ -664,13 +685,16 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: 
     if p == P::Sector {
         ui.weak(tr!("survey sector search" => "Passes"));
         let hint = tr!("Passes through the center (3 = the standard sector search: nine legs with 120° turns over a round area)");
-        if let Some(n) = choice(ui, "passes", s.sectors, &SECTOR_PASSES.map(|n| (n, n.to_string())), right, hint) {
-            set(plan, v.id, |s| s.sectors = n);
-        }
+        ui.horizontal(|ui| {
+            if let Some(n) = choice(ui, "passes", s.sectors, &SECTOR_PASSES.map(|n| (n, n.to_string())), right, hint) {
+                set(plan, v.id, |s| s.sectors = n);
+            }
+            search_ui::search_again(ui, plan, v);
+        });
         ui.end_row();
     }
 
-    if !is_rings(p) && !ends_only(p) && !along {
+    if !is_rings(p) && !ends_only(p) && !along && p != P::Contour {
         ui.weak(tr!("direction of the survey lines" => "Angle (°)"));
         ui.horizontal(|ui| {
             let hint = match p {
@@ -683,21 +707,40 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: 
                 ),
                 _ => tr!("Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"),
             };
-            Num::degrees(1, 1.0).ui(ui, plan, v.id, ("angle", s.angle), hint, |s, a| s.settings.angle = a);
-            if lines && v.circle.is_none() {
+            Num::degrees(1, 1.0).ui(ui, plan, v.id, ("angle", first_leg(v)), hint, set_first_leg);
+            if can_drift(v) {
+                let mut on = s.angle_follows_drift;
+                let hint = if lines {
+                    tr!("The lines go the way the drift goes. Without a drift, the angle is as set")
+                } else { tr!("The first leg goes where the drift goes, as search and rescue crews fly it: the pattern keeps its shape best around something that drifts. Without a drift, the angle is as set") };
+                if ui.checkbox(&mut on, tr!("search: the first leg's direction" => "Along the drift")).on_hover_text(hint).changed() {
+                    plan.edit_survey(v.id, None, |v| follow_drift(v, on));
+                }
+            }
+            if lines && v.circle.is_none() && !can_drift(v) {
                 let hint = tr!("Lines along the area's longest edge: usually the fewest turns");
                 let r = ui.add_enabled(facts.longest.is_some(), egui::Button::new(tr!("Along longest edge")));
                 if r.on_hover_text(hint).on_disabled_hover_text(hint).clicked()
                     && let Some(a) = facts.longest
                 {
-                    set(plan, v.id, |s| s.angle = a);
+                    plan.edit_survey(v.id, None, |v| set_first_leg(v, a));
                 }
             }
         });
         ui.end_row();
     }
 
-    if is_search(p) {
+    if between_lines(p) && v.line.is_none() {
+        ui.weak(tr!("survey: the lines move with what drifts" => "Follow a drift"));
+        let mut on = s.lines_drift;
+        let hint = tr!("Search lines for something in the water: they move along with it as they are flown");
+        if ui.checkbox(&mut on, "").on_hover_text(hint).changed() {
+            set(plan, v.id, |s| s.lines_drift = on);
+        }
+        ui.end_row();
+    }
+
+    if can_drift(v) {
         ui.weak(tr!("Search speed ({speedUnit})", speedUnit = speed));
         let hint = tr!(
             "Speed the search is flown at, set on the vehicle (DO_CHANGE_SPEED) at its first waypoint and kept after the search (0 = left as it is). A plane's is its airspeed: in wind, the drift is matched less closely"
@@ -712,7 +755,13 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: 
             } else {
                 tr!("How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed")
             };
-            Num::speed().ui(ui, plan, v.id, ("drift", s.drift_speed), hint, |s, n| s.settings.drift_speed = n);
+            // Slow against the search: a person in the water drifts at a tenth of a meter a second or so.
+            let drift = Num {
+                decimals: 2,
+                step: 0.1,
+                ..Num::speed()
+            };
+            drift.ui(ui, plan, v.id, ("drift", s.drift_speed), hint, |s, n| s.settings.drift_speed = n);
             if v.line.is_some() {
                 ui.weak(tr!("along the line"));
             } else {
@@ -723,6 +772,7 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: 
             }
         });
         ui.end_row();
+        search_ui::drift_rows(ui, plan, v, right);
     }
 
     if lines && !(along && p == P::Zigzag) {
@@ -738,6 +788,7 @@ fn pattern_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: 
     ui.weak(tr!("Edge margin ({shortUnit})", shortUnit = short));
     let hint = match p {
         P::Sector => tr!("Each leg ends this far inside the boundary (0 = on it)"),
+        P::Contour => tr!("The circuits stay at least this far inside the boundary (0 = up to it)"),
         P::Square => tr!("Every leg stays at least this far inside the boundary (0 = up to it)"),
         _ if lines => tr!("The first line is this far inside the boundary (0 = on it)"),
         _ => tr!("The first ring is this far inside the boundary (0 = on it)"),
@@ -818,6 +869,7 @@ fn start_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: f3
         let hint = match s.pattern {
             SurveyPattern::Figure8 => tr!("Direction around the first loiter, as seen on the map; the second turns the other way"),
             SurveyPattern::Racetrack => tr!("Direction around both loiters, as seen on the map: it sets which side of the line each straight leg is on"),
+            SurveyPattern::Contour => tr!("Direction around the mountain, as seen on the map"),
             _ if rings || one_side => tr!("Direction around each ring, as seen on the map"),
             _ => tr!("Direction around the center, as seen on the map (clockwise = right turns, the standard)"),
         };
@@ -834,6 +886,14 @@ fn height_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, right: f32) {
     let s = &v.settings;
     ui.weak(tr!("Altitude ({altUnit})", altUnit = units.label(Quantity::Alt)));
     ui.horizontal(|ui| {
+        if s.pattern == SurveyPattern::Contour {
+            let hint = tr!(
+                "How far above the ground each circuit is flown. It is level: its altitude above mean sea level is worked out from the terrain data. Leave room for trees and for errors in the data"
+            );
+            Num::altitude().ui(ui, plan, v.id, ("alt", s.alt), hint, |s, m| s.settings.alt = m);
+            ui.weak(tr!("above the ground"));
+            return;
+        }
         let hint = tr!("Altitude of every survey waypoint, in the frame next to it");
         Num::altitude().ui(ui, plan, v.id, ("alt", s.alt), hint, |s, m| s.settings.alt = m);
         let all = FRAMES.map(|(f, name)| (f, name.tr().to_string()));
@@ -862,7 +922,7 @@ pub fn format_total(m: f64, units: &Units) -> String {
 }
 
 /// "3:05", "1:02:05".
-fn duration(seconds: f64) -> String {
+pub fn duration(seconds: f64) -> String {
     let t = seconds.max(0.0) as u64;
     match (t / 3600, t % 3600 / 60, t % 60) {
         (0, m, s) => format!("{m}:{s:02}"),
@@ -870,7 +930,7 @@ fn duration(seconds: f64) -> String {
     }
 }
 
-fn summary(ui: &mut Ui, v: &Survey, facts: &Facts, right: f32) {
+fn summary(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts, right: f32) {
     let t = theme::of(ui.ctx());
     let units = units::of(ui.ctx());
     let s = &v.settings;
@@ -890,7 +950,15 @@ fn summary(ui: &mut Ui, v: &Survey, facts: &Facts, right: f32) {
                 part(ui, text.replacen(&n, &bold(&n), 1));
             };
             let total = |m: f64| bold(&format_total(m, &units));
-            if let Some(problem) = &facts.problem {
+            if let Some(why) = plan.contour_problem(v) {
+                ui.label(egui::RichText::new(why).color(t.warn));
+                let hint = tr!("Read the terrain data once more");
+                if ui.button(tr!("Try again")).on_hover_text(hint).clicked() {
+                    plan.retry_contours();
+                }
+            } else if s.pattern == SurveyPattern::Contour && plan.contour_waits(v) {
+                ui.weak(tr!("Working out the contours from the terrain data"));
+            } else if let Some(problem) = &facts.problem {
                 ui.label(egui::RichText::new(problem).color(t.warn));
             } else if is_loiter_track(s.pattern) {
                 match s.laps {
@@ -915,13 +983,14 @@ fn summary(ui: &mut Ui, v: &Survey, facts: &Facts, right: f32) {
                     SurveyPattern::Sector => tr!("{n} pass" | "{n} passes" % n),
                     SurveyPattern::Loops => tr!("{n} loop" | "{n} loops" % n),
                     SurveyPattern::Square => tr!("{n} leg" | "{n} legs" % n),
+                    SurveyPattern::Contour => tr!("{n} circuit" | "{n} circuits" % n),
                     SurveyPattern::Concentric | SurveyPattern::Spiral => tr!("{n} ring" | "{n} rings" % n),
                     _ => tr!("{n} line" | "{n} lines" % n),
                 };
                 count(ui, n, text);
                 part(ui, tr!("Length {lengthText}", lengthText = total(facts.length)));
                 // A search at a set speed: how long it takes, and how far its center drifts meanwhile.
-                if is_search(s.pattern) && s.speed > 0.0 && facts.length > 0.0 {
+                if can_drift(v) && s.speed > 0.0 && facts.length > 0.0 {
                     let seconds = facts.length / s.speed;
                     part(ui, tr!("how long a search takes" => "Time {time}", time = bold(&duration(seconds))));
                     if s.drift_speed > 0.0 {
@@ -1032,6 +1101,59 @@ mod tests {
         h.click("Survey 2", draw);
         let spacing = |h: &Hand, i: usize| h.plan.surveys()[i].settings.spacing;
         assert_eq!((h.plan.survey(), spacing(&h, 0), spacing(&h, 1)), (Some(2), 45.0, 30.0));
+    }
+
+    #[test]
+    fn the_drift_is_measured_from_two_places() {
+        let mut plan = Plan::default();
+        let mut v = survey_rows::new_circle_survey(plan.surveys(), [41.0, -87.0], 300.0, 3);
+        v.settings.speed = 10.0;
+        let id = v.id;
+        plan.edit_surveys(None, |all| all.push(v));
+        select(&mut plan, id);
+        let mut h = Hand::new(plan);
+        let mut panel = ElementsPanel::default();
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| drawn(&mut panel, ui, p);
+        h.idle(draw);
+        h.click("Measure drift", draw);
+        assert_eq!(h.plan.tool(), Some(Tool::Sighting(id, 0)));
+        h.plan.sighting_click(id, 0, (41.0, -87.0));
+        h.plan.sighting_click(id, 1, (41.0009, -87.0));
+        h.idle(draw);
+        assert!(h.shows("Needs both places and the time"));
+        h.plan.set_time_between(id, Some(200.0));
+        h.idle(draw);
+        assert!(h.shows("0.50 m/s → 000°"));
+        h.click("Set drift", draw);
+        assert!((h.plan.surveys()[0].settings.drift_speed - 0.5).abs() < 0.01);
+        assert!(!h.shows("Seen again"));
+    }
+
+    #[test]
+    fn a_search_is_centered_from_the_last_sighting_and_flown_again() {
+        let mut plan = Plan::default();
+        let mut v = survey_rows::new_circle_survey(plan.surveys(), [41.0, -87.0], 300.0, 3);
+        (v.settings.speed, v.settings.drift_speed, v.settings.drift_dir) = (10.0, 0.5, 90.0);
+        let id = v.id;
+        plan.edit_surveys(None, |all| all.push(v));
+        select(&mut plan, id);
+        let mut h = Hand::new(plan);
+        let mut panel = ElementsPanel::default();
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| drawn(&mut panel, ui, p);
+        h.idle(draw);
+        h.click("Last seen", draw);
+        assert_eq!(h.plan.tool(), Some(Tool::LastSeen(id)));
+        h.plan.set_last_seen(id, (41.1, -87.0));
+        h.idle(draw);
+        assert!(h.shows("Needs the place and the time"));
+        h.plan.set_time_until(id, Some(1200.0));
+        h.idle(draw);
+        assert!(h.shows("600 m → 090°"));
+        h.click("Set center", draw);
+        let c = h.plan.surveys()[0].circle.unwrap();
+        assert!((c.lat - 41.1).abs() < 1e-4 && c.lon > -86.995);
+        h.click("Search again", draw);
+        assert_eq!((h.plan.surveys().len(), h.plan.survey()), (2, Some(2)));
     }
 
     #[test]

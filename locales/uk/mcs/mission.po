@@ -86,6 +86,10 @@ msgstr "Усі смуги"
 msgid "Along longest edge"
 msgstr "Уздовж найдовшого краю"
 
+msgctxt "search: the first leg's direction"
+msgid "Along the drift"
+msgstr "Уздовж дрейфу"
+
 msgctxt "mission table column: altitude"
 msgid "Alt ({altUnit})"
 msgstr "Вис. ({altUnit})"
@@ -145,6 +149,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "Ділянка"
 
+msgid "Average wind over the water, 10 m above it, since the object began to drift"
+msgstr "Середній вітер над водою, на висоті 10 m, відколи об’єкт дрейфує"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "Пеленг (°)"
@@ -162,6 +169,10 @@ msgstr "Рамка"
 
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
 msgstr "Вибір рамкою: перетягніть прямокутник, щоб вибрати точки всередині нього з усіх показаних списків (утримуйте Ctrl, щоб додати до вибраного). Shift+перетягування робить це без вибору інструмента."
+
+msgctxt "how far a thing has drifted when the search starts"
+msgid "By then"
+msgstr "На той час"
 
 msgid "Camera every ({shortUnit})"
 msgstr "Камера кожні ({shortUnit})"
@@ -255,12 +266,23 @@ msgstr "Концентричні кільця"
 msgid "Contents"
 msgstr "Вміст"
 
+msgctxt "survey pattern"
+msgid "Contour"
+msgstr "Горизонталі"
+
+msgid "Contour search: round a mountain at one height, then lower by the height step, from the top down. Worked out from the terrain data"
+msgstr "Пошук за горизонталями: навколо гори на одній висоті, потім нижче на крок висоти, згори вниз. Обчислюється за даними рельєфу"
+
 msgctxt "copy a position"
 msgid "Copy {format}: {text}"
 msgstr "Копіювати {format}: {text}"
 
 msgid "Counterclockwise"
 msgstr "Проти годинникової стрілки"
+
+msgctxt "search: sweep width by spacing"
+msgid "Coverage"
+msgstr "Покриття"
 
 msgid "Criterion"
 msgstr "Критерій"
@@ -272,6 +294,9 @@ msgstr "Перехресна сітка"
 msgctxt "cruise speed, with its unit"
 msgid "Cruise ({speedUnit})"
 msgstr "Крейсерська ({speedUnit})"
+
+msgid "Current ({speedUnit})"
+msgstr "Течія ({speedUnit})"
 
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -288,6 +313,9 @@ msgstr "DO_JUMP (елемент {jumpItem}): від елемента {fromItem} 
 
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
 msgstr "DO_SET_CAM_TRIGG_DIST: камера спрацьовує через кожну таку відстань, від першої точки маршруту до останньої (потім знову 0). 0 = без команд камери"
+
+msgid "Debris from a fishing vessel"
+msgstr "Уламки риболовного судна"
 
 msgctxt "button: turn a survey into plain rows"
 msgid "Decompose"
@@ -355,6 +383,9 @@ msgstr "Напрямок обходу навколо центру, як видн
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
 msgstr "Напрямок першого барражування, як видно на карті; друге повертає в інший бік"
 
+msgid "Direction around the mountain, as seen on the map"
+msgstr "Напрямок обходу гори, як видно на карті"
+
 msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
 msgstr "Напрямок, у якому дрейфує, істинні градуси (90 = на схід). Коліщатко миші, коли поле активне: змінює крок за кроком"
 
@@ -367,8 +398,14 @@ msgstr "Напрямок першого відрізка від центру, і
 msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
 msgstr "Напрямок ліній, істинні градуси (0 = політ на північ / південь, 90 = на схід / захід). Коліщатко миші, коли поле активне: змінює крок за кроком"
 
+msgid "Direction the current goes toward, degrees true (90 = to the east)"
+msgstr "Напрямок, куди тече течія, істинні градуси (90 = на схід)"
+
 msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
 msgstr "Напрямок, у якому відрізки перетинають ділянку, істинні градуси (0 = північ / південь, 90 = схід / захід); кожен відрізок відхиляється від нього, щоб дійти до наступного повороту. Коліщатко миші, коли поле активне: змінює крок за кроком"
+
+msgid "Direction the wind comes from, degrees true (90 = from the east)"
+msgstr "Напрямок, звідки дме вітер, істинні градуси (90 = зі сходу)"
 
 msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
@@ -400,6 +437,10 @@ msgstr "Перетягніть, щоб дати списку більше або
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "Показувати на картах, як далеко кожна точка, утримувана на заході, від ближчого кінця смуги"
+
+msgctxt "the drift worked out"
+msgid "Drift"
+msgstr "Дрейф"
 
 msgid "Drift ({speedUnit})"
 msgstr "Дрейф ({speedUnit})"
@@ -487,6 +528,9 @@ msgstr "Файл > Відкрити місію"
 msgid "Find"
 msgstr "Знайти"
 
+msgid "Finds it {percent} times in 100, if it is in the area"
+msgstr "Знаходить його {percent} разів зі 100, якщо він у зоні"
+
 msgid "Finish area"
 msgstr "Завершити ділянку"
 
@@ -520,6 +564,13 @@ msgstr "Перша точка, лівий бік"
 msgid "First point, right side"
 msgstr "Перша точка, правий бік"
 
+msgctxt "where a drifting thing was seen"
+msgid "First seen"
+msgstr "Бачили вперше"
+
+msgid "Fishing vessel"
+msgstr "Риболовне судно"
+
 msgid "Fit all columns"
 msgstr "Підігнати всі стовпці"
 
@@ -544,8 +595,15 @@ msgstr "Пролітати кола як LOITER_TURNS. Вимкнено: кіл�
 msgid "Fly the rings from the boundary in, or from the middle out"
 msgstr "Пролітати кільця від межі до середини або від середини назовні"
 
+msgctxt "survey: the lines move with what drifts"
+msgid "Follow a drift"
+msgstr "Іти за дрейфом"
+
 msgid "Follows the ground (with terrain data on board)"
 msgstr "Огинає землю (за наявності даних рельєфу на борту)"
+
+msgid "For a search: work out the spacing from how far to the sides the object can be seen"
+msgstr "Для пошуку: обчислити інтервал за тим, як далеко вбік видно об’єкт"
 
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -566,6 +624,16 @@ msgstr "Зону Френеля перекрито"
 msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
 msgstr "З полігона геозони або з полігона чи лінії оверлею (створюється копія: зміна одного не змінює іншого)"
 
+msgctxt "button: spacing from how wide a strip is seen"
+msgid "From sweep width"
+msgstr "За шириною огляду"
+
+msgid "From the first time it was seen to the second. The longer, the less an error in the places matters"
+msgstr "Від першого разу, коли його бачили, до другого. Що довше, то менше важить похибка місць"
+
+msgid "From when it was last seen to when the vehicle starts the search: the time that has passed, the launch and the flight there"
+msgstr "Від моменту, коли його бачили востаннє, до початку пошуку: час, що вже минув, зліт і політ туди"
+
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -585,6 +653,9 @@ msgstr "ДІМ"
 
 msgid "Height ({altUnit})"
 msgstr "Висота ({altUnit})"
+
+msgid "Height step ({altUnit})"
+msgstr "Крок висоти ({altUnit})"
 
 msgid "Hide it on the maps: what it does in the mission stays"
 msgstr "Сховати на картах: дія в місії лишається"
@@ -618,6 +689,15 @@ msgstr "Інструмент домашньої точки: клацання н�
 msgid "Home: the vehicle's, else the mission's"
 msgstr "Домашня точка: апарата, інакше — місії"
 
+msgid "How far above the ground each circuit is flown. It is level: its altitude above mean sea level is worked out from the terrain data. Leave room for trees and for errors in the data"
+msgstr "На якій висоті над землею пролітається кожне коло. Воно горизонтальне: висоту над рівнем моря обчислено за даними рельєфу. Лишайте запас на дерева й похибки даних"
+
+msgid "How fast the water itself moves"
+msgstr "Як швидко рухається сама вода"
+
+msgid "How fast the wind pushes it is from the table in the U.S. Coast Guard's search and rescue manual"
+msgstr "Швидкість, з якою його жене вітер, узято з таблиці посібника Берегової охорони США з пошуку й рятування"
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "З якою швидкістю дрейфує те, що шукають (0 = не дрейфує): кожна точка маршруту зсувається туди, де тоді буде її місце у схемі, від початку пошуку. Потребує швидкості пошуку"
 
@@ -627,6 +707,15 @@ msgstr "З якою швидкістю те, що шукають, дрейфує
 msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
 msgstr "На якій висоті кут заходу проходить над точкою прицілювання, у системі відліку поруч. 0 над рельєфом: там він сягає землі; 15: проходить на 15 вище"
 
+msgid "How much later the vehicle starts the search than the place of the search was worked out for"
+msgstr "Наскільки пізніше апарат починає пошук, ніж час, для якого обчислено його місце"
+
+msgid "How much lower each circuit is than the one before. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Наскільки кожне коло нижче за попереднє. Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
+
+msgid "How wide a strip the object is seen in, both sides together. No book has it for drones: measure it with your camera, at the search's height and speed, with a test object"
+msgstr "Ширина смуги, у якій видно об’єкт, з обох боків разом. Для дронів її немає в жодному посібнику: виміряйте своєю камерою, на висоті та швидкості пошуку, з тестовим об’єктом"
+
 msgid "In MCS"
 msgstr "В MCS"
 
@@ -635,6 +724,9 @@ msgstr "У будь-якому форматі, який читає MCS (деся
 
 msgid "In line of sight: {names}"
 msgstr "У прямій видимості: {names}"
+
+msgid "In normal conditions, by the U.S. Coast Guard's search and rescue manual. It says nothing about whether the object is in the area"
+msgstr "За звичайних умов, за посібником Берегової охорони США з пошуку й рятування. Це нічого не каже про те, чи є об’єкт у зоні"
 
 msgid "In the mission: one row, items {items}"
 msgstr "У місії: один рядок, елементи {items}"
@@ -724,9 +816,20 @@ msgstr "Остання точка, лівий бік"
 msgid "Last point, right side"
 msgstr "Остання точка, правий бік"
 
+msgctxt "button: a search's center from where the thing was last seen"
+msgid "Last seen"
+msgstr "Бачили востаннє"
+
+msgctxt "where a drifting thing was seen"
+msgid "Last seen"
+msgstr "Бачили востаннє"
+
 msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "Шир."
+
+msgid "Late start"
+msgstr "Пізній старт"
 
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
@@ -744,6 +847,15 @@ msgstr "Довжина першого відрізка та відстань м�
 
 msgid "Length {lengthText}"
 msgstr "Довжина {lengthText}"
+
+msgid "Life raft without ballast"
+msgstr "Рятувальний пліт без баласту"
+
+msgid "Life raft, deep ballast, canopy"
+msgstr "Рятувальний пліт, глибокий баласт, тент"
+
+msgid "Life raft, shallow ballast, canopy"
+msgstr "Рятувальний пліт, мілкий баласт, тент"
 
 msgid "Line color"
 msgstr "Колір лінії"
@@ -879,12 +991,28 @@ msgstr "Зробити дозволеним колом"
 msgid "Make it an inclusion polygon"
 msgstr "Зробити дозволеним полігоном"
 
+msgid "Measure drift"
+msgstr "Виміряти дрейф"
+
+msgctxt "the drift worked out"
+msgid "Measured"
+msgstr "Виміряно"
+
 msgctxt "aim point: halfway down the runway"
 msgid "Midpoint"
 msgstr "Середина смуги"
 
 msgid "Min turn radius ({shortUnit})"
 msgstr "Мін. радіус розвороту ({shortUnit})"
+
+msgid "Minutes between"
+msgstr "Хвилин між ними"
+
+msgid "Minutes late"
+msgstr "Хвилин запізнення"
+
+msgid "Minutes to start"
+msgstr "Хвилин до початку"
 
 msgid "Mission"
 msgstr "Місія"
@@ -902,8 +1030,18 @@ msgctxt "altitude frames that differ"
 msgid "Mixed"
 msgstr "Різні"
 
+msgctxt "button: move the search"
+msgid "Move"
+msgstr "Перемістити"
+
 msgid "Move down"
 msgstr "Перемістити вниз"
+
+msgid "Move the search there"
+msgstr "Перемістити пошук туди"
+
+msgid "Move the search there. Then write the mission to the vehicle again"
+msgstr "Перемістити пошук туди. Потім знову запишіть місію в апарат"
 
 msgid "Move up"
 msgstr "Перемістити вгору"
@@ -911,8 +1049,29 @@ msgstr "Перемістити вгору"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "Найближчий до попередньої точки маршруту (або домашньої точки)"
 
+msgid "Needs a path, and with a drift the search speed"
+msgstr "Потрібен маршрут, а за наявності дрейфу — і швидкість пошуку"
+
+msgid "Needs both places and the time"
+msgstr "Потрібні обидва місця й час"
+
+msgid "Needs the place and the time"
+msgstr "Потрібні місце й час"
+
+msgid "Needs the sweep width"
+msgstr "Потрібна ширина огляду"
+
+msgid "Needs the time"
+msgstr "Потрібен час"
+
+msgid "Needs wind or current"
+msgstr "Потрібен вітер або течія"
+
 msgid "New survey from it…"
 msgstr "Нова зйомка з цього…"
+
+msgid "No drift set"
+msgstr "Дрейф не задано"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "Немає полігонів геозони, полігонів чи ліній оверлеїв, з яких можна почати"
@@ -950,6 +1109,9 @@ msgstr "Апарат ще не має домашньої точки"
 msgid "No vehicle home yet: heights from the mission's home"
 msgstr "Апарат ще не має домашньої точки: висоти від домашньої точки місії"
 
+msgid "Nobody knows to which side. If the first search finds nothing, look to both sides of downwind"
+msgstr "У який бік, ніхто не знає. Якщо перший пошук нічого не дав, шукайте обабіч напрямку вітру"
+
 msgid "None found, altitude or terrain not known for part of the path"
 msgstr "Не знайдено, висота або рельєф невідомі для частини шляху"
 
@@ -961,6 +1123,9 @@ msgstr "Ще не перевірено"
 
 msgid "Not checked: turn Antenna LOS on in the Layers of a map"
 msgstr "Не перевірено: увімкніть «Видимість антен» у «Шарах» карти"
+
+msgid "Not found? Adds a second search after this one: it starts where the drift has taken the center by then, and is turned to pass between the first one's legs (30° for 3 passes)"
+msgstr "Не знайдено? Додає другий пошук після цього: він починається там, куди дрейф віднесе центр на той час, і повернутий так, щоб проходити між відрізками першого (30° для 3 проходів)"
 
 msgid "Not known"
 msgstr "Невідомо"
@@ -974,6 +1139,10 @@ msgstr "Ніде на шляху"
 msgid "Numbered markers at the waypoints, each on a line down to the ground"
 msgstr "Пронумеровані маркери на точках маршруту, кожен на лінії до землі"
 
+msgctxt "what is searched for"
+msgid "Object"
+msgstr "Об’єкт"
+
 msgid "Obstructed"
 msgstr "Перекрито"
 
@@ -986,6 +1155,9 @@ msgstr "В апараті"
 
 msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
 msgstr "Один неперервний шлях, що закручується від межі всередину (або назовні до неї), не замикаючи кожне кільце"
+
+msgid "Only the current"
+msgstr "Лише течія"
 
 msgid "Outside to inside"
 msgstr "Ззовні всередину"
@@ -1020,6 +1192,24 @@ msgstr "Шлях"
 msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "Схема"
+
+msgid "Person in a scuba suit"
+msgstr "Людина в гідрокостюмі"
+
+msgid "Person in a survival suit"
+msgstr "Людина в рятувальному костюмі"
+
+msgid "Person in the water"
+msgstr "Людина у воді"
+
+msgid "Person, deceased"
+msgstr "Людина, померла"
+
+msgid "Person, sitting"
+msgstr "Людина, сидячи"
+
+msgid "Person, upright"
+msgstr "Людина, вертикально"
 
 msgctxt "button: pick a position on the map"
 msgid "Pick"
@@ -1101,6 +1291,9 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "Прочитати"
 
+msgid "Read the terrain data once more"
+msgstr "Прочитати дані рельєфу ще раз"
+
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
 msgstr "Відн."
@@ -1163,6 +1356,21 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "ЗЙОМКА"
 
+msgid "Sailboat, fin keel"
+msgstr "Вітрильник, плавниковий кіль"
+
+msgid "Sailboat, full keel"
+msgstr "Вітрильник, довгий кіль"
+
+msgid "Sea kayak with a person"
+msgstr "Морський каяк із людиною"
+
+msgid "Search again"
+msgstr "Шукати знову"
+
+msgid "Search lines for something in the water: they move along with it as they are flown"
+msgstr "Лінії пошуку чогось у воді: вони рухаються разом із ним під час польоту"
+
 msgid "Search speed ({speedUnit})"
 msgstr "Швидкість пошуку ({speedUnit})"
 
@@ -1173,6 +1381,10 @@ msgstr "Сектор"
 msgid "Sector search: passes through the area's center at even angles, starting and ending there"
 msgstr "Секторний пошук: проходи через центр ділянки під рівними кутами, з початком і кінцем у ньому"
 
+msgctxt "where a drifting thing was seen"
+msgid "Seen again"
+msgstr "Бачили знову"
+
 msgid "Select an element here or on the map to change it."
 msgstr "Виберіть об’єкт тут або на карті, щоб змінити його."
 
@@ -1182,6 +1394,12 @@ msgstr "Визначає {runwayName}: обидві точки утримуют�
 msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
 msgstr "Визначає {runwayName}: обидві точки утримуються на заході. Щоб змінити, поверніть смугу або зніміть одну з точок із заходу."
 
+msgid "Set center"
+msgstr "Задати центр"
+
+msgid "Set drift"
+msgstr "Задати дрейф"
+
 msgid "Set home to draw the mission along its route."
 msgstr "Задайте домашню точку, щоб намалювати місію вздовж її маршруту."
 
@@ -1190,6 +1408,12 @@ msgstr "Задайте домашню точку, щоб обчислити на
 
 msgid "Set return point here"
 msgstr "Задати точку повернення тут"
+
+msgid "Set spacing"
+msgstr "Задати інтервал"
+
+msgid "Set the place with a click on a map"
+msgstr "Задати місце клацанням на карті"
 
 msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
 msgstr "Найкоротший шлях через вибрані рядки (зйомка — одна зупинка, політ від її найвигіднішого кута)"
@@ -1218,6 +1442,15 @@ msgstr "Показати {name}"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "Показано на панелі «Місія»: щоб сховати цей список, покажіть там інший («Команда», «Геозона», «Збір»)"
 
+msgid "Skiff, V-hull"
+msgstr "Човен, V-подібний корпус"
+
+msgid "Skiff, V-hull, swamped"
+msgstr "Човен, V-подібний корпус, залитий водою"
+
+msgid "Skiff, flat bottom"
+msgstr "Човен, плоске дно"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "Пропуск ліній"
@@ -1231,6 +1464,12 @@ msgstr "Швидкість, з якою виконується пошук: за�
 msgctxt "survey pattern"
 msgid "Spiral"
 msgstr "Спіраль"
+
+msgid "Sport boat, cuddy cabin"
+msgstr "Спортивний катер із малою каютою"
+
+msgid "Sport fishing boat, center console"
+msgstr "Катер для спортивної риболовлі, центральна консоль"
 
 msgctxt "where a survey starts"
 msgid "Start"
@@ -1259,6 +1498,9 @@ msgstr "Припинити додавання кутів (Esc)"
 
 msgid "Stop adding points (Esc)"
 msgstr "Припинити додавання точок (Esc)"
+
+msgid "Surfboard with a person"
+msgstr "Дошка для серфінгу з людиною"
 
 msgid "Survey"
 msgstr "Зйомка"
@@ -1317,6 +1559,12 @@ msgstr "Поміняти вибрані місцями"
 msgid "Swap the two selected rows"
 msgstr "Поміняти місцями два вибрані рядки"
 
+msgid "Sweep width ({shortUnit})"
+msgstr "Ширина огляду ({shortUnit})"
+
+msgid "Sweep width divided by spacing. 1 = the strips seen just touch; more = they overlap, and the search takes longer"
+msgstr "Ширина огляду, поділена на інтервал. 1 = видимі смуги лише торкаються; більше = вони перекриваються, і пошук триває довше"
+
 msgid "Take these out of the selection"
 msgstr "Вилучити їх із вибраного"
 
@@ -1357,11 +1605,17 @@ msgstr "Кут заходу над горизонтом: точки, утрим�
 msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "Центр у будь-якому форматі, який розпізнає MCS (десяткові градуси, градуси-мінути-секунди, UTM, MGRS); Enter задає його"
 
+msgid "The circuits stay at least this far inside the boundary (0 = up to it)"
+msgstr "Кола лишаються щонайменше на такій відстані всередині межі (0 = до неї)"
+
 msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
 msgstr "Коптер зупиняється тут: система відліку висоти змінюється між «Рельєф» та іншою, а ArduCopter не може пролетіти сплайн через таку зміну. Щоб пролітати без зупинки, задайте «Рельєф» з обох боків або «Абсолютна» / «Відносна» з обох."
 
 msgid "The end landed over"
 msgstr "Кінець, над яким заходять на посадку"
+
+msgid "The first leg goes where the drift goes, as search and rescue crews fly it: the pattern keeps its shape best around something that drifts. Without a drift, the angle is as set"
+msgstr "Перший відрізок іде туди, куди дрейф, як літають пошуково-рятувальні команди: так схема найкраще зберігає форму навколо того, що дрейфує. Без дрейфу діє заданий кут"
 
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "Перша лінія на такій відстані всередині межі (0 = на ній)"
@@ -1383,6 +1637,9 @@ msgstr "Дві точки маршруту відрізка"
 
 msgid "The line of sight to the vehicle now"
 msgstr "Пряма видимість до апарата зараз"
+
+msgid "The lines go the way the drift goes. Without a drift, the angle is as set"
+msgstr "Лінії йдуть у напрямку дрейфу. Без дрейфу кут такий, як задано"
 
 msgid "The lines, then a second set at 90° to them"
 msgstr "Лінії, а потім другий набір під кутом 90° до них"
@@ -1429,6 +1686,9 @@ msgstr "Місія вибраного апарата, прочитана з нь
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "Точки збору вибраного апарата, прочитані з нього"
 
+msgid "The spacing would be under {least}"
+msgstr "Інтервал був би меншим за {least}"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "Швидкість, за якою обчислюється час перекритих ділянок"
 
@@ -1440,6 +1700,12 @@ msgstr "Найтісніше коло, яке пролітається як ба
 
 msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
 msgstr "Найтісніший розворот між лініями (0 = WP_LOITER_RAD літака): для ближчих ліній — краплеподібний розворот із цим радіусом. Не ставте менше, ніж літак може розвернутися: він може кружляти без кінця"
+
+msgid "The vehicle starts later than planned? Move the search to where the drift has taken the object by then"
+msgstr "Апарат стартує пізніше, ніж заплановано? Перемістіть пошук туди, куди дрейф занесе об’єкт на той час"
+
+msgid "The wind may push it up to {deg}° to either side"
+msgstr "Вітер може відхилити його до {deg}° у будь-який бік"
 
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "Цей відрізок огинає землю (кінець типу «Рельєф»): його кут набору не можна заблокувати"
@@ -1457,6 +1723,9 @@ msgstr "Скільки кіл пролетіти, перш ніж місія п�
 
 msgid "Too tight: min ~{least}"
 msgstr "Затісно: мін. ~{least}"
+
+msgid "Try again"
+msgstr "Спробувати ще раз"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "Розвертатися з однієї лінії на наступну через LOITER_TURNS поза ділянкою, повернувшись на наступну лінію до її початку. Вимкнено: точка маршруту на кожному кінці лінії"
@@ -1542,6 +1811,9 @@ msgstr "Те, що малюють плагіни з дозволом на кар
 msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
 msgstr "Від чого вимірюється висота: від дому (Rel), рівня моря (Abs) чи землі в точці прицілювання (рельєф). Після зміни захід лишається на місці"
 
+msgid "Where it was, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "Де це було, у будь-якому форматі, який читає MCS (десяткові градуси, градуси-хвилини-секунди, UTM, MGRS); Enter задає"
+
 msgid "Where no ground station sees the path clearly"
 msgstr "Де жодна наземна станція не бачить шлях чітко"
 
@@ -1566,6 +1838,27 @@ msgstr "Ширина ({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Ширина смуги вздовж лінії, по половині з кожного боку; кола й пошуки такі ж завширшки. Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
 
+msgid "Wind ({speedUnit})"
+msgstr "Вітер ({speedUnit})"
+
+msgid "Wind and current"
+msgstr "Вітер і течія"
+
+msgid "Windsurfer, sail in the water"
+msgstr "Віндсерфер, вітрило у воді"
+
+msgid "Work out the center from where it was last seen, the drift, and the time until the search starts"
+msgstr "Обчислити центр за місцем, де його бачили востаннє, дрейфом і часом до початку пошуку"
+
+msgid "Work out the drift from the wind, the current and what is searched for"
+msgstr "Обчислити дрейф за вітром, течією та тим, що шукають"
+
+msgid "Work out the drift from two places where it was seen, and the time between them"
+msgstr "Обчислити дрейф за двома місцями, де його бачили, і часом між ними"
+
+msgid "Working out the contours from the terrain data"
+msgstr "Обчислення горизонталей за даними рельєфу"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "Зигзаг"
@@ -1577,6 +1870,9 @@ msgstr "Наблизити"
 msgid "Zoom the maps to this overlay"
 msgstr "Наблизити карти до цього оверлею"
 
+msgid "above the ground"
+msgstr "над землею"
+
 msgid "along the line"
 msgstr "уздовж лінії"
 
@@ -1586,6 +1882,10 @@ msgstr "лог польоту"
 msgctxt "laps of a racetrack: without end"
 msgid "forever"
 msgstr "без кінця"
+
+msgctxt "wind: from this direction"
+msgid "from"
+msgstr "з"
 
 msgctxt "a runway's waypoints, by number"
 msgid "holds {waypoints}"
@@ -1698,6 +1998,12 @@ msgid_plural "{n} camera commands"
 msgstr[0] "{n} команда камери"
 msgstr[1] "{n} команди камери"
 msgstr[2] "{n} команд камери"
+
+msgid "{n} circuit"
+msgid_plural "{n} circuits"
+msgstr[0] "{n} коло"
+msgstr[1] "{n} кола"
+msgstr[2] "{n} кіл"
 
 msgid "{n} corner"
 msgid_plural "{n} corners"

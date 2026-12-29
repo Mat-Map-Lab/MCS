@@ -86,6 +86,10 @@ msgstr "Alle Landebahnen"
 msgid "Along longest edge"
 msgstr "Entlang der längsten Kante"
 
+msgctxt "search: the first leg's direction"
+msgid "Along the drift"
+msgstr "Entlang der Drift"
+
 msgctxt "mission table column: altitude"
 msgid "Alt ({altUnit})"
 msgstr "Höhe ({altUnit})"
@@ -145,6 +149,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "Gebiet"
 
+msgid "Average wind over the water, 10 m above it, since the object began to drift"
+msgstr "Mittlerer Wind über dem Wasser, in 10 m Höhe, seit das Objekt treibt"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "Peilung (°)"
@@ -162,6 +169,10 @@ msgstr "Rechteck"
 
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
 msgstr "Rechteckauswahl: ein Rechteck aufziehen, um die Punkte darin auszuwählen, aus allen angezeigten Listen (Strg halten, um sie zur Auswahl hinzuzufügen). Umschalt+Ziehen macht das auch ohne das Werkzeug."
+
+msgctxt "how far a thing has drifted when the search starts"
+msgid "By then"
+msgstr "Bis dahin"
 
 msgid "Camera every ({shortUnit})"
 msgstr "Kamera alle ({shortUnit})"
@@ -255,12 +266,23 @@ msgstr "Konzentrische Ringe"
 msgid "Contents"
 msgstr "Inhalt"
 
+msgctxt "survey pattern"
+msgid "Contour"
+msgstr "Höhenlinien"
+
+msgid "Contour search: round a mountain at one height, then lower by the height step, from the top down. Worked out from the terrain data"
+msgstr "Höhenliniensuche: auf einer Höhe um einen Berg, dann um die Höhenstufe tiefer, von oben nach unten. Aus den Geländedaten berechnet"
+
 msgctxt "copy a position"
 msgid "Copy {format}: {text}"
 msgstr "{format} kopieren: {text}"
 
 msgid "Counterclockwise"
 msgstr "Gegen den Uhrzeigersinn"
+
+msgctxt "search: sweep width by spacing"
+msgid "Coverage"
+msgstr "Abdeckung"
 
 msgid "Criterion"
 msgstr "Kriterium"
@@ -272,6 +294,9 @@ msgstr "Kreuzraster"
 msgctxt "cruise speed, with its unit"
 msgid "Cruise ({speedUnit})"
 msgstr "Reise ({speedUnit})"
+
+msgid "Current ({speedUnit})"
+msgstr "Strömung ({speedUnit})"
 
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -288,6 +313,9 @@ msgstr "DO_JUMP (Element {jumpItem}): von Element {fromItem} zurück zu Element 
 
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
 msgstr "DO_SET_CAM_TRIGG_DIST: Die Kamera wird jeweils nach dieser Strecke ausgelöst, vom ersten bis zum letzten Wegpunkt (danach zurück auf 0). 0 = keine Kamerabefehle"
+
+msgid "Debris from a fishing vessel"
+msgstr "Trümmer eines Fischereifahrzeugs"
 
 msgctxt "button: turn a survey into plain rows"
 msgid "Decompose"
@@ -355,6 +383,9 @@ msgstr "Richtung um die Mitte, wie auf der Karte gesehen (im Uhrzeigersinn = Rec
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
 msgstr "Richtung um den ersten Loiter, wie auf der Karte gesehen; der zweite dreht andersherum"
 
+msgid "Direction around the mountain, as seen on the map"
+msgstr "Richtung um den Berg, wie auf der Karte gesehen"
+
 msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
 msgstr "Richtung, in die es driftet, Grad rechtweisend (90 = nach Osten). Mausrad bei Fokus: schrittweise ändern"
 
@@ -367,8 +398,14 @@ msgstr "Richtung der ersten Strecke von der Mitte aus, Grad rechtweisend; für e
 msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
 msgstr "Richtung der Linien, Grad rechtweisend (0 = nach Nord / Süd geflogen, 90 = Ost / West). Mausrad bei Fokus: schrittweise ändern"
 
+msgid "Direction the current goes toward, degrees true (90 = to the east)"
+msgstr "Richtung, in die die Strömung fließt, Grad rechtweisend (90 = nach Osten)"
+
 msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
 msgstr "Richtung, in der die Strecken das Gebiet queren, Grad rechtweisend (0 = Nord / Süd, 90 = Ost / West); jede Strecke weicht schräg davon ab, um die nächste Wende zu erreichen. Mausrad bei Fokus: schrittweise ändern"
+
+msgid "Direction the wind comes from, degrees true (90 = from the east)"
+msgstr "Richtung, aus der der Wind kommt, Grad rechtweisend (90 = aus Osten)"
 
 msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
@@ -400,6 +437,10 @@ msgstr "Ziehen, um der Liste mehr oder weniger Platz zu geben; Doppelklick: wie 
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "Auf den Karten einzeichnen, wie weit jeder auf einem Anflug gehaltene Wegpunkt vom näheren Ende der Landebahn entfernt ist"
+
+msgctxt "the drift worked out"
+msgid "Drift"
+msgstr "Drift"
 
 msgid "Drift ({speedUnit})"
 msgstr "Drift ({speedUnit})"
@@ -487,6 +528,9 @@ msgstr "Datei > Mission öffnen"
 msgid "Find"
 msgstr "Suchen"
 
+msgid "Finds it {percent} times in 100, if it is in the area"
+msgstr "Findet es in {percent} von 100 Fällen, wenn es im Gebiet ist"
+
 msgid "Finish area"
 msgstr "Gebiet abschließen"
 
@@ -520,6 +564,13 @@ msgstr "Erster Punkt, linke Seite"
 msgid "First point, right side"
 msgstr "Erster Punkt, rechte Seite"
 
+msgctxt "where a drifting thing was seen"
+msgid "First seen"
+msgstr "Zuerst gesehen"
+
+msgid "Fishing vessel"
+msgstr "Fischereifahrzeug"
+
 msgid "Fit all columns"
 msgstr "Alle Spalten anpassen"
 
@@ -544,8 +595,15 @@ msgstr "Die Kreise als LOITER_TURNS fliegen. Aus: Ringe aus Wegpunkten"
 msgid "Fly the rings from the boundary in, or from the middle out"
 msgstr "Die Ringe von der Grenze nach innen oder von der Mitte nach außen fliegen"
 
+msgctxt "survey: the lines move with what drifts"
+msgid "Follow a drift"
+msgstr "Einer Drift folgen"
+
 msgid "Follows the ground (with terrain data on board)"
 msgstr "Folgt dem Boden (mit Geländedaten an Bord)"
+
+msgid "For a search: work out the spacing from how far to the sides the object can be seen"
+msgstr "Für eine Suche: den Abstand daraus berechnen, wie weit zu den Seiten das Objekt zu sehen ist"
 
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -566,6 +624,16 @@ msgstr "Fresnelzone beeinträchtigt"
 msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
 msgstr "Aus einem Geofence-Polygon oder einem Polygon oder einer Linie eines Overlays (es wird kopiert: Eine Änderung am einen ändert das andere nicht)"
 
+msgctxt "button: spacing from how wide a strip is seen"
+msgid "From sweep width"
+msgstr "Aus Suchbreite"
+
+msgid "From the first time it was seen to the second. The longer, the less an error in the places matters"
+msgstr "Vom ersten Mal, als es gesehen wurde, bis zum zweiten. Je länger, desto weniger zählt ein Fehler in den Orten"
+
+msgid "From when it was last seen to when the vehicle starts the search: the time that has passed, the launch and the flight there"
+msgstr "Von der letzten Sichtung bis zum Beginn der Suche durch das Fahrzeug: die schon vergangene Zeit, der Start und der Flug dorthin"
+
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -585,6 +653,9 @@ msgstr "HOME"
 
 msgid "Height ({altUnit})"
 msgstr "Höhe ({altUnit})"
+
+msgid "Height step ({altUnit})"
+msgstr "Höhenstufe ({altUnit})"
 
 msgid "Hide it on the maps: what it does in the mission stays"
 msgstr "Auf den Karten ausblenden: Was es in der Mission bewirkt, bleibt"
@@ -618,6 +689,15 @@ msgstr "Home-Werkzeug: Ein Klick auf die Karte setzt das Home der Mission dorthi
 msgid "Home: the vehicle's, else the mission's"
 msgstr "Home: das des Fahrzeugs, sonst das der Mission"
 
+msgid "How far above the ground each circuit is flown. It is level: its altitude above mean sea level is worked out from the terrain data. Leave room for trees and for errors in the data"
+msgstr "Wie hoch über dem Boden jede Runde geflogen wird. Sie ist waagerecht: Ihre Höhe über dem Meeresspiegel wird aus den Geländedaten berechnet. Platz für Bäume und Fehler in den Daten lassen"
+
+msgid "How fast the water itself moves"
+msgstr "Wie schnell sich das Wasser selbst bewegt"
+
+msgid "How fast the wind pushes it is from the table in the U.S. Coast Guard's search and rescue manual"
+msgstr "Wie schnell der Wind es treibt, stammt aus der Tabelle im Such- und Rettungshandbuch der US-Küstenwache"
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "Wie schnell das Gesuchte driftet (0 = gar nicht): Jeder Wegpunkt wird dorthin verschoben, wo sein Platz im Muster ab Beginn der Suche dann ist. Benötigt die Suchgeschwindigkeit"
 
@@ -627,6 +707,15 @@ msgstr "Wie schnell das Gesuchte von ihrem ersten Punkt aus entlang der Linie dr
 msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
 msgstr "Wie hoch der Anflugwinkel am Zielpunkt liegt, im Bezug daneben. 0 über Gelände: Er trifft dort auf den Boden; 15: Er verläuft 15 darüber"
 
+msgid "How much later the vehicle starts the search than the place of the search was worked out for"
+msgstr "Um wie viel später das Fahrzeug die Suche beginnt als die Zeit, für die ihr Ort berechnet wurde"
+
+msgid "How much lower each circuit is than the one before. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "Um wie viel jede Runde tiefer liegt als die vorige. Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
+
+msgid "How wide a strip the object is seen in, both sides together. No book has it for drones: measure it with your camera, at the search's height and speed, with a test object"
+msgstr "Wie breit der Streifen ist, in dem das Objekt zu sehen ist, beide Seiten zusammen. Für Drohnen steht das in keinem Buch: mit der eigenen Kamera messen, in Höhe und Geschwindigkeit der Suche, mit einem Testobjekt"
+
 msgid "In MCS"
 msgstr "In MCS"
 
@@ -635,6 +724,9 @@ msgstr "In jedem Format, das MCS liest (Dezimalgrad, Grad-Minuten-Sekunden, UTM,
 
 msgid "In line of sight: {names}"
 msgstr "In Sichtlinie: {names}"
+
+msgid "In normal conditions, by the U.S. Coast Guard's search and rescue manual. It says nothing about whether the object is in the area"
+msgstr "Unter normalen Bedingungen, nach dem Such- und Rettungshandbuch der US-Küstenwache. Es sagt nichts darüber, ob das Objekt im Gebiet ist"
 
 msgid "In the mission: one row, items {items}"
 msgstr "In der Mission: eine Zeile, Elemente {items}"
@@ -724,9 +816,20 @@ msgstr "Letzter Punkt, linke Seite"
 msgid "Last point, right side"
 msgstr "Letzter Punkt, rechte Seite"
 
+msgctxt "button: a search's center from where the thing was last seen"
+msgid "Last seen"
+msgstr "Zuletzt gesehen"
+
+msgctxt "where a drifting thing was seen"
+msgid "Last seen"
+msgstr "Zuletzt gesehen"
+
 msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "Breitengrad"
+
+msgid "Late start"
+msgstr "Später Start"
 
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
@@ -744,6 +847,15 @@ msgstr "Länge der ersten Strecke und Abstand zwischen benachbarten Strecken (mi
 
 msgid "Length {lengthText}"
 msgstr "Länge {lengthText}"
+
+msgid "Life raft without ballast"
+msgstr "Rettungsinsel ohne Ballast"
+
+msgid "Life raft, deep ballast, canopy"
+msgstr "Rettungsinsel, tiefer Ballast, Dach"
+
+msgid "Life raft, shallow ballast, canopy"
+msgstr "Rettungsinsel, flacher Ballast, Dach"
 
 msgid "Line color"
 msgstr "Linienfarbe"
@@ -879,12 +991,28 @@ msgstr "In Einschlusskreis umwandeln"
 msgid "Make it an inclusion polygon"
 msgstr "In Einschlusspolygon umwandeln"
 
+msgid "Measure drift"
+msgstr "Drift messen"
+
+msgctxt "the drift worked out"
+msgid "Measured"
+msgstr "Gemessen"
+
 msgctxt "aim point: halfway down the runway"
 msgid "Midpoint"
 msgstr "Bahnmitte"
 
 msgid "Min turn radius ({shortUnit})"
 msgstr "Min. Kurvenradius ({shortUnit})"
+
+msgid "Minutes between"
+msgstr "Minuten dazwischen"
+
+msgid "Minutes late"
+msgstr "Minuten später"
+
+msgid "Minutes to start"
+msgstr "Minuten bis Beginn"
 
 msgid "Mission"
 msgstr "Mission"
@@ -902,8 +1030,18 @@ msgctxt "altitude frames that differ"
 msgid "Mixed"
 msgstr "Gemischt"
 
+msgctxt "button: move the search"
+msgid "Move"
+msgstr "Verschieben"
+
 msgid "Move down"
 msgstr "Nach unten"
+
+msgid "Move the search there"
+msgstr "Die Suche dorthin verschieben"
+
+msgid "Move the search there. Then write the mission to the vehicle again"
+msgstr "Die Suche dorthin verschieben. Danach die Mission erneut auf das Fahrzeug schreiben"
 
 msgid "Move up"
 msgstr "Nach oben"
@@ -911,8 +1049,29 @@ msgstr "Nach oben"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "Nächstgelegen zum Wegpunkt davor (oder zu Home)"
 
+msgid "Needs a path, and with a drift the search speed"
+msgstr "Benötigt einen Weg und bei Drift die Suchgeschwindigkeit"
+
+msgid "Needs both places and the time"
+msgstr "Benötigt beide Orte und die Zeit"
+
+msgid "Needs the place and the time"
+msgstr "Benötigt den Ort und die Zeit"
+
+msgid "Needs the sweep width"
+msgstr "Benötigt die Suchbreite"
+
+msgid "Needs the time"
+msgstr "Benötigt die Zeit"
+
+msgid "Needs wind or current"
+msgstr "Benötigt Wind oder Strömung"
+
 msgid "New survey from it…"
 msgstr "Neue Vermessung daraus…"
+
+msgid "No drift set"
+msgstr "Keine Drift eingestellt"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "Keine Geofence-Polygone, Overlay-Polygone oder -Linien, mit denen man beginnen könnte"
@@ -950,6 +1109,9 @@ msgstr "Fahrzeug hat noch kein Home"
 msgid "No vehicle home yet: heights from the mission's home"
 msgstr "Fahrzeug hat noch kein Home: Höhen ab dem Home der Mission"
 
+msgid "Nobody knows to which side. If the first search finds nothing, look to both sides of downwind"
+msgstr "Nach welcher Seite, weiß niemand. Findet die erste Suche nichts, zu beiden Seiten der Windrichtung suchen"
+
 msgid "None found, altitude or terrain not known for part of the path"
 msgstr "Keine gefunden, Höhe oder Gelände für einen Teil des Pfads nicht bekannt"
 
@@ -961,6 +1123,9 @@ msgstr "Noch nicht geprüft"
 
 msgid "Not checked: turn Antenna LOS on in the Layers of a map"
 msgstr "Nicht geprüft: Schalten Sie Antennen-LOS in den Ebenen einer Karte ein"
+
+msgid "Not found? Adds a second search after this one: it starts where the drift has taken the center by then, and is turned to pass between the first one's legs (30° for 3 passes)"
+msgstr "Nicht gefunden? Fügt nach dieser eine zweite Suche hinzu: Sie beginnt dort, wohin die Drift die Mitte bis dahin getragen hat, und ist so gedreht, dass sie zwischen den Strecken der ersten verläuft (30° bei 3 Durchgängen)"
 
 msgid "Not known"
 msgstr "Nicht bekannt"
@@ -974,6 +1139,10 @@ msgstr "Nirgends entlang des Pfads"
 msgid "Numbered markers at the waypoints, each on a line down to the ground"
 msgstr "Nummerierte Marker an den Wegpunkten, jeder auf einer Linie bis zum Boden"
 
+msgctxt "what is searched for"
+msgid "Object"
+msgstr "Objekt"
+
 msgid "Obstructed"
 msgstr "Beeinträchtigt"
 
@@ -986,6 +1155,9 @@ msgstr "Auf dem Fahrzeug"
 
 msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
 msgstr "Ein durchgehender Weg, der sich von der Grenze nach innen (oder nach außen bis zu ihr) windet, ohne jeden Ring zu schließen"
+
+msgid "Only the current"
+msgstr "Nur die Strömung"
 
 msgid "Outside to inside"
 msgstr "Von außen nach innen"
@@ -1020,6 +1192,24 @@ msgstr "Pfad"
 msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "Muster"
+
+msgid "Person in a scuba suit"
+msgstr "Person im Taucheranzug"
+
+msgid "Person in a survival suit"
+msgstr "Person im Überlebensanzug"
+
+msgid "Person in the water"
+msgstr "Person im Wasser"
+
+msgid "Person, deceased"
+msgstr "Person, verstorben"
+
+msgid "Person, sitting"
+msgstr "Person, sitzend"
+
+msgid "Person, upright"
+msgstr "Person, aufrecht"
 
 msgctxt "button: pick a position on the map"
 msgid "Pick"
@@ -1101,6 +1291,9 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "Lesen"
 
+msgid "Read the terrain data once more"
+msgstr "Die Geländedaten noch einmal lesen"
+
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
 msgstr "Rel"
@@ -1163,6 +1356,21 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "VERMESSUNG"
 
+msgid "Sailboat, fin keel"
+msgstr "Segelboot, Flossenkiel"
+
+msgid "Sailboat, full keel"
+msgstr "Segelboot, Langkiel"
+
+msgid "Sea kayak with a person"
+msgstr "Seekajak mit Person"
+
+msgid "Search again"
+msgstr "Erneut suchen"
+
+msgid "Search lines for something in the water: they move along with it as they are flown"
+msgstr "Suchlinien für etwas im Wasser: Sie bewegen sich beim Abfliegen mit ihm mit"
+
 msgid "Search speed ({speedUnit})"
 msgstr "Suchgeschwindigkeit ({speedUnit})"
 
@@ -1173,6 +1381,10 @@ msgstr "Sektor"
 msgid "Sector search: passes through the area's center at even angles, starting and ending there"
 msgstr "Sektorsuche: Durchgänge durch die Mitte des Gebiets in gleichen Winkeln, mit Anfang und Ende in der Mitte"
 
+msgctxt "where a drifting thing was seen"
+msgid "Seen again"
+msgstr "Wieder gesehen"
+
 msgid "Select an element here or on the map to change it."
 msgstr "Wählen Sie hier oder auf der Karte ein Element aus, um es zu ändern."
 
@@ -1182,6 +1394,12 @@ msgstr "Von {runwayName} vorgegeben: Beide Wegpunkte werden auf dem Anflugwinkel
 msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
 msgstr "Von {runwayName} vorgegeben: Beide Wegpunkte werden auf dem Anflug gehalten. Zum Ändern die Landebahn drehen oder einen davon vom Anflug lösen."
 
+msgid "Set center"
+msgstr "Mitte setzen"
+
+msgid "Set drift"
+msgstr "Drift setzen"
+
 msgid "Set home to draw the mission along its route."
 msgstr "Setzen Sie Home, um die Mission entlang ihrer Route zu zeichnen."
 
@@ -1190,6 +1408,12 @@ msgstr "Setzen Sie Home, um die Neigung zu berechnen."
 
 msgid "Set return point here"
 msgstr "Rückkehrpunkt hier setzen"
+
+msgid "Set spacing"
+msgstr "Abstand setzen"
+
+msgid "Set the place with a click on a map"
+msgstr "Den Ort mit einem Klick auf eine Karte setzen"
 
 msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
 msgstr "Kürzester Pfad durch die ausgewählten Zeilen (eine Vermessung zählt als ein Halt, ab ihrer günstigsten Ecke geflogen)"
@@ -1218,6 +1442,15 @@ msgstr "{name} anzeigen"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "Im Panel „Mission“ angezeigt: Zeigen Sie dort eine andere Liste an (Befehl, Geofence, Rally), um diese auszublenden"
 
+msgid "Skiff, V-hull"
+msgstr "Kleines Boot, V-Rumpf"
+
+msgid "Skiff, V-hull, swamped"
+msgstr "Kleines Boot, V-Rumpf, vollgelaufen"
+
+msgid "Skiff, flat bottom"
+msgstr "Kleines Boot, flacher Boden"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "Linien überspringen"
@@ -1231,6 +1464,12 @@ msgstr "Geschwindigkeit, mit der die Suche geflogen wird, am ersten Wegpunkt am 
 msgctxt "survey pattern"
 msgid "Spiral"
 msgstr "Spirale"
+
+msgid "Sport boat, cuddy cabin"
+msgstr "Sportboot mit kleiner Kajüte"
+
+msgid "Sport fishing boat, center console"
+msgstr "Sportfischerboot, Mittelkonsole"
 
 msgctxt "where a survey starts"
 msgid "Start"
@@ -1259,6 +1498,9 @@ msgstr "Keine Ecken mehr hinzufügen (Esc)"
 
 msgid "Stop adding points (Esc)"
 msgstr "Keine Punkte mehr hinzufügen (Esc)"
+
+msgid "Surfboard with a person"
+msgstr "Surfbrett mit Person"
 
 msgid "Survey"
 msgstr "Vermessung"
@@ -1317,6 +1559,12 @@ msgstr "Auswahl tauschen"
 msgid "Swap the two selected rows"
 msgstr "Die beiden ausgewählten Zeilen tauschen"
 
+msgid "Sweep width ({shortUnit})"
+msgstr "Suchbreite ({shortUnit})"
+
+msgid "Sweep width divided by spacing. 1 = the strips seen just touch; more = they overlap, and the search takes longer"
+msgstr "Suchbreite geteilt durch Abstand. 1 = die gesehenen Streifen berühren sich gerade; mehr = sie überlappen, und die Suche dauert länger"
+
 msgid "Take these out of the selection"
 msgstr "Diese aus der Auswahl nehmen"
 
@@ -1357,11 +1605,17 @@ msgstr "Der Anflugwinkel über der Horizontalen: Auf dem Anflug gehaltene Wegpun
 msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "Die Mitte in einem beliebigen Format, das MCS liest (Dezimalgrad, Grad-Minuten-Sekunden, UTM, MGRS); Eingabe übernimmt sie"
 
+msgid "The circuits stay at least this far inside the boundary (0 = up to it)"
+msgstr "Die Runden bleiben mindestens um diese Strecke innerhalb der Grenze (0 = bis an sie heran)"
+
 msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
 msgstr "Der Copter hält hier an: Der Höhenbezug wechselt zwischen Gelände und einem anderen, und ArduCopter kann über diesen Wechsel hinweg keinen Spline fliegen. Um durchzufliegen, verwenden Sie auf beiden Seiten Gelände oder auf beiden Absolut / Relativ."
 
 msgid "The end landed over"
 msgstr "Das Ende, über das angeflogen wird"
+
+msgid "The first leg goes where the drift goes, as search and rescue crews fly it: the pattern keeps its shape best around something that drifts. Without a drift, the angle is as set"
+msgstr "Die erste Strecke geht dorthin, wohin die Drift geht, wie Such- und Rettungsmannschaften sie fliegen: So behält das Muster um etwas Driftendes am besten seine Form. Ohne Drift gilt der eingestellte Winkel"
 
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "Die erste Linie liegt um diese Strecke innerhalb der Grenze (0 = auf ihr)"
@@ -1383,6 +1637,9 @@ msgstr "Die beiden Wegpunkte des Abschnitts"
 
 msgid "The line of sight to the vehicle now"
 msgstr "Die Sichtlinie zum Fahrzeug jetzt"
+
+msgid "The lines go the way the drift goes. Without a drift, the angle is as set"
+msgstr "Die Linien verlaufen in Richtung der Drift. Ohne Drift gilt der eingestellte Winkel"
 
 msgid "The lines, then a second set at 90° to them"
 msgstr "Die Linien, dann ein zweiter Satz im Winkel von 90° dazu"
@@ -1429,6 +1686,9 @@ msgstr "Die Mission des ausgewählten Fahrzeugs, wie von ihm gelesen"
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "Die Rally-Punkte des ausgewählten Fahrzeugs, wie von ihm gelesen"
 
+msgid "The spacing would be under {least}"
+msgstr "Der Abstand wäre unter {least}"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "Die Geschwindigkeit, mit der die Dauer der beeinträchtigten Strecken berechnet wird"
 
@@ -1440,6 +1700,12 @@ msgstr "Der engste als Loiter geflogene Kreis (0 = WP_LOITER_RAD des Flugzeugs);
 
 msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
 msgstr "Die engste Kurve zwischen Linien (0 = WP_LOITER_RAD des Flugzeugs): Enger liegende Linien bekommen eine tropfenförmige Kurve mit diesem Radius. Nicht enger einstellen, als das Flugzeug kurven kann: Es könnte sonst endlos kreisen"
+
+msgid "The vehicle starts later than planned? Move the search to where the drift has taken the object by then"
+msgstr "Das Fahrzeug startet später als geplant? Die Suche dorthin verschieben, wohin die Drift das Objekt bis dahin gebracht hat"
+
+msgid "The wind may push it up to {deg}° to either side"
+msgstr "Der Wind kann es bis zu {deg}° zu jeder Seite treiben"
 
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "Dieser Abschnitt folgt dem Boden (ein Gelände-Ende): Sein Steigwinkel lässt sich nicht sperren"
@@ -1457,6 +1723,9 @@ msgstr "Anzahl der Runden, bevor die Mission weitergeht. Wie bei der Wiederholun
 
 msgid "Too tight: min ~{least}"
 msgstr "Zu eng: min. ~{least}"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "Mit einem LOITER_TURNS außerhalb des Gebiets von einer Linie zur nächsten wenden und wieder auf der nächsten Linie sein, bevor sie beginnt. Aus: ein Wegpunkt an jedem Ende einer Linie"
@@ -1542,6 +1811,9 @@ msgstr "Was Plugins mit der Kartenberechtigung zeichnen (EINSTELLUNGEN > Plugins
 msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
 msgstr "Wovon die Höhe gemessen wird: Home (Rel), Meeresspiegel (Abs) oder der Boden am Zielpunkt (Gelände). Beim Ändern bleibt der Anflug, wo er ist"
 
+msgid "Where it was, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "Wo es war, in jedem Format, das MCS liest (Dezimalgrad, Grad-Minuten-Sekunden, UTM, MGRS); Enter übernimmt"
+
 msgid "Where no ground station sees the path clearly"
 msgstr "Wo keine Bodenstation den Pfad frei sieht"
 
@@ -1566,6 +1838,27 @@ msgstr "Breite ({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Breite des Streifens entlang der Linie, je zur Hälfte auf beiden Seiten; Kreise und Suchen sind ebenso breit. Mausrad bei Fokus: schrittweise ändern (Umschalt ×10, Strg ×0.1)"
 
+msgid "Wind ({speedUnit})"
+msgstr "Wind ({speedUnit})"
+
+msgid "Wind and current"
+msgstr "Wind/Strömung"
+
+msgid "Windsurfer, sail in the water"
+msgstr "Windsurfer, Segel im Wasser"
+
+msgid "Work out the center from where it was last seen, the drift, and the time until the search starts"
+msgstr "Die Mitte berechnen: aus dem Ort, an dem es zuletzt gesehen wurde, der Drift und der Zeit bis zum Beginn der Suche"
+
+msgid "Work out the drift from the wind, the current and what is searched for"
+msgstr "Die Drift aus Wind, Strömung und dem gesuchten Objekt berechnen"
+
+msgid "Work out the drift from two places where it was seen, and the time between them"
+msgstr "Die Drift aus zwei Orten, an denen es gesehen wurde, und der Zeit dazwischen berechnen"
+
+msgid "Working out the contours from the terrain data"
+msgstr "Höhenlinien werden aus den Geländedaten berechnet"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "Zickzack"
@@ -1577,6 +1870,9 @@ msgstr "Zoomen"
 msgid "Zoom the maps to this overlay"
 msgstr "Die Karten auf dieses Overlay zoomen"
 
+msgid "above the ground"
+msgstr "über dem Boden"
+
 msgid "along the line"
 msgstr "entlang der Linie"
 
@@ -1586,6 +1882,10 @@ msgstr "Fluglog"
 msgctxt "laps of a racetrack: without end"
 msgid "forever"
 msgstr "endlos"
+
+msgctxt "wind: from this direction"
+msgid "from"
+msgstr "aus"
 
 msgctxt "a runway's waypoints, by number"
 msgid "holds {waypoints}"
@@ -1696,6 +1996,11 @@ msgid "{n} camera command"
 msgid_plural "{n} camera commands"
 msgstr[0] "{n} Kamerabefehl"
 msgstr[1] "{n} Kamerabefehle"
+
+msgid "{n} circuit"
+msgid_plural "{n} circuits"
+msgstr[0] "{n} Runde"
+msgstr[1] "{n} Runden"
 
 msgid "{n} corner"
 msgid_plural "{n} corners"

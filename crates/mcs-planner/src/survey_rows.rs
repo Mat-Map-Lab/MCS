@@ -20,8 +20,9 @@ use mcs_mission::missionfile::{MapOverlay, Survey, SurveyCircle, SurveyLine, Sur
 
 use super::geo::{distance_m, home_set};
 use super::survey::{
-    DEFAULT_CIRCLE_SPACING, DEFAULT_RADIUS, DEFAULT_WIDTH, MIN_TURN_RADIUS, Maker, Point, SurveyPath, circle_area, default_settings, ends_only, is_grid,
-    is_loiter_track, is_rings, line_area, line_items, loiter_flies, loop_items, path_for, racetrack_items, radius_to, ring_items, survey_handles, survey_items,
+    DEFAULT_CIRCLE_SPACING, DEFAULT_RADIUS, DEFAULT_WIDTH, MIN_TURN_RADIUS, Maker, Point, SurveyPath, can_drift, circle_area, contour_items, default_settings,
+    ends_only, is_grid, is_loiter_track, is_rings, line_area, line_items, loiter_flies, loop_items, path_for, racetrack_items, radius_to, ring_items,
+    survey_handles, survey_items,
 };
 use crate::plan::{Item, Uid, get_field, has_position, set_field};
 
@@ -65,8 +66,14 @@ thread_local! {
 
 /// `path_for`, kept for the surveys worked with last.
 pub fn kept_path(v: &Survey, from: Option<Point>) -> Rc<SurveyPath> {
-    let same =
-        |k: &Kept| k.from == from && k.survey.settings == v.settings && k.survey.area == v.area && k.survey.circle == v.circle && k.survey.line == v.line;
+    let same = |k: &Kept| {
+        k.from == from
+            && k.survey.settings == v.settings
+            && k.survey.area == v.area
+            && k.survey.circle == v.circle
+            && k.survey.line == v.line
+            && k.survey.contour == v.contour
+    };
     PATHS.with_borrow_mut(|kept| {
         let hit = match kept.iter().position(same) {
             Some(i) => kept.remove(i),
@@ -94,13 +101,17 @@ pub fn survey_row_items(v: &Survey, from: Option<Point>, mk: &RowMaker) -> Vec<M
     };
     // Loops, rings and spirals over a circle, and the turns between lines can be a plane's loiters;
     // other vehicles (no exit tangent, PX4 among them) fly them by waypoints.
-    let by_loiter = mk.family == PLANE && s.loiter_turns;
+    // Lines that drift are worked out for straight legs: a loiter would take its own time.
+    let by_loiter = mk.family == PLANE && s.loiter_turns && !(can_drift(v) && s.drift_speed > 0.0);
     // A radius of 0 or ±1 in an item is WP_LOITER_RAD's.
     let tightest = if s.turn_radius > 0.0 {
         s.turn_radius.max(MIN_TURN_RADIUS)
     } else {
         mk.loiter_radius
     };
+    if s.pattern == SurveyPattern::Contour {
+        return v.contour.as_ref().map(|c| contour_items(c, s, mk.family, mk.waypoint)).unwrap_or_default();
+    }
     match (&v.line, &v.circle) {
         (Some(l), _) if is_loiter_track(s.pattern) => racetrack_items(&path.loiters, l.width, &make, from),
         (Some(l), _) if by_loiter && s.pattern == SurveyPattern::Loops && loiter_flies(l.width / 2.0 - s.margin.max(0.0), MIN_TURN_RADIUS) => {
@@ -144,13 +155,15 @@ pub struct InMission {
 
 /// Every survey as part of the mission, after an edit that left `items` and `surveys`: a survey
 /// whose rows the edit took away (deleted, cleared: `prev_items` had them) goes with them, and one
-/// not in the mission that has a path now goes in, after the selected row, else at the end.
+/// not in the mission that has a path now goes in, after the selected row, else at the end. `places`:
+/// the surveys that go after another row than the selected one.
 pub fn surveys_in_mission(
     prev_items: &[Item],
     home: Option<&MissionItem>,
     mut items: Vec<Item>,
     mut surveys: Vec<Survey>,
     selected: Option<Uid>,
+    places: &[(u32, Option<Uid>)],
     mk: &mut RowMaker,
 ) -> InMission {
     let ids = |items: &[Item]| items.iter().filter_map(|i| i.survey).collect::<HashSet<u32>>();
@@ -159,7 +172,8 @@ pub fn surveys_in_mission(
         let (had, has) = (ids(prev_items), ids(&items));
         surveys.retain(|v| has.contains(&v.id) || !had.contains(&v.id));
         for v in surveys.iter().filter(|v| !has.contains(&v.id)) {
-            let at = insert_at(&items, added.first().copied().or(selected));
+            let place = places.iter().find(|(id, _)| *id == v.id).map(|(_, after)| *after);
+            let at = insert_at(&items, place.unwrap_or(added.first().copied().or(selected)));
             let made = survey_row_items(v, point_before(home, &items, at), mk);
             if made.is_empty() {
                 continue;
@@ -211,7 +225,9 @@ pub fn normalize_survey_rows(home: Option<&MissionItem>, items: Vec<Item>, surve
                 let mut want = survey_row_items(v, from, mk);
                 // Rows with loiters stay as they are but for the altitude: they aren't waypoints to
                 // make again.
-                let loiters = is_loiter_track(v.settings.pattern) || old.iter().any(|r| r.item.command == LOITER_TURNS);
+                // Nor does a contour search without its contours yet have an altitude for them.
+                let loiters =
+                    is_loiter_track(v.settings.pattern) || v.settings.pattern == SurveyPattern::Contour || old.iter().any(|r| r.item.command == LOITER_TURNS);
                 if want.is_empty() && !loiters {
                     // No path now: its last waypoints stay where they are, with the altitude, frame
                     // and camera it has now.
@@ -220,7 +236,7 @@ pub fn normalize_survey_rows(home: Option<&MissionItem>, items: Vec<Item>, surve
                 }
                 if want.is_empty() {
                     out.extend(old.into_iter().map(|mut r| {
-                        if has_position(&r.item) {
+                        if has_position(&r.item) && v.settings.pattern != SurveyPattern::Contour {
                             (r.item.z, r.item.frame) = (v.settings.alt, v.settings.frame);
                         }
                         r
@@ -401,6 +417,7 @@ pub fn new_survey(surveys: &[Survey], area: Vec<Point>, alt: f64, frame: u8) -> 
         area,
         circle: None,
         line: None,
+        contour: None,
         settings: default_settings(alt, frame),
         hidden: false,
     }
@@ -437,6 +454,7 @@ pub fn new_line_survey(surveys: &[Survey], points: Vec<Point>, alt: f64, frame: 
         settings,
         area: line_area(&line),
         line: Some(line),
+        contour: None,
         ..new_survey(surveys, Vec::new(), alt, frame)
     }
 }
@@ -669,7 +687,7 @@ mod tests {
                 loiter_radius: 60.0,
             };
             let (items, surveys) = (std::mem::take(&mut self.items), std::mem::take(&mut self.surveys));
-            let done = surveys_in_mission(&prev, self.home.as_ref(), items, surveys, self.selected, &mut mk);
+            let done = surveys_in_mission(&prev, self.home.as_ref(), items, surveys, self.selected, &[], &mut mk);
             self.items = normalize_survey_rows(self.home.as_ref(), done.items, &done.surveys, &mut mk);
             self.surveys = done.surveys;
             self.selected = done.added.first().copied().or(self.selected);

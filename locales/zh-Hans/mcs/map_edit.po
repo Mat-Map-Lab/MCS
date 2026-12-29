@@ -6,8 +6,23 @@ msgstr ""
 msgid "Antenna {height} above the ground"
 msgstr "天线离地 {height}"
 
+msgid "Drift along the line: the farther you drag it from the center, the faster (Ctrl: finer steps)"
+msgstr "沿线漂移：拖得离中心越远，漂移越快（Ctrl：更细的步进）"
+
+msgid "Drift: drag it to where it goes; the farther from the center, the faster (Ctrl: finer steps)"
+msgstr "漂移：拖向漂移的方向；离中心越远，漂移越快（Ctrl：更细的步进）"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps)"
+msgstr "第一段航线：绕圈拖动以旋转航线（Ctrl：更细的步进）"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps). Beside the drift arrow it follows the drift"
+msgstr "第一段航线：绕圈拖动以旋转航线（Ctrl：更细的步进）。靠近漂移箭头时，它跟随漂移"
+
 msgid "Frame {frameId}"
 msgstr "参考系 {frameId}"
 
 msgid "Radius {radius}"
 msgstr "半径 {radius}"
+
+msgid "Set the search speed first: where the drift takes the center depends on it"
+msgstr "请先设置搜索速度：漂移把中心带到哪里取决于它"

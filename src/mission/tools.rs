@@ -187,7 +187,7 @@ pub fn adds(tool: Tool) -> Option<Adds> {
     Some(match tool {
         Tool::Home | Tool::Waypoint => Adds::List(MissionKind::Mission),
         Tool::Rally => Adds::List(MissionKind::Rally),
-        Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine | Tool::Center(_) => Adds::Survey,
+        Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine | Tool::Center(_) | Tool::Sighting(..) | Tool::LastSeen(_) => Adds::Survey,
         Tool::Gcs | Tool::Place(_) => Adds::Station,
         Tool::Runway => Adds::Runway,
         Tool::PolyIn | Tool::PolyOut | Tool::CircleIn | Tool::CircleOut | Tool::Return => Adds::List(MissionKind::Fence),
@@ -318,6 +318,8 @@ impl MissionLayer {
             Tool::Place(id) => {
                 plan.edit_station(id, None, |p| (p.lat, p.lon) = at);
             }
+            Tool::Sighting(id, which) => return plan.sighting_click(id, which, at),
+            Tool::LastSeen(id) => plan.set_last_seen(id, at),
             Tool::Box | Tool::Lasso => {}
         }
         plan.used_tool();

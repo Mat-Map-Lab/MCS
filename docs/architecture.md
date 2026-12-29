@@ -129,7 +129,7 @@ crates/mcs-planner/   the plan and what follows from it; the app has it as `crat
   src/ardupilot.rs      ArduPilot's own numbers that missions are flown by (defaults, limits), and where they are from
   src/analysis.rs       `Analysis`: everything worked out from a plan, once per change
   src/terrain_legs.rs, radii.rs, jumps.rs, spline.rs, tangent.rs, route.rs   legs and circles as flown
-  src/survey.rs, survey_rows.rs   surveys, and the rows made from them
+  src/survey.rs, survey/, survey_rows.rs   surveys, and the rows made from them; search.rs: what a search is set from
   src/constraints.rs, fallbacks.rs   locks between waypoints; what the firmware uses for 0
   src/ground_check.rs, los.rs, expected_path.rs   the long work, each on a thread (`worker.rs`); the
                         ground is given to it (`GroundSource`), and so is how to ask for a frame (`Wake`)
