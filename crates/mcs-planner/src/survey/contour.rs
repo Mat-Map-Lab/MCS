@@ -49,6 +49,8 @@ const LEAST_CELL: f64 = 10.0;
 /// survey's altitude nearer than that.
 const OFF: f64 = 10.0;
 const NEARER: f64 = 0.2;
+/// Nothing is climbed over that is lower than this, m.
+const LEAST_CLIMB: f64 = 0.1;
 
 /// The heights at the corners of the grid's cells.
 struct Heights {
@@ -80,14 +82,36 @@ impl Heights {
     }
 
     /// The highest ground between two places above a straight line from height `za` to `zb`: how far
-    /// along (0 to 1), and by how much.
+    /// along (0 to 1), and by how much. Exact for these heights: within a cell the ground along a line
+    /// is a parabola, so its top is known; looked at only here and there, a ridge could be missed.
     fn worst(&self, a: Xy, b: Xy, za: f64, zb: f64) -> (f64, f64) {
-        let n = (dist(a, b) / self.cell * 2.0).ceil().max(1.0) as usize;
-        let over = |k: usize| {
-            let t = k as f64 / n as f64;
-            (t, self.at(add(a, mul(sub(b, a), t))) - (za + (zb - za) * t))
+        let by = |t: f64| self.at(add(a, mul(sub(b, a), t))) - (za + (zb - za) * t);
+        // Where the line goes from one cell to the next.
+        let [from, to] = [a, b].map(|p| mul(sub(p, self.low), 1.0 / self.cell));
+        let mut cuts = vec![0.0, 1.0];
+        for (p, q) in from.into_iter().zip(to) {
+            let (first, last) = (p.min(q).ceil() as i64, p.max(q).floor() as i64);
+            cuts.extend((first..=last).map(|k| (k as f64 - p) / (q - p)).filter(|t| *t > 0.0 && *t < 1.0));
+        }
+        cuts.sort_by(f64::total_cmp);
+        let mut worst = (0.5, f64::NEG_INFINITY);
+        let mut look = |t: f64| {
+            let over = by(t);
+            if t > 1e-9 && t < 1.0 - 1e-9 && over > worst.1 {
+                worst = (t, over);
+            }
+            over
         };
-        (1..n).map(over).max_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or((0.5, f64::NEG_INFINITY))
+        for [s, e] in cuts.array_windows() {
+            let (start, middle, end) = (look(*s), look((s + e) / 2.0), look(*e));
+            // The parabola through the three.
+            let (slope, bend) = (4.0 * middle - 3.0 * start - end, 2.0 * (start + end - 2.0 * middle));
+            let top = -slope / (2.0 * bend);
+            if bend < 0.0 && top > 0.0 && top < 1.0 {
+                look(s + (e - s) * top);
+            }
+        }
+        worst
     }
 
     /// The lines at height `level`; one that closes ends where it starts.
@@ -177,10 +201,11 @@ fn fewer(line: &[Xy], ground: &Heights, most: f64, out: &mut Vec<Xy>) {
     fewer(line.get(k..).unwrap_or_default(), ground, most, out);
 }
 
-/// Where a leg from one line to the next has to climb over the ground between them.
+/// Where a straight leg has to climb over the ground between its ends: from one line to the next, and
+/// on a circuit where the ground is high between two places next to each other on it.
 fn over(ground: &Heights, a: (Xy, f64), b: (Xy, f64), most: f64, out: &mut Vec<(Xy, f64)>) {
     let (t, by) = ground.worst(a.0, b.0, a.1, b.1);
-    if by <= most || dist(a.0, b.0) < 2.0 * ground.cell || out.len() > MAX_POINTS {
+    if by <= most.max(LEAST_CLIMB) || out.len() > MAX_POINTS {
         return;
     }
     let p = add(a.0, mul(sub(b.0, a.0), t));
@@ -274,7 +299,13 @@ pub fn work_out(of: &ContourOf, mut ground: impl FnMut(Point) -> Option<f64>) ->
             let half = if ring { line.len() / 2 } else { line.len() - 1 };
             fewer(line.get(..=half).unwrap_or_default(), &g, level + nearer, &mut pts);
             fewer(line.get(half..).unwrap_or_default(), &g, level + nearer, &mut pts);
-            path.extend(pts.into_iter().map(|p| (p, level)));
+            let mut before = None;
+            for p in pts.into_iter().map(|p| (p, level)) {
+                if let Some(a) = before.replace(p) {
+                    over(&g, a, p, nearer, &mut path);
+                }
+                path.push(p);
+            }
             circuits += 1;
             if path.len() > MAX_POINTS {
                 return Err("Over 2000 waypoints: raise the height step or draw a smaller area");
@@ -386,6 +417,47 @@ mod tests {
         let of = of(700.0, 80.0);
         let c = work_out(&of, ground).unwrap();
         assert!(clearance(&c, of.alt, ground) > 0.5 * of.alt, "{}", clearance(&c, of.alt, ground));
+    }
+
+    /// Ground known every `cell` m from the area's south-west corner, as the terrain is: straight
+    /// along the edges between, so a corner can stand far above the line between two crossings.
+    fn between_corners(half: f64, cell: f64, z: impl Fn(f64, f64) -> f64) -> impl Fn(Point) -> Option<f64> {
+        move |p| {
+            let [x, y] = from_top(p).map(|v| (v + half) / cell);
+            let (i, j) = (x.floor(), y.floor());
+            let z = |di: f64, dj: f64| z((i + di) * cell - half, (j + dj) * cell - half);
+            let row = |dj: f64| z(0.0, dj) * (1.0 - (x - i)) + z(1.0, dj) * (x - i);
+            Some(row(0.0) * (1.0 - (y - j)) + row(1.0) * (y - j))
+        }
+    }
+
+    #[test]
+    fn it_clears_a_single_high_point() {
+        let peak = |x: f64, y: f64| if x.hypot(y) < 1.0 { 150.0 } else { 0.0 };
+        let ground = between_corners(2100.0, 30.0, peak);
+        let of = ContourOf {
+            alt: 10.0,
+            ..of(2100.0, 180.0)
+        };
+        let c = work_out(&of, &ground).unwrap();
+        let least = clearance(&c, of.alt, &ground);
+        assert!(least > 7.9, "{least}");
+    }
+
+    #[test]
+    fn it_clears_rough_ground_on_short_ways_between_pieces() {
+        for seed in 0..40_u32 {
+            let rough = |x: f64, y: f64| {
+                let n = (x.round() as i32).wrapping_mul(73_856_093) ^ (y.round() as i32).wrapping_mul(19_349_663);
+                let n = (n as u32 ^ seed.wrapping_mul(83_492_791)).wrapping_mul(2_654_435_761);
+                f64::from(n >> 16) / 65_536.0 * 60.0 + 100.0 - x.hypot(y) / 2.0
+            };
+            let ground = between_corners(100.0, 10.0, rough);
+            let of = ContourOf { alt: 10.0, ..of(100.0, 40.0) };
+            let c = work_out(&of, &ground).unwrap();
+            let least = clearance(&c, of.alt, &ground);
+            assert!(least > 7.9, "seed {seed}: {least}");
+        }
     }
 
     #[test]
