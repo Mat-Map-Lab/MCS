@@ -53,7 +53,7 @@ pub struct PlanFile {
     pub rally: Vec<PlanRow>,
     /// The survey areas and their settings; the mission rows each one made carry its id.
     pub surveys: Vec<Survey>,
-    /// Shapes drawn on the maps for reference (from KML / KMZ files), never sent to the vehicle.
+    /// Shapes drawn on the maps for reference (from a file, or by the user), never sent to the vehicle.
     pub overlays: Vec<MapOverlay>,
     /// The ground stations whose line of sight to the path a map's Antenna LOS
     /// checks, and the radio it checks for; never sent to the vehicle.
@@ -583,9 +583,6 @@ pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate:
         ExportFormat::Qgc => crate::qgcplan::write(plan, vehicle),
         ExportFormat::Kml => {
             let mut warn = Vec::new();
-            if !plan.overlays.is_empty() {
-                warn.push("Map overlays aren't in the .kml file: they came from KML files already.".into());
-            }
             if !plan.gcs.points.is_empty() {
                 warn.push("Ground stations (Antenna LOS) aren't in the .kml file.".into());
             }

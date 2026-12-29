@@ -259,17 +259,79 @@ fn circle(lat: f64, lon: f64, radius_m: f64) -> Vec<(f64, f64)> {
         .collect()
 }
 
+/// An overlay's shape, at its own altitudes: read back, it is the same.
+fn geometry(s: &Shape) -> String {
+    let mode = |m: &AltitudeMode| match m {
+        AltitudeMode::ClampToGround => "",
+        AltitudeMode::RelativeToGround => "<altitudeMode>relativeToGround</altitudeMode>",
+        AltitudeMode::Absolute => "<altitudeMode>absolute</altitudeMode>",
+    };
+    let all = |points: &[LatLon], alts: &[f64], close: bool| {
+        let one = |(i, p): (usize, &LatLon)| match alts.get(i) {
+            Some(z) => format!("{},{},{z}", p[1], p[0]),
+            None => format!("{},{}", p[1], p[0]),
+        };
+        let mut all: Vec<String> = points.iter().enumerate().map(one).collect();
+        all.extend(all.first().cloned().filter(|_| close));
+        format!("<coordinates>{}</coordinates>", all.join(" "))
+    };
+    match s {
+        Shape::Polygon {
+            outer,
+            holes,
+            outer_alts,
+            hole_alts,
+            altitude_mode,
+            ..
+        } => {
+            let ring = |tag: &str, points: &[LatLon], alts: &[f64]| format!("<{tag}><LinearRing>{}</LinearRing></{tag}>", all(points, alts, true));
+            let holes = holes.iter().enumerate();
+            let holes: String = holes
+                .map(|(i, h)| ring("innerBoundaryIs", h, hole_alts.get(i).map_or(&[], Vec::as_slice)))
+                .collect();
+            format!(
+                "<Polygon>{}{}{holes}</Polygon>",
+                mode(altitude_mode),
+                ring("outerBoundaryIs", outer, outer_alts)
+            )
+        }
+        Shape::Line {
+            points, alts, altitude_mode, ..
+        } => {
+            let along = if altitude_mode.is_ground() { "<tessellate>1</tessellate>" } else { "" };
+            format!("<LineString>{along}{}{}</LineString>", mode(altitude_mode), all(points, alts, false))
+        }
+        Shape::Point {
+            lat, lon, alt, altitude_mode, ..
+        } => format!("<Point>{}{}</Point>", mode(altitude_mode), all(&[[*lat, *lon]], &[*alt], false)),
+    }
+}
+
+/// "#rrggbb" as KML has it, "aabbggrr".
+fn color(css: &str) -> Option<String> {
+    let hex = css.strip_prefix('#').filter(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))?;
+    Some(format!("ff{}{}{}", hex.get(4..6)?, hex.get(2..4)?, hex.get(0..2)?).to_ascii_lowercase())
+}
+
+fn style(id: &str, color: &str) -> String {
+    format!(
+        "<Style id=\"{id}\"><LineStyle><color>{color}</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle><IconStyle><color>{color}</color></IconStyle></Style>\n"
+    )
+}
+
 /// The plan as a `.kml` file: the mission's path and waypoints, fence polygons and circles,
-/// rally points, each list in its folder. Clamped to the ground; parameters aren't in it.
+/// rally points, each list in its folder, clamped to the ground; and the overlays, a folder each, as they
+/// are. Parameters aren't in it.
 pub fn write(plan: &crate::missionfile::PlanFile, name: &str) -> String {
     use crate::mission_commands::command;
     let positional = |it: &crate::MissionItem| command(it.command).is_some_and(|c| c.has_location) && (it.x != 0.0 || it.y != 0.0);
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n<Document>\n");
     out += &format!("<name>{}</name>\n", esc(name));
     for (id, color) in [("mission", "ff00ffff"), ("fence", "ff00ff00"), ("exclusion", "ff0000ff"), ("rally", "ffff00ff")] {
-        out += &format!(
-            "<Style id=\"{id}\"><LineStyle><color>{color}</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle><IconStyle><color>{color}</color></IconStyle></Style>\n"
-        );
+        out += &style(id, color);
+    }
+    for o in &plan.overlays {
+        out += &style(&format!("overlay{}", o.id), &color(&o.color).unwrap_or_else(|| "ffffff00".into()));
     }
 
     out += "<Folder><name>Mission</name>\n";
@@ -342,13 +404,67 @@ pub fn write(plan: &crate::missionfile::PlanFile, name: &str) -> String {
             &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])),
         );
     }
-    out += "</Folder>\n</Document>\n</kml>\n";
+    out += "</Folder>\n";
+    for o in &plan.overlays {
+        out += &format!("<Folder><name>{}</name>\n", esc(&o.name));
+        for s in &o.shapes {
+            let (Shape::Polygon { name, .. } | Shape::Line { name, .. } | Shape::Point { name, .. }) = s;
+            out += &placemark(name, &format!("overlay{}", o.id), &geometry(s));
+        }
+        out += "</Folder>\n";
+    }
+    out += "</Document>\n</kml>\n";
     out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_overlay_reads_back_the_same() {
+        use crate::missionfile::{MapOverlay, PlanFile};
+        let square = |a: f64| vec![[a, a], [a, 9.5], [9.5, 9.5]];
+        let shapes = vec![
+            Shape::Polygon {
+                name: "A & B".into(),
+                outer: square(1.0),
+                holes: vec![square(2.0), square(3.0)],
+                outer_alts: vec![10.0, 20.0, 30.0],
+                hole_alts: vec![vec![1.0; 3], vec![2.5; 3]],
+                altitude_mode: AltitudeMode::Absolute,
+            },
+            Shape::Line {
+                name: String::new(),
+                points: vec![[1.0, 2.0], [-3.25, 4.0]],
+                alts: vec![0.0, 0.0],
+                altitude_mode: AltitudeMode::ClampToGround,
+            },
+            Shape::Point {
+                name: "P".into(),
+                lat: 1.0,
+                lon: -2.0,
+                alt: 7.0,
+                altitude_mode: AltitudeMode::RelativeToGround,
+            },
+        ];
+        let overlay = MapOverlay {
+            id: 3,
+            name: "Farm <1>".into(),
+            file: String::new(),
+            color: "#12ABef".into(),
+            visible: true,
+            shapes: shapes.clone(),
+        };
+        let plan = PlanFile {
+            overlays: vec![overlay],
+            ..Default::default()
+        };
+        let text = write(&plan, "x");
+        assert!(text.contains("Farm &lt;1&gt;") && text.contains("<color>ffefab12</color>") && text.contains("#overlay3"));
+        assert_eq!(parse(&text).unwrap(), shapes);
+        assert_eq!((color("red"), color("#12é45")), (None, None));
+    }
 
     #[test]
     fn a_written_plan_reads_back_as_kml() {
