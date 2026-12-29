@@ -1,54 +1,48 @@
 //! ESRI shapefiles, by the ESRI Shapefile Technical Description (white paper J-7855, July 1998;
-//! pages below are its own). Only the .shp and the .prj are read: the shapes, and which coordinate
-//! system they are in. The names and other attributes are in the .dbf, which isn't.
+//! pages below are its own). The .shp has the shapes, the .prj says which coordinate system they are
+//! in, the .dbf has their names.
 
-use super::{degrees, elsewhere, line, open, point, polygon};
+use super::{Beside, System, dbf, line, open, point, polygon, wkt};
 use crate::kml::{LatLon, Shape};
 
 /// The main file's header (page 4), and each record's (page 5).
 const HEADER: usize = 100;
 const RECORD: usize = 8;
 
-pub(super) fn parse(shp: &[u8], prj: Option<&str>) -> Result<Vec<Shape>, String> {
+pub(super) fn parse(shp: &[u8], beside: &Beside) -> Result<Vec<Shape>, String> {
     // Byte 0, big endian: 9994 (page 4).
     if big(shp, 0) != Some(9994) || shp.len() < HEADER {
         return Err("not a shapefile".into());
     }
-    known_system(prj)?;
-    let mut out = Vec::new();
+    let system = system(beside.prj.as_deref())?;
+    let mut records = Vec::new();
     let mut at = HEADER;
     // A record: its number and its contents' length in 16-bit words, big endian; then the contents.
     while let Some(words) = big(shp, at + 4) {
         let start = at + RECORD;
         let end = usize::try_from(words).ok().and_then(|w| w.checked_mul(2)).and_then(|n| start.checked_add(n));
         let of = end.and_then(|end| shp.get(start..end)).ok_or("this shapefile is damaged or cut short")?;
-        shape(of, &mut out)?;
+        records.push(of);
         at = start + of.len();
+    }
+    // One with no shape has a name too.
+    let names = beside.dbf.as_ref().map(|d| dbf::names(d, records.len())).unwrap_or_default();
+    let mut names = names.iter().map(String::as_str).chain(std::iter::repeat(""));
+    let mut out = Vec::new();
+    for of in records {
+        shape(of, system, names.next().unwrap_or_default(), &mut out)?;
     }
     Ok(out)
 }
 
-/// The .prj says the coordinate system, as well-known text: `GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",…`.
-fn known_system(prj: Option<&str>) -> Result<(), String> {
+/// The .prj says the coordinate system.
+fn system(prj: Option<&str>) -> Result<System, String> {
     let Some(text) = prj.map(str::trim).filter(|t| !t.is_empty()) else {
         return Err("no .prj file with it, which says what its positions are measured in: \
                     keep the .prj beside the .shp, or import the .zip they came in"
             .into());
     };
-    let plain: String = text.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_uppercase();
-    let geographic = ["GEOGCS", "GEOGCRS", "GEODCRS"].iter().any(|k| plain.starts_with(k));
-    // Up to the datum's ellipsoid: what follows it may name WGS 84 for another datum (TOWGS84).
-    let datum = ["SPHEROID", "ELLIPSOID"]
-        .iter()
-        .filter_map(|k| plain.find(k))
-        .min()
-        .and_then(|i| plain.get(..i))
-        .unwrap_or(&plain);
-    let wgs84 = ["WGS84", "WGS1984", "WORLDGEODETICSYSTEM1984"].iter().any(|n| datum.contains(n));
-    if geographic && wgs84 {
-        return Ok(());
-    }
-    Err(elsewhere(text.split('"').nth(1).unwrap_or("another coordinate system")))
+    wkt::system(text)
 }
 
 fn four(b: &[u8], at: usize) -> Option<[u8; 4]> {
@@ -72,28 +66,32 @@ fn number(b: &[u8], at: usize) -> Option<f64> {
 }
 
 /// `n` points from there: x and y, 16 bytes each.
-fn points(b: &[u8], at: usize, n: usize) -> Option<Result<Vec<LatLon>, String>> {
+fn points(b: &[u8], system: System, at: usize, n: usize) -> Option<Result<Vec<LatLon>, String>> {
     let all = b.get(at..at.checked_add(n.checked_mul(16)?)?)?;
-    all.as_chunks::<16>().0.iter().map(|p| Some(degrees(number(p, 0)?, number(p, 8)?))).collect()
+    all.as_chunks::<16>()
+        .0
+        .iter()
+        .map(|p| Some(system.place(number(p, 0)?, number(p, 8)?)))
+        .collect()
 }
 
 /// One record's contents. The kinds with heights (Z) and measures (M) have the same fields first,
 /// theirs after the points (pages 10 to 20).
-fn shape(b: &[u8], out: &mut Vec<Shape>) -> Result<(), String> {
+fn shape(b: &[u8], system: System, name: &str, out: &mut Vec<Shape>) -> Result<(), String> {
     let damaged = || "this shapefile is damaged or cut short".to_string();
     match little(b, 0).ok_or_else(damaged)? {
         0 => {}
-        1 | 11 | 21 => out.extend(points(b, 4, 1).ok_or_else(damaged)??.into_iter().map(|p| point("", p))),
+        1 | 11 | 21 => out.extend(points(b, system, 4, 1).ok_or_else(damaged)??.into_iter().map(|p| point(name, p))),
         8 | 18 | 28 => {
             let n = count(b, 36).ok_or_else(damaged)?;
-            out.extend(points(b, 40, n).ok_or_else(damaged)??.into_iter().map(|p| point("", p)));
+            out.extend(points(b, system, 40, n).ok_or_else(damaged)??.into_iter().map(|p| point(name, p)));
         }
         kind @ (3 | 13 | 23 | 5 | 15 | 25) => {
-            let parts = parts(b).ok_or_else(damaged)??;
+            let parts = parts(b, system).ok_or_else(damaged)??;
             if matches!(kind, 3 | 13 | 23) {
-                out.extend(parts.into_iter().filter_map(|p| line("", p)));
+                out.extend(parts.into_iter().filter_map(|p| line(name, p)));
             } else {
-                polygons(parts, out);
+                polygons(name, parts, out);
             }
         }
         _ => return Err("this shapefile has 3D surfaces (MultiPatch), which can't be flown over as an area".into()),
@@ -103,12 +101,12 @@ fn shape(b: &[u8], out: &mut Vec<Shape>) -> Result<(), String> {
 
 /// The parts of a PolyLine or Polygon (tables 6 and 7): how many, how many points in all, where each
 /// begins in them, the points.
-fn parts(b: &[u8]) -> Option<Result<Vec<Vec<LatLon>>, String>> {
+fn parts(b: &[u8], system: System) -> Option<Result<Vec<Vec<LatLon>>, String>> {
     let (parts, n) = (count(b, 36)?, count(b, 40)?);
     // Not more than there is room for, before anything is made of that size.
     let first = 44usize.checked_add(parts.checked_mul(4)?)?;
     b.get(44..first)?;
-    let all = match points(b, first, n)? {
+    let all = match points(b, system, first, n)? {
         Ok(all) => all,
         Err(e) => return Some(Err(e)),
     };
@@ -135,7 +133,7 @@ fn inside(ring: &[LatLon], [lat, lon]: LatLon) -> bool {
 
 /// Outer rings run clockwise, holes counterclockwise, in any order (pages 8 and 9): each hole goes
 /// with the ring around it.
-fn polygons(rings: Vec<Vec<LatLon>>, out: &mut Vec<Shape>) {
+fn polygons(name: &str, rings: Vec<Vec<LatLon>>, out: &mut Vec<Shape>) {
     let rings: Vec<_> = rings.into_iter().filter_map(open).collect();
     let (mut outer, mut holes): (Vec<_>, Vec<_>) = rings.into_iter().partition(|r| turn(r) <= 0.0);
     if outer.is_empty() {
@@ -155,7 +153,7 @@ fn polygons(rings: Vec<Vec<LatLon>>, out: &mut Vec<Shape>) {
             f.1.push(h);
         }
     }
-    out.extend(found.into_iter().map(|(r, holes)| polygon("", r, holes)));
+    out.extend(found.into_iter().map(|(r, holes)| polygon(name, r, holes)));
 }
 
 #[cfg(test)]
@@ -164,6 +162,13 @@ mod tests {
 
     const WGS84: &str =
         r#"GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]"#;
+
+    fn prj(text: &str) -> Beside {
+        Beside {
+            prj: Some(text.into()),
+            dbf: None,
+        }
+    }
 
     /// A file of these records' contents.
     fn file(records: &[Vec<u8>]) -> Vec<u8> {
@@ -213,7 +218,7 @@ mod tests {
             of_parts(3, &[&HOLE, &FAR]),
             dot,
         ]);
-        let s = parse(&f, Some(WGS84)).unwrap();
+        let s = parse(&f, &prj(WGS84)).unwrap();
         assert_eq!(s.len(), 6);
         let holes = |s: &Shape| match s {
             Shape::Polygon { outer, holes, .. } => (outer[0], outer.len(), holes.len()),
@@ -227,36 +232,61 @@ mod tests {
         // The wrong way round is an area all the same.
         let mut back = OUTER;
         back.reverse();
-        assert_eq!(holes(&parse(&file(&[of_parts(5, &[&back])]), Some(WGS84)).unwrap()[0]).1, 4);
+        assert_eq!(holes(&parse(&file(&[of_parts(5, &[&back])]), &prj(WGS84)).unwrap()[0]).1, 4);
     }
 
     #[test]
-    fn only_wgs_84_degrees_are_taken() {
+    fn only_wgs_84_is_taken() {
         let f = file(&[of_parts(5, &[&OUTER])]);
-        assert!(parse(&f, None).unwrap_err().contains(".prj"));
+        assert!(parse(&f, &Beside::default()).unwrap_err().contains(".prj"));
         let utm = format!(r#"PROJCS["WGS_1984_UTM_Zone_16N",{WGS84},PROJECTION["Transverse_Mercator"]]"#);
-        assert!(parse(&f, Some(&utm)).unwrap_err().contains("WGS_1984_UTM_Zone_16N"));
+        assert!(parse(&f, &prj(&utm)).unwrap_err().contains("WGS_1984_UTM_Zone_16N"));
         let nad27 = r#"GEOGCS["NAD27",DATUM["North_American_Datum_1927",SPHEROID["Clarke 1866",6378206.4,294.97],TOWGS84[0,0,0]]] WGS84"#;
-        assert!(parse(&f, Some(nad27)).unwrap_err().contains("NAD27"));
+        assert!(parse(&f, &prj(nad27)).unwrap_err().contains("NAD27"));
         let wkt2 = r#"GEOGCRS["WGS 84",DATUM["World Geodetic System 1984",ELLIPSOID["WGS 84",6378137,298.257]]]"#;
-        assert!(parse(&f, Some(wkt2)).is_ok());
+        assert!(parse(&f, &prj(wkt2)).is_ok());
         let meters = file(&[of_parts(5, &[&[(4e5, 4e6), (4e5, 5e6), (5e5, 5e6), (4e5, 4e6)]])]);
-        assert!(parse(&meters, Some(WGS84)).unwrap_err().contains("EPSG:4326"));
+        assert!(parse(&meters, &prj(WGS84)).unwrap_err().contains("EPSG:4326"));
+        let utm = format!(
+            r#"PROJCS["WGS_1984_UTM_Zone_16N",{WGS84},PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",0.0],
+            PARAMETER["Central_Meridian",-87.0],PARAMETER["Scale_Factor",0.9996],PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]"#
+        );
+        let mut dot = 1i32.to_le_bytes().to_vec();
+        dot.extend(xy(&[(449_494.589, 4_634_344.729)]));
+        let s = parse(&file(&[dot]), &prj(&utm)).unwrap();
+        assert!(matches!(s[0], Shape::Point { lat, lon, .. } if (lat - 41.8594).abs() < 1e-6 && (lon + 87.6085).abs() < 1e-6));
+    }
+
+    #[test]
+    fn shapes_have_the_names_of_the_table_beside_them() {
+        let f = file(&[of_parts(5, &[&FAR, &OUTER]), 0i32.to_le_bytes().to_vec(), of_parts(3, &[&HOLE])]);
+        let dbf = dbf::tests::table(&[("NAME", 8)], &[&[b"Two"], &[b"Nowhere"], &[b"Road"]]);
+        let beside = Beside { dbf: Some(dbf), ..prj(WGS84) };
+        let names = |s: Vec<Shape>| -> Vec<String> {
+            let name = |s| match s {
+                Shape::Polygon { name, .. } | Shape::Line { name, .. } | Shape::Point { name, .. } => name,
+            };
+            s.into_iter().map(name).collect()
+        };
+        assert_eq!(names(parse(&f, &beside).unwrap()), ["Two", "Two", "Road"]);
+        // Of other shapes: none rather than the wrong ones.
+        let one = file(&[of_parts(5, &[&OUTER])]);
+        assert_eq!(names(parse(&one, &beside).unwrap()), [""]);
     }
 
     #[test]
     fn damaged_files_are_errors_not_panics() {
         let f = file(&[of_parts(5, &[&OUTER, &HOLE])]);
-        assert!(parse(b"PK", Some(WGS84)).is_err());
+        assert!(parse(b"PK", &prj(WGS84)).is_err());
         for cut in HEADER + RECORD..f.len() {
-            assert!(parse(&f[..cut], Some(WGS84)).is_err(), "{cut}");
+            assert!(parse(&f[..cut], &prj(WGS84)).is_err(), "{cut}");
         }
         // Any one number replaced by a huge or negative one.
         for at in (HEADER..f.len() - 4).step_by(4) {
             for n in [i32::MAX, -1] {
                 let mut bad = f.clone();
                 bad[at..at + 4].copy_from_slice(&n.to_le_bytes());
-                let _ = parse(&bad, Some(WGS84));
+                let _ = parse(&bad, &prj(WGS84));
             }
         }
     }

@@ -38,7 +38,7 @@ too. The assistant can undo its own changes, never yours. Waypoints you locked s
 
 Give the assistant the full path of a `.mission` file and the vehicle type. It saves each change in
 the file at once, and there is no undo, so keep a copy of a mission you care about. It can also turn
-`.waypoints`, `.plan` and `.kml` files into a `.mission` file, and back. GeoJSON and shapefiles come in as overlays.
+`.waypoints`, `.plan` and `.kml` files into a `.mission` file, and back. GeoJSON, shapefiles and `.gpx` files come in as overlays.
 
 If that file is open in MCS, have the assistant work on the open mission instead. MCS doesn't notice
 when another program changes its file.

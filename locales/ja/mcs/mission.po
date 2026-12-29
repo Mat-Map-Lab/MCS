@@ -767,8 +767,8 @@ msgstr "参照用の線: 機体には送信しません"
 msgid "Lines from KML files, for reference"
 msgstr "KMLファイルの線(参照用)"
 
-msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
-msgstr "KML、GeoJSON、シェープファイルの線(参照用: 空域、境界、道路)"
+msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
+msgstr "KML、GPX、GeoJSON、シェープファイルの線(参照用: 空域、境界、道路)"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "次の通過までにスキップする直線の数。旋回を広くするためで、スキップした直線は後で飛行します(0 = 順番どおり、最大{MAX_SKIP})。直線が少ない範囲では可能な数だけスキップします"

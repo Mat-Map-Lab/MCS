@@ -36,6 +36,7 @@ Name the file you have, then the file you want. The endings say which formats th
 | `.waypoints`, `.fence`, `.rally` (Mission Planner) | Yes             | Yes, one list in each file. Add `--split` to write all three                               |
 | `.kml` (Google Earth)                              | Yes, `.kmz` too | Yes                                                                                        |
 | `.geojson`, `.shp`, `.zip` (GIS programs)          | Yes, in WGS 84  | No                                                                                         |
+| `.gpx` (GPS receivers)                             | Yes             | No                                                                                         |
 | `.bin`, `.log`, `.tlog` (flight logs)              | Yes             | No                                                                                         |
 
 So you can also get the mission out of a flight log:
@@ -46,7 +47,7 @@ So you can also get the mission out of a flight log:
 
 - From an onboard log, you get the mission as the vehicle stored it. A telemetry log only has one if a mission was read
   or written while it was recorded.
-- A KML, GeoJSON or shapefile comes in as an [overlay](/guide/overlays), not as a mission. Add `--kml-as inclusion` or
+- A KML, GPX, GeoJSON or shapefile comes in as an [overlay](/guide/overlays), not as a mission. Add `--kml-as inclusion` or
   `--kml-as exclusion` to make its areas a fence.
 - `mcs-convert` warns you when the new format can't hold something. With `--strict`, it stops instead and writes nothing.
 - It doesn't replace a file that is there, unless you add `--force`.

@@ -6,6 +6,7 @@ use std::process::ExitCode;
 
 use mcs_mission::MissionKind;
 use mcs_mission::convert::{self, Format, KmlAs, LogKind};
+use mcs_mission::gis;
 use mcs_mission::missionfile;
 use mcs_mission::qgcplan::{QgcFamily, QgcVehicle};
 
@@ -26,14 +27,15 @@ Formats (by extension; --from / --to override):
   rally      .rally     QGC WPL 110, the rally points
   kml        .kml .kmz  Google Earth (input: see --kml-as)
   (input only) .geojson .json  GeoJSON (see --kml-as)
-  (input only) .shp .zip  shapefile, with its .prj; WGS 84 only (see --kml-as)
+  (input only) .shp .zip  shapefile, with its .prj; WGS 84, also UTM (see --kml-as)
+  (input only) .gpx       tracks, routes and points of a GPS receiver (see --kml-as)
   (input only) .bin .log  DataFlash log: the mission as the vehicle stored it
   (input only) .tlog      telemetry log: the last complete mission / fence / rally transfer
 
 Options:
   --only <lists>     keep only these lists: mission,fence,rally
   --split            .waypoints output: also write NAME.fence and NAME.rally
-  --kml-as <how>     KML, GeoJSON, shapefile input as: overlay (default), inclusion, exclusion
+  --kml-as <how>     KML, GeoJSON, shapefile, GPX input as: overlay (default), inclusion, exclusion
   --vehicle <kind>   .plan output: plane (default), copter, rover, sub
   --px4              .plan output: for PX4 (default ArduPilot)
   --strict           fail (exit 2) instead of warning when something would be lost
@@ -69,6 +71,7 @@ fn format_named(s: &str) -> Result<Format, String> {
         "kml" => Format::Kml,
         "geojson" => Format::GeoJson,
         "shapefile" => Format::Shapefile,
+        "gpx" => Format::Gpx,
         "waypoints" => Format::Waypoints(MissionKind::Mission),
         "fence" => Format::Waypoints(MissionKind::Fence),
         "rally" => Format::Waypoints(MissionKind::Rally),
@@ -172,10 +175,9 @@ fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile
         .or_else(|| Format::of(path).filter(|f| f.has_shapes()))
         .or(looks_kml.then_some(Format::Kml));
     if let Some(format) = format.filter(|f| f.has_shapes()) {
-        // Which coordinate system a .shp is in.
-        let prj = std::fs::read_to_string(path.with_extension("prj")).ok();
+        let beside = gis::Beside::read(|ending| std::fs::read(path.with_extension(ending)).ok());
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        return convert::read_shapes(format, &bytes, prj.as_deref(), &name, kml_as).map_err(at);
+        return convert::read_shapes(format, &bytes, &beside, &name, kml_as).map_err(at);
     }
     convert::read_text(&String::from_utf8_lossy(&bytes)).map_err(at)
 }

@@ -33,6 +33,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
 use mcs_geo::M_PER_DEG;
+use mcs_geo::simplify::douglas_peucker;
 use mcs_mission::MissionItem;
 use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::PLANE;
@@ -406,7 +407,7 @@ impl Flight<'_> {
     fn cut(&mut self) {
         let line = std::mem::take(&mut self.line);
         if line.len() > 1 {
-            self.lines.push(thin(&line));
+            self.lines.push(douglas_peucker(&line, THIN_M));
         }
     }
 
@@ -711,49 +712,6 @@ fn lined_up(c: &Circle, r: f64, bearing: f64, next: LatLon, laps: f64) -> bool {
         e.atan2(n) + c.way * (FRAC_PI_2 - 2.0 * ((r - d) / (2.0 * r)).asin())
     };
     wrap_pi(want - heading).abs() <= 10f64.to_radians() * (1.0 + laps.floor())
-}
-
-/// Points thinned at a time: on a line that keeps circling, the work grows with its square.
-const THIN_RUN: usize = 500;
-
-/// The line without the points within THIN_M of it (Douglas-Peucker).
-fn thin(line: &[Point]) -> Vec<Point> {
-    let Some(first) = line.first() else { return Vec::new() };
-    let place = |p: &Point| {
-        let (n, e) = ne(first.0, p.0);
-        [n, e, p.1]
-    };
-    let p: Vec<[f64; 3]> = line.iter().map(place).collect();
-    let last = line.len() - 1;
-    // A single point is no line.
-    let end_of_run = |k: usize| last > 0 && (k == last || k.is_multiple_of(THIN_RUN));
-    let mut keep: Vec<bool> = (0..line.len()).map(end_of_run).collect();
-    let mut todo: Vec<(usize, usize)> = (0..last).step_by(THIN_RUN).map(|i| (i, (i + THIN_RUN).min(last))).collect();
-
-    while let Some((i, j)) = todo.pop() {
-        let less = |a: [f64; 3], b: [f64; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-        let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        let (Some(&from), Some(&to)) = (p.get(i), p.get(j)) else { continue };
-        let d = less(to, from);
-        let len2 = dot(d, d);
-        let mut worst = (THIN_M, None);
-        for (k, q) in p.iter().enumerate().take(j).skip(i + 1) {
-            let q = less(*q, from);
-            let t = if len2 > 0.0 { (dot(q, d) / len2).clamp(0.0, 1.0) } else { 0.0 };
-            let off = less(q, d.map(|v| v * t));
-            let off = dot(off, off).sqrt();
-            if off > worst.0 {
-                worst = (off, Some(k));
-            }
-        }
-        if let Some(k) = worst.1
-            && let Some(keep) = keep.get_mut(k)
-        {
-            *keep = true;
-            todo.extend([(i, k), (k, j)]);
-        }
-    }
-    line.iter().zip(keep).filter(|(_, k)| *k).map(|(p, _)| *p).collect()
 }
 
 /// Fly the mission: its expected path; None without home or the parameters it takes. `ground`: m

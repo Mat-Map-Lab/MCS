@@ -22,7 +22,7 @@ pub struct Parts {
     pub elements: Take,
 }
 
-/// What becomes of a kind of shape in a file (KML, GeoJSON, shapefile).
+/// What becomes of a kind of shape in a file (KML, GPX, GeoJSON, shapefile).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ShapeAs {
     Inclusion,

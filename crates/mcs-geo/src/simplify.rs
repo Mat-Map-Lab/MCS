@@ -1,0 +1,121 @@
+//! A line with fewer points that still goes where it did.
+
+use super::{LatLon, M_PER_DEG, wrap180};
+
+/// Points looked at together, at most: on a line that keeps circling, the work grows with their square.
+/// The point each such run ends with is always kept.
+const RUN: usize = 500;
+
+/// The line without the points that are within `tolerance_m` of it: the first and last and the farthest off
+/// are kept, and each part between two of those the same way. Points are a position and an altitude (m);
+/// how far off one is counts both, so 0 for all of them compares only positions. Each run is laid flat
+/// around its first point.
+///
+/// D. Douglas, T. Peucker, "Algorithms for the reduction of the number of points required to represent a
+/// digitized line or its caricature", Cartographica 10 (2), 1973, <https://doi.org/10.3138/FM57-6770-U75U-7727>.
+pub fn douglas_peucker(line: &[(LatLon, f64)], tolerance_m: f64) -> Vec<(LatLon, f64)> {
+    let mut out: Vec<_> = line.first().copied().into_iter().collect();
+    let mut rest = line;
+    while rest.len() > 1 {
+        let run = rest.get(..=RUN).unwrap_or(rest);
+        let keep = kept(run, tolerance_m);
+        // Its first point is the last one of the run before.
+        out.extend(run.iter().zip(keep).skip(1).filter(|(_, k)| *k).map(|(p, _)| *p));
+        rest = rest.get(run.len() - 1..).unwrap_or_default();
+    }
+    out
+}
+
+/// Which points of a run stay.
+fn kept(run: &[(LatLon, f64)], tolerance_m: f64) -> Vec<bool> {
+    let last = run.len().saturating_sub(1);
+    let mut keep: Vec<bool> = (0..run.len()).map(|k| k == 0 || k == last).collect();
+    let Some(&(from, _)) = run.first() else { return keep };
+    let place = |&((lat, lon), alt): &(LatLon, f64)| {
+        let across = M_PER_DEG * f64::midpoint(from.0, lat).to_radians().cos();
+        [(lat - from.0) * M_PER_DEG, wrap180(lon - from.1) * across, alt]
+    };
+    let flat: Vec<[f64; 3]> = run.iter().map(place).collect();
+    let less = |a: [f64; 3], b: [f64; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+    let mut todo = vec![(0, last)];
+    while let Some((i, j)) = todo.pop() {
+        let (Some(&a), Some(&b)) = (flat.get(i), flat.get(j)) else { continue };
+        let d = less(b, a);
+        let len2 = dot(d, d);
+        let mut worst = (tolerance_m, None);
+        for (k, p) in flat.iter().enumerate().take(j).skip(i + 1) {
+            let q = less(*p, a);
+            let t = if len2 > 0.0 { (dot(q, d) / len2).clamp(0.0, 1.0) } else { 0.0 };
+            let off = less(q, d.map(|v| v * t));
+            let off = dot(off, off).sqrt();
+            if off > worst.0 {
+                worst = (off, Some(k));
+            }
+        }
+        if let Some(k) = worst.1
+            && let Some(keep) = keep.get_mut(k)
+        {
+            *keep = true;
+            todo.extend([(i, k), (k, j)]);
+        }
+    }
+    keep
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Meters north and east of a place, and an altitude.
+    fn at(n: f64, e: f64, alt: f64) -> (LatLon, f64) {
+        ((n / M_PER_DEG, e / M_PER_DEG), alt)
+    }
+
+    #[test]
+    fn only_what_is_within_the_tolerance_goes() {
+        let line = [
+            at(0.0, 0.0, 0.0),
+            at(100.0, 0.9, 0.0),
+            at(200.0, 0.0, 0.0),
+            at(300.0, 1.1, 0.0),
+            at(400.0, 0.0, 0.0),
+        ];
+        assert_eq!(douglas_peucker(&line, 1.0), [line[0], line[3], line[4]]);
+        assert_eq!(douglas_peucker(&line, 2.0), [line[0], line[4]]);
+        // Up counts as sideways does.
+        let climb = [at(0.0, 0.0, 0.0), at(100.0, 0.0, 30.0), at(200.0, 0.0, 0.0)];
+        assert_eq!(douglas_peucker(&climb, 5.0), climb);
+        // Out and back: past the end of the line between the ends.
+        let back = [at(0.0, 0.0, 0.0), at(100.0, 0.0, 0.0), at(0.0, 0.0, 0.0)];
+        assert_eq!(douglas_peucker(&back, 5.0), back);
+    }
+
+    #[test]
+    fn short_lines_stay() {
+        for n in 0..=2 {
+            let line = vec![at(1.0, 1.0, 0.0); n];
+            assert_eq!(douglas_peucker(&line, 1.0), line);
+        }
+    }
+
+    #[test]
+    fn across_180_is_a_straight_line() {
+        let line: Vec<_> = [179.98, 179.99, 180.0, -179.99, -179.98].map(|lon| ((0.0, lon), 0.0)).into();
+        assert_eq!(douglas_peucker(&line, 1.0), [line[0], line[4]]);
+    }
+
+    #[test]
+    fn a_long_line_is_done_in_runs_none_of_it_lost() {
+        for n in [RUN, RUN + 1, RUN + 2, 3 * RUN + 1, 3 * RUN + 7] {
+            let line: Vec<_> = (0..n).map(|k| at(k as f64, 0.0, 0.0)).collect();
+            let thin = douglas_peucker(&line, 1.0);
+            assert_eq!((thin.first(), thin.last()), (line.first(), line.last()));
+            assert_eq!(thin.len(), (n - 1).div_ceil(RUN) + 1, "{n}");
+        }
+        // A spiral: every point is off by more than nothing.
+        let circles: Vec<_> = (0..2 * RUN).map(|k| k as f64).map(|k| at(k * k.sin(), k * k.cos(), k)).collect();
+        assert_eq!(douglas_peucker(&circles, 0.0).len(), circles.len());
+    }
+}

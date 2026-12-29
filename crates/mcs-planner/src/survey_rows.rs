@@ -12,6 +12,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
+use mcs_geo::simplify::douglas_peucker;
 use mcs_mission::MissionItem;
 use mcs_mission::kml::Shape;
 use mcs_mission::mav_cmd::NAV_LOITER_TURNS as LOITER_TURNS;
@@ -426,9 +427,34 @@ pub fn new_circle_survey(surveys: &[Survey], [lat, lon]: Point, alt: f64, frame:
     }
 }
 
+/// Most points of a line a survey starts with (our choice). A recorded track has thousands: every pass
+/// has a waypoint for each, and working them out grows with their square.
+const MAX_LINE_POINTS: usize = 300;
+
+/// A line of more than that, without the points nearest to the line through the others.
+fn thinned(points: Vec<Point>) -> Vec<Point> {
+    if points.len() <= MAX_LINE_POINTS {
+        return points;
+    }
+    let all: Vec<_> = points.iter().map(|p| ((p[0], p[1]), 0.0)).collect();
+    // What a GPS receiver is off by anyway, first. Then always from that line, so the most it is off by
+    // doesn't add up; from `all`, the ends of its runs alone could be too many.
+    let mut off = 2.0;
+    let near = douglas_peucker(&all, off);
+    let mut line = near.clone();
+    while line.len() > MAX_LINE_POINTS && off < 1e6 {
+        off *= 1.5;
+        line = douglas_peucker(&near, off);
+    }
+    line.into_iter().map(|((lat, lon), _)| [lat, lon]).collect()
+}
+
 /// A new survey along a line (its next points are drawn, its width set in the editor).
 pub fn new_line_survey(surveys: &[Survey], points: Vec<Point>, alt: f64, frame: u8) -> Survey {
-    let line = SurveyLine { points, width: DEFAULT_WIDTH };
+    let line = SurveyLine {
+        points: thinned(points),
+        width: DEFAULT_WIDTH,
+    };
     let settings = SurveySettings {
         spacing: DEFAULT_CIRCLE_SPACING,
         ..default_settings(alt, frame)
@@ -600,6 +626,28 @@ mod tests {
     fn pt(e: f64, n: f64) -> Point {
         [LAT0 + n / M, LON0 + e / (M * LAT0.to_radians().cos())]
     }
+
+    #[test]
+    fn a_long_track_is_thinned_and_a_drawn_line_isnt() {
+        // 40 km along a winding path, a point each 2 m, a meter off here and there.
+        let track: Vec<Point> = (0..20_000)
+            .map(f64::from)
+            .map(|i| pt((i * 0.002).sin() * 300.0 + (i * 1.7).sin(), i * 2.0))
+            .collect();
+        let v = new_line_survey(&[], track.clone(), 100.0, 3);
+        let line = v.line.unwrap().points;
+        assert!((20..=MAX_LINE_POINTS).contains(&line.len()), "{}", line.len());
+        assert_eq!((line.first(), line.last()), (track.first(), track.last()));
+        // Still where it went.
+        let at = |k: f64| pt((k * 0.002).sin() * 300.0, k * 2.0);
+        for p in &line {
+            let k = (p[0] - LAT0) * M / 2.0;
+            assert!(distance_m((p[0], p[1]), (at(k)[0], at(k)[1])) < 3.0);
+        }
+        let drawn: Vec<Point> = track.into_iter().take(MAX_LINE_POINTS).collect();
+        assert_eq!(new_line_survey(&[], drawn.clone(), 100.0, 3).line.unwrap().points, drawn);
+    }
+
     /// A 200 m square.
     fn square() -> Vec<Point> {
         vec![pt(0., 0.), pt(200., 0.), pt(200., 200.), pt(0., 200.)]

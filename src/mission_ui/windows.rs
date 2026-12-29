@@ -149,7 +149,8 @@ impl MissionPanel {
                     open_dialog()
                 } else {
                     let d = FileDialog::new().set_title(unmarked(tr!("Overlay from a file")));
-                    d.add_filter(unmarked(tr!("Areas and lines (KML, GeoJSON, shapefile)")), &SHAPE_FILES).open()
+                    d.add_filter(unmarked(tr!("Areas and lines (KML, GPX, GeoJSON, shapefile)")), &SHAPE_FILES)
+                        .open()
                 };
                 self.pick(dialog, "Import", ctx, |p| {
                     let r = files::read_parts(&p);
@@ -738,7 +739,7 @@ mod tests {
         let c = commands();
         let text = br#"{"type":"FeatureCollection","features":[
             {"type":"Feature","properties":{"name":"North"},"geometry":{"type":"Polygon","coordinates":[[[-87,41],[-86.99,41],[-86.99,41.01],[-87,41]]]}}]}"#;
-        let shapes = mcs_mission::gis::read(mcs_mission::convert::Format::GeoJson, text, None).unwrap();
+        let shapes = mcs_mission::gis::read(mcs_mission::convert::Format::GeoJson, text, &Default::default()).unwrap();
         let mut panel = MissionPanel::default();
         let mut h = Hand::new(Plan::default());
         panel.take(Done::Parts("land.geojson".into(), Ok(Contents::Shapes(shapes))), &mut h.plan, &c, None);

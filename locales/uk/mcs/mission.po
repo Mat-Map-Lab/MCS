@@ -767,8 +767,8 @@ msgstr "Лінії для довідки: ніколи не надсилають
 msgid "Lines from KML files, for reference"
 msgstr "Лінії з файлів KML, для довідки"
 
-msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
-msgstr "Лінії з файлу KML, GeoJSON або shapefile, для довідки (повітряний простір, межі, дороги)"
+msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
+msgstr "Лінії з файлу KML, GPX, GeoJSON або shapefile, для довідки (повітряний простір, межі, дороги)"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "Скільки ліній пропускати між одним проходом і наступним, щоб повороти були ширшими; їх буде пройдено пізніше (0 = по порядку, до {MAX_SKIP}). На ділянці з малою кількістю ліній пропускається стільки, скільки можливо"

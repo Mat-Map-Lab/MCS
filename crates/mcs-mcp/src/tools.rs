@@ -137,7 +137,7 @@ fn all() -> Vec<Tool> {
             title: "Copy or convert a mission",
             description: "Write a mission into another file, in the format its ending says: .mission (everything), .plan (QGroundControl), .waypoints, \
                 .fence or .rally (Mission Planner, one list each), .kml. Reads all of these too, so other programs' files can be made a .mission \
-                file to edit; and areas and lines from .geojson, .shp (with its .prj) and .zip, as overlays. From \"live\" it saves a copy of the mission open in MCS. What the format can't hold is listed in lost.",
+                file to edit; and areas and lines from .geojson, .gpx, .shp (with its .prj) and .zip, as overlays. From \"live\" it saves a copy of the mission open in MCS. What the format can't hold is listed in lost.",
             properties: json!({
                 "from": text("The full path of a file, or \"live\""),
                 "to": text("The full path of the file to write"),

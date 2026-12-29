@@ -23,6 +23,8 @@ pub enum Format {
     Kml,
     /// `.geojson` / `.json`, only read.
     GeoJson,
+    /// `.gpx`, from GPS receivers; only read.
+    Gpx,
     /// A `.shp`, or a `.zip` with some in it; only read.
     Shapefile,
     /// QGC WPL 110 holding one list (`.waypoints` / `.txt`: the mission; `.fence`; `.rally`).
@@ -38,6 +40,7 @@ impl Format {
             "plan" => Format::Qgc,
             "kml" | "kmz" => Format::Kml,
             "geojson" | "json" => Format::GeoJson,
+            "gpx" => Format::Gpx,
             "shp" | "zip" => Format::Shapefile,
             "waypoints" | "txt" => Format::Waypoints(MissionKind::Mission),
             "fence" => Format::Waypoints(MissionKind::Fence),
@@ -48,7 +51,7 @@ impl Format {
 
     /// Areas, lines and points, not a plan's own parts: read with [`gis::read`].
     pub fn has_shapes(self) -> bool {
-        matches!(self, Format::Kml | Format::GeoJson | Format::Shapefile)
+        matches!(self, Format::Kml | Format::GeoJson | Format::Shapefile | Format::Gpx)
     }
 
     /// Its name, for messages.
@@ -59,6 +62,7 @@ impl Format {
             Format::Kml => "KML",
             Format::GeoJson => "GeoJSON",
             Format::Shapefile => "shapefile",
+            Format::Gpx => "GPX",
             Format::Waypoints(MissionKind::Mission) => ".waypoints",
             Format::Waypoints(MissionKind::Fence) => ".fence",
             Format::Waypoints(MissionKind::Rally) => ".rally",
@@ -141,8 +145,8 @@ pub fn read_text(text: &str) -> Result<(PlanFile, Vec<String>), String> {
 
 /// The shapes of a file ([`gis::read`]) as a plan: an overlay named `name`, or fence polygons (its
 /// lines and points then can't be used, which is reported).
-pub fn read_shapes(format: Format, bytes: &[u8], prj: Option<&str>, name: &str, how: KmlAs) -> Result<(PlanFile, Vec<String>), String> {
-    let shapes = gis::read(format, bytes, prj)?;
+pub fn read_shapes(format: Format, bytes: &[u8], beside: &gis::Beside, name: &str, how: KmlAs) -> Result<(PlanFile, Vec<String>), String> {
+    let shapes = gis::read(format, bytes, beside)?;
     let mut p = PlanFile::default();
     let mut warn = Vec::new();
     match how {
@@ -260,7 +264,7 @@ pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, gene
         Format::Mission => (missionfile::write(p, generator)?, Vec::new()),
         Format::Qgc => missionfile::export(p, ExportFormat::Qgc, name, vehicle),
         Format::Kml => missionfile::export(p, ExportFormat::Kml, name, vehicle),
-        Format::GeoJson | Format::Shapefile => return Err(format!("a {} file is read, not written: write a .kml", format.name())),
+        Format::GeoJson | Format::Shapefile | Format::Gpx => return Err(format!("a {} file is read, not written: write a .kml", format.name())),
         Format::Waypoints(kind) => {
             let mut warn = Vec::new();
             let others = [
@@ -367,11 +371,11 @@ mod tests {
             assert_eq!((back.mission.len(), back.fence.len(), back.rally.len()), (1, 3, 1), "{f:?}");
         }
         let (kml_text, _) = write(&p, Format::Kml, "x", PLANE, "test").unwrap();
-        let (fence, warn) = read_shapes(Format::Kml, kml_text.as_bytes(), None, "x.kml", KmlAs::Exclusion).unwrap();
+        let (fence, warn) = read_shapes(Format::Kml, kml_text.as_bytes(), &gis::Beside::default(), "x.kml", KmlAs::Exclusion).unwrap();
         assert_eq!(fence.fence.len(), 3);
         assert!(fence.fence.iter().all(|r| r.item.command == 5002));
         assert_eq!(warn.len(), 1); // the path and points
-        let (ov, _) = read_shapes(Format::Kml, kml_text.as_bytes(), None, "x.kml", KmlAs::Overlay).unwrap();
+        let (ov, _) = read_shapes(Format::Kml, kml_text.as_bytes(), &gis::Beside::default(), "x.kml", KmlAs::Overlay).unwrap();
         assert_eq!(ov.overlays[0].name, "x.kml");
     }
 }

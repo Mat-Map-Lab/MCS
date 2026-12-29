@@ -64,9 +64,8 @@ pub fn read_mission(path: &Path) -> Result<(PlanFile, Unknown), String> {
 pub fn read_parts(path: &Path) -> Result<Contents, String> {
     if let Some(format) = Format::of(path).filter(|f| f.has_shapes()) {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-        // Which coordinate system a .shp is in.
-        let prj = std::fs::read_to_string(path.with_extension("prj")).ok();
-        return gis::read(format, &bytes, prj.as_deref()).map(Contents::Shapes);
+        let beside = gis::Beside::read(|ending| std::fs::read(path.with_extension(ending)).ok());
+        return gis::read(format, &bytes, &beside).map(Contents::Shapes);
     }
     let mut left_out = Unknown::default();
     let (file, warnings) = match read(path)? {
@@ -108,6 +107,7 @@ pub fn format_name(path: &Path) -> &'static str {
         Some("plan") => tr!("QGroundControl plan"),
         Some("kml" | "kmz") => "Google Earth",
         Some("geojson" | "json") => "GeoJSON",
+        Some("gpx") => "GPX",
         Some("shp" | "zip") => tr!("file format: ESRI shapefile" => "shapefile"),
         Some("bin" | "log" | "tlog") => tr!("flight log"),
         _ => tr!("waypoint file (Mission Planner)"),
@@ -387,7 +387,7 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
-    /// A shapefile's coordinate system is in the .prj beside it.
+    /// A shapefile's coordinate system is in the .prj beside it, its names in the .dbf.
     #[test]
     fn areas_come_from_gis_files() {
         let dir = std::env::temp_dir().join(format!("mcs-gis-{}", std::process::id()));
@@ -405,9 +405,20 @@ mod tests {
         )
         .unwrap();
         let Ok(Contents::Shapes(s)) = read_parts(&path) else { panic!() };
-        assert!(matches!(s[..], [Shape::Point { lat: 41.0, lon: -87.0, .. }]));
+        assert!(matches!(&s[..], [Shape::Point { lat: 41.0, lon: -87.0, name, .. }] if name.is_empty()));
+        // One field, NAME, of 4 letters, and one record.
+        let mut dbf = vec![0u8; 64];
+        (dbf[4], dbf[8], dbf[10]) = (1, 65, 5);
+        dbf[32..36].copy_from_slice(b"NAME");
+        (dbf[43], dbf[48]) = (b'C', 4);
+        dbf.extend(b"\r Spot");
+        std::fs::write(dir.join("spot.dbf"), dbf).unwrap();
+        assert!(matches!(read_parts(&path), Ok(Contents::Shapes(s)) if matches!(&s[..], [Shape::Point { name, .. }] if name == "Spot")));
         let path = dir.join("spot.geojson");
         std::fs::write(&path, r#"{"type":"Point","coordinates":[-87,41]}"#).unwrap();
+        assert!(matches!(read_parts(&path), Ok(Contents::Shapes(s)) if s.len() == 1));
+        let path = dir.join("walk.gpx");
+        std::fs::write(&path, r#"<gpx><wpt lat="41" lon="-87"/></gpx>"#).unwrap();
         assert!(matches!(read_parts(&path), Ok(Contents::Shapes(s)) if s.len() == 1));
         std::fs::remove_dir_all(dir).unwrap();
     }

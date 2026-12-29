@@ -69,6 +69,17 @@ fn geojson_areas_make_a_fence() {
 }
 
 #[test]
+fn a_gpx_track_becomes_an_overlay() {
+    let d = scratch("gpx");
+    let track = r#"<gpx><trk><name>Walk</name><trkseg><trkpt lat="41" lon="-87"/><trkpt lat="41.1" lon="-87"/></trkseg></trk></gpx>"#;
+    std::fs::write(d.join("walk.gpx"), track).unwrap();
+    let o = run(&d, &["walk.gpx", "walk.mission"]);
+    assert!(o.status.success(), "{}", text(&o.stderr));
+    assert!(std::fs::read_to_string(d.join("walk.mission")).unwrap().contains("Walk"));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
 fn warns_about_losses_and_strict_stops() {
     let d = scratch("strict");
     let o = run(&d, &["all.waypoints", "only.fence"]);

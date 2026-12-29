@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use mcs_mission::convert::{self, Format, KmlAs};
+use mcs_mission::gis;
 use mcs_mission::mission_commands::{COPTER, PLANE, ROVER, SUB, command};
 use mcs_mission::missionfile::{self, PlanFile};
 use mcs_mission::qgcplan::{QgcFamily, QgcVehicle};
@@ -227,10 +228,9 @@ pub fn convert(a: &Convert, vehicle: Option<u8>) -> Result<Value, String> {
         let bad = |e: String| format!("{}: {e}", a.from.display());
         let (plan, lost) = match Format::of(&a.from) {
             Some(f) if f.has_shapes() => {
-                // Which coordinate system a .shp is in.
-                let prj = std::fs::read_to_string(a.from.with_extension("prj")).ok();
+                let beside = gis::Beside::read(|ending| std::fs::read(a.from.with_extension(ending)).ok());
                 let name = a.from.file_name().unwrap_or_default().to_string_lossy();
-                convert::read_shapes(f, &bytes(&a.from)?, prj.as_deref(), &name, KmlAs::Overlay).map_err(bad)?
+                convert::read_shapes(f, &bytes(&a.from)?, &beside, &name, KmlAs::Overlay).map_err(bad)?
             }
             _ => convert::read_text(&text(&a.from)?).map_err(bad)?,
         };

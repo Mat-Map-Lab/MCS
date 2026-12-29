@@ -767,8 +767,8 @@ msgstr "Líneas de referencia: nunca se envían al vehículo"
 msgid "Lines from KML files, for reference"
 msgstr "Líneas de archivos KML, como referencia"
 
-msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
-msgstr "Líneas de un archivo KML, GeoJSON o shapefile, como referencia (espacio aéreo, límites, carreteras)"
+msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
+msgstr "Líneas de un archivo KML, GPX, GeoJSON o shapefile, como referencia (espacio aéreo, límites, carreteras)"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "Líneas que se saltan entre una pasada y la siguiente, para giros más amplios; se vuelan después (0 = en orden, hasta {MAX_SKIP}). Un área con pocas líneas salta tantas como puede"

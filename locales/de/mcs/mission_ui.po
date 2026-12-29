@@ -32,8 +32,8 @@ msgstr "Höhe für neue Wegpunkte und Befehle. Vorhandene werden nicht geändert
 msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
 msgstr "Antennen-LOS: Nichts wird als „Frei“ gezeigt, bis ein Kriterium gewählt ist (Home oder eine Bodenstation im Panel „Elemente“ auswählen)"
 
-msgid "Areas and lines (KML, GeoJSON, shapefile)"
-msgstr "Gebiete und Linien (KML, GeoJSON, Shapefile)"
+msgid "Areas and lines (KML, GPX, GeoJSON, shapefile)"
+msgstr "Gebiete und Linien (KML, GPX, GeoJSON, Shapefile)"
 
 msgid "Check the mission before you fly it."
 msgstr "Die Mission vor dem Flug prüfen."

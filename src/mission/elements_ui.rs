@@ -339,7 +339,7 @@ fn add_menu(ui: &mut Ui, plan: &mut Plan) -> Option<Wish> {
         ];
         tools(ui, plan, &others);
         ui.separator();
-        let hint = tr!("Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)");
+        let hint = tr!("Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)");
         if ui.button(tr!("Overlay from a file…")).on_hover_text(hint).clicked() {
             wish = Some(Wish::OverlayFile);
             ui.close();

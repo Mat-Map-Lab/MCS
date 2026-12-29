@@ -767,8 +767,8 @@ msgstr "参考线：从不发送到载具"
 msgid "Lines from KML files, for reference"
 msgstr "来自 KML 文件的线，供参考"
 
-msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
-msgstr "来自 KML、GeoJSON 或 shapefile 文件的线条，供参考（空域、边界、道路）"
+msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
+msgstr "来自 KML、GPX、GeoJSON 或 shapefile 文件的线条，供参考（空域、边界、道路）"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "相邻两次飞行之间跳过的线数，使转弯更宽；跳过的线稍后飞行（0 = 按顺序，最多 {MAX_SKIP}）。线较少的区域会尽可能多地跳过"

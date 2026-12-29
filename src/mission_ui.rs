@@ -288,7 +288,7 @@ fn start_asking(
 }
 
 const PLAN_FILES: [&str; 6] = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
-const SHAPE_FILES: [&str; 6] = ["kml", "kmz", "geojson", "json", "shp", "zip"];
+const SHAPE_FILES: [&str; 7] = ["kml", "kmz", "gpx", "geojson", "json", "shp", "zip"];
 const LOG_FILES: [&str; 3] = ["bin", "log", "tlog"];
 
 fn open_dialog() -> Ask {
@@ -298,7 +298,7 @@ fn open_dialog() -> Ask {
             unmarked(tr!("Missions, waypoint files, areas and flight logs")),
             &[&PLAN_FILES[..], &SHAPE_FILES, &LOG_FILES].concat(),
         )
-        .add_filter(unmarked(tr!("Areas and lines (KML, GeoJSON, shapefile)")), &SHAPE_FILES)
+        .add_filter(unmarked(tr!("Areas and lines (KML, GPX, GeoJSON, shapefile)")), &SHAPE_FILES)
         .add_filter(unmarked(tr!("MCS mission")), &["mission"])
         .add_filter(unmarked(tr!("QGroundControl plan")), &["plan"])
         .add_filter(unmarked(tr!("Waypoint files (Mission Planner)")), &PLAN_FILES[2..])

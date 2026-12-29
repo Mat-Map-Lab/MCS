@@ -32,8 +32,8 @@ msgstr "新しいウェイポイントとコマンドに設定する高度。既
 msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
 msgstr "アンテナLOS: 判定基準を選ぶまで、どこも「良好」とは表示されません(要素パネルでホームまたは地上局を選択)"
 
-msgid "Areas and lines (KML, GeoJSON, shapefile)"
-msgstr "エリアと線(KML、GeoJSON、シェープファイル)"
+msgid "Areas and lines (KML, GPX, GeoJSON, shapefile)"
+msgstr "エリアと線(KML、GPX、GeoJSON、シェープファイル)"
 
 msgid "Check the mission before you fly it."
 msgstr "飛行前にミッションを確認してください。"

@@ -8,26 +8,46 @@ it from there. Showing GIS layers for their own sake and keeping records of a fl
 
 | Format | Read by | Source |
 |---|---|---|
-| GeoJSON | every kind of shape; a feature's `name` | RFC 7946 [1] |
-| Shapefile, alone with its .prj or in a .zip | points, lines and polygons, also with Z and M; not the names, which are in the .dbf | ESRI's description [2] |
+| GeoJSON | every kind of shape; a feature's name | RFC 7946 [1]; the older format's `crs` [3] |
+| Shapefile, with its .prj and .dbf beside it or in a .zip | points, lines and polygons, also with Z and M; their names, from the .dbf | ESRI's description [2]; the .dbf [4] |
+| GPX 1.0 and 1.1 | waypoints, routes and tracks; their names | the schemas [5] |
 
-- **Only WGS 84 latitude and longitude.** Anything else is refused by name, with what to do: save it as
-  EPSG:4326. Degrees of another datum look the same and are off by meters to hundreds of meters, so a
+- **Only WGS 84**, as latitude and longitude or as UTM (EPSG:32601 to 32660 and 32701 to 32760 [6]).
+  Anything else is refused by name, with what to do: save it as EPSG:4326.
+  Degrees of another datum look the same and are off by meters to hundreds of meters, so a
   shapefile without a .prj is refused too.
+- **A .prj is known by its numbers, not its name**: the datum, the meridian, the scale, the false origin and
+  the unit. A system can be called UTM and be in feet or on another datum.
+- A position that can't be in the UTM zone the file names is refused: degrees read as meters would land near
+  the equator.
+- **Names** come from the field called `name`, else the first that ends so (`FARM_NAME`), in capitals or not.
+  A .dbf goes with the shapes by order alone, so one with another number of records gives no names, and so
+  does a damaged one: an area without a name can still be flown.
+- Letters in a .dbf are read as UTF-8, or as Windows 1252 where the file says so. Others give no name. The .cpg
+  file some programs add isn't read: no description of it was found.
+- **Each segment of a GPX track is a line of its own.** A new one begins where reception was lost, and nothing
+  says how it went on from there.
+- **A survey along a line of more than 300 points** (a recorded track) starts with fewer: first those within
+  2 m of the line go, then more until 300 are left. Each pass has a waypoint for every point, so the 2,000
+  waypoints a survey can have would soon be used up. An overlay keeps all of them.
 - Heights are left out: a mission couldn't tell what they are measured from.
 - **Surveys** in the import window makes a survey of each polygon and line, 50 at most. A survey has no
   holes: it flies over them, and the message after the import says how many.
 
 ## Not done
 
-- **UTM and other projections.** Common in GIS files. The math for UTM is in `crates/mcs-geo/src/utm.rs`.
-- **Names in a shapefile**, from its .dbf.
+- **Other datums and projections** (NAD 83, State Plane, national grids). Each datum needs its own shift to WGS 84.
+- **GeoPackage** (`.gpkg`), what QGIS saves by default. It is a SQLite database, so it would need a new dependency.
 
 ## Sources
 
-Read on 2026-12-28.
+Read on 2026-12-28 and 2026-12-29.
 
 1. RFC 7946, The GeoJSON Format: <https://www.rfc-editor.org/rfc/rfc7946>
 2. ESRI Shapefile Technical Description, July 1998: <https://www.esri.com/content/dam/esrisites/sitecore-archive/Files/Pdfs/library/whitepapers/pdfs/shapefile.pdf>
+3. The GeoJSON Format Specification, 2008, section 3 (obsolete, still written): <https://geojson.org/geojson-spec.html>
+4. Xbase file format, .dbf: <https://www.clicketyclick.dk/databases/xbase/format/dbf.html>
+5. GPX 1.1: <https://www.topografix.com/GPX/1/1/>, 1.0: <https://www.topografix.com/GPX/1/0/gpx.xsd>
+6. EPSG's list, with each system's .prj text: <https://epsg.io/32616>
 
 No program's code was read for this.

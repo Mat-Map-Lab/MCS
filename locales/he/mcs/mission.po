@@ -767,8 +767,8 @@ msgstr "קווים לעיון: לעולם לא נשלחים לכלי"
 msgid "Lines from KML files, for reference"
 msgstr "קווים מקובצי KML, לעיון"
 
-msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
-msgstr "קווים מקובץ KML,‏ GeoJSON או shapefile, לעיון (מרחב אווירי, גבולות, כבישים)"
+msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
+msgstr "קווים מקובץ KML,‏ GPX,‏ GeoJSON או shapefile, לעיון (מרחב אווירי, גבולות, כבישים)"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "מספר הקווים שמדלגים עליהם בין מעבר למעבר, לפניות רחבות יותר; הם נטוסים מאוחר יותר (0 = לפי הסדר, עד {MAX_SKIP}). באזור עם מעט קווים מדלגים על כמה שאפשר"

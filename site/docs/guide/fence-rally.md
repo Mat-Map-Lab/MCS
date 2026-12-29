@@ -125,7 +125,7 @@ places inside your fence, with clear air on the way in, and set a height that cl
 ## Import a KML file
 
 MCS reads `.kml` and `.kmz` files, such as an area drawn in Google Earth, and
-[files from a GIS program](/guide/surveys#areas-from-a-gis-program): GeoJSON and shapefiles.
+[files from a GIS program or GPS receiver](/guide/surveys#areas-from-a-gis-program): GeoJSON, shapefiles and `.gpx`.
 
 1. Choose **File** > **Import into mission…** and pick the file.
 2. For its polygons, lines and points, choose what becomes of them, then press **Import**.

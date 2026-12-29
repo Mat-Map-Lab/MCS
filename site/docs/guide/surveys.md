@@ -36,15 +36,22 @@ the first line and home from the last. See [Missions](/guide/missions).
 
 ## Areas from a GIS program
 
-1. In your GIS program, save the areas as **GeoJSON** or as a **shapefile**, in WGS 84 (EPSG:4326).
-2. In MCS, choose **File** > **Import into mission…** and pick the `.geojson`, the `.shp` or the `.zip`.
+This also works for the tracks, routes and points of a GPS receiver or phone, in a `.gpx` file.
+
+1. In your GIS program, save the areas as **GeoJSON** or as a **shapefile**, in WGS 84
+   (EPSG:4326) or WGS 84 / UTM.
+2. In MCS, choose **File** > **Import into mission…** and pick the `.geojson`, the `.shp`, the `.zip` or the `.gpx`.
 3. For the polygons and lines, choose **Surveys**, then press **Import**.
 
 Each polygon and each line becomes a survey, up to 50 at a time. Set each one up as you like.
 
 - A shapefile needs its `.prj` file beside it, or in the same `.zip`: it says how the positions are measured. In
   the web planner, use the `.zip`.
-- MCS refuses other coordinate systems, such as UTM, and tells you which one it found.
+- The names of its areas are in the `.dbf` file. Keep that with it too. MCS uses the field called `name`, or one that
+  ends in `name`.
+- MCS refuses other coordinate systems, such as NAD 83 or State Plane, and tells you which one it found.
+- A track that was interrupted becomes a line for each part. A survey along a long track follows it with at most 300
+  points, so compare its path with the track.
 - A survey flies over holes in its area.
 
 ## Patterns

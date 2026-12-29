@@ -32,8 +32,8 @@ msgstr "Висота, яку отримують нові точки маршру
 msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
 msgstr "Видимість антен: нічого не позначається як «Вільно», доки ви не виберете критерій (виберіть «Дім» або наземну станцію на панелі «Об’єкти»)"
 
-msgid "Areas and lines (KML, GeoJSON, shapefile)"
-msgstr "Ділянки та лінії (KML, GeoJSON, shapefile)"
+msgid "Areas and lines (KML, GPX, GeoJSON, shapefile)"
+msgstr "Ділянки та лінії (KML, GPX, GeoJSON, shapefile)"
 
 msgid "Check the mission before you fly it."
 msgstr "Перевірте місію перед польотом."
