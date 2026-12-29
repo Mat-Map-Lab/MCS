@@ -34,7 +34,7 @@ const TURN_HEIGHT_DEFAULT_M: f64 = 152.4;
 /// A turn has a point about this often (m), at least 32 in all.
 const SPIRAL_STEP_M: f64 = 30.0;
 
-/// A place, and its altitude (m AMSL).
+/// A place, and its altitude (m MSL).
 pub type Point = (LatLon, f64);
 
 #[derive(Clone, PartialEq, Debug)]
@@ -56,7 +56,7 @@ fn turn_height(radius: f64, up: bool, param: Lookup) -> f64 {
     rate.zip(speed).map_or(TURN_HEIGHT_DEFAULT_M, |(rate, speed)| rate * TAU * radius / speed)
 }
 
-/// The mission's line; None without home. `ground` (m AMSL) is only asked when a waypoint follows it;
+/// The mission's line; None without home. `ground` (m MSL) is only asked when a waypoint follows it;
 /// where it isn't known (yet) the line is drawn as if it were as high as home.
 pub fn flown_path(
     home: Option<&MissionItem>,

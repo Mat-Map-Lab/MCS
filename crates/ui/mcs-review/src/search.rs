@@ -11,7 +11,7 @@ use mcs_param_docs::log_meta::LogDocs;
 /// them.
 const SYNONYMS: &[&[&str]] = &[
     &["airspeed", "as", "aspd", "arsp", "tas", "eas"],
-    &["alt", "altitude", "height", "agl", "amsl"],
+    &["alt", "altitude", "height", "agl", "msl", "amsl"],
     &["climb", "crt", "climbrate", "vz", "vertical", "sink"],
     &["spd", "speed", "velocity", "vel", "gspd", "groundspeed"],
     &["hdg", "heading", "yaw", "course", "gcrs"],

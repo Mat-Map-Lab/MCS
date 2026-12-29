@@ -15,7 +15,7 @@ use crate::plan::Uid;
 use crate::theme;
 use crate::units::{self, Quantity};
 
-/// Where a world point at an altitude (m AMSL) is on the screen; None: behind the 3D camera, or the globe.
+/// Where a world point at an altitude (m MSL) is on the screen; None: behind the 3D camera, or the globe.
 pub type Project<'a> = &'a dyn Fn([f64; 2], f64) -> Option<Pos2>;
 
 pub(super) const DARK: Color32 = rgb(0x1d1f22);

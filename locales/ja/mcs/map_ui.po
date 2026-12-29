@@ -745,11 +745,11 @@ msgstr "拡大すると地形を表示"
 msgid "{count} pts"
 msgstr "{count}点"
 
-msgid "{elevation} AMSL"
-msgstr "{elevation} AMSL"
+msgid "{elevation} MSL"
+msgstr "{elevation} MSL"
 
-msgid "{elevation} AMSL (sea)"
-msgstr "{elevation} AMSL(海)"
+msgid "{elevation} MSL (sea)"
+msgstr "{elevation} MSL(海)"
 
 msgid "{names}: cached only"
 msgstr "{names}: キャッシュのみ"

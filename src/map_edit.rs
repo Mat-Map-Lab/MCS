@@ -83,7 +83,7 @@ impl View {
 #[derive(Clone, Copy)]
 pub struct Space<'a> {
     pub rect: Rect,
-    /// Where a world point at an altitude (m AMSL) is; None: behind the 3D camera, or the globe.
+    /// Where a world point at an altitude (m MSL) is; None: behind the 3D camera, or the globe.
     pub screen: &'a dyn Fn([f64; 2], f64) -> Option<Pos2>,
     /// The ground at a place on the screen; None: the sky, or beside the globe.
     pub ground: &'a dyn Fn(Pos2) -> Option<LatLon>,
@@ -182,7 +182,7 @@ struct Grip {
     hit: Hit,
     at: LatLon,
     world: [f64; 2],
-    /// m AMSL, in 3D.
+    /// m MSL, in 3D.
     alt: f64,
     screen: Option<Pos2>,
     /// A waypoint made from a survey's settings, or a loiter's entry point: on the path, and in a
@@ -250,7 +250,7 @@ struct Way {
 }
 
 impl Way {
-    /// Of a thing at a world point, m AMSL. `up`: it goes up; else it only grows (a circle).
+    /// Of a thing at a world point, m MSL. `up`: it goes up; else it only grows (a circle).
     fn new(space: &Space<'_>, at: LatLon, alt: f64, up: bool) -> Self {
         const STEP: f64 = 10.0;
         let start = (space.screen)(world(at.0, at.1), alt);

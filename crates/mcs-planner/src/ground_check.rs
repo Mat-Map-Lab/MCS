@@ -25,7 +25,7 @@ use mcs_platform::{Next, Worker};
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum GroundAt {
-    /// Meters AMSL.
+    /// Meters MSL.
     Height(f64),
     #[default]
     Loading,
@@ -999,7 +999,7 @@ mod tests {
             !r.legs.is_empty() && !r.loading && !check.busy()
         });
         let r = check.latest();
-        // 250 m AMSL into the 400 m hill; the Terrain legs follow the ground.
+        // 250 m MSL into the 400 m hill; the Terrain legs follow the ground.
         assert_eq!(r.marks.keys().copied().collect::<Vec<_>>(), [1]);
         assert!(r.marks[&1][0].text.contains("150 m below"));
         assert!(r.legs[&3].follows && r.legs[&3].follow.is_some_and(|s| s.angle.abs() < 1e-6));

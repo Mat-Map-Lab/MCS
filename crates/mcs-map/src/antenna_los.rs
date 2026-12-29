@@ -84,7 +84,7 @@ pub enum LosStatus {
 pub struct LosSample {
     pub lat: f64,
     pub lon: f64,
-    /// m AMSL
+    /// m MSL
     pub alt: f64,
     pub status: LosStatus,
     /// The least clearance against the criterion along the line, m (negative: obstructed by that
@@ -95,7 +95,7 @@ pub struct LosSample {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LosResult {
-    /// The ground under the antenna, m AMSL; null when not known (yet).
+    /// The ground under the antenna, m MSL; null when not known (yet).
     pub antenna_ground: Option<f64>,
     /// Each path given, resampled along it (about every 50 m, the ends kept), each point checked.
     pub paths: Vec<Vec<LosSample>>,
@@ -121,7 +121,7 @@ fn wrap180(d: f64) -> f64 {
     (d + 540.0).rem_euclid(360.0) - 180.0
 }
 
-/// Checks every path (points: lat, lon, m AMSL) from `antenna`, with `ground` giving the terrain
+/// Checks every path (points: lat, lon, m MSL) from `antenna`, with `ground` giving the terrain
 /// at a point (lat, lon).
 pub fn analyze(antenna: &LosAntenna, radio: &LosRadio, paths: &[Vec<(f64, f64, f64)>], ground: impl Fn(f64, f64) -> Terrain) -> Result<LosResult, String> {
     let mut a = Analysis::new(antenna, radio, paths, ground)?;
@@ -263,7 +263,7 @@ fn east_north(from: (f64, f64), to: (f64, f64)) -> (f64, f64) {
     (wrap180(to.1 - from.1) * M_PER_DEG * cos, (to.0 - from.0) * M_PER_DEG)
 }
 
-/// The line from the antenna's top (`top`, m AMSL) to `target`: its status and least clearance
+/// The line from the antenna's top (`top`, m MSL) to `target`: its status and least clearance
 /// against the criterion.
 fn check_ray<F: Fn(f64, f64) -> Terrain>(
     antenna: &LosAntenna,

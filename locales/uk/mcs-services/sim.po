@@ -60,8 +60,8 @@ msgstr "Літати на фізиці RealFlight (RealFlight 8.00.055 або н
 msgid "Flying site (RealFlight)"
 msgstr "Льотне поле (RealFlight)"
 
-msgid "Ground altitude ({altUnit} AMSL)"
-msgstr "Висота землі ({altUnit} AMSL)"
+msgid "Ground altitude ({altUnit} MSL)"
+msgstr "Висота землі ({altUnit} MSL)"
 
 msgid "Heading (°)"
 msgstr "Курс (°)"

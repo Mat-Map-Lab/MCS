@@ -43,8 +43,8 @@ msgid "Abs"
 msgstr "絶対"
 
 msgctxt "altitude frame: above mean sea level"
-msgid "Absolute (AMSL)"
-msgstr "絶対(AMSL)"
+msgid "Absolute (MSL)"
+msgstr "絶対(MSL)"
 
 msgid "Add corner here"
 msgstr "ここに角を追加"
@@ -105,8 +105,8 @@ msgstr "全サーベイウェイポイントの高度"
 msgid "Altitude of every survey waypoint, in the frame next to it"
 msgstr "全サーベイウェイポイントの高度(隣の基準による)"
 
-msgid "Altitude {alt} AMSL"
-msgstr "高度{alt} AMSL"
+msgid "Altitude {alt} MSL"
+msgstr "高度{alt} MSL"
 
 msgid "An area needs at least 3 corners"
 msgstr "範囲には角が3個以上必要です"

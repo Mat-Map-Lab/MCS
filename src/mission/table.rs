@@ -70,7 +70,7 @@ pub const FRAMES: [(u8, Msg, Msg); 3] = [
     (
         ABSOLUTE,
         msg!("altitude frame: above mean sea level, abbreviated" => "Abs"),
-        msg!("altitude frame: above mean sea level" => "Absolute (AMSL)"),
+        msg!("altitude frame: above mean sea level" => "Absolute (MSL)"),
     ),
     (
         TERRAIN,

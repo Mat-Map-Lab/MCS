@@ -38,7 +38,7 @@ impl LegEnd {
         Self::new((it.x, it.y), it.z, it.frame)
     }
 
-    /// Meters AMSL over ground at `ground`; None when it can't be placed (Relative without home).
+    /// Meters MSL over ground at `ground`; None when it can't be placed (Relative without home).
     fn msl(&self, ground: f64, home_alt: Option<f64>) -> Option<f64> {
         match self.frame {
             ABSOLUTE => Some(self.alt),
@@ -154,7 +154,7 @@ pub fn curve_id(samples: &[Sample]) -> u64 {
         .fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3))
 }
 
-/// The altitude (m AMSL) the autopilot aims for at each sample over `ground` (m AMSL, one each), or
+/// The altitude (m MSL) the autopilot aims for at each sample over `ground` (m MSL, one each), or
 /// None when an end can't be placed.
 pub fn flown_profile(a: &LegEnd, b: &LegEnd, samples: &[Sample], ground: &[f64], home_alt: Option<f64>) -> Option<Vec<f64>> {
     let (first, last) = (*ground.first()?, *ground.last()?);
@@ -1128,7 +1128,7 @@ pub mod fixtures {
         item(command, 0.0, 0.0, 0.0, RELATIVE)
     }
 
-    /// 200 m AMSL at 40, -87.
+    /// 200 m MSL at 40, -87.
     pub fn home() -> MissionItem {
         item(16, 40.0, -87.0, 200.0, ABSOLUTE).item
     }

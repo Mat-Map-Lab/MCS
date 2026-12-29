@@ -1,5 +1,5 @@
 //! Geometry for the plan's drawing: points of map lines, with gaps and dashes, circles, and
-//! triangles for filled areas. World coordinates (`crate::camera`), altitudes in m AMSL.
+//! triangles for filled areas. World coordinates (`crate::camera`), altitudes in m MSL.
 
 use std::collections::BTreeMap;
 

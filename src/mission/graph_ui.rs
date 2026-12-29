@@ -1021,7 +1021,7 @@ impl GraphPanel {
             if s.graph.y != Some(Measure::Alt)
                 && let Some(alt) = q.alt
             {
-                lines.push(muted_line(tr!("Altitude {alt} AMSL", alt = u.format(Quantity::Alt, alt, 0)), &t));
+                lines.push(muted_line(tr!("Altitude {alt} MSL", alt = u.format(Quantity::Alt, alt, 0)), &t));
             }
             if let Some(h) = handle.filter(|_| self.drag.is_none()) {
                 inside.circle(h.0, 5.0, t.accent, Stroke::new(2.0, t.text));

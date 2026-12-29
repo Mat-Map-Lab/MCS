@@ -747,11 +747,11 @@ msgstr "наблизьте, щоб побачити рельєф"
 msgid "{count} pts"
 msgstr "{count} тчк."
 
-msgid "{elevation} AMSL"
-msgstr "{elevation} AMSL"
+msgid "{elevation} MSL"
+msgstr "{elevation} MSL"
 
-msgid "{elevation} AMSL (sea)"
-msgstr "{elevation} AMSL (море)"
+msgid "{elevation} MSL (sea)"
+msgstr "{elevation} MSL (море)"
 
 msgid "{names}: cached only"
 msgstr "{names}: лише з кешу"

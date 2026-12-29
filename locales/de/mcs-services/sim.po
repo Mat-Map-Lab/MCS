@@ -60,8 +60,8 @@ msgstr "Mit der Physik von RealFlight fliegen (RealFlight 8.00.055 oder neuer, 9
 msgid "Flying site (RealFlight)"
 msgstr "Fluggelände (RealFlight)"
 
-msgid "Ground altitude ({altUnit} AMSL)"
-msgstr "Bodenhöhe ({altUnit} AMSL)"
+msgid "Ground altitude ({altUnit} MSL)"
+msgstr "Bodenhöhe ({altUnit} MSL)"
 
 msgid "Heading (°)"
 msgstr "Steuerkurs (°)"

@@ -43,8 +43,8 @@ msgid "Abs"
 msgstr "Abs"
 
 msgctxt "altitude frame: above mean sea level"
-msgid "Absolute (AMSL)"
-msgstr "Absoluta (AMSL)"
+msgid "Absolute (MSL)"
+msgstr "Absoluta (MSL)"
 
 msgid "Add corner here"
 msgstr "Añadir esquina aquí"
@@ -105,8 +105,8 @@ msgstr "Altitud de todos los waypoints del levantamiento"
 msgid "Altitude of every survey waypoint, in the frame next to it"
 msgstr "Altitud de todos los waypoints del levantamiento, en el marco de al lado"
 
-msgid "Altitude {alt} AMSL"
-msgstr "Altitud {alt} AMSL"
+msgid "Altitude {alt} MSL"
+msgstr "Altitud {alt} MSL"
 
 msgid "An area needs at least 3 corners"
 msgstr "Un área necesita al menos 3 esquinas"

@@ -116,9 +116,9 @@ type Square = (i32, i32);
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainRange {
-    /// Lowest ground sampled, m AMSL; `null` when no terrain in the view is known.
+    /// Lowest ground sampled, m MSL; `null` when no terrain in the view is known.
     pub min: Option<f64>,
-    /// Highest ground sampled, m AMSL; `null` when no terrain in the view is known.
+    /// Highest ground sampled, m MSL; `null` when no terrain in the view is known.
     pub max: Option<f64>,
     /// Share of the samples (0–1) where terrain is known: below 1, part of the area has none
     /// (missing, a void, or still downloading).
@@ -130,7 +130,7 @@ pub struct TerrainRange {
     pub generation: u64,
 }
 
-/// A square's samples, thinned: `size`×`size`, rows north → south, m AMSL ([`VOID`] = none).
+/// A square's samples, thinned: `size`×`size`, rows north → south, m MSL ([`VOID`] = none).
 struct Grid {
     size: usize,
     data: Vec<i16>,

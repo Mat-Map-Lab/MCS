@@ -185,7 +185,7 @@ impl TerrainSources {
         }
     }
 
-    /// Ground height (m AMSL, sea level over the ocean) from what is already on disk. A one-time
+    /// Ground height (m MSL, sea level over the ocean) from what is already on disk. A one-time
     /// read waits for nothing: where the setting allows, the other dataset answers also while
     /// the chosen one is still downloading.
     pub fn elevation(&self, purpose: TerrainUse, lat: f64, lon: f64) -> Option<f64> {

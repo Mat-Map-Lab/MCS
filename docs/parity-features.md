@@ -466,7 +466,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 ### Readouts
 - **M2D-16** Bottom-left stack, bottom up: attribution (always open), cursor coordinates, ground elevation, scale; dashes until the mouse reaches the map, so nothing moves; same on every 2D map (#18)
 - **M2D-17** Cursor coordinates in the chosen position format; hovering shows all formats (#61, #64)
-- **M2D-18** "Ground": terrain elevation (AMSL) under the mouse in the altitude unit; "zoom in for terrain" below level 9 (commit ab595412); its tooltip explains offline, zoom in and sea cases (#98), names the terrain dataset and says when it fills a gap (#166)
+- **M2D-18** "Ground": terrain elevation (MSL) under the mouse in the altitude unit; "zoom in for terrain" below level 9 (commit ab595412); its tooltip explains offline, zoom in and sea cases (#98), names the terrain dataset and says when it fills a gap (#166)
 - **M2D-19** Scale drawn as a ruler: length above a bar with end and middle ticks (#18)
 - **M2D-20** Wind compass on the Flight Map from the vehicle's estimate (ArduPilot and PX4), just left of the View column; hidden until wind is reported (commit 3cf17682, #193)
 - **M2D-21** Chart edition and the radar loop's age and player stay in view under the tools, not in the Layers panel (#193)
@@ -648,7 +648,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **M3D-48** Box / Lasso select the markers seen inside the outline; right-drag still moves the view; Fit frames the whole plan with the Orbit camera (#272)
 - **M3D-49** Right-click menu: add, insert, set home, fence, rally and survey entries, locks on a leg or waypoint, delete, measure distance (draped on the terrain), Jump to, Clear track, simulator start (#272, #309)
 - **M3D-50** Clicking a leg selects its two waypoints; clicking a survey area selects it (#272)
-- **M3D-51** Shift+drag on a waypoint or rally point sets its altitude; a tip shows it in the point's own frame, named as in the table: Relative, Absolute (AMSL), Terrain, otherwise "Frame N" (not the drawn AMSL height) (#243)
+- **M3D-51** Shift+drag on a waypoint or rally point sets its altitude; a tip shows it in the point's own frame, named as in the table: Relative, Absolute (MSL), Terrain, otherwise "Frame N" (not the drawn MSL height) (#243)
 - **M3D-52** Home can't be Shift+dragged in height: its altitude follows the ground (#243)
 - **M3D-53** Differences from 2D kept on purpose: Shift+drag on the map moves the view (2D: box-selects); the Waypoint tool adds after the selected one (2D: at the end); no insert handles on legs and fence edges (use the menu's insert entry) (#272)
 - **M3D-54** Flight Map 3D has the 2D right-click menu, and draws Fly To Here's pin and loiter circle on the terrain (#272)

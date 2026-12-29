@@ -60,8 +60,8 @@ msgstr "使用 RealFlight 的物理引擎（RealFlight 8.00.055 或更新版本�
 msgid "Flying site (RealFlight)"
 msgstr "飞行场地 (RealFlight)"
 
-msgid "Ground altitude ({altUnit} AMSL)"
-msgstr "地面高度（{altUnit} AMSL）"
+msgid "Ground altitude ({altUnit} MSL)"
+msgstr "地面高度（{altUnit} MSL）"
 
 msgid "Heading (°)"
 msgstr "航向（°）"

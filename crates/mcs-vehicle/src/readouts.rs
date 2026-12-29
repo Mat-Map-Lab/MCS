@@ -184,7 +184,7 @@ pub fn value(id: &str, v: &VehicleState) -> Option<ReadoutValue> {
         "linkQuality" => n(f(v.link_quality)),
         "packetsLost" => n(v.packets_lost as f64),
         "sysid" => n(v.sysid as f64),
-        // The vehicle's terrain database (TERRAIN_REPORT): ground under it (m AMSL), its height
+        // The vehicle's terrain database (TERRAIN_REPORT): ground under it (m MSL), its height
         // above that (none once reports pause: a readout can't show it is old), and 4x4 blocks
         // missing / held.
         "terrainHeight" => v.terrain.filter(|t| !t.stale).and_then(|t| t.terrain_height).and_then(|x| n(f(x))),

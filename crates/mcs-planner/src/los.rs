@@ -159,7 +159,7 @@ pub struct Mission {
 pub struct Aircraft {
     pub sysid: u8,
     pub at: LatLon,
-    /// m AMSL
+    /// m MSL
     pub alt: f64,
 }
 

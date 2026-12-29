@@ -60,8 +60,8 @@ msgstr "הטס עם הפיזיקה של RealFlight (RealFlight 8.00.055 ומעל
 msgid "Flying site (RealFlight)"
 msgstr "אתר טיסה (RealFlight)"
 
-msgid "Ground altitude ({altUnit} AMSL)"
-msgstr "גובה הקרקע ({altUnit} AMSL)"
+msgid "Ground altitude ({altUnit} MSL)"
+msgstr "גובה הקרקע ({altUnit} MSL)"
 
 msgid "Heading (°)"
 msgstr "כיוון (°)"

@@ -40,7 +40,7 @@ const MOST: f64 = 60.0;
 pub struct Start {
     pub lat: f64,
     pub lon: f64,
-    /// m AMSL
+    /// m MSL
     pub alt: f64,
     pub heading: f64,
     pub speedup: f64,
@@ -734,7 +734,7 @@ fn e7(degrees: f64) -> i32 {
 fn traffic(time: f64) -> impl Iterator<Item = apm::ADSB_VEHICLE_DATA> {
     use apm::AdsbEmitterType as E;
     use apm::AdsbFlags as F;
-    // Address, callsign, kind, center, radius (m; below 0: counter-clockwise), m/s, m AMSL.
+    // Address, callsign, kind, center, radius (m; below 0: counter-clockwise), m/s, m MSL.
     let fleet: [(u32, &str, E, (f64, f64), f64, f64, f64); 2] = [
         (0xA1_B2C3, "N43RM", E::ADSB_EMITTER_TYPE_LIGHT, (41.88, -87.58), 2500.0, 50.0, 600.0),
         (0xA4_D5E6, "N44HC", E::ADSB_EMITTER_TYPE_ROTOCRAFT, (41.845, -87.625), -900.0, 30.0, 300.0),

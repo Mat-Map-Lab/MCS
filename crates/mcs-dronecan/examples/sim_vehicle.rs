@@ -220,7 +220,7 @@ fn main() {
         });
     }
 
-    // Home: the former Meigs Field, Chicago (MCS's default location; ground ~181 m AMSL).
+    // Home: the former Meigs Field, Chicago (MCS's default location; ground ~181 m MSL).
     let (home_lat, home_lon, home_alt) = (41.859430_f64, -87.608687_f64, 181.0_f32);
     let start = Instant::now();
     let mut tick: u64 = 0;
@@ -395,7 +395,7 @@ fn main() {
 /// a light aircraft and a helicopter circling, a glider, a drone and one squawking 7700.
 fn traffic(t: f32, home_lat: f64, home_lon: f64, home_alt: f32) -> Vec<apm::ADSB_VEHICLE_DATA> {
     use apm::{AdsbAltitudeType, AdsbEmitterType as E, AdsbFlags};
-    // (ICAO, callsign, type, start north / east m, heading °, speed m/s, circle radius m (0 = straight), alt AMSL m, climb m/s, squawk)
+    // (ICAO, callsign, type, start north / east m, heading °, speed m/s, circle radius m (0 = straight), alt MSL m, climb m/s, squawk)
     let fleet: [(u32, &str, E, f32, f32, f32, f32, f32, f32, f32, u16); 6] = [
         (
             0xA46D4E,

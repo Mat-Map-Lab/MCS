@@ -746,11 +746,11 @@ msgstr "für Gelände hineinzoomen"
 msgid "{count} pts"
 msgstr "{count} Pkt."
 
-msgid "{elevation} AMSL"
-msgstr "{elevation} AMSL"
+msgid "{elevation} MSL"
+msgstr "{elevation} MSL"
 
-msgid "{elevation} AMSL (sea)"
-msgstr "{elevation} AMSL (Meer)"
+msgid "{elevation} MSL (sea)"
+msgstr "{elevation} MSL (Meer)"
 
 msgid "{names}: cached only"
 msgstr "{names}: nur aus dem Cache"

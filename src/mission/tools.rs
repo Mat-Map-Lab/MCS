@@ -46,6 +46,22 @@ fn arrange(groups: &[usize], height: f32) -> (Vec<Vec<(usize, f32)>>, usize, f32
     (spots, col + 1, high + PAD - GAP)
 }
 
+/// The tools in groups, as the column has them. `clear`: with Clear track.
+fn groups(clear: bool) -> &'static [usize] {
+    const ALL: [usize; 5] = [ADD.len(), SURVEY.len(), FENCE.len(), AREAS.len(), 1];
+    if clear { &ALL } else { ALL.split_last().map_or(&[], |(_, tools)| tools) }
+}
+
+/// How wide `columns` are.
+fn columns_wide(columns: usize) -> f32 {
+    columns as f32 * (TOOL.x + PAD * 2.0)
+}
+
+/// How wide the tools are on a map with room this `high`.
+pub fn width(high: f32, clear: bool) -> f32 {
+    columns_wide(arrange(groups(clear), high).1)
+}
+
 const GREEN: Color32 = Color32::from_rgb(0x3d, 0xdc, 0x84);
 const RED: Color32 = Color32::from_rgb(0xff, 0x45, 0x3a);
 const AMBER: Color32 = Color32::from_rgb(0xfb, 0xbf, 0x24);
@@ -307,16 +323,13 @@ impl MissionLayer {
         plan.used_tool();
     }
 
-    /// The column, from `at` down; in more columns where the map isn't high enough. Its place, and
-    /// where there is room for the map's notes beside it. `clear`: Clear track is there too, and is set
-    /// when it is clicked.
-    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan, clear: Option<&mut bool>) -> (Rect, egui::Pos2) {
+    /// The column, from `at` down; in more columns where the map isn't high enough. Where
+    /// there is room for the map's notes beside it. `clear`: Clear track is there too, and is set when
+    /// it is clicked.
+    pub fn toolbar(&mut self, ui: &mut Ui, at: Rect, plan: &mut Plan, clear: Option<&mut bool>) -> egui::Pos2 {
         let picked = self.tool(plan);
-        let groups = [ADD.len(), SURVEY.len(), FENCE.len(), AREAS.len(), 1];
-        let groups = if clear.is_some() { &groups[..] } else { &groups[..4] };
-        let (spots, columns, high) = arrange(groups, at.height());
-        let wide = columns as f32 * (TOOL.x + PAD * 2.0);
-        let back = Rect::from_min_size(at.min, vec2(wide, high));
+        let (spots, columns, high) = arrange(groups(clear.is_some()), at.height());
+        let back = Rect::from_min_size(at.min, vec2(columns_wide(columns), high));
         crate::map_ui::cover(ui, back, "tools cover");
         let t = theme::of(ui.ctx());
         ui.painter().rect(
@@ -377,7 +390,7 @@ impl MissionLayer {
         if done {
             plan.finish_drawing();
         }
-        (back, self.below(ui, pos2(back.right() + 6.0, at.top()), plan))
+        self.below(ui, pos2(back.right() + 6.0, at.top()), plan)
     }
 
     /// Beside the column's top: what is selected of each list, and which line is which.

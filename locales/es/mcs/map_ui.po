@@ -746,11 +746,11 @@ msgstr "acerca el mapa para ver el terreno"
 msgid "{count} pts"
 msgstr "{count} pts"
 
-msgid "{elevation} AMSL"
-msgstr "{elevation} AMSL"
+msgid "{elevation} MSL"
+msgstr "{elevation} MSL"
 
-msgid "{elevation} AMSL (sea)"
-msgstr "{elevation} AMSL (mar)"
+msgid "{elevation} MSL (sea)"
+msgstr "{elevation} MSL (mar)"
 
 msgid "{names}: cached only"
 msgstr "{names}: solo caché"

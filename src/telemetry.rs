@@ -16,7 +16,7 @@ const EVERY: Duration = Duration::from_millis(if platform::DESKTOP { 5 } else { 
 /// there is a vehicle or a link.
 const AT_LEAST: Duration = Duration::from_millis(500);
 
-/// World coordinates, m AMSL, and the moment of the log playing, ms (live: not a number).
+/// World coordinates, m MSL, and the moment of the log playing, ms (live: not a number).
 pub type TrackPoint = ([f64; 2], f32, f64);
 
 pub struct Update {

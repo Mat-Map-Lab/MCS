@@ -8,7 +8,7 @@ use mcs_mission::MissionItem;
 
 use super::params::Params;
 
-/// On Meigs Field's old runway, Chicago, as in samples/: latitude, longitude, m AMSL.
+/// On Meigs Field's old runway, Chicago, as in samples/: latitude, longitude, m MSL.
 pub const HOME: (f64, f64, f64) = (41.8594298, -87.6086869, 181.1);
 /// It blows from there: degrees, m/s.
 pub const WIND: (f64, f64) = (250.0, 4.0);
@@ -72,7 +72,7 @@ struct Orbit {
     dir: f64,
 }
 
-/// Where guidance wants it: the course over the ground, degrees, and m AMSL.
+/// Where guidance wants it: the course over the ground, degrees, and m MSL.
 #[derive(Clone, Copy)]
 struct Target {
     course: f64,
@@ -91,7 +91,7 @@ pub struct Plane {
     /// The ground is as high everywhere.
     pub home: (f64, f64, f64),
     pub at: (f64, f64),
-    /// m AMSL
+    /// m MSL
     pub alt: f64,
     /// Degrees, as are roll and pitch.
     pub heading: f64,
@@ -110,7 +110,7 @@ pub struct Plane {
     /// The item flown, from 1.
     pub current: usize,
     pub nav: Nav,
-    /// m AMSL and m/s it is told to fly; None: nothing.
+    /// m MSL and m/s it is told to fly; None: nothing.
     pub commanded: Option<(f64, f64)>,
     /// Roll and pitch it steers to.
     pub demanded: (f64, f64),
@@ -221,7 +221,7 @@ impl Plane {
         true
     }
 
-    /// `alt`: m AMSL.
+    /// `alt`: m MSL.
     pub fn fly_to(&mut self, at: (f64, f64), alt: f64) {
         self.set_mode(mode::GUIDED);
         self.guided = Some((at, alt));

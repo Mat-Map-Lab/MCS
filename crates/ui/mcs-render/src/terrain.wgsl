@@ -4,7 +4,7 @@ struct Scene {
     view_proj: mat4x4f,
     // xyz: the camera; w: exaggeration
     eye: vec4f,
-    // plane height (m AMSL), terrain radius, its fade, where the haze begins (m from the pivot)
+    // plane height (m MSL), terrain radius, its fade, where the haze begins (m from the pivot)
     edge: vec4f,
     horizon: vec4f,
     zenith: vec4f,
