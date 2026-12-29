@@ -14,6 +14,7 @@ use std::sync::OnceLock;
 
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
 use mavlink::{MavHeader, Message, MessageData};
+use mcs_geo::M_PER_DEG;
 use serde::Serialize;
 
 use crate::mission::MissionItem;
@@ -50,8 +51,6 @@ const MAX_NAMED: usize = 256;
 /// A longer gap between two positions isn't added to the flight time or distance.
 const MAX_GAP_MS: u32 = 5_000;
 const G: f64 = 9.80665;
-/// One degree of latitude on the sphere [`distance_m`] uses, m.
-const M_PER_DEG: f64 = 6_371_000.0 * std::f64::consts::PI / 180.0;
 /// Roll closer to level than this is flying straight: no turn radius.
 const LEVEL_DEG: f64 = 1.0;
 

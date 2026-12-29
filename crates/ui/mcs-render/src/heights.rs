@@ -80,8 +80,8 @@ impl MapHeights {
 /// then. A view as wide as they reach still has to move first, by as much as it blurs at its edge:
 /// else they would start over in every frame and none would ever be shown.
 fn outgrown(cut: (f64, f64), at: (f64, f64), radius_m: f64) -> bool {
-    let east = (at.1 - cut.1 + 540.0).rem_euclid(360.0) - 180.0;
-    let moved = (at.0 - cut.0).hypot(east * at.0.to_radians().cos()) * 111_320.0;
+    let east = mcs_geo::wrap180(at.1 - cut.1);
+    let moved = (at.0 - cut.0).hypot(east * at.0.to_radians().cos()) * mcs_geo::EQUATOR_M_PER_DEG;
     moved > (MAX_RADIUS_3D_M * 0.9 - radius_m).max(FADE_3D_M)
 }
 

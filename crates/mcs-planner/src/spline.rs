@@ -13,6 +13,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::{BTreeSet, HashMap};
 use std::hash::{Hash, Hasher};
 
+use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_mission::MissionItem;
 
 use super::geo::{LatLon, PathPoint, unwrap_lon, wrap_lon};
@@ -21,7 +22,6 @@ use crate::plan::{Item, TERRAIN};
 pub const SPLINE_WAYPOINT: u16 = 82;
 const WAYPOINT: u16 = 16;
 const RETURN_TO_LAUNCH: u16 = 20;
-const M_PER_DEG: f64 = 111_320.0;
 
 /// A leg's end, in the order flown.
 #[derive(Clone, Copy, Debug, PartialEq)]

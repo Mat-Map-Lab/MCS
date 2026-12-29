@@ -56,11 +56,7 @@ type Cell = (i32, i32, i32, i32);
 fn cell_of((lat, lon): Key) -> Cell {
     let (lat, lon) = (f64::from(lat) * GRID_DEG, f64::from(lon) * GRID_DEG);
     let n = f64::from(1u32 << mcs_map::terrain_tiles::LOOKUP_LEVEL);
-    let r = lat.clamp(-85.0511, 85.0511).to_radians();
-    let x = ((lon + 180.0).rem_euclid(360.0) / 360.0 * n).floor().min(n - 1.0);
-    let y = ((1.0 - (r.tan() + 1.0 / r.cos()).ln() / std::f64::consts::PI) / 2.0 * n)
-        .floor()
-        .clamp(0.0, n - 1.0);
+    let [x, y] = mcs_geo::mercator::world(lat, mcs_geo::wrap180(lon)).map(|v| (v * n).floor().clamp(0.0, n - 1.0));
     (lat.floor() as i32, lon.floor() as i32, x as i32, y as i32)
 }
 

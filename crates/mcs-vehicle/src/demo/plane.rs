@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 
+use mcs_geo::{EQUATOR_M_PER_DEG as M_PER_DEG, wrap180};
 use mcs_mission::MissionItem;
 
 use super::params::Params;
@@ -14,7 +15,6 @@ pub const HOME: (f64, f64, f64) = (41.8594298, -87.6086869, 181.1);
 pub const WIND: (f64, f64) = (250.0, 4.0);
 const G: f64 = 9.81;
 pub const MAX_BANK: f64 = 45.0;
-const M_PER_DEG: f64 = 111_320.0;
 
 /// ArduPlane's mode numbers.
 pub mod mode {
@@ -46,10 +46,6 @@ mod cmd {
 
 /// MAV_FRAME_GLOBAL: above sea level.
 const ABSOLUTE: u8 = 0;
-
-fn wrap180(a: f64) -> f64 {
-    (a + 180.0).rem_euclid(360.0) - 180.0
-}
 
 /// `m` meters along `bearing`. The earth is flat: the demo stays within a few km.
 pub fn moved(lat: f64, lon: f64, bearing: f64, m: f64) -> (f64, f64) {

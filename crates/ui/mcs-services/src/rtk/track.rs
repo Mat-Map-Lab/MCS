@@ -189,7 +189,7 @@ pub fn spread(samples: &[GpsSample]) -> Option<Spread> {
     let count = samples.len() as f64;
     // Longitudes taken near the first one, so a track across 180° isn't averaged to 0°.
     let first = samples.first()?.lon;
-    let near = |lon: f64| first + (lon - first + 180.0).rem_euclid(360.0) - 180.0;
+    let near = |lon: f64| mcs_geo::unwrap_lon(first, lon);
     let lat0 = samples.iter().map(|s| s.lat).sum::<f64>() / count;
     let lon0 = samples.iter().map(|s| near(s.lon)).sum::<f64>() / count;
     let k = 6_371_008.8 * 1f64.to_radians();

@@ -16,6 +16,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use mcs_geo::wrap180;
 use serde::{Deserialize, Serialize};
 
 use crate::srtm::Terrain;
@@ -115,10 +116,6 @@ fn height(t: Terrain, pending: &mut bool) -> Option<f64> {
         }
         Terrain::Missing | Terrain::Offline => None,
     }
-}
-
-fn wrap180(d: f64) -> f64 {
-    (d + 540.0).rem_euclid(360.0) - 180.0
 }
 
 /// Checks every path (points: lat, lon, m MSL) from `antenna`, with `ground` giving the terrain

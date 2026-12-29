@@ -5,6 +5,8 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use mcs_geo::{WGS84_A as A, WGS84_F as F};
+
 /// n, m, g, h (nT) at 2025.0, and their change per year.
 const WMM2025: &str = "\
 1 0 -29351.8 0.0 12.0 0.0
@@ -102,10 +104,8 @@ const EPOCH: f64 = 2025.0;
 const LAST: f64 = 2030.0;
 const DEGREE: usize = 12;
 
-/// The model's reference sphere, and the WGS-84 ellipsoid (m).
+/// The model's reference sphere (m).
 const SPHERE: f64 = 6_371_200.0;
-const A: f64 = 6_378_137.0;
-const F: f64 = 1.0 / 298.257_223_563;
 
 fn year_now() -> f64 {
     let s = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64());

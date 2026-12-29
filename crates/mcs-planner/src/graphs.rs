@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;
 use std::sync::Arc;
 
+use mcs_geo::{EQUATOR_M_PER_DEG as M_PER_DEG, wrap180};
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::LockAttr;
@@ -312,7 +313,6 @@ pub struct RouteMark {
 /// check sampled, and not on a pass that went elsewhere. A loiter's mark goes on every lap of its
 /// circle: a lap's points needn't be near the check's.
 const MARK_NEAR_M: f64 = 100.0;
-const M_PER_DEG: f64 = 111_320.0;
 
 /// Each leg's own points.
 fn leg_points(p: &RouteProfile) -> Vec<Range<usize>> {
@@ -356,7 +356,7 @@ pub fn route_marks(p: &RouteProfile, marks: &Marks) -> Vec<RouteMark> {
             let off = |k: usize| {
                 let Some(q) = p.points.get(k).map(|q| q.at) else { return f64::INFINITY };
                 // The short way round across the antimeridian.
-                let dlon = (q.1 - at.1 + 540.0).rem_euclid(360.0) - 180.0;
+                let dlon = wrap180(q.1 - at.1);
                 (q.0 - at.0).hypot(dlon * cos)
             };
             let Some(best) = pts.min_by(|a, b| off(*a).total_cmp(&off(*b))) else {
