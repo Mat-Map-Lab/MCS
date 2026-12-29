@@ -1686,6 +1686,9 @@ msgstr "המשימה של הכלי הנבחר, כפי שנקראה ממנו"
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "נקודות ההתכנסות של הכלי הנבחר, כפי שנקראו ממנו"
 
+msgid "The spacing would be under {least}"
+msgstr "המרווח יהיה קטן מ-{least}"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "המהירות שלפיה מחושב זמן הקטעים החסומים"
 

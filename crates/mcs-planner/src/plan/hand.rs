@@ -200,6 +200,9 @@ impl Plan {
         if self.last_seen.as_ref().is_some_and(|s| self.survey_of(s.survey).is_none()) {
             self.last_seen = None;
         }
+        if self.seen_again.is_some_and(|(id, _)| self.survey_of(id).is_none()) {
+            self.seen_again = None;
+        }
     }
 }
 

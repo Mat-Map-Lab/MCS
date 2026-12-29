@@ -15,7 +15,8 @@ From the U.S. Coast Guard's SAR manual addendum (COMDTINST 16130.2G, 2022; "3-24
    Raymarine's plotters measure it the same way: drop a marker, wait, go back to it.
 3. **The first leg goes down the drift**, in both patterns "normally" (3-24, 3-26). With no drift it goes
    true north (the Auxiliary's guide for boat coxswains).
-4. **The spacing** is how far to each side the object can be seen (the sweep width) for a coverage of 1.0;
+4. **The spacing** is how wide a strip the object can be seen in, both sides together (the sweep width),
+   for a coverage of 1.0;
    a sector search's radius is about twice that (3-21).
 5. **It is flown relative to the object**, not the ground: over the ground the pattern looks stretched (3-22).
 6. **Not found:** a second sector search, its first leg 30° to the right of the last course (3-26).

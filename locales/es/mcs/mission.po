@@ -1686,6 +1686,9 @@ msgstr "La misión del vehículo seleccionado, tal como se leyó de él"
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "Los puntos de reunión del vehículo seleccionado, tal como se leyeron de él"
 
+msgid "The spacing would be under {least}"
+msgstr "La separación sería menor que {least}"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "La velocidad con la que se cronometran los tramos obstruidos"
 

@@ -130,4 +130,34 @@ mod tests {
         p.remove_survey(id);
         assert!(p.sightings(id).is_none() && p.tool().is_none());
     }
+
+    /// The next survey can have the id of one that is gone, also in another file.
+    #[test]
+    fn another_survey_doesnt_get_its_places() {
+        let search = || new_circle_survey(&[], [41.86, -87.6], 100.0, 3);
+        for opened in [false, true] {
+            let mut p = Plan::default();
+            let id = search().id;
+            p.edit_surveys(None, |all| all.push(search()));
+            p.edit_survey(id, None, |v| v.settings.speed = 10.0);
+            p.measure_drift(id);
+            p.sighting_click(id, 0, (41.85, -87.61));
+            p.sighting_click(id, 1, (41.85, -87.6));
+            p.set_time_between(id, Some(600.0));
+            p.use_sightings(id);
+            p.from_last_seen(id);
+            assert!(p.last_seen(id).unwrap().place.is_some());
+            if opened {
+                let file = p.file();
+                p.open(file, None);
+                assert!(p.last_seen(id).is_none());
+            } else {
+                p.remove_survey(id);
+                p.edit_surveys(None, |all| all.push(search()));
+            }
+            assert!(p.survey_of(id).is_some());
+            p.from_last_seen(id);
+            assert_eq!(p.last_seen(id).unwrap().place, None, "opened: {opened}");
+        }
+    }
 }

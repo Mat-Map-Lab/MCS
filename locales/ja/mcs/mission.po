@@ -1686,6 +1686,9 @@ msgstr "選択中の機体から読み込んだミッション"
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "選択中の機体から読み込んだラリーポイント"
 
+msgid "The spacing would be under {least}"
+msgstr "間隔が{least}未満になります"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "障害のある区間の所要時間を計算する速度"
 

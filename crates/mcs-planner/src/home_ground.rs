@@ -66,6 +66,8 @@ impl HomeGround {
             }
             match job.done.try_recv() {
                 Err(TryRecvError::Empty) => return,
+                // It was told to stop: what it says is no answer, even if it is asked for again.
+                _ if job.moved.load(Ordering::Relaxed) => {}
                 Ok(got) => plan.set_contour(&job.asked, got),
                 Err(TryRecvError::Disconnected) => plan.set_contour(&job.asked, Err("The contours couldn't be worked out")),
             }
@@ -225,6 +227,41 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert!(plan.rows().len() > 8 && plan.contours_asked().is_empty());
+    }
+
+    /// Changed and changed back while the terrain downloads: the first job's end is no failure.
+    #[test]
+    fn a_contour_search_changed_back_is_worked_out() {
+        struct Slow(AtomicBool);
+        impl GroundSource for Slow {
+            fn lookup(&self, lat: f64, lon: f64) -> Terrain {
+                if !self.0.load(Ordering::Relaxed) {
+                    return Terrain::Downloading;
+                }
+                Terrain::Height((900.0 - crate::geo::distance_m((46.0, 8.0), (lat, lon)) / 2.0) as f32 as _)
+            }
+        }
+        let mut plan = Plan::default();
+        let mut v = crate::survey_rows::new_circle_survey(&[], [46.0, 8.0], 60.0, 3);
+        v.settings.pattern = mcs_mission::missionfile::SurveyPattern::Contour;
+        let id = v.id;
+        plan.edit_surveys(None, |all| all.push(v));
+        let heights = Arc::new(Slow(AtomicBool::new(false)));
+        let mut g = HomeGround::default();
+        g.poll(&mut plan, &heights, &Wake::default());
+        plan.edit_survey(id, None, |v| v.settings.spacing *= 2.0);
+        g.poll(&mut plan, &heights, &Wake::default());
+        plan.undo();
+        heights.0.store(true, Ordering::Relaxed);
+        for _ in 0..1500 {
+            g.poll(&mut plan, &heights, &Wake::default());
+            if !plan.rows().is_empty() {
+                break;
+            }
+            assert_eq!(plan.contour_problem(plan.survey_of(id).unwrap()), None);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(plan.rows().len() > 8);
     }
 
     /// An approach meets the ground at its aim point: it asks until it knows.

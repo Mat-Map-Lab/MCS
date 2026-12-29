@@ -155,13 +155,15 @@ pub struct InMission {
 
 /// Every survey as part of the mission, after an edit that left `items` and `surveys`: a survey
 /// whose rows the edit took away (deleted, cleared: `prev_items` had them) goes with them, and one
-/// not in the mission that has a path now goes in, after the selected row, else at the end.
+/// not in the mission that has a path now goes in, after the selected row, else at the end. `places`:
+/// the surveys that go after another row than the selected one.
 pub fn surveys_in_mission(
     prev_items: &[Item],
     home: Option<&MissionItem>,
     mut items: Vec<Item>,
     mut surveys: Vec<Survey>,
     selected: Option<Uid>,
+    places: &[(u32, Option<Uid>)],
     mk: &mut RowMaker,
 ) -> InMission {
     let ids = |items: &[Item]| items.iter().filter_map(|i| i.survey).collect::<HashSet<u32>>();
@@ -170,7 +172,8 @@ pub fn surveys_in_mission(
         let (had, has) = (ids(prev_items), ids(&items));
         surveys.retain(|v| has.contains(&v.id) || !had.contains(&v.id));
         for v in surveys.iter().filter(|v| !has.contains(&v.id)) {
-            let at = insert_at(&items, added.first().copied().or(selected));
+            let place = places.iter().find(|(id, _)| *id == v.id).map(|(_, after)| *after);
+            let at = insert_at(&items, place.unwrap_or(added.first().copied().or(selected)));
             let made = survey_row_items(v, point_before(home, &items, at), mk);
             if made.is_empty() {
                 continue;
@@ -684,7 +687,7 @@ mod tests {
                 loiter_radius: 60.0,
             };
             let (items, surveys) = (std::mem::take(&mut self.items), std::mem::take(&mut self.surveys));
-            let done = surveys_in_mission(&prev, self.home.as_ref(), items, surveys, self.selected, &mut mk);
+            let done = surveys_in_mission(&prev, self.home.as_ref(), items, surveys, self.selected, &[], &mut mk);
             self.items = normalize_survey_rows(self.home.as_ref(), done.items, &done.surveys, &mut mk);
             self.surveys = done.surveys;
             self.selected = done.added.first().copied().or(self.selected);

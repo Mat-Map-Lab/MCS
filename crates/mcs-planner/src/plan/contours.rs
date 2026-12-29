@@ -22,6 +22,22 @@ pub(super) fn tidy(v: &mut Survey) {
     v.settings.lines_drift &= v.line.is_none();
 }
 
+/// Where contour searches that wait for their path go. `before`: the plan before this edit; `now`:
+/// after it, their rows not made yet.
+pub(super) fn keep_places(places: &mut Vec<(u32, Option<Uid>)>, before: &State, now: &State, selected: Option<Uid>) {
+    let waits = |id: u32| {
+        let v = now.surveys.iter().find(|v| v.id == id);
+        v.is_some_and(|v| contour_of(v).is_some()) && now.rows.iter().all(|r| r.survey != Some(id))
+    };
+    // One that wasn't there before is new, though its id may not be.
+    places.retain(|(id, _)| before.surveys.iter().any(|v| v.id == *id) && waits(*id));
+    for v in now.surveys.iter().filter(|v| waits(v.id)) {
+        if places.iter().all(|(id, _)| *id != v.id) {
+            places.push((v.id, selected));
+        }
+    }
+}
+
 impl Plan {
     /// Contour searches whose path isn't for what they say now.
     pub fn contours_asked(&self) -> Vec<ContourAsked> {
@@ -107,6 +123,44 @@ mod tests {
         assert!(p.surveys().is_empty() && !p.can_undo());
         p.redo();
         assert!(!p.rows().is_empty() && p.contours_asked().is_empty());
+    }
+
+    #[test]
+    fn it_goes_where_it_was_put_whatever_is_selected_meanwhile() {
+        for after in [Some(0), None] {
+            let mut p = Plan::default();
+            let rows = [41.0, 41.1, 41.2].map(|lat| p.add_waypoint(lat, 8.0, true));
+            match after {
+                Some(k) => p.select_only(MissionKind::Mission, rows[k]),
+                None => p.unselect(MissionKind::Mission),
+            }
+            let mut v = new_circle_survey(&[], [46.0, 8.0], 60.0, 3);
+            v.settings.pattern = SurveyPattern::Contour;
+            p.edit_surveys(None, |all| all.push(v));
+            p.select_only(MissionKind::Mission, rows[1]);
+            // An edit of something else, meanwhile.
+            p.set_home(41.0, 8.0, Some(0.0), None);
+            work(&mut p);
+            let at = p.rows().iter().position(|r| r.survey.is_some()).unwrap();
+            assert_eq!(at, after.map_or(3, |k| k + 1), "{after:?}");
+        }
+    }
+
+    /// The old path at a lower altitude could go through the ground.
+    #[test]
+    fn a_new_altitude_is_flown_once_it_is_worked_out() {
+        let (mut p, id) = plan();
+        work(&mut p);
+        let heights = |p: &Plan| p.rows().iter().map(|r| r.item.z).collect::<Vec<_>>();
+        let was = heights(&p);
+        p.edit_survey(id, None, |v| v.settings.alt = 5.0);
+        assert_eq!(heights(&p), was);
+        let asked = p.contours_asked().remove(0);
+        p.set_contour(&asked, Err("no terrain"));
+        assert_eq!(heights(&p), was);
+        p.retry_contours();
+        work(&mut p);
+        assert!((heights(&p)[0] - (was[0] - 55.0)).abs() < 1e-6);
     }
 
     #[test]

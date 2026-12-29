@@ -1408,12 +1408,13 @@ pub fn survey_items(points: &[Point], s: &SurveySettings, family: u8, waypoint: 
 }
 
 /// A contour search's waypoints. Each circuit is level, so they are altitudes above mean sea level,
-/// worked out from the terrain: also for vehicles that can't follow it themselves.
+/// worked out from the terrain: also for vehicles that can't follow it themselves. They are at the
+/// altitude the path was worked out for: at a lower one its straight legs could go through the ground.
 pub fn contour_items(c: &SurveyContour, s: &SurveySettings, family: u8, waypoint: &dyn Fn(f64, f64) -> MissionItem) -> Vec<MissionItem> {
     let mk = Maker { s, family, waypoint };
     let at = |[lat, lon, base]: &[f64; 3]| MissionItem {
         frame: ABSOLUTE,
-        z: base + s.alt,
+        z: base + c.alt,
         ..mk.at([*lat, *lon])
     };
     mk.camera(c.points.iter().map(at).collect())

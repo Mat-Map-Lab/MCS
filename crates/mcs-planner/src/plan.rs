@@ -267,6 +267,9 @@ pub struct Plan {
     no_ground: Vec<LatLon>,
     /// Contour searches that couldn't be worked out, and why.
     no_contours: Vec<(crate::survey::contour::ContourOf, &'static str)>,
+    /// Contour searches that have no rows yet, and the row they go after (None: at the end): the one
+    /// selected when they were made, whatever is selected once they are worked out.
+    contours_after: Vec<(u32, Option<Uid>)>,
     /// Asked of the map: show all of it, or these points.
     pub fit: Option<Vec<LatLon>>,
     /// The legs lit in the table, by the row each goes to: selected, pointed at.
@@ -309,6 +312,7 @@ impl Default for Plan {
             drafts: 0,
             no_ground: Vec::new(),
             no_contours: Vec::new(),
+            contours_after: Vec::new(),
             fit: None,
             lit_legs: Default::default(),
             only_leg: None,
@@ -795,13 +799,14 @@ impl Plan {
         let s = &mut self.mission.state;
         s.surveys.iter_mut().for_each(contours::tidy);
         keep_jump_targets(uids, &mut s.rows, family);
+        contours::keep_places(&mut self.contours_after, before, s, self.mission.anchor);
         let mut added = Vec::new();
         if !s.surveys.is_empty() || s.rows.iter().any(|r| is_made(r) || r.tangent_entry) {
             let order = |rows: &[Item]| rows.iter().map(|r| r.uid).collect::<Vec<_>>();
             let home = s.home.as_ref().map(|h| h.item.clone());
             let was = order(&s.rows);
             let (rows, surveys) = (std::mem::take(&mut s.rows), std::mem::take(&mut s.surveys));
-            let made = survey_rows::surveys_in_mission(&before.rows, home.as_ref(), rows, surveys, self.mission.anchor, &mut mk);
+            let made = survey_rows::surveys_in_mission(&before.rows, home.as_ref(), rows, surveys, self.mission.anchor, &self.contours_after, &mut mk);
             (s.rows, s.surveys, added) = (made.items, made.surveys, made.added);
             keep_jump_targets(&was, &mut s.rows, family);
             let was = order(&s.rows);
@@ -1006,6 +1011,9 @@ impl Plan {
         };
         self.edits += 1;
         self.put_down();
+        // They were for the surveys it had, whose ids the new ones can have.
+        (self.sightings, self.seen_again, self.last_seen) = (None, None, None);
+        self.contours_after.clear();
         self.element = self.surveys().first().map(|v| Element::Survey(v.id));
         self.settle();
         was

@@ -1686,6 +1686,9 @@ msgstr "Місія вибраного апарата, прочитана з нь
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "Точки збору вибраного апарата, прочитані з нього"
 
+msgid "The spacing would be under {least}"
+msgstr "Інтервал був би меншим за {least}"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "Швидкість, за якою обчислюється час перекритих ділянок"
 

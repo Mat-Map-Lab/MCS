@@ -91,8 +91,11 @@ pub(super) fn drift_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, right: f32) {
         return;
     }
     weather_rows(ui, plan, v, right);
-    late_rows(ui, plan, v);
-    last_seen_rows(ui, plan, v);
+    // Both move the center: not before the area gives it one.
+    if has_center(v) {
+        late_rows(ui, plan, v);
+        last_seen_rows(ui, plan, v);
+    }
 }
 
 /// The drift from wind and current.
@@ -278,10 +281,15 @@ pub(super) fn sweep_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, right: f32) {
     ui.label("");
     let mut set = false;
     ui.horizontal(|ui| {
-        let Some(m) = width.and_then(|w| spacing_for(w, *coverage)).filter(|m| *m >= MIN_SPACING) else {
+        let Some(m) = width.and_then(|w| spacing_for(w, *coverage)) else {
             ui.weak(tr!("Needs the sweep width"));
             return;
         };
+        if m < MIN_SPACING {
+            let least = units.format(Quantity::Short, MIN_SPACING, 1);
+            ui.weak(tr!("The spacing would be under {least}", least));
+            return;
+        }
         let text = rich(ui, &bold(&units.format(Quantity::Short, m, 1)));
         ui.label(text);
         if ui.button(tr!("Set spacing")).clicked() {
@@ -383,7 +391,7 @@ fn measure_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
 
 /// The center worked out: where the thing will be when the search starts (docs/search-patterns.md).
 fn last_seen_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey) {
-    let Some(now) = plan.last_seen(v.id).filter(|_| has_center(v)).cloned() else {
+    let Some(now) = plan.last_seen(v.id).cloned() else {
         return;
     };
     ui.weak(tr!("where a drifting thing was seen" => "Last seen"));
@@ -489,6 +497,35 @@ mod tests {
         h.click("From sweep width", draw);
         h.idle(draw);
         assert!(!h.shows("Needs the sweep width") && h.plan.survey_of(id).is_some());
+    }
+
+    #[test]
+    fn a_spacing_too_small_to_fly_says_so() {
+        let (mut h, _) = hand(|v| (v.settings.pattern, v.settings.speed) = (SurveyPattern::Square, 10.0));
+        let mut panel = ElementsPanel::default();
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| {
+            let sweep = Some((Some(1.0), 5.0));
+            Working { sweep, ..Working::default() }.keep(ui, &p.surveys()[0]);
+            elements_ui::tests::draw(&mut panel, ui, p);
+        };
+        h.idle(draw);
+        assert!(h.shows("The spacing would be under 0.5 m") && !h.shows("Needs the sweep width") && !h.shows("Set spacing"));
+    }
+
+    #[test]
+    fn a_center_is_moved_only_when_there_is_one() {
+        for corners in [2, 3] {
+            let (mut h, _) = hand(|v| {
+                v.circle = None;
+                v.area = [[41.86, -87.6], [41.87, -87.6], [41.87, -87.58]][..corners].to_vec();
+                v.settings.pattern = SurveyPattern::Sector;
+            });
+            let mut panel = ElementsPanel::default();
+            let draw = &mut |ui: &mut Ui, p: &mut Plan| elements_ui::tests::draw(&mut panel, ui, p);
+            h.idle(draw);
+            assert!(h.shows("Wind and current"));
+            assert_eq!((h.shows("Last seen"), h.shows("Late start")), (corners > 2, corners > 2));
+        }
     }
 
     #[test]

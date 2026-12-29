@@ -1686,6 +1686,9 @@ msgstr "所选载具的任务，从载具读取"
 msgid "The selected vehicle's rally points, as read from it"
 msgstr "所选载具的集结点，从载具读取"
 
+msgid "The spacing would be under {least}"
+msgstr "间距会小于 {least}"
+
 msgid "The speed the obstructed stretches are timed at"
 msgstr "计算受阻路段时间所用的速度"
 
