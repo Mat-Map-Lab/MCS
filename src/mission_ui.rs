@@ -311,6 +311,7 @@ fn save_dialog(what: Save, plan: Option<&Path>) -> Ask {
         Save::Plan => tr!("MCS mission"),
         Save::Qgc => tr!("QGroundControl plan"),
         Save::Kml => "Google Earth",
+        Save::GeoJson => "GeoJSON",
         Save::List(_) | Save::Set => tr!("Waypoint files"),
     };
     FileDialog::new()
@@ -1366,6 +1367,7 @@ mod tests {
         assert_eq!(done(Save::Plan, false), [false; 3]);
         assert_eq!(done(Save::Qgc, false), [true, true, false]);
         assert_eq!(done(Save::Kml, false), [true, true, false]);
+        assert_eq!(done(Save::GeoJson, false), [true, true, false]);
     }
 
     /// PX4's mission has no home, and ArduPilot's is 0, 0 before it has a position.

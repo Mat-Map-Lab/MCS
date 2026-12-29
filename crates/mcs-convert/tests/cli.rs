@@ -51,9 +51,13 @@ fn qgc_plan_and_kml_out() {
     assert!(plan.contains("\"firmwareType\": 12") && plan.contains("\"vehicleType\": 2"), "{plan}");
     let o = run(&d, &["out.plan", "fence.kml", "--only", "fence"]);
     assert!(o.status.success(), "{}", text(&o.stderr));
-    let o = run(&d, &["fence.kml", "fence.fence", "--kml-as", "inclusion"]);
+    let o = run(&d, &["out.plan", "fence.geojson", "--only", "fence"]);
     assert!(o.status.success(), "{}", text(&o.stderr));
-    assert_eq!(std::fs::read_to_string(d.join("fence.fence")).unwrap().matches("\t5001\t").count(), 3);
+    for from in ["fence.kml", "fence.geojson"] {
+        let o = run(&d, &[from, "fence.fence", "--kml-as", "inclusion", "--force"]);
+        assert!(o.status.success(), "{}", text(&o.stderr));
+        assert_eq!(std::fs::read_to_string(d.join("fence.fence")).unwrap().matches("\t5001\t").count(), 3, "{from}");
+    }
     let _ = std::fs::remove_dir_all(d);
 }
 
@@ -166,8 +170,8 @@ fn refuses_to_overwrite_and_explains_bad_input() {
     assert!(run(&d, &["all.waypoints", "a.mission", "--force"]).status.success());
     let o = run(&d, &["all.waypoints", "a.xyz"]);
     assert!(text(&o.stderr).contains("unknown output format"));
-    let o = run(&d, &["all.waypoints", "a.geojson"]);
-    assert!(text(&o.stderr).contains("read, not written") && !d.join("a.geojson").exists());
+    let o = run(&d, &["all.waypoints", "a.gpx"]);
+    assert!(text(&o.stderr).contains("read, not written") && !d.join("a.gpx").exists());
     let o = run(&d, &["all.waypoints", "a.kmz"]);
     assert!(text(&o.stderr).contains("write a .kml") && !d.join("a.kmz").exists());
     let o = run(&d, &["all.waypoints", "a.mission", "--only", "boats"]);

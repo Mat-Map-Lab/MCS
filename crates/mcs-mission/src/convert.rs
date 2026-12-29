@@ -21,7 +21,7 @@ pub enum Format {
     Qgc,
     /// Google Earth `.kml` (read: `.kmz` too).
     Kml,
-    /// `.geojson` / `.json`, only read.
+    /// `.geojson` / `.json`.
     GeoJson,
     /// `.gpx`, from GPS receivers; only read.
     Gpx,
@@ -264,7 +264,8 @@ pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, gene
         Format::Mission => (missionfile::write(p, generator)?, Vec::new()),
         Format::Qgc => missionfile::export(p, ExportFormat::Qgc, name, vehicle),
         Format::Kml => missionfile::export(p, ExportFormat::Kml, name, vehicle),
-        Format::GeoJson | Format::Shapefile | Format::Gpx => return Err(format!("a {} file is read, not written: write a .kml", format.name())),
+        Format::GeoJson => missionfile::export(p, ExportFormat::GeoJson, name, vehicle),
+        Format::Shapefile | Format::Gpx => return Err(format!("a {} file is read, not written: write a .kml or .geojson", format.name())),
         Format::Waypoints(kind) => {
             let mut warn = Vec::new();
             let others = [

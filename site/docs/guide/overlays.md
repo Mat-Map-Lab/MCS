@@ -46,7 +46,11 @@ can't be dragged: use the 2D map.
 
 ## Use it in another program
 
-Export the mission as `.kml` ([File menu](/guide/missions#save-open-and-import-files)). Each overlay is a folder in it, with its shapes, heights and color.
+Export the mission as `.kml` or `.geojson` ([File menu](/guide/missions#save-open-and-import-files)). The overlays are
+in it, beside the waypoints, fence and rally points.
+
+- In a `.kml`, each overlay is a folder, with its shapes, heights and color.
+- In a `.geojson`, each shape says in `layer` which overlay it is from. Heights and colors aren't in it.
 
 ## Change the overlay
 

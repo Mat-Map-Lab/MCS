@@ -2,10 +2,11 @@
 //! latitude, in degrees of WGS 84 (3.1.1, 4), or as a "crs" of the 2008 format says. A ring's way round is not checked: "parsers SHOULD NOT
 //! reject Polygons that do not follow the right-hand rule" (3.1.6).
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::{System, elsewhere, line, name_rank, open, point, polygon};
-use crate::kml::{LatLon, Shape};
+use crate::kml::{AltitudeMode, LatLon, Shape, layers, name_of as shape_name};
+use crate::missionfile::PlanFile;
 
 pub(super) fn parse(text: &str) -> Result<Vec<Shape>, String> {
     let v: Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| format!("not a GeoJSON file: {e}"))?;
@@ -121,9 +122,131 @@ fn rings(name: &str, v: &Value, system: System) -> Result<Option<Shape>, String>
     Ok(Some(polygon(name, outer, all.flatten().collect())))
 }
 
+/// The plan as GeoJSON, with what the format couldn't hold: the shapes a `.kml` file has, each a feature with
+/// its name and its list or overlay (`layer`). Altitudes would be "above or below the WGS 84 reference
+/// ellipsoid" (4), and an overlay's are above the sea or the ground: they are left out. A line across the
+/// 180th meridian isn't cut there (3.1.9 asks for it).
+pub(crate) fn write(plan: &PlanFile) -> (String, Vec<String>) {
+    let mut features = Vec::new();
+    for l in layers(plan) {
+        for (_, s) in &l.shapes {
+            if let Some(geometry) = geometry(s) {
+                let properties = json!({ "name": shape_name(s), "layer": l.name });
+                features.push(json!({ "type": "Feature", "properties": properties, "geometry": geometry }).to_string());
+            }
+        }
+    }
+    let raised = |s: &Shape| {
+        let (Shape::Polygon { altitude_mode, .. } | Shape::Line { altitude_mode, .. } | Shape::Point { altitude_mode, .. }) = s;
+        *altitude_mode != AltitudeMode::ClampToGround
+    };
+    let mut warn = Vec::new();
+    if !plan.overlays.is_empty() {
+        warn.push("Overlays' colors aren't in the .geojson file.".into());
+    }
+    if plan.overlays.iter().flat_map(|o| &o.shapes).any(raised) {
+        warn.push("Overlays' heights aren't in the .geojson file.".into());
+    }
+    let text = format!("{{\"type\":\"FeatureCollection\",\"features\":[\n{}\n]}}\n", features.join(",\n"));
+    (text, warn)
+}
+
+/// None: too few points to be one yet (3.1.4, 3.1.6).
+fn geometry(s: &Shape) -> Option<Value> {
+    let place = |p: &LatLon| [mcs_geo::wrap_lon(p[1]), p[0]];
+    let (kind, coordinates) = match s {
+        Shape::Polygon { outer, holes, .. } if outer.len() >= 3 => {
+            // "Exterior rings are counterclockwise, and holes are clockwise", closed by the first point (3.1.6).
+            let ring = |r: &Vec<LatLon>, left: bool| {
+                let mut r: Vec<_> = r.iter().map(place).collect();
+                if is_counterclockwise(&r) != left {
+                    r.reverse();
+                }
+                r.extend(r.first().copied());
+                r
+            };
+            let holes = holes.iter().filter(|h| h.len() >= 3).map(|h| ring(h, false));
+            ("Polygon", json!(std::iter::once(ring(outer, true)).chain(holes).collect::<Vec<_>>()))
+        }
+        Shape::Line { points, .. } if points.len() >= 2 => ("LineString", json!(points.iter().map(place).collect::<Vec<_>>())),
+        Shape::Point { lat, lon, .. } => ("Point", json!(place(&[*lat, *lon]))),
+        _ => return None,
+    };
+    Some(json!({ "type": kind, "coordinates": coordinates }))
+}
+
+/// Of a ring as [longitude, latitude].
+fn is_counterclockwise(ring: &[[f64; 2]]) -> bool {
+    let Some(&[x0, y0]) = ring.first() else { return true };
+    let near = |p: &[f64; 2]| [mcs_geo::unwrap_lon(x0, p[0]) - x0, p[1] - y0];
+    let next = ring.iter().cycle().skip(1);
+    let twice: f64 = ring
+        .iter()
+        .zip(next)
+        .map(|(a, b)| (near(a), near(b)))
+        .map(|(a, b)| a[0] * b[1] - b[0] * a[1])
+        .sum();
+    twice >= 0.0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::missionfile::MapOverlay;
+
+    #[test]
+    fn a_written_plan_reads_back_and_goes_round_as_the_standard_says() {
+        let area = |outer: &[LatLon], holes: Vec<Vec<LatLon>>, altitude_mode| Shape::Polygon {
+            name: "A \"1\"".into(),
+            outer: outer.to_vec(),
+            holes,
+            outer_alts: vec![5.0; outer.len()],
+            hole_alts: Vec::new(),
+            altitude_mode,
+        };
+        // Counterclockwise, also across the 180th meridian; its hole is clockwise.
+        let left = [[1.0, 179.0], [1.0, -179.0], [3.0, -179.0], [3.0, 179.0]];
+        let right: Vec<_> = left.into_iter().rev().collect();
+        let small = vec![[1.5, 179.5], [1.5, 179.8], [1.8, 179.8]];
+        let unfinished = Shape::Line {
+            name: String::new(),
+            points: vec![[1.0, 1.0]],
+            alts: Vec::new(),
+            altitude_mode: AltitudeMode::ClampToGround,
+        };
+        let overlay = MapOverlay {
+            id: 1,
+            name: "Farm".into(),
+            file: String::new(),
+            color: "#00e5ff".into(),
+            visible: true,
+            shapes: vec![
+                area(&left, vec![small.clone()], AltitudeMode::ClampToGround),
+                area(&right, Vec::new(), AltitudeMode::ClampToGround),
+                unfinished,
+            ],
+        };
+        let mut plan = PlanFile {
+            overlays: vec![overlay],
+            ..Default::default()
+        };
+        let (text, warn) = write(&plan);
+        assert_eq!(warn.len(), 1, "{warn:?}");
+        let v: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(v["features"].as_array().unwrap().len(), 2, "one isn't a line yet");
+        assert_eq!(v["features"][0]["properties"], json!({ "name": "A \"1\"", "layer": "Farm" }));
+        assert_eq!(v["features"][0]["geometry"]["coordinates"][0][0], json!([179.0, 1.0]));
+        for f in 0..2 {
+            let ring = v["features"][f]["geometry"]["coordinates"][0].as_array().unwrap();
+            assert_eq!((ring.len(), ring.first()), (5, ring.last()));
+        }
+        let read = parse(&text).unwrap();
+        let hole: Vec<_> = small.into_iter().rev().collect();
+        assert_eq!(read, [polygon("A \"1\"", left.to_vec(), vec![hole]), polygon("A \"1\"", left.to_vec(), vec![])]);
+        plan.overlays[0].shapes = vec![area(&left, Vec::new(), AltitudeMode::Absolute)];
+        assert!(write(&plan).1.iter().any(|w| w.contains("heights")));
+        assert!(parse(&write(&PlanFile::default()).0).unwrap().is_empty());
+    }
 
     #[test]
     fn every_kind_of_shape_is_read_longitude_first() {

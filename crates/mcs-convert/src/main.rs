@@ -26,7 +26,7 @@ Formats (by extension; --from / --to override):
   fence      .fence     QGC WPL 110, the geofence
   rally      .rally     QGC WPL 110, the rally points
   kml        .kml .kmz  Google Earth (input: see --kml-as)
-  (input only) .geojson .json  GeoJSON (see --kml-as)
+  geojson    .geojson .json  GeoJSON (input: see --kml-as)
   (input only) .shp .zip  shapefile, with its .prj; WGS 84, also UTM (see --kml-as)
   (input only) .gpx       tracks, routes and points of a GPS receiver (see --kml-as)
   (input only) .bin .log  DataFlash log: the mission as the vehicle stored it
@@ -75,7 +75,7 @@ fn format_named(s: &str) -> Result<Format, String> {
         "waypoints" => Format::Waypoints(MissionKind::Mission),
         "fence" => Format::Waypoints(MissionKind::Fence),
         "rally" => Format::Waypoints(MissionKind::Rally),
-        _ => return Err(format!("unknown format {s:?}: mission, plan, waypoints, fence, rally or kml")),
+        _ => return Err(format!("unknown format {s:?}: mission, plan, waypoints, fence, rally, kml or geojson")),
     })
 }
 

@@ -116,6 +116,7 @@ impl App {
                 ui.separator();
                 item(ui, idle, tr!("QGroundControl plan (.plan)…"), "", FileAct::Export(Save::Qgc));
                 item(ui, idle, tr!("Google Earth (.kml)…"), "", FileAct::Export(Save::Kml));
+                item(ui, idle, "GeoJSON (.geojson)…", "", FileAct::Export(Save::GeoJson));
             });
             if edition() != Edition::Planner {
                 ui.separator();

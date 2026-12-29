@@ -92,6 +92,11 @@ fn name_rank(field: &str) -> Option<u8> {
     if field == "name" { Some(0) } else { field.ends_with("name").then_some(1) }
 }
 
+/// The plan as a `.geojson` file, and what it couldn't hold.
+pub(crate) fn write_geojson(plan: &crate::missionfile::PlanFile) -> (String, Vec<String>) {
+    geojson::write(plan)
+}
+
 /// Every polygon, line and point in a file of a format that has shapes ([`Format::has_shapes`]).
 pub fn read(format: Format, bytes: &[u8], beside: &Beside) -> Result<Vec<Shape>, String> {
     let shapes = match format {

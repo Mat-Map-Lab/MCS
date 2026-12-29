@@ -162,7 +162,7 @@ crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/mav_cmd.rs, mav_frame.rs   MAVLink's command and frame numbers, under its names
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
                         the plan written as .kml (export)
-  src/gis.rs, gis/      shapes from GeoJSON, shapefiles and GPX (WGS 84 only); every file with shapes is read through it
+  src/gis.rs, gis/      shapes from GeoJSON, shapefiles and GPX (WGS 84 only), the plan written as GeoJSON; every file with shapes is read through it
                         (why it is so: docs/gis-files.md)
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
                         MAVLink command is tested in mcs-vehicle, which has the dialect)

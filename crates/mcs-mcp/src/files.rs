@@ -214,7 +214,7 @@ pub struct Convert {
 
 pub fn convert(a: &Convert, vehicle: Option<u8>) -> Result<Value, String> {
     absolute(&a.to)?;
-    let format = Format::of(&a.to).ok_or("to: the file's name must end in .mission, .plan, .waypoints, .fence, .rally or .kml.")?;
+    let format = Format::of(&a.to).ok_or("to: the file's name must end in .mission, .plan, .waypoints, .fence, .rally, .kml or .geojson.")?;
     if a.to.extension().is_some_and(|e| e.eq_ignore_ascii_case("kmz")) {
         return Err("to: a .kmz file can't be written, a .kml can.".into());
     }
@@ -263,12 +263,22 @@ pub fn convert(a: &Convert, vehicle: Option<u8>) -> Result<Value, String> {
     lost.extend(more);
     let written = |k: MissionKind| written(&plan, format, k);
     let mission = written(MissionKind::Mission);
-    if format == Format::Kml {
+    let shapes = match format {
+        Format::Kml => Some(".kml"),
+        Format::GeoJson => Some(".geojson"),
+        _ => None,
+    };
+    if let Some(ending) = shapes {
         if !plan.mission.is_empty() || !plan.rally.is_empty() {
-            lost.push("Altitudes, what they are measured from, and the commands' own values aren't in the .kml file: it shows positions only.".into());
+            lost.push(format!(
+                "Altitudes, what they are measured from, and the commands' own values aren't in the {ending} file: it shows positions only."
+            ));
         }
         if mission < plan.mission.len() {
-            lost.push(format!("{} commands without a position aren't in the .kml file.", plan.mission.len() - mission));
+            lost.push(format!(
+                "{} commands without a position aren't in the {ending} file.",
+                plan.mission.len() - mission
+            ));
         }
     }
     Ok(json!({
@@ -288,7 +298,7 @@ fn written(plan: &PlanFile, format: Format, k: MissionKind) -> usize {
     let holds = |it: &MissionItem| match (format, k) {
         (Format::Waypoints(of), _) => of == k,
         // A point on the map each.
-        (Format::Kml, MissionKind::Mission) => command(it.command).is_some() && has_position(it),
+        (Format::Kml | Format::GeoJson, MissionKind::Mission) => command(it.command).is_some() && has_position(it),
         // It has no return point.
         (Format::Qgc, MissionKind::Fence) => is_vertex(it.command) || is_circle(it.command),
         _ => true,

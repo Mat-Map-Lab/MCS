@@ -35,7 +35,8 @@ Name the file you have, then the file you want. The endings say which formats th
 | `.plan` (QGroundControl)                           | Yes             | Yes. Add `--vehicle copter`, `rover` or `sub` if it isn't for a plane, and `--px4` for PX4 |
 | `.waypoints`, `.fence`, `.rally` (Mission Planner) | Yes             | Yes, one list in each file. Add `--split` to write all three                               |
 | `.kml` (Google Earth)                              | Yes, `.kmz` too | Yes                                                                                        |
-| `.geojson`, `.shp`, `.zip` (GIS programs)          | Yes, in WGS 84  | No                                                                                         |
+| `.geojson` (GIS programs)                          | Yes, in WGS 84  | Yes                                                                                        |
+| `.shp`, `.zip` (GIS programs)                      | Yes, in WGS 84  | No                                                                                         |
 | `.gpx` (GPS receivers)                             | Yes             | No                                                                                         |
 | `.bin`, `.log`, `.tlog` (flight logs)              | Yes             | No                                                                                         |
 

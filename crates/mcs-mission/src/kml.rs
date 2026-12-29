@@ -225,41 +225,24 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// "lon,lat" pairs, KML's order (clamped to the ground: a mission's altitudes are relative to
-/// home or terrain, which KML can't say).
-fn coords(points: &[(f64, f64)]) -> String {
-    points.iter().map(|(lat, lon)| format!("{lon},{lat}")).collect::<Vec<_>>().join(" ")
-}
-
 fn placemark(name: &str, style: &str, geometry: &str) -> String {
     format!("<Placemark><name>{}</name><styleUrl>#{style}</styleUrl>{geometry}</Placemark>\n", esc(name))
 }
 
-fn polygon(ring: &[(f64, f64)]) -> String {
-    let mut closed = ring.to_vec();
-    if let Some(&first) = ring.first() {
-        closed.push(first);
-    }
-    format!(
-        "<Polygon><outerBoundaryIs><LinearRing><coordinates>{}</coordinates></LinearRing></outerBoundaryIs></Polygon>",
-        coords(&closed)
-    )
-}
-
-/// A circle as a 72-sided ring (KML has no circle), on a flat local frame (fine for a fence).
-fn circle(lat: f64, lon: f64, radius_m: f64) -> Vec<(f64, f64)> {
+/// A circle as a 72-sided ring (KML and GeoJSON have no circle), on a flat local frame (fine for a fence).
+fn circle(lat: f64, lon: f64, radius_m: f64) -> Vec<LatLon> {
     (0..72)
         .map(|k| {
             let a = (k as f64) * 5.0_f64.to_radians();
-            (
+            [
                 lat + radius_m * a.cos() / EQUATOR_M_PER_DEG,
                 lon + radius_m * a.sin() / (EQUATOR_M_PER_DEG * lat.to_radians().cos()),
-            )
+            ]
         })
         .collect()
 }
 
-/// An overlay's shape, at its own altitudes: read back, it is the same.
+/// A shape, at its own altitudes: read back, it is the same.
 fn geometry(s: &Shape) -> String {
     let mode = |m: &AltitudeMode| match m {
         AltitudeMode::ClampToGround => "",
@@ -303,7 +286,11 @@ fn geometry(s: &Shape) -> String {
         }
         Shape::Point {
             lat, lon, alt, altitude_mode, ..
-        } => format!("<Point>{}{}</Point>", mode(altitude_mode), all(&[[*lat, *lon]], &[*alt], false)),
+        } => format!(
+            "<Point>{}{}</Point>",
+            mode(altitude_mode),
+            all(&[[*lat, *lon]], if *alt == 0.0 { &[] } else { std::slice::from_ref(alt) }, false)
+        ),
     }
 }
 
@@ -319,97 +306,122 @@ fn style(id: &str, color: &str) -> String {
     )
 }
 
-/// The plan as a `.kml` file: the mission's path and waypoints, fence polygons and circles,
-/// rally points, each list in its folder, clamped to the ground; and the overlays, a folder each, as they
-/// are. Parameters aren't in it.
-pub fn write(plan: &crate::missionfile::PlanFile, name: &str) -> String {
+/// A list of the plan, or an overlay, as shapes.
+pub(crate) struct Layer {
+    pub name: String,
+    /// The name of its style, and the shape.
+    pub shapes: Vec<(String, Shape)>,
+}
+
+/// What a file of shapes has of a plan: the mission's path and waypoints, fence polygons and circles, rally
+/// points, on the ground (their altitudes are relative to home or terrain, which such a file can't say); then
+/// the overlays, as they are.
+pub(crate) fn layers(plan: &crate::missionfile::PlanFile) -> Vec<Layer> {
     use crate::mission_commands::command;
     let positional = |it: &crate::MissionItem| command(it.command).is_some_and(|c| c.has_location) && (it.x != 0.0 || it.y != 0.0);
+    let altitude_mode = AltitudeMode::ClampToGround;
+    let dot = |name: String, it: &crate::MissionItem| Shape::Point {
+        name,
+        lat: it.x,
+        lon: it.y,
+        alt: 0.0,
+        altitude_mode,
+    };
+    let area = |name: &str, outer: Vec<LatLon>| Shape::Polygon {
+        name: name.into(),
+        outer,
+        holes: Vec::new(),
+        outer_alts: Vec::new(),
+        hole_alts: Vec::new(),
+        altitude_mode,
+    };
+
+    let mut mission = Vec::new();
+    let mut path = Vec::new();
+    if let Some(h) = &plan.home {
+        path.push([h.item.x, h.item.y]);
+        mission.push(dot("Home".into(), &h.item));
+    }
+    for (i, r) in plan.mission.iter().enumerate().filter(|(_, r)| positional(&r.item)) {
+        path.push([r.item.x, r.item.y]);
+        let label = command(r.item.command).map(|c| c.name).unwrap_or("item");
+        mission.push(dot(format!("{} {label}", i + 1), &r.item));
+    }
+    if path.len() > 1 {
+        mission.push(Shape::Line {
+            name: "Path".into(),
+            points: path,
+            alts: Vec::new(),
+            altitude_mode,
+        });
+    }
+
+    let mut fence = Vec::new();
+    let f: Vec<&crate::MissionItem> = plan.fence.iter().map(|r| &r.item).collect();
+    let mut i = 0;
+    while let Some(&it) = f.get(i) {
+        let out = matches!(it.command, 5002 | 5004);
+        let style = if out { "exclusion" } else { "fence" };
+        i += 1;
+        let shape = match it.command {
+            5001 | 5002 => {
+                let n = (it.param1 as usize).max(1);
+                let ring: Vec<LatLon> = f
+                    .iter()
+                    .skip(i - 1)
+                    .take(n)
+                    .take_while(|v| v.command == it.command)
+                    .map(|v| [v.x, v.y])
+                    .collect();
+                i += ring.len().saturating_sub(1);
+                area(if out { "Exclusion polygon" } else { "Inclusion polygon" }, ring)
+            }
+            5003 | 5004 => area(if out { "Exclusion circle" } else { "Inclusion circle" }, circle(it.x, it.y, it.param1)),
+            _ => dot("Return point".into(), it),
+        };
+        fence.push((style.into(), shape));
+    }
+    let rally = plan.rally.iter().enumerate();
+    let rally = rally.map(|(k, r)| ("rally".into(), dot(format!("Rally {}", k + 1), &r.item)));
+
+    let layer = |name: &str, shapes| Layer { name: name.into(), shapes };
+    let mut all = vec![
+        layer("Mission", mission.into_iter().map(|s| ("mission".into(), s)).collect()),
+        layer("Fence", fence),
+        layer("Rally points", rally.collect()),
+    ];
+    let drawn = |o: &crate::missionfile::MapOverlay| {
+        let style = overlay_style(o.id);
+        layer(&o.name, o.shapes.iter().map(|s| (style.clone(), s.clone())).collect())
+    };
+    all.extend(plan.overlays.iter().map(drawn));
+    all
+}
+
+fn overlay_style(id: u32) -> String {
+    format!("overlay{id}")
+}
+
+pub(crate) fn name_of(s: &Shape) -> &str {
+    match s {
+        Shape::Polygon { name, .. } | Shape::Line { name, .. } | Shape::Point { name, .. } => name,
+    }
+}
+
+/// The plan as a `.kml` file: each of its [`layers`] in a folder. Parameters aren't in it.
+pub fn write(plan: &crate::missionfile::PlanFile, name: &str) -> String {
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n<Document>\n");
     out += &format!("<name>{}</name>\n", esc(name));
     for (id, color) in [("mission", "ff00ffff"), ("fence", "ff00ff00"), ("exclusion", "ff0000ff"), ("rally", "ffff00ff")] {
         out += &style(id, color);
     }
     for o in &plan.overlays {
-        out += &style(&format!("overlay{}", o.id), &color(&o.color).unwrap_or_else(|| "ffffff00".into()));
+        out += &style(&overlay_style(o.id), &color(&o.color).unwrap_or_else(|| "ffffff00".into()));
     }
-
-    out += "<Folder><name>Mission</name>\n";
-    let mut path = Vec::new();
-    if let Some(h) = &plan.home {
-        path.push((h.item.x, h.item.y));
-        out += &placemark(
-            "Home",
-            "mission",
-            &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(h.item.x, h.item.y)])),
-        );
-    }
-    for (i, r) in plan.mission.iter().enumerate() {
-        if !positional(&r.item) {
-            continue;
-        }
-        path.push((r.item.x, r.item.y));
-        let label = command(r.item.command).map(|c| c.name).unwrap_or("item");
-        out += &placemark(
-            &format!("{} {label}", i + 1),
-            "mission",
-            &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])),
-        );
-    }
-    if path.len() > 1 {
-        out += &placemark(
-            "Path",
-            "mission",
-            &format!(
-                "<LineString><tessellate>1</tessellate><coordinates>{}</coordinates></LineString>",
-                coords(&path)
-            ),
-        );
-    }
-    out += "</Folder>\n<Folder><name>Fence</name>\n";
-    let f: Vec<&crate::MissionItem> = plan.fence.iter().map(|r| &r.item).collect();
-    let mut i = 0;
-    while let Some(&it) = f.get(i) {
-        let style = if matches!(it.command, 5002 | 5004) { "exclusion" } else { "fence" };
-        match it.command {
-            5001 | 5002 => {
-                let n = (it.param1 as usize).max(1);
-                let ring: Vec<(f64, f64)> = f.iter().skip(i).take(n).take_while(|v| v.command == it.command).map(|v| (v.x, v.y)).collect();
-                i += ring.len().max(1);
-                out += &placemark(if style == "fence" { "Inclusion polygon" } else { "Exclusion polygon" }, style, &polygon(&ring));
-            }
-            5003 | 5004 => {
-                i += 1;
-                out += &placemark(
-                    if style == "fence" { "Inclusion circle" } else { "Exclusion circle" },
-                    style,
-                    &polygon(&circle(it.x, it.y, it.param1)),
-                );
-            }
-            _ => {
-                i += 1;
-                out += &placemark(
-                    "Return point",
-                    "fence",
-                    &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(it.x, it.y)])),
-                );
-            }
-        }
-    }
-    out += "</Folder>\n<Folder><name>Rally points</name>\n";
-    for (k, r) in plan.rally.iter().enumerate() {
-        out += &placemark(
-            &format!("Rally {}", k + 1),
-            "rally",
-            &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])),
-        );
-    }
-    out += "</Folder>\n";
-    for o in &plan.overlays {
-        out += &format!("<Folder><name>{}</name>\n", esc(&o.name));
-        for s in &o.shapes {
-            let (Shape::Polygon { name, .. } | Shape::Line { name, .. } | Shape::Point { name, .. }) = s;
-            out += &placemark(name, &format!("overlay{}", o.id), &geometry(s));
+    for l in layers(plan) {
+        out += &format!("<Folder><name>{}</name>\n", esc(&l.name));
+        for (style, s) in &l.shapes {
+            out += &placemark(name_of(s), style, &geometry(s));
         }
         out += "</Folder>\n";
     }

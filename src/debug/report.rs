@@ -404,7 +404,9 @@ fn without_paths(s: &str) -> String {
 }
 
 /// Files of MCS's own that a line may name.
-const FILES: [&str; 12] = ["bin", "exe", "json", "kml", "log", "mission", "part", "rs", "tlog", "toml", "txt", "ulg"];
+const FILES: [&str; 13] = [
+    "bin", "exe", "geojson", "json", "kml", "log", "mission", "part", "rs", "tlog", "toml", "txt", "ulg",
+];
 
 fn clean_word(word: &str) -> String {
     let edge = |c: char| !c.is_alphanumeric() && c != ':';

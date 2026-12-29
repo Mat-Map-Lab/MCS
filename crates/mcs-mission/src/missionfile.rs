@@ -574,6 +574,8 @@ pub enum ExportFormat {
     Qgc,
     /// Google Earth `.kml`.
     Kml,
+    /// `.geojson`, for GIS programs.
+    GeoJson,
 }
 
 /// The plan as a file of `format`, and what that format couldn't hold. `name` is the plan's
@@ -581,15 +583,20 @@ pub enum ExportFormat {
 pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate::qgcplan::QgcVehicle) -> (String, Vec<String>) {
     match format {
         ExportFormat::Qgc => crate::qgcplan::write(plan, vehicle),
-        ExportFormat::Kml => {
-            let mut warn = Vec::new();
+        ExportFormat::Kml | ExportFormat::GeoJson => {
+            let (text, mut warn, ending) = if format == ExportFormat::Kml {
+                (crate::kml::write(plan, name), Vec::new(), ".kml")
+            } else {
+                let (text, warn) = crate::gis::write_geojson(plan);
+                (text, warn, ".geojson")
+            };
             if !plan.gcs.points.is_empty() {
-                warn.push("Ground stations (Antenna LOS) aren't in the .kml file.".into());
+                warn.push(format!("Ground stations (Antenna LOS) aren't in the {ending} file."));
             }
             if !plan.runways.is_empty() {
-                warn.push("Runways aren't in the .kml file.".into());
+                warn.push(format!("Runways aren't in the {ending} file."));
             }
-            (crate::kml::write(plan, name), warn)
+            (text, warn)
         }
     }
 }
@@ -975,7 +982,7 @@ mod tests {
             px4: false,
         };
         let p = sample();
-        for format in [ExportFormat::Qgc, ExportFormat::Kml] {
+        for format in [ExportFormat::Qgc, ExportFormat::Kml, ExportFormat::GeoJson] {
             let (_, warn) = export(&p, format, "x", PLANE);
             assert!(warn.iter().any(|w| w.starts_with("Ground stations")), "{format:?}: {warn:?}");
         }

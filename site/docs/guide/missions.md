@@ -509,7 +509,7 @@ says when it has unsaved changes.
 | **Save mission** (Ctrl+S)             | Saves everything in one `.mission` file: commands, fence, rally points, surveys, runways, ground stations, overlays and locks     |
 | **Save mission as…** (Ctrl+Shift+S)   | The same, in another file                                                                                                        |
 | **Import into mission…** (Ctrl+I)     | Adds parts of another file to this mission                                                                                       |
-| **Export**                            | Saves for another program: one list as `.waypoints`, a Mission Planner set, a QGroundControl `.plan`, or `.kml` for Google Earth |
+| **Export**                            | Saves for another program: one list as `.waypoints`, a Mission Planner set, a QGroundControl `.plan`, `.kml` for Google Earth, or `.geojson` for GIS programs |
 
 New and Open ask first if there are unsaved changes.
 

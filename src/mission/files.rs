@@ -171,6 +171,7 @@ pub enum Save {
     Set,
     Qgc,
     Kml,
+    GeoJson,
 }
 
 /// The name offered for a copy beside a mission's file: "field copy.mission".
@@ -236,6 +237,7 @@ impl Save {
             Self::List(_) | Self::Set => "waypoints",
             Self::Qgc => "plan",
             Self::Kml => "kml",
+            Self::GeoJson => "geojson",
         }
     }
 
@@ -284,6 +286,7 @@ impl Save {
             Self::Plan => whole(Format::Mission)?,
             Self::Qgc => whole(Format::Qgc)?,
             Self::Kml => whole(Format::Kml)?,
+            Self::GeoJson => whole(Format::GeoJson)?,
             Self::List(k) => (convert::list_as_waypoints(plan, k), convert::waypoints_losses(plan, &[k])),
             Self::Set => {
                 for (k, path) in KINDS.into_iter().zip(self.paths(path)) {

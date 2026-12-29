@@ -33,7 +33,11 @@ it from there. Showing GIS layers for their own sake and keeping records of a fl
 - **Shapes can be drawn and changed too** (`crates/mcs-planner/src/plan/drawn.rs`), into any overlay. That is in
   scope because a survey or a fence can be made from one. Colors for each shape, labels and measuring aren't.
 - **An overlay holds only what KML and GeoJSON can**: polygons, lines and points, so the two stay interchangeable.
-  **File > Export** to `.kml` writes each overlay in a folder of its own, and it reads back the same.
+  **File > Export** to `.kml` and `.geojson` writes them, with the mission, fence and rally points, from one list
+  (`layers` in `crates/mcs-mission/src/kml.rs`). In a `.kml` each overlay is a folder, and reads back the same. In a
+  `.geojson` each shape has a `layer`; rings go round as RFC 7946, 3.1.6 says, so corners may come back in the other
+  order. It has no colors, and no heights: they would be above the ellipsoid (4), and ours are above the sea or
+  the ground. Shapes across the 180th meridian aren't cut there, as 3.1.9 asks.
   No circles: neither format has them (GeoJSON: RFC 7946, 1.4). Other programs write one as a polygon of many
   corners, which is read as that.
 - **Simplify** (`src/mission/simplify_ui.rs`) is for overlays and surveys, not for fences: leaving out a corner can
