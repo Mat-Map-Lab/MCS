@@ -2,6 +2,7 @@
 //! own selection, and what goes with them. No UI here. Rules as the app's src/mission/planStore.ts
 //! and catalog.ts.
 
+mod area_ground;
 mod elements;
 mod hand;
 mod history;
@@ -29,6 +30,7 @@ use hand::Hand;
 use history::{History, Origin, Step};
 
 pub use crate::geo::PathPoint;
+pub use area_ground::AreaGround;
 pub use elements::Element;
 pub use hand::{Drawing, Tool};
 pub use import::{Parts, ShapeAs, ShapesTaken, Take};
@@ -242,6 +244,7 @@ pub struct Plan {
     edits: u64,
     /// Home was put somewhere without an altitude: it is to get the ground's.
     pub home_needs_ground: bool,
+    asked_ground: area_ground::AskedGround,
     /// The vehicle family planned for.
     pub family: u8,
     /// The connected plane's WP_LOITER_RAD, once read.
@@ -288,6 +291,7 @@ impl Default for Plan {
             unsaved: false,
             edits: 0,
             home_needs_ground: false,
+            asked_ground: Default::default(),
             family: catalog::PLANE,
             loiter_rad: None,
             made_for: None,

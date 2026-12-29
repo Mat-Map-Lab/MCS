@@ -7,6 +7,7 @@
 //! `mcs_vehicle::mission`.
 
 pub mod convert;
+pub mod gis;
 pub mod kml;
 pub mod mission_commands;
 pub mod missionfile;

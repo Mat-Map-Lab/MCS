@@ -23,7 +23,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-util`              | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle)                                                                                                                                                           | nothing of ours                                                                                                                                                                |
 | `mcs-geo` | distances, bearings and great circles on the Earth; arithmetic only | nothing of ours |
 | `mcs-net`               | the one gate for requests to outside services: the service table, the HTTP client (RFC #148)                                                                                                                                                  | nothing of ours                                                                                                                                                                |
-| `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files                                                                                                                                     | `mcs-util`                                                                                                                                                                     |
+| `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan`, KML and GIS files                                                                                                                                | `mcs-util`                                                                                                                                                                     |
 | `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params | `mcs-geo`, `mcs-util`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back) |
 | `mcs-relay` | the GCS relay: other ground stations sharing the vehicle link, what each may send, and what MCS answers them itself | `mcs-util`, `mcs-vehicle` (whose Hub knows only its `LinkTap`) |
 | `mcs-dronecan` | DroneCAN: nodes, their parameters, firmware updates, over MAVLink, SLCAN or multicast; the fake vehicle for development | `mcs-firmware` (.apj files and the manifest), `mcs-net`, `mcs-vehicle` |
@@ -129,6 +129,7 @@ crates/mcs-planner/   the plan and what follows from it; the app has it as `crat
   src/analysis.rs       `Analysis`: everything worked out from a plan, once per change
   src/terrain_legs.rs, radii.rs, jumps.rs, spline.rs, tangent.rs, route.rs   legs and circles as flown
   src/survey.rs, survey_rows.rs   surveys, and the rows made from them
+  src/photos.rs         altitude, spacing and photo distance from the camera (why: docs/mapping-surveys.md)
   src/constraints.rs, fallbacks.rs   locks between waypoints; what the firmware uses for 0
   src/ground_check.rs, los.rs, expected_path.rs   the long work, each on a thread (`worker.rs`); the
                         ground is given to it (`GroundSource`), and so is how to ask for a frame (`Wake`)
@@ -158,6 +159,7 @@ crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
                         the plan written as .kml (export)
+  src/gis.rs, gis/      shapes from GeoJSON and shapefiles (WGS 84 only); every file with shapes is read through it
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
                         MAVLink command is tested in mcs-vehicle, which has the dialect)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner

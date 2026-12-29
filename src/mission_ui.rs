@@ -288,16 +288,17 @@ fn start_asking(
 }
 
 const PLAN_FILES: [&str; 6] = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
+const SHAPE_FILES: [&str; 6] = ["kml", "kmz", "geojson", "json", "shp", "zip"];
 const LOG_FILES: [&str; 3] = ["bin", "log", "tlog"];
 
 fn open_dialog() -> Ask {
     crate::platform::FileDialog::new()
         .set_title(unmarked(tr!("Import into mission")))
         .add_filter(
-            unmarked(tr!("Missions, waypoint files, KML and flight logs")),
-            &[&PLAN_FILES[..], &["kml", "kmz"], &LOG_FILES].concat(),
+            unmarked(tr!("Missions, waypoint files, areas and flight logs")),
+            &[&PLAN_FILES[..], &SHAPE_FILES, &LOG_FILES].concat(),
         )
-        .add_filter(unmarked(tr!("Google Earth (KML / KMZ)")), &["kml", "kmz"])
+        .add_filter(unmarked(tr!("Areas and lines (KML, GeoJSON, shapefile)")), &SHAPE_FILES)
         .add_filter(unmarked(tr!("MCS mission")), &["mission"])
         .add_filter(unmarked(tr!("QGroundControl plan")), &["plan"])
         .add_filter(unmarked(tr!("Waypoint files (Mission Planner)")), &PLAN_FILES[2..])
