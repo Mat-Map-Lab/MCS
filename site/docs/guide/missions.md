@@ -530,7 +530,8 @@ mission before you fly it. **Save mission** then asks for another name, so the o
 all of it, update MCS and open the file again.
 
 **Import** reads `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and
-`.rally` files, `.kml` and `.kmz`, and the mission inside a flight log. A window shows what is in the file. For
+`.rally` files, `.kml` and `.kmz`, [GeoJSON and shapefiles](/guide/surveys#areas-from-a-gis-program), and the
+mission inside a flight log. A window shows what is in the file. For
 each part, choose to add it, to replace yours with it, or to leave it out. An import is one step to undo.
 
 To convert files without opening MCS, see

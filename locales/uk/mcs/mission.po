@@ -767,8 +767,8 @@ msgstr "Лінії для довідки: ніколи не надсилають
 msgid "Lines from KML files, for reference"
 msgstr "Лінії з файлів KML, для довідки"
 
-msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
-msgstr "Лінії з файлу Google Earth .kml / .kmz, для довідки (повітряний простір, межі, дороги)"
+msgid "Lines from a KML, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
+msgstr "Лінії з файлу KML, GeoJSON або shapefile, для довідки (повітряний простір, межі, дороги)"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "Скільки ліній пропускати між одним проходом і наступним, щоб повороти були ширшими; їх буде пройдено пізніше (0 = по порядку, до {MAX_SKIP}). На ділянці з малою кількістю ліній пропускається стільки, скільки можливо"
@@ -1606,6 +1606,10 @@ msgctxt "a turn's direction, after its angle"
 msgid "right"
 msgstr "праворуч"
 
+msgctxt "file format: ESRI shapefile"
+msgid "shapefile"
+msgstr "shapefile"
+
 msgctxt "a turn's direction, after its angle"
 msgid "straight on"
 msgstr "прямо"
@@ -1723,6 +1727,12 @@ msgstr[0] "{n} отвір перетворено на заборонену зо�
 msgstr[1] "{n} отвори перетворено на заборонені зони"
 msgstr[2] "{n} отворів перетворено на заборонені зони"
 
+msgid "{n} hole that its survey flies over"
+msgid_plural "{n} holes that their surveys fly over"
+msgstr[0] "{n} отвір, над яким летить зйомка"
+msgstr[1] "{n} отвори, над якими летять зйомки"
+msgstr[2] "{n} отворів, над якими летять зйомки"
+
 msgid "{n} lap"
 msgid_plural "{n} laps"
 msgstr[0] "{n} коло"
@@ -1821,6 +1831,12 @@ msgid_plural "{n} stretches, ~{time} in all"
 msgstr[0] "{n} ділянка, усього ~{time}"
 msgstr[1] "{n} ділянки, усього ~{time}"
 msgstr[2] "{n} ділянок, усього ~{time}"
+
+msgid "{n} survey"
+msgid_plural "{n} surveys"
+msgstr[0] "{n} зйомка"
+msgstr[1] "{n} зйомки"
+msgstr[2] "{n} зйомок"
 
 msgid "{n} waypoint"
 msgid_plural "{n} waypoints"

@@ -10,7 +10,7 @@ use mcs_mission::MissionKind;
 use mcs_mission::kml::Shape;
 use mcs_mission::newer::Unknown;
 
-use super::{Done, Message, MissionPanel, Target, capital, count, english, name_of, open_dialog, start_asking};
+use super::{Done, Message, MissionPanel, SHAPE_FILES, Target, capital, count, english, name_of, open_dialog, start_asking};
 use crate::actions::Commands;
 use crate::confirm::{Confirm, How};
 use crate::mission::files::{self, Contents, Save};
@@ -26,8 +26,8 @@ pub enum FileAct {
     Save,
     SaveAs,
     Import,
-    /// The same, for a KML file.
-    ImportKml,
+    /// The same, for a file with shapes.
+    ImportShapes,
     Export(Save),
     Read,
     Write,
@@ -90,9 +90,10 @@ const TAKES: [(Take, Msg); 3] = [
     (Take::Replace, msg!("Replace")),
     (Take::Leave, msg!("Leave out")),
 ];
-const SHAPES: [(ShapeAs, Msg); 4] = [
+const SHAPES: [(ShapeAs, Msg); 5] = [
     (ShapeAs::Inclusion, msg!("Inclusion zones")),
     (ShapeAs::Exclusion, msg!("Exclusion zones")),
+    (ShapeAs::Survey, msg!("import: make a survey of each shape" => "Surveys")),
     (ShapeAs::Overlay, msg!("plan mode tab: map overlays" => "Overlay")),
     (ShapeAs::Leave, msg!("Leave out")),
 ];
@@ -143,12 +144,12 @@ impl MissionPanel {
                     Done::Opened(p, r.map(Box::new))
                 });
             }
-            FileAct::Import | FileAct::ImportKml => {
+            FileAct::Import | FileAct::ImportShapes => {
                 let dialog = if what == FileAct::Import {
                     open_dialog()
                 } else {
                     let d = FileDialog::new().set_title(unmarked(tr!("Overlay from a file")));
-                    d.add_filter(unmarked(tr!("Google Earth (KML / KMZ)")), &["kml", "kmz"]).open()
+                    d.add_filter(unmarked(tr!("Areas and lines (KML, GeoJSON, shapefile)")), &SHAPE_FILES).open()
                 };
                 self.pick(dialog, "Import", ctx, |p| {
                     let r = files::read_parts(&p);
@@ -433,7 +434,16 @@ fn importing(ui: &mut Ui, plan: &Plan, i: &mut Importing) -> Option<bool> {
                     text += "…";
                 }
                 ui.add_sized(vec2(170.0, 18.0), egui::Label::new(RichText::new(text).weak()).truncate());
-                choose(ui, &format!("shapes {of}"), how, if of == 0 { &SHAPES } else { &SHAPES[2..] });
+                choose(
+                    ui,
+                    &format!("shapes {of}"),
+                    how,
+                    match of {
+                        0 => &SHAPES[..],
+                        1 => &SHAPES[2..],
+                        _ => &SHAPES[3..],
+                    },
+                );
                 some |= *how != ShapeAs::Leave;
                 ui.end_row();
             }
@@ -721,6 +731,25 @@ mod tests {
         assert_eq!((h.plan.rows().len(), h.plan.gcs().points.len(), h.plan.steps().1), (3, 1, steps + 1));
         h.plan.undo();
         assert_eq!((h.plan.rows().len(), h.plan.gcs().points.len()), (1, 0));
+    }
+
+    #[test]
+    fn areas_of_a_gis_file_become_surveys() {
+        let c = commands();
+        let text = br#"{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{"name":"North"},"geometry":{"type":"Polygon","coordinates":[[[-87,41],[-86.99,41],[-86.99,41.01],[-87,41]]]}}]}"#;
+        let shapes = mcs_mission::gis::read(mcs_mission::convert::Format::GeoJson, text, None).unwrap();
+        let mut panel = MissionPanel::default();
+        let mut h = Hand::new(Plan::default());
+        panel.take(Done::Parts("land.geojson".into(), Ok(Contents::Shapes(shapes))), &mut h.plan, &c, None);
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| panel.ask(ui.ctx(), p, &c, NONE);
+        h.idle(draw);
+        assert!(h.shows("land.geojson · GeoJSON") && h.shows("1 polygon"));
+        h.click("Overlay", draw);
+        h.click("Surveys", draw);
+        h.click("Import", draw);
+        assert_eq!((h.plan.surveys()[0].name.as_str(), h.plan.overlays().len()), ("North", 0));
+        assert!(!h.plan.rows().is_empty());
     }
 
     #[test]
