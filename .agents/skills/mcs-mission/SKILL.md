@@ -18,9 +18,10 @@ plus the elements (surveys, runways, ground stations, overlays) and one undo his
   `end_live`). DO_JUMP targets follow their rows, fence polygons stay whole, survey rows stay a block
   made from its settings, never edited one by one.
 - **Work it out once:** legs, circles and the ground check are in `Analysis` (`analysis.rs` there),
-  for the table, the maps and the graph alike; long work is off the UI thread.
+  for table, maps and graph alike.
 - **Fallbacks** (`fallbacks.rs`): where 0 means "the firmware decides", what it will use is
-  shown faint. Those parameters are read by name, never the full list. Cite the firmware.
+  shown faint. Read those by name, never the full list. Cite the firmware.
+- **Searches** (drift, contour): `docs/search-patterns.md` first.
 - **Constraints** (`constraints.rs`): position, Alt, Dist, Bearing, Angle locks per row; leg
   columns are the leg *to* the row. Home never moves. Locks are MCS's own: in `.mission`, never sent.
 - **Fence and rally** use the same protocol (`MissionKind`; no home item; fence always frame GLOBAL).
@@ -30,7 +31,7 @@ plus the elements (surveys, runways, ground stations, overlays) and one undo his
 - **Tools** (`plan/hand.rs`): one in hand on one map; it changes no tab. A press outside that map puts it
   down, except on what calls `keep_tool`.
 - **Files:** `.mission` is opened, everything else imported (`plan/import.rs`, `src/mission_ui/windows.rs`),
-  as one step. In the UI it is "mission", never "plan" (QGroundControl's `.plan` excepted).
+  as one step. In the UI it is "mission", never "plan" (QGC's `.plan` excepted).
 - **A Flight Map changes nothing** until "Edit mission"; what each map shows: `src/mission/layers.rs`.
 - **The vehicle's lists** are kept apart from the plan. A Read that finds the same list keeps the plan
   with its surveys and locks (`src/mission/holds.rs`). One transfer at a time: `Transfer` in

@@ -6,8 +6,23 @@ msgstr ""
 msgid "Antenna {height} above the ground"
 msgstr "Antena a {height} sobre el suelo"
 
+msgid "Drift along the line: the farther you drag it from the center, the faster (Ctrl: finer steps)"
+msgstr "Deriva a lo largo de la línea: cuanto más lejos del centro la arrastre, más rápida (Ctrl: pasos más finos)"
+
+msgid "Drift: drag it to where it goes; the farther from the center, the faster (Ctrl: finer steps)"
+msgstr "Deriva: arrástrela hacia donde va; cuanto más lejos del centro, más rápida (Ctrl: pasos más finos)"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps)"
+msgstr "Primer tramo: arrástrelo alrededor para girar el patrón (Ctrl: pasos más finos)"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps). Beside the drift arrow it follows the drift"
+msgstr "Primer tramo: arrástrelo alrededor para girar el patrón (Ctrl: pasos más finos). Junto a la flecha de deriva, sigue la deriva"
+
 msgid "Frame {frameId}"
 msgstr "Marco {frameId}"
 
 msgid "Radius {radius}"
 msgstr "Radio {radius}"
+
+msgid "Set the search speed first: where the drift takes the center depends on it"
+msgstr "Primero indique la velocidad de búsqueda: de ella depende adónde lleva la deriva el centro"

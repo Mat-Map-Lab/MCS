@@ -26,6 +26,7 @@ pub mod profile;
 pub mod radii;
 pub mod route;
 pub mod runway;
+pub mod search;
 pub mod spline;
 pub mod survey;
 pub mod survey_rows;

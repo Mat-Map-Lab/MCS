@@ -6,8 +6,23 @@ msgstr ""
 msgid "Antenna {height} above the ground"
 msgstr "אנטנה {height} מעל הקרקע"
 
+msgid "Drift along the line: the farther you drag it from the center, the faster (Ctrl: finer steps)"
+msgstr "סחיפה לאורך הקו: ככל שגוררים רחוק יותר מהמרכז, היא מהירה יותר (Ctrl: צעדים עדינים יותר)"
+
+msgid "Drift: drag it to where it goes; the farther from the center, the faster (Ctrl: finer steps)"
+msgstr "סחיפה: יש לגרור לכיוון שאליו היא הולכת; ככל שרחוק יותר מהמרכז, היא מהירה יותר (Ctrl: צעדים עדינים יותר)"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps)"
+msgstr "קטע ראשון: יש לגרור סביב כדי לסובב את התבנית (Ctrl: צעדים עדינים יותר)"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps). Beside the drift arrow it follows the drift"
+msgstr "קטע ראשון: יש לגרור סביב כדי לסובב את התבנית (Ctrl: צעדים עדינים יותר). ליד חץ הסחיפה הוא עוקב אחר הסחיפה"
+
 msgid "Frame {frameId}"
 msgstr "מסגרת {frameId}"
 
 msgid "Radius {radius}"
 msgstr "רדיוס {radius}"
+
+msgid "Set the search speed first: where the drift takes the center depends on it"
+msgstr "יש להגדיר קודם את מהירות החיפוש: היא קובעת לאן הסחיפה לוקחת את המרכז"

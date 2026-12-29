@@ -2,13 +2,16 @@
 //! own selection, and what goes with them. No UI here. Rules as the app's src/mission/planStore.ts
 //! and catalog.ts.
 
+mod contours;
 mod elements;
 mod hand;
 mod history;
 mod import;
+mod last_seen;
 #[cfg(test)]
 mod made_tests;
 mod runways;
+mod sightings;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
@@ -29,10 +32,13 @@ use hand::Hand;
 use history::{History, Origin, Step};
 
 pub use crate::geo::PathPoint;
+pub use contours::ContourAsked;
 pub use elements::Element;
 pub use hand::{Drawing, Tool};
 pub use import::{Parts, ShapeAs, ShapesTaken, Take};
+pub use last_seen::{LastSeen, has_center, later};
 pub use runways::{GroundAsked, can_hold, height_frame, is_made};
+pub use sightings::Sightings;
 
 /// What new points get (existing ones are never changed by these).
 pub const DEFAULT_ALT: Key<f64> = Key::new("plan.defaultAlt", || 100.0);
@@ -225,6 +231,12 @@ pub struct Plan {
     /// The one selected.
     element: Option<Element>,
     hand: Hand,
+    /// A search's drift being measured.
+    sightings: Option<Sightings>,
+    /// The second of the places the drift was last set from, and its survey.
+    seen_again: Option<(u32, LatLon)>,
+    /// A search's center being worked out.
+    last_seen: Option<LastSeen>,
     pub name: String,
     pub notes: String,
     /// Changes with every edit of anything in it.
@@ -257,6 +269,8 @@ pub struct Plan {
     drafts: u64,
     /// Aim points whose ground isn't known: not asked for again by themselves.
     no_ground: Vec<LatLon>,
+    /// Contour searches that couldn't be worked out, and why.
+    no_contours: Vec<(crate::survey::contour::ContourOf, &'static str)>,
     /// Asked of the map: show all of it, or these points.
     pub fit: Option<Vec<LatLon>>,
     /// The legs lit in the table, by the row each goes to: selected, pointed at.
@@ -279,6 +293,9 @@ impl Default for Plan {
             gcs: GroundStations::default(),
             element: None,
             hand: Hand::default(),
+            sightings: None,
+            seen_again: None,
+            last_seen: None,
             name: String::new(),
             notes: String::new(),
             revision: 0,
@@ -295,6 +312,7 @@ impl Default for Plan {
             survey_draft: None,
             drafts: 0,
             no_ground: Vec::new(),
+            no_contours: Vec::new(),
             fit: None,
             lit_legs: Default::default(),
             only_leg: None,
@@ -779,6 +797,7 @@ impl Plan {
             loiter_radius: self.loiter_radius(),
         };
         let s = &mut self.mission.state;
+        s.surveys.iter_mut().for_each(contours::tidy);
         keep_jump_targets(uids, &mut s.rows, family);
         let mut added = Vec::new();
         if !s.surveys.is_empty() || s.rows.iter().any(|r| is_made(r) || r.tangent_entry) {
@@ -1588,8 +1607,17 @@ impl Plan {
     /// A corner of a survey (`survey_handles`) dragged to a point. The mission follows as it moves; past
     /// `LIVE_POINTS` waypoints only a draft of the survey does, which `end_live` puts into the plan.
     pub fn drag_survey(&mut self, id: u32, corner: usize, at: [f64; 2], live: u64) {
-        let Some(mut v) = self.shown_survey(id).cloned() else { return };
-        if !survey_rows::move_handle(&mut v, corner, at) {
+        self.drag_survey_by(id, live, |v| {
+            survey_rows::move_handle(v, corner, at);
+        });
+    }
+
+    /// The same for anything of a survey that is dragged.
+    pub fn drag_survey_by(&mut self, id: u32, live: u64, change: impl FnOnce(&mut Survey)) {
+        let Some(old) = self.shown_survey(id) else { return };
+        let mut v = old.clone();
+        change(&mut v);
+        if v == *old {
             return;
         }
         let rows = self.rows().iter().filter(|r| r.survey == Some(id)).count();

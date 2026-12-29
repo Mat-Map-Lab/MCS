@@ -86,6 +86,10 @@ msgstr "כל המסלולים"
 msgid "Along longest edge"
 msgstr "לאורך הצלע הארוכה"
 
+msgctxt "search: the first leg's direction"
+msgid "Along the drift"
+msgstr "לאורך הסחיפה"
+
 msgctxt "mission table column: altitude"
 msgid "Alt ({altUnit})"
 msgstr "גובה ({altUnit})"
@@ -145,6 +149,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "אזור"
 
+msgid "Average wind over the water, 10 m above it, since the object began to drift"
+msgstr "הרוח הממוצעת מעל המים, בגובה 10 m, מאז שהאובייקט התחיל להיסחף"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "כיוון (°)"
@@ -162,6 +169,10 @@ msgstr "מלבן"
 
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
 msgstr "בחירת מלבן: גרור מלבן כדי לבחור את הנקודות שבתוכו, מכל רשימה מוצגת (החזק Ctrl כדי להוסיף לבחירה). Shift+גרירה עושה זאת בלי לבחור בכלי."
+
+msgctxt "how far a thing has drifted when the search starts"
+msgid "By then"
+msgstr "עד אז"
 
 msgid "Camera every ({shortUnit})"
 msgstr "מצלמה כל ({shortUnit})"
@@ -255,12 +266,23 @@ msgstr "טבעות קונצנטריות"
 msgid "Contents"
 msgstr "תוכן"
 
+msgctxt "survey pattern"
+msgid "Contour"
+msgstr "קווי גובה"
+
+msgid "Contour search: round a mountain at one height, then lower by the height step, from the top down. Worked out from the terrain data"
+msgstr "חיפוש לפי קווי גובה: סביב הר בגובה אחד, ואז נמוך יותר לפי מדרגת הגובה, מלמעלה למטה. מחושב מנתוני פני השטח"
+
 msgctxt "copy a position"
 msgid "Copy {format}: {text}"
 msgstr "העתקת {format}: {text}"
 
 msgid "Counterclockwise"
 msgstr "נגד כיוון השעון"
+
+msgctxt "search: sweep width by spacing"
+msgid "Coverage"
+msgstr "כיסוי"
 
 msgid "Criterion"
 msgstr "קריטריון"
@@ -272,6 +294,9 @@ msgstr "רשת מוצלבת"
 msgctxt "cruise speed, with its unit"
 msgid "Cruise ({speedUnit})"
 msgstr "שיוט ({speedUnit})"
+
+msgid "Current ({speedUnit})"
+msgstr "זרם ({speedUnit})"
 
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -288,6 +313,9 @@ msgstr "DO_JUMP (פריט {jumpItem}): מפריט {fromItem} חזרה לפריט
 
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
 msgstr "DO_SET_CAM_TRIGG_DIST: המצלמה מופעלת בכל מרחק כזה, מנקודת הציון הראשונה עד האחרונה (ואז מוחזרת ל-0). 0 = ללא פקודות מצלמה"
+
+msgid "Debris from a fishing vessel"
+msgstr "שברים של ספינת דיג"
 
 msgctxt "button: turn a survey into plain rows"
 msgid "Decompose"
@@ -355,6 +383,9 @@ msgstr "הכיוון סביב המרכז, כפי שנראה במפה (עם כי�
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
 msgstr "הכיוון סביב השיוט הראשון, כפי שנראה במפה; השני פונה בכיוון ההפוך"
 
+msgid "Direction around the mountain, as seen on the map"
+msgstr "הכיוון סביב ההר, כפי שנראה במפה"
+
 msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
 msgstr "הכיוון שאליו הוא נסחף, במעלות אמיתיות (90 = מזרחה). גלגלת העכבר בזמן מיקוד: משנה בצעדים"
 
@@ -367,8 +398,14 @@ msgstr "כיוון המקטע הראשון מהמרכז, במעלות אמיתי
 msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
 msgstr "כיוון הקווים, במעלות אמיתיות (0 = טיסה צפון / דרום, 90 = מזרח / מערב). גלגלת העכבר בזמן מיקוד: משנה בצעדים"
 
+msgid "Direction the current goes toward, degrees true (90 = to the east)"
+msgstr "הכיוון שאליו זורם הזרם, במעלות אמיתיות (90 = מזרחה)"
+
 msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
 msgstr "הכיוון שבו המקטעים חוצים את האזור, במעלות אמיתיות (0 = צפון / דרום, 90 = מזרח / מערב); כל מקטע נוטה ממנו כדי להגיע לפנייה הבאה. גלגלת העכבר בזמן מיקוד: משנה בצעדים"
+
+msgid "Direction the wind comes from, degrees true (90 = from the east)"
+msgstr "הכיוון שממנו באה הרוח, במעלות אמיתיות (90 = ממזרח)"
 
 msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
@@ -400,6 +437,10 @@ msgstr "גרור כדי לתת לרשימה יותר או פחות מקום; ל�
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "ציור על המפות של המרחק מכל נקודת ציון המוחזקת על גישה אל הקצה הקרוב של המסלול"
+
+msgctxt "the drift worked out"
+msgid "Drift"
+msgstr "סחיפה"
 
 msgid "Drift ({speedUnit})"
 msgstr "סחיפה ({speedUnit})"
@@ -487,6 +528,9 @@ msgstr "קובץ > פתיחת משימה"
 msgid "Find"
 msgstr "חיפוש"
 
+msgid "Finds it {percent} times in 100, if it is in the area"
+msgstr "מוצא אותו {percent} פעמים מתוך 100, אם הוא בשטח"
+
 msgid "Finish area"
 msgstr "סיום אזור"
 
@@ -520,6 +564,13 @@ msgstr "נקודה ראשונה, צד שמאל"
 msgid "First point, right side"
 msgstr "נקודה ראשונה, צד ימין"
 
+msgctxt "where a drifting thing was seen"
+msgid "First seen"
+msgstr "נראה לראשונה"
+
+msgid "Fishing vessel"
+msgstr "ספינת דיג"
+
 msgid "Fit all columns"
 msgstr "התאמת כל העמודות"
 
@@ -544,8 +595,15 @@ msgstr "הטסת המעגלים כ-LOITER_TURNS. כבוי: טבעות של נק�
 msgid "Fly the rings from the boundary in, or from the middle out"
 msgstr "טיסת הטבעות מהגבול פנימה, או מהאמצע החוצה"
 
+msgctxt "survey: the lines move with what drifts"
+msgid "Follow a drift"
+msgstr "מעקב אחר סחיפה"
+
 msgid "Follows the ground (with terrain data on board)"
 msgstr "עוקב אחר הקרקע (עם נתוני פני שטח על הכלי)"
+
+msgid "For a search: work out the spacing from how far to the sides the object can be seen"
+msgstr "לחיפוש: חישוב המרווח לפי המרחק לצדדים שבו אפשר לראות את האובייקט"
 
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -566,6 +624,16 @@ msgstr "אזור פרנל חסום"
 msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
 msgstr "ממצולע של גדר, או ממצולע או קו של שכבת-על (נוצר עותק: שינוי של אחד אינו משנה את האחר)"
 
+msgctxt "button: spacing from how wide a strip is seen"
+msgid "From sweep width"
+msgstr "לפי רוחב הסריקה"
+
+msgid "From the first time it was seen to the second. The longer, the less an error in the places matters"
+msgstr "מהפעם הראשונה שנראה ועד השנייה. ככל שעובר יותר זמן, טעות במקומות משפיעה פחות"
+
+msgid "From when it was last seen to when the vehicle starts the search: the time that has passed, the launch and the flight there"
+msgstr "מהרגע שנראה לאחרונה ועד שכלי הרכב מתחיל בחיפוש: הזמן שכבר עבר, ההמראה והטיסה לשם"
+
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -585,6 +653,9 @@ msgstr "בית"
 
 msgid "Height ({altUnit})"
 msgstr "גובה ({altUnit})"
+
+msgid "Height step ({altUnit})"
+msgstr "מדרגת גובה ({altUnit})"
 
 msgid "Hide it on the maps: what it does in the mission stays"
 msgstr "הסתרה במפות: מה שהוא עושה במשימה נשאר"
@@ -618,6 +689,15 @@ msgstr "כלי בית: לחיצה על המפה ממקמת שם את הבית ש
 msgid "Home: the vehicle's, else the mission's"
 msgstr "בית: של הכלי, אחרת של המשימה"
 
+msgid "How far above the ground each circuit is flown. It is level: its altitude above mean sea level is worked out from the terrain data. Leave room for trees and for errors in the data"
+msgstr "באיזה גובה מעל הקרקע טסים כל הקפה. היא אופקית: הגובה שלה מעל פני הים מחושב מנתוני פני השטח. השאירו מרווח לעצים ולשגיאות בנתונים"
+
+msgid "How fast the water itself moves"
+msgstr "כמה מהר זזים המים עצמם"
+
+msgid "How fast the wind pushes it is from the table in the U.S. Coast Guard's search and rescue manual"
+msgstr "המהירות שבה הרוח דוחפת אותו לקוחה מהטבלה במדריך החיפוש וההצלה של משמר החופים האמריקאי"
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "באיזו מהירות נסחף מה שמחפשים (0 = אינו נסחף): כל נקודת ציון מוזזת למקום שבו יהיה אז מקומה בתבנית, מתחילת החיפוש. דורש את מהירות החיפוש"
 
@@ -627,6 +707,15 @@ msgstr "באיזו מהירות נסחף מה שמחפשים לאורך הקו, 
 msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
 msgstr "באיזה גובה זווית הגישה עוברת בנקודת הכיוון, בייחוס שלידו. 0 מעל פני השטח: היא פוגשת שם את הקרקע; 15: היא עוברת 15 מעליה"
 
+msgid "How much later the vehicle starts the search than the place of the search was worked out for"
+msgstr "בכמה מאוחר יותר הכלי מתחיל את החיפוש, לעומת הזמן שעבורו חושב מקומו"
+
+msgid "How much lower each circuit is than the one before. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "בכמה כל הקפה נמוכה מקודמתה. גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
+
+msgid "How wide a strip the object is seen in, both sides together. No book has it for drones: measure it with your camera, at the search's height and speed, with a test object"
+msgstr "רוחב הרצועה שבה רואים את האובייקט, משני הצדדים יחד. אין לכך נתון לרחפנים בשום ספר: מדדו עם המצלמה שלכם, בגובה ובמהירות של החיפוש, עם אובייקט ניסוי"
+
 msgid "In MCS"
 msgstr "ב-MCS"
 
@@ -635,6 +724,9 @@ msgstr "בכל תבנית ש-MCS קורא (מעלות עשרוניות, מעלו
 
 msgid "In line of sight: {names}"
 msgstr "בקו ראייה: {names}"
+
+msgid "In normal conditions, by the U.S. Coast Guard's search and rescue manual. It says nothing about whether the object is in the area"
+msgstr "בתנאים רגילים, לפי מדריך החיפוש וההצלה של משמר החופים האמריקאי. זה לא אומר דבר על השאלה אם האובייקט נמצא בשטח"
 
 msgid "In the mission: one row, items {items}"
 msgstr "במשימה: שורה אחת, פריטים {items}"
@@ -724,9 +816,20 @@ msgstr "נקודה אחרונה, צד שמאל"
 msgid "Last point, right side"
 msgstr "נקודה אחרונה, צד ימין"
 
+msgctxt "button: a search's center from where the thing was last seen"
+msgid "Last seen"
+msgstr "נראה לאחרונה"
+
+msgctxt "where a drifting thing was seen"
+msgid "Last seen"
+msgstr "נראה לאחרונה"
+
 msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "קו רוחב"
+
+msgid "Late start"
+msgstr "התחלה מאוחרת"
 
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
@@ -744,6 +847,15 @@ msgstr "אורך המקטע הראשון והמרחק בין מקטעים סמו
 
 msgid "Length {lengthText}"
 msgstr "אורך {lengthText}"
+
+msgid "Life raft without ballast"
+msgstr "אסדת הצלה בלי נטל"
+
+msgid "Life raft, deep ballast, canopy"
+msgstr "אסדת הצלה, נטל עמוק, חופה"
+
+msgid "Life raft, shallow ballast, canopy"
+msgstr "אסדת הצלה, נטל רדוד, חופה"
 
 msgid "Line color"
 msgstr "צבע קו"
@@ -879,12 +991,28 @@ msgstr "הפיכה לעיגול הכללה"
 msgid "Make it an inclusion polygon"
 msgstr "הפיכה למצולע הכללה"
 
+msgid "Measure drift"
+msgstr "מדידת סחיפה"
+
+msgctxt "the drift worked out"
+msgid "Measured"
+msgstr "נמדד"
+
 msgctxt "aim point: halfway down the runway"
 msgid "Midpoint"
 msgstr "אמצע המסלול"
 
 msgid "Min turn radius ({shortUnit})"
 msgstr "רדיוס פנייה מזערי ({shortUnit})"
+
+msgid "Minutes between"
+msgstr "דקות ביניהם"
+
+msgid "Minutes late"
+msgstr "דקות איחור"
+
+msgid "Minutes to start"
+msgstr "דקות עד ההתחלה"
 
 msgid "Mission"
 msgstr "משימה"
@@ -902,8 +1030,18 @@ msgctxt "altitude frames that differ"
 msgid "Mixed"
 msgstr "מעורב"
 
+msgctxt "button: move the search"
+msgid "Move"
+msgstr "העברה"
+
 msgid "Move down"
 msgstr "הזזה למטה"
+
+msgid "Move the search there"
+msgstr "העברת החיפוש לשם"
+
+msgid "Move the search there. Then write the mission to the vehicle again"
+msgstr "העברת החיפוש לשם. אחר כך כתבו את המשימה שוב לכלי"
 
 msgid "Move up"
 msgstr "הזזה למעלה"
@@ -911,8 +1049,29 @@ msgstr "הזזה למעלה"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "הקרובה ביותר לנקודת הציון שלפניו (או לבית)"
 
+msgid "Needs a path, and with a drift the search speed"
+msgstr "נדרש מסלול, ואם יש סחיפה גם מהירות החיפוש"
+
+msgid "Needs both places and the time"
+msgstr "נדרשים שני המקומות והזמן"
+
+msgid "Needs the place and the time"
+msgstr "נדרשים המקום והזמן"
+
+msgid "Needs the sweep width"
+msgstr "נדרש רוחב הסריקה"
+
+msgid "Needs the time"
+msgstr "נדרש הזמן"
+
+msgid "Needs wind or current"
+msgstr "נדרשים רוח או זרם"
+
 msgid "New survey from it…"
 msgstr "סקר חדש ממנה…"
+
+msgid "No drift set"
+msgstr "לא הוגדרה סחיפה"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "אין מצולעי גדר, מצולעי שכבת-על או קווים להתחיל מהם"
@@ -950,6 +1109,9 @@ msgstr "לכלי עדיין אין נקודת בית"
 msgid "No vehicle home yet: heights from the mission's home"
 msgstr "לכלי עדיין אין נקודת בית: הגבהים לפי הבית של המשימה"
 
+msgid "Nobody knows to which side. If the first search finds nothing, look to both sides of downwind"
+msgstr "איש אינו יודע לאיזה צד. אם החיפוש הראשון לא מצא דבר, חפשו משני צדי כיוון הרוח"
+
 msgid "None found, altitude or terrain not known for part of the path"
 msgstr "לא נמצא, הגובה או פני השטח לא ידועים עבור חלק מהמסלול"
 
@@ -961,6 +1123,9 @@ msgstr "עדיין לא נבדק"
 
 msgid "Not checked: turn Antenna LOS on in the Layers of a map"
 msgstr "לא נבדק: הפעל את קו ראייה לאנטנה בשכבות של מפה"
+
+msgid "Not found? Adds a second search after this one: it starts where the drift has taken the center by then, and is turned to pass between the first one's legs (30° for 3 passes)"
+msgstr "לא נמצא? מוסיף חיפוש שני אחרי זה: הוא מתחיל במקום שאליו הסחיפה תיקח את המרכז עד אז, ומסובב כך שיעבור בין המקטעים של הראשון (30° עבור 3 מעברים)"
 
 msgid "Not known"
 msgstr "לא ידוע"
@@ -974,6 +1139,10 @@ msgstr "בשום מקום לאורך המסלול"
 msgid "Numbered markers at the waypoints, each on a line down to the ground"
 msgstr "סמנים ממוספרים בנקודות הציון, כל אחד על קו עד הקרקע"
 
+msgctxt "what is searched for"
+msgid "Object"
+msgstr "אובייקט"
+
 msgid "Obstructed"
 msgstr "חסום"
 
@@ -986,6 +1155,9 @@ msgstr "בכלי"
 
 msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
 msgstr "מסלול רציף אחד שמתפתל פנימה מהגבול (או החוצה אליו), בלי לסגור כל טבעת"
+
+msgid "Only the current"
+msgstr "רק הזרם"
 
 msgid "Outside to inside"
 msgstr "מבחוץ פנימה"
@@ -1020,6 +1192,24 @@ msgstr "מסלול"
 msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "תבנית"
+
+msgid "Person in a scuba suit"
+msgstr "אדם בחליפת צלילה"
+
+msgid "Person in a survival suit"
+msgstr "אדם בחליפת הישרדות"
+
+msgid "Person in the water"
+msgstr "אדם במים"
+
+msgid "Person, deceased"
+msgstr "אדם, נפטר"
+
+msgid "Person, sitting"
+msgstr "אדם, יושב"
+
+msgid "Person, upright"
+msgstr "אדם, זקוף"
 
 msgctxt "button: pick a position on the map"
 msgid "Pick"
@@ -1101,6 +1291,9 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "קריאה"
 
+msgid "Read the terrain data once more"
+msgstr "קריאה חוזרת של נתוני פני השטח"
+
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
 msgstr "יחסי"
@@ -1163,6 +1356,21 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "סקר"
 
+msgid "Sailboat, fin keel"
+msgstr "מפרשית, שדרית סנפיר"
+
+msgid "Sailboat, full keel"
+msgstr "מפרשית, שדרית מלאה"
+
+msgid "Sea kayak with a person"
+msgstr "קיאק ים עם אדם"
+
+msgid "Search again"
+msgstr "חיפוש נוסף"
+
+msgid "Search lines for something in the water: they move along with it as they are flown"
+msgstr "קווי חיפוש למשהו במים: הם זזים איתו בזמן הטיסה"
+
 msgid "Search speed ({speedUnit})"
 msgstr "מהירות חיפוש ({speedUnit})"
 
@@ -1173,6 +1381,10 @@ msgstr "סקטור"
 msgid "Sector search: passes through the area's center at even angles, starting and ending there"
 msgstr "חיפוש סקטור: מעברים דרך מרכז האזור בזוויות שוות, שמתחילים ומסתיימים בו"
 
+msgctxt "where a drifting thing was seen"
+msgid "Seen again"
+msgstr "נראה שוב"
+
 msgid "Select an element here or on the map to change it."
 msgstr "בחר רכיב כאן או במפה כדי לשנות אותו."
 
@@ -1182,6 +1394,12 @@ msgstr "נקבע לפי {runwayName}: שתי נקודות הציון מוחזק�
 msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
 msgstr "נקבע לפי {runwayName}: שתי נקודות הציון מוחזקות על הגישה אליו. כדי לשנות, סובב את המסלול או הסר אחת מהן מהגישה."
 
+msgid "Set center"
+msgstr "קביעת המרכז"
+
+msgid "Set drift"
+msgstr "קביעת הסחיפה"
+
 msgid "Set home to draw the mission along its route."
 msgstr "הגדר בית כדי לצייר את המשימה לאורך המסלול שלה."
 
@@ -1190,6 +1408,12 @@ msgstr "הגדר את הבית (Home) כדי לחשב את השיפוע."
 
 msgid "Set return point here"
 msgstr "הגדרת נקודת חזרה כאן"
+
+msgid "Set spacing"
+msgstr "קביעת המרווח"
+
+msgid "Set the place with a click on a map"
+msgstr "קביעת המקום בלחיצה על מפה"
 
 msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
 msgstr "המסלול הקצר ביותר דרך השורות שנבחרו (סקר נחשב לעצירה אחת, ומוטס מהפינה הטובה ביותר שלו)"
@@ -1218,6 +1442,15 @@ msgstr "הצגת {name}"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "מוצג בחלונית המשימה: הצג שם רשימה אחרת (פקודה, גדר, התכנסות) כדי להסתיר את זו"
 
+msgid "Skiff, V-hull"
+msgstr "סירה קטנה, גוף V"
+
+msgid "Skiff, V-hull, swamped"
+msgstr "סירה קטנה, גוף V, מוצפת"
+
+msgid "Skiff, flat bottom"
+msgstr "סירה קטנה, תחתית שטוחה"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "דילוג על קווים"
@@ -1231,6 +1464,12 @@ msgstr "המהירות שבה נטוס החיפוש, נקבעת בכלי (DO_CHA
 msgctxt "survey pattern"
 msgid "Spiral"
 msgstr "ספירלה"
+
+msgid "Sport boat, cuddy cabin"
+msgstr "סירת ספורט עם תא קטן"
+
+msgid "Sport fishing boat, center console"
+msgstr "סירת דיג ספורטיבי, קונסולה מרכזית"
 
 msgctxt "where a survey starts"
 msgid "Start"
@@ -1259,6 +1498,9 @@ msgstr "הפסקת הוספת פינות (Esc)"
 
 msgid "Stop adding points (Esc)"
 msgstr "הפסק להוסיף נקודות (Esc)"
+
+msgid "Surfboard with a person"
+msgstr "גלשן עם אדם"
 
 msgid "Survey"
 msgstr "סקר"
@@ -1317,6 +1559,12 @@ msgstr "החלפת הנבחרים"
 msgid "Swap the two selected rows"
 msgstr "החלפת שתי השורות הנבחרות"
 
+msgid "Sweep width ({shortUnit})"
+msgstr "רוחב סריקה ({shortUnit})"
+
+msgid "Sweep width divided by spacing. 1 = the strips seen just touch; more = they overlap, and the search takes longer"
+msgstr "רוחב הסריקה חלקי המרווח. 1 = הרצועות הנראות רק נוגעות זו בזו; יותר = הן חופפות, והחיפוש נמשך יותר"
+
 msgid "Take these out of the selection"
 msgstr "הוצאת אלה מהבחירה"
 
@@ -1357,11 +1605,17 @@ msgstr "זווית הגישה מעל האופק: נקודות ציון המוח�
 msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "המרכז, בכל פורמט ש-MCS קורא (מעלות עשרוניות, מעלות-דקות-שניות, UTM, MGRS); Enter מגדיר אותו"
 
+msgid "The circuits stay at least this far inside the boundary (0 = up to it)"
+msgstr "ההקפות נשארות לפחות במרחק זה בתוך הגבול (0 = עד אליו)"
+
 msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
 msgstr "ה-Copter עוצר כאן: מסגרת הגובה משתנה בין פני שטח לבין אחרת, ו-ArduCopter אינו יכול לטוס spline דרך שינוי זה. כדי לטוס דרכו, השתמש בפני שטח משני הצדדים, או במוחלט / יחסי משני הצדדים."
 
 msgid "The end landed over"
 msgstr "הקצה שמעליו נוחתים"
+
+msgid "The first leg goes where the drift goes, as search and rescue crews fly it: the pattern keeps its shape best around something that drifts. Without a drift, the angle is as set"
+msgstr "הקטע הראשון הולך לכיוון הסחיפה, כפי שצוותי חיפוש והצלה טסים אותו: כך התבנית שומרת הכי טוב על צורתה סביב משהו שנסחף. בלי סחיפה, הזווית היא כפי שהוגדרה"
 
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "הקו הראשון נמצא במרחק זה בתוך הגבול (0 = עליו)"
@@ -1383,6 +1637,9 @@ msgstr "שתי נקודות הציון של הקטע"
 
 msgid "The line of sight to the vehicle now"
 msgstr "קו הראייה לכלי כעת"
+
+msgid "The lines go the way the drift goes. Without a drift, the angle is as set"
+msgstr "הקווים הולכים בכיוון הסחיפה. בלי סחיפה, הזווית היא כפי שנקבעה"
 
 msgid "The lines, then a second set at 90° to them"
 msgstr "הקווים, ואז סט שני בזווית 90° אליהם"
@@ -1441,6 +1698,12 @@ msgstr "המעגל ההדוק ביותר שנטס כשיוט (0 = WP_LOITER_RAD 
 msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
 msgstr "הפנייה ההדוקה ביותר בין קווים (0 = WP_LOITER_RAD של המטוס): קווים קרובים יותר מקבלים פנייה בצורת טיפה ברדיוס הזה. אין לרדת מתחת למה שהמטוס מסוגל לפנות: הוא עלול להסתובב בלי סוף"
 
+msgid "The vehicle starts later than planned? Move the search to where the drift has taken the object by then"
+msgstr "הכלי מתחיל מאוחר מהמתוכנן? העבירו את החיפוש למקום שאליו הסחיפה הביאה את האובייקט עד אז"
+
+msgid "The wind may push it up to {deg}° to either side"
+msgstr "הרוח עלולה להסיט אותו עד {deg}° לכל צד"
+
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "קטע זה עוקב אחר הקרקע (קצה Terrain): לא ניתן לנעול את זווית הטיפוס שלו"
 
@@ -1457,6 +1720,9 @@ msgstr "מספר ההקפות לפני שהמשימה ממשיכה. כמו הח�
 
 msgid "Too tight: min ~{least}"
 msgstr "הדוק מדי: מינימום ~{least}"
+
+msgid "Try again"
+msgstr "ניסיון חוזר"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "פנייה מקו אחד לבא עם LOITER_TURNS מחוץ לאזור, וחזרה לקו הבא לפני שהוא מתחיל. כבוי: נקודת ציון בכל קצה של קו"
@@ -1542,6 +1808,9 @@ msgstr "מה שתוספים עם הרשאת מפה מציירים (הגדרות 
 msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
 msgstr "ממה נמדד הגובה: הבית (Rel), פני הים (Abs) או הקרקע בנקודת הכיוון (פני השטח). שינוי משאיר את הגישה במקומה"
 
+msgid "Where it was, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "איפה זה היה, בכל פורמט ש-MCS קורא (מעלות עשרוניות, מעלות-דקות-שניות, UTM, MGRS); Enter קובע"
+
 msgid "Where no ground station sees the path clearly"
 msgstr "היכן שאף תחנת קרקע לא רואה את המסלול בבירור"
 
@@ -1566,6 +1835,27 @@ msgstr "רוחב ({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "רוחב הרצועה לאורך הקו, חצי בכל צד; הלולאות והחיפושים רחבים כמוה. גלגלת העכבר בזמן מיקוד: משנה בצעדים (Shift ×10, Ctrl ×0.1)"
 
+msgid "Wind ({speedUnit})"
+msgstr "רוח ({speedUnit})"
+
+msgid "Wind and current"
+msgstr "רוח וזרם"
+
+msgid "Windsurfer, sail in the water"
+msgstr "גולש רוח, המפרש במים"
+
+msgid "Work out the center from where it was last seen, the drift, and the time until the search starts"
+msgstr "חישוב המרכז מהמקום שבו נראה לאחרונה, מהסחיפה ומהזמן עד תחילת החיפוש"
+
+msgid "Work out the drift from the wind, the current and what is searched for"
+msgstr "חישוב הסחיפה מהרוח, מהזרם וממה שמחפשים"
+
+msgid "Work out the drift from two places where it was seen, and the time between them"
+msgstr "חישוב הסחיפה משני מקומות שבהם נראה, ומהזמן שביניהם"
+
+msgid "Working out the contours from the terrain data"
+msgstr "קווי הגובה מחושבים מנתוני פני השטח"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "זיגזג"
@@ -1577,6 +1867,9 @@ msgstr "זום"
 msgid "Zoom the maps to this overlay"
 msgstr "זום המפות לשכבת-על זו"
 
+msgid "above the ground"
+msgstr "מעל הקרקע"
+
 msgid "along the line"
 msgstr "לאורך הקו"
 
@@ -1586,6 +1879,10 @@ msgstr "יומן טיסה"
 msgctxt "laps of a racetrack: without end"
 msgid "forever"
 msgstr "ללא הגבלה"
+
+msgctxt "wind: from this direction"
+msgid "from"
+msgstr "מכיוון"
 
 msgctxt "a runway's waypoints, by number"
 msgid "holds {waypoints}"
@@ -1698,6 +1995,12 @@ msgid_plural "{n} camera commands"
 msgstr[0] "{n} פקודת מצלמה"
 msgstr[1] "{n} פקודות מצלמה"
 msgstr[2] "{n} פקודות מצלמה"
+
+msgid "{n} circuit"
+msgid_plural "{n} circuits"
+msgstr[0] "הקפה {n}"
+msgstr[1] "{n} הקפות"
+msgstr[2] "{n} הקפות"
 
 msgid "{n} corner"
 msgid_plural "{n} corners"

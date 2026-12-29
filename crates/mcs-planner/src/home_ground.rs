@@ -1,4 +1,5 @@
-//! The ground's height where home was put, and at the aim points of runway approaches.
+//! The ground's height where home was put, and at the aim points of runway approaches; and the paths of
+//! contour searches, which come from it.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -7,9 +8,11 @@ use std::time::{Duration, Instant};
 
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_source::GroundSource;
+use mcs_mission::missionfile::SurveyContour;
 
 use crate::Wake;
-use crate::plan::{GroundAsked, Plan};
+use crate::plan::{ContourAsked, GroundAsked, Plan};
+use crate::survey::contour::work_out;
 use mcs_platform::{Next, Worker};
 
 /// A home put on the map gets the height of the ground there, as in the app: waypoint altitudes
@@ -19,6 +22,16 @@ use mcs_platform::{Next, Worker};
 pub struct HomeGround {
     job: Option<Lookup>,
     runway: Option<(GroundAsked, Lookup)>,
+    contour: Option<Contour>,
+    /// The terrain's `changes` when contours were last asked for.
+    terrain: u64,
+}
+
+struct Contour {
+    asked: ContourAsked,
+    done: Receiver<Result<SurveyContour, &'static str>>,
+    /// No longer asked for.
+    moved: Arc<AtomicBool>,
 }
 
 struct Lookup {
@@ -31,11 +44,37 @@ struct Lookup {
 /// While the square downloads: ask again this often, this many times (as the app).
 const RETRY: Duration = Duration::from_millis(1500);
 const TRIES: usize = 20;
+/// An area can need several squares.
+const CONTOUR_TRIES: usize = 80;
 
 impl HomeGround {
     pub fn poll<S: GroundSource + ?Sized + 'static>(&mut self, plan: &mut Plan, heights: &Arc<S>, wake: &Wake) {
         self.poll_home(plan, heights, wake);
         self.poll_runways(plan, heights, wake);
+        self.poll_contours(plan, heights, wake);
+    }
+
+    /// One at a time.
+    fn poll_contours<S: GroundSource + ?Sized + 'static>(&mut self, plan: &mut Plan, heights: &Arc<S>, wake: &Wake) {
+        if std::mem::replace(&mut self.terrain, heights.changes()) != self.terrain {
+            plan.retry_contours();
+        }
+        let asked = plan.contours_asked();
+        if let Some(job) = &self.contour {
+            if !asked.contains(&job.asked) {
+                job.moved.store(true, Ordering::Relaxed);
+            }
+            match job.done.try_recv() {
+                Err(TryRecvError::Empty) => return,
+                Ok(got) => plan.set_contour(&job.asked, got),
+                Err(TryRecvError::Disconnected) => plan.set_contour(&job.asked, Err("The contours couldn't be worked out")),
+            }
+            self.contour = None;
+            return wake.now();
+        }
+        if let Some(asked) = asked.into_iter().next() {
+            self.contour = Some(contours(asked, heights, wake));
+        }
     }
 
     fn poll_home<S: GroundSource + ?Sized + 'static>(&mut self, plan: &mut Plan, heights: &Arc<S>, wake: &Wake) {
@@ -97,6 +136,39 @@ fn lookup<S: GroundSource + ?Sized + 'static>(at: (f64, f64), heights: &Arc<S>, 
     Lookup { ground, at, moved }
 }
 
+fn contours<S: GroundSource + ?Sized + 'static>(asked: ContourAsked, heights: &Arc<S>, wake: &Wake) -> Contour {
+    let (tx, done) = channel();
+    let moved = Arc::new(AtomicBool::new(false));
+    let (heights, wake, stop, of) = (heights.clone(), wake.clone(), moved.clone(), asked.1.clone());
+    let mut tries = 1..CONTOUR_TRIES;
+    let work = move || {
+        let mut waits = false;
+        let got = work_out(&of, |[lat, lon]| match heights.lookup(lat, lon) {
+            _ if stop.load(Ordering::Relaxed) => None,
+            Terrain::Height(h) => Some(h),
+            Terrain::Ocean => Some(0.0),
+            // Go on: every square that is missing is asked for at once.
+            Terrain::Downloading => {
+                waits = true;
+                Some(0.0)
+            }
+            _ => None,
+        });
+        if waits && !stop.load(Ordering::Relaxed) {
+            if tries.next().is_some() {
+                return Next::At(Instant::now() + RETRY);
+            }
+            let _ = tx.send(Err("The terrain is still being downloaded"));
+        } else {
+            let _ = tx.send(got);
+        }
+        wake.now();
+        Next::Stop
+    };
+    Worker::start("contours", work).detach();
+    Contour { asked, done, moved }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,6 +199,34 @@ mod tests {
         plan.undo();
         assert!(plan.home().is_none() && !plan.can_undo());
     }
+    /// The first answers are that it is being downloaded.
+    #[test]
+    fn a_contour_search_waits_for_the_terrain() {
+        struct Hill(std::sync::atomic::AtomicUsize);
+        impl GroundSource for Hill {
+            fn lookup(&self, lat: f64, lon: f64) -> Terrain {
+                if self.0.fetch_add(1, Ordering::Relaxed) < 5 {
+                    return Terrain::Downloading;
+                }
+                Terrain::Height((900.0 - crate::geo::distance_m((46.0, 8.0), (lat, lon)) / 2.0) as f32 as _)
+            }
+        }
+        let mut plan = Plan::default();
+        let mut v = crate::survey_rows::new_circle_survey(&[], [46.0, 8.0], 60.0, 3);
+        v.settings.pattern = mcs_mission::missionfile::SurveyPattern::Contour;
+        plan.edit_surveys(None, |all| all.push(v));
+        let heights = Arc::new(Hill(Default::default()));
+        let mut g = HomeGround::default();
+        for _ in 0..1500 {
+            g.poll(&mut plan, &heights, &Wake::default());
+            if !plan.rows().is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(plan.rows().len() > 8 && plan.contours_asked().is_empty());
+    }
+
     /// An approach meets the ground at its aim point: it asks until it knows.
     #[test]
     fn an_approach_is_put_on_the_ground() {

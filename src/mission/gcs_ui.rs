@@ -84,7 +84,12 @@ struct Draft {
 /// A position, typed in any format MCS reads; what can't be read is marked and stays. The new one
 /// on Enter or leaving.
 pub(super) fn position_input(ui: &mut Ui, id: impl egui::AsIdSalt, at: LatLon, width: f32, hint: &str) -> Option<LatLon> {
-    let shown = units::of(ui.ctx()).position(at.0, at.1, 6);
+    position_input_or_empty(ui, id, Some(at), width, hint)
+}
+
+/// The same for one that may not be known yet.
+pub(super) fn position_input_or_empty(ui: &mut Ui, id: impl egui::AsIdSalt, at: Option<LatLon>, width: f32, hint: &str) -> Option<LatLon> {
+    let shown = at.map_or_else(String::new, |at| units::of(ui.ctx()).position(at.0, at.1, 6));
     let id = ui.scope_id().with(("position", id));
     let draft = ui.data(|d| d.get_temp::<Draft>(id)).filter(|d| d.of == shown);
     let bad = draft.as_ref().is_some_and(|d| d.bad);

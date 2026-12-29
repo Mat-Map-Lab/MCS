@@ -27,6 +27,10 @@ pub enum Tool {
     Center(u32),
     /// Place this ground station.
     Place(u32),
+    /// Where what this survey searches for was seen: first (0), and again (1).
+    Sighting(u32, usize),
+    /// Where it was last seen.
+    LastSeen(u32),
 }
 
 /// What clicks add to.
@@ -183,12 +187,18 @@ impl Plan {
             self.finish_drawing();
         }
         let gone = match self.hand.tool {
-            Some(Tool::Center(id)) => self.survey_of(id).is_none(),
+            Some(Tool::Center(id) | Tool::Sighting(id, _) | Tool::LastSeen(id)) => self.survey_of(id).is_none(),
             Some(Tool::Place(id)) => self.station(id).is_none(),
             _ => false,
         };
         if gone {
             self.put_down();
+        }
+        if self.sightings.as_ref().is_some_and(|s| self.survey_of(s.survey).is_none()) {
+            self.sightings = None;
+        }
+        if self.last_seen.as_ref().is_some_and(|s| self.survey_of(s.survey).is_none()) {
+            self.last_seen = None;
         }
     }
 }

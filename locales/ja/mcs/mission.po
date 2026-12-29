@@ -86,6 +86,10 @@ msgstr "すべての滑走路"
 msgid "Along longest edge"
 msgstr "最長辺に合わせる"
 
+msgctxt "search: the first leg's direction"
+msgid "Along the drift"
+msgstr "漂流に沿う"
+
 msgctxt "mission table column: altitude"
 msgid "Alt ({altUnit})"
 msgstr "高度({altUnit})"
@@ -145,6 +149,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "範囲"
 
+msgid "Average wind over the water, 10 m above it, since the object began to drift"
+msgstr "対象物が漂流し始めてからの、水面上10 mの平均風速"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "方位(°)"
@@ -162,6 +169,10 @@ msgstr "矩形"
 
 msgid "Box select: drag a rectangle to select the points inside it, of every list shown (hold Ctrl to add to the selection). Shift+drag does this without picking the tool."
 msgstr "矩形選択: 四角形をドラッグし、表示中の全一覧から中の点を選択します(Ctrlを押すと選択に追加)。Shift+ドラッグなら、ツールを選ばずに同じことができます。"
+
+msgctxt "how far a thing has drifted when the search starts"
+msgid "By then"
+msgstr "その時点"
 
 msgid "Camera every ({shortUnit})"
 msgstr "カメラ間隔({shortUnit})"
@@ -255,12 +266,23 @@ msgstr "同心環"
 msgid "Contents"
 msgstr "内容"
 
+msgctxt "survey pattern"
+msgid "Contour"
+msgstr "等高線"
+
+msgid "Contour search: round a mountain at one height, then lower by the height step, from the top down. Worked out from the terrain data"
+msgstr "等高線捜索: 山の周りを一定の高さで回り、高度差の分だけ下げながら、上から下へ進みます。地形データから計算します"
+
 msgctxt "copy a position"
 msgid "Copy {format}: {text}"
 msgstr "{format}でコピー: {text}"
 
 msgid "Counterclockwise"
 msgstr "反時計回り"
+
+msgctxt "search: sweep width by spacing"
+msgid "Coverage"
+msgstr "カバレッジ"
 
 msgid "Criterion"
 msgstr "判定基準"
@@ -272,6 +294,9 @@ msgstr "格子"
 msgctxt "cruise speed, with its unit"
 msgid "Cruise ({speedUnit})"
 msgstr "巡航({speedUnit})"
+
+msgid "Current ({speedUnit})"
+msgstr "海流({speedUnit})"
 
 msgctxt "Earth curvature"
 msgid "Curvature"
@@ -288,6 +313,9 @@ msgstr "DO_JUMP(項目{jumpItem}): 項目{fromItem}から項目{target}に戻り
 
 msgid "DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands"
 msgstr "DO_SET_CAM_TRIGG_DIST: 最初から最後のウェイポイントまで、この距離ごとにカメラを作動させます(その後0に戻します)。0 = カメラコマンドなし"
+
+msgid "Debris from a fishing vessel"
+msgstr "漁船の破片"
 
 msgctxt "button: turn a survey into plain rows"
 msgid "Decompose"
@@ -355,6 +383,9 @@ msgstr "マップ上で見た、中心を回る向き(時計回り = 右旋回�
 msgid "Direction around the first loiter, as seen on the map; the second turns the other way"
 msgstr "マップ上で見た、最初の旋回の向き。2つ目は逆向きに回ります"
 
+msgid "Direction around the mountain, as seen on the map"
+msgstr "マップ上で見た、山を回る向き"
+
 msgid "Direction it drifts toward, degrees true (90 = to the east). Mouse wheel while focused: steps it"
 msgstr "漂流していく方向、真方位の度(90 = 東へ)。フォーカス中はマウスホイールで増減"
 
@@ -367,8 +398,14 @@ msgstr "中心から出る最初の区間の向き、真方位の度。同じ範
 msgid "Direction of the lines, degrees true (0 = flown north / south, 90 = east / west). Mouse wheel while focused: steps it"
 msgstr "直線の向き、真方位の度(0 = 南北に飛行、90 = 東西に飛行)。フォーカス中はマウスホイールで増減"
 
+msgid "Direction the current goes toward, degrees true (90 = to the east)"
+msgstr "海流が向かう方向、真方位の度(90 = 東へ)"
+
 msgid "Direction the legs cross the area, degrees true (0 = north / south, 90 = east / west); each leg slants from it to reach the next turn. Mouse wheel while focused: steps it"
 msgstr "区間が範囲を横切る向き、真方位の度(0 = 南北、90 = 東西)。各区間は次の折り返し点に届くよう、この向きから傾きます。フォーカス中はマウスホイールで増減"
+
+msgid "Direction the wind comes from, degrees true (90 = from the east)"
+msgstr "風が吹いてくる方向、真方位の度(90 = 東から)"
 
 msgctxt "mission table column: leg distance"
 msgid "Dist ({distUnit})"
@@ -400,6 +437,10 @@ msgstr "ドラッグで一覧の広さを変更します。ダブルクリック
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "進入経路上に固定された各ウェイポイントから滑走路の近い方の末端までの距離を地図に描画します"
+
+msgctxt "the drift worked out"
+msgid "Drift"
+msgstr "漂流"
 
 msgid "Drift ({speedUnit})"
 msgstr "漂流({speedUnit})"
@@ -487,6 +528,9 @@ msgstr "ファイル > ミッションを開く"
 msgid "Find"
 msgstr "検索"
 
+msgid "Finds it {percent} times in 100, if it is in the area"
+msgstr "区域内にあれば、100回中{percent}回見つかります"
+
 msgid "Finish area"
 msgstr "範囲を終了"
 
@@ -520,6 +564,13 @@ msgstr "最初の点、左側"
 msgid "First point, right side"
 msgstr "最初の点、右側"
 
+msgctxt "where a drifting thing was seen"
+msgid "First seen"
+msgstr "最初の目撃"
+
+msgid "Fishing vessel"
+msgstr "漁船"
+
 msgid "Fit all columns"
 msgstr "全列の幅を自動調整"
 
@@ -544,8 +595,15 @@ msgstr "円をLOITER_TURNSとして飛びます。オフ: ウェイポイント�
 msgid "Fly the rings from the boundary in, or from the middle out"
 msgstr "環を境界から内側へ、または中央から外側へ飛行します"
 
+msgctxt "survey: the lines move with what drifts"
+msgid "Follow a drift"
+msgstr "漂流に追従"
+
 msgid "Follows the ground (with terrain data on board)"
 msgstr "地面に沿って飛行(機体に地形データがある場合)"
+
+msgid "For a search: work out the spacing from how far to the sides the object can be seen"
+msgstr "捜索用: 対象物が左右どこまで見えるかから間隔を計算します"
 
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -566,6 +624,16 @@ msgstr "フレネルゾーンに障害物あり"
 msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
 msgstr "フェンスのポリゴン、またはオーバーレイのポリゴンや線から開始します(コピーされるため、一方を変えても他方は変わりません)"
 
+msgctxt "button: spacing from how wide a strip is seen"
+msgid "From sweep width"
+msgstr "掃海幅から"
+
+msgid "From the first time it was seen to the second. The longer, the less an error in the places matters"
+msgstr "最初に目撃されてから次に目撃されるまで。長いほど、場所の誤差の影響が小さくなります"
+
+msgid "From when it was last seen to when the vehicle starts the search: the time that has passed, the launch and the flight there"
+msgstr "最後に目撃されてから機体が捜索を始めるまでの時間: すでに経過した時間、離陸、現場までの飛行を含みます"
+
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
@@ -585,6 +653,9 @@ msgstr "ホーム"
 
 msgid "Height ({altUnit})"
 msgstr "高さ({altUnit})"
+
+msgid "Height step ({altUnit})"
+msgstr "高度差({altUnit})"
 
 msgid "Hide it on the maps: what it does in the mission stays"
 msgstr "マップで非表示にします: ミッションでの動作は変わりません"
@@ -618,6 +689,15 @@ msgstr "ホームツール: マップをクリックすると、ミッション�
 msgid "Home: the vehicle's, else the mission's"
 msgstr "ホーム: 機体のもの、なければミッションのもの"
 
+msgid "How far above the ground each circuit is flown. It is level: its altitude above mean sea level is worked out from the terrain data. Leave room for trees and for errors in the data"
+msgstr "各周回を地面からどれだけ上で飛ぶか。周回は水平で、海抜高度は地形データから計算されます。樹木とデータの誤差に余裕を見てください"
+
+msgid "How fast the water itself moves"
+msgstr "水そのものが動く速さ"
+
+msgid "How fast the wind pushes it is from the table in the U.S. Coast Guard's search and rescue manual"
+msgstr "風で流される速さは、米国沿岸警備隊の捜索救助マニュアルの表によります"
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "捜索対象が漂流する速さ(0 = 漂流しない): 捜索開始から、各ウェイポイントを、その時点でのパターン内の位置へ動かします。捜索速度が必要です"
 
@@ -627,6 +707,15 @@ msgstr "捜索対象が線の最初の点から線に沿って漂流する速さ
 msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
 msgstr "目標点での進入角の高さ (隣の基準による)。地形基準で 0 なら、そこで地面に達します。15 なら、その 15 上を通過します"
 
+msgid "How much later the vehicle starts the search than the place of the search was worked out for"
+msgstr "捜索場所を計算したときの開始時刻から、機体の開始がどれだけ遅れるか"
+
+msgid "How much lower each circuit is than the one before. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
+msgstr "各周回が前の周回よりどれだけ低いか。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
+
+msgid "How wide a strip the object is seen in, both sides together. No book has it for drones: measure it with your camera, at the search's height and speed, with a test object"
+msgstr "対象物が見える帯の幅(左右合計)。ドローン用の値はどの文献にもありません。捜索時の高度と速度で、お使いのカメラと試験用の物体で測ってください"
+
 msgid "In MCS"
 msgstr "MCS内"
 
@@ -635,6 +724,9 @@ msgstr "MCS が読める任意の形式（10 進度、度分秒、UTM、MGRS）�
 
 msgid "In line of sight: {names}"
 msgstr "見通し内: {names}"
+
+msgid "In normal conditions, by the U.S. Coast Guard's search and rescue manual. It says nothing about whether the object is in the area"
+msgstr "通常の条件で、米国沿岸警備隊の捜索救助マニュアルによる値。対象物が区域内にあるかどうかは示しません"
 
 msgid "In the mission: one row, items {items}"
 msgstr "ミッション内: 1行、項目{items}"
@@ -724,9 +816,20 @@ msgstr "最後の点、左側"
 msgid "Last point, right side"
 msgstr "最後の点、右側"
 
+msgctxt "button: a search's center from where the thing was last seen"
+msgid "Last seen"
+msgstr "最後の目撃"
+
+msgctxt "where a drifting thing was seen"
+msgid "Last seen"
+msgstr "最後の目撃"
+
 msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "緯度"
+
+msgid "Late start"
+msgstr "開始の遅れ"
 
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
@@ -744,6 +847,15 @@ msgstr "最初の区間の長さと、隣り合う区間の間隔({MIN_SPACING} 
 
 msgid "Length {lengthText}"
 msgstr "長さ {lengthText}"
+
+msgid "Life raft without ballast"
+msgstr "救命いかだ、バラストなし"
+
+msgid "Life raft, deep ballast, canopy"
+msgstr "救命いかだ、深いバラスト、天幕付き"
+
+msgid "Life raft, shallow ballast, canopy"
+msgstr "救命いかだ、浅いバラスト、天幕付き"
 
 msgid "Line color"
 msgstr "線の色"
@@ -879,12 +991,28 @@ msgstr "包含円に変更"
 msgid "Make it an inclusion polygon"
 msgstr "包含ポリゴンに変更"
 
+msgid "Measure drift"
+msgstr "漂流を測定"
+
+msgctxt "the drift worked out"
+msgid "Measured"
+msgstr "測定結果"
+
 msgctxt "aim point: halfway down the runway"
 msgid "Midpoint"
 msgstr "滑走路の中央"
 
 msgid "Min turn radius ({shortUnit})"
 msgstr "最小旋回半径({shortUnit})"
+
+msgid "Minutes between"
+msgstr "間隔（分）"
+
+msgid "Minutes late"
+msgstr "遅れ（分）"
+
+msgid "Minutes to start"
+msgstr "開始まで（分）"
 
 msgid "Mission"
 msgstr "ミッション"
@@ -902,8 +1030,18 @@ msgctxt "altitude frames that differ"
 msgid "Mixed"
 msgstr "混在"
 
+msgctxt "button: move the search"
+msgid "Move"
+msgstr "移動"
+
 msgid "Move down"
 msgstr "下へ移動"
+
+msgid "Move the search there"
+msgstr "捜索をその場所へ移動します"
+
+msgid "Move the search there. Then write the mission to the vehicle again"
+msgstr "捜索をその場所へ移動します。その後、ミッションを機体へもう一度書き込んでください"
 
 msgid "Move up"
 msgstr "上へ移動"
@@ -911,8 +1049,29 @@ msgstr "上へ移動"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "直前のウェイポイント(またはホーム)に最も近い位置"
 
+msgid "Needs a path, and with a drift the search speed"
+msgstr "経路が必要です。漂流がある場合は捜索速度も必要です"
+
+msgid "Needs both places and the time"
+msgstr "両方の場所と時間が必要です"
+
+msgid "Needs the place and the time"
+msgstr "場所と時間が必要です"
+
+msgid "Needs the sweep width"
+msgstr "掃海幅が必要です"
+
+msgid "Needs the time"
+msgstr "時間が必要です"
+
+msgid "Needs wind or current"
+msgstr "風または海流が必要です"
+
 msgid "New survey from it…"
 msgstr "これから新規サーベイを作成…"
+
+msgid "No drift set"
+msgstr "漂流の設定なし"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "開始に使えるフェンスのポリゴン、オーバーレイのポリゴンや線がありません"
@@ -950,6 +1109,9 @@ msgstr "機体のホームは未設定です"
 msgid "No vehicle home yet: heights from the mission's home"
 msgstr "機体のホームは未設定です: 高さはミッションのホーム基準"
 
+msgid "Nobody knows to which side. If the first search finds nothing, look to both sides of downwind"
+msgstr "どちら側かは分かりません。最初の捜索で見つからなければ、風下方向の両側を捜索してください"
+
 msgid "None found, altitude or terrain not known for part of the path"
 msgstr "該当なし。経路の一部は高度または地形が不明"
 
@@ -961,6 +1123,9 @@ msgstr "まだ確認していません"
 
 msgid "Not checked: turn Antenna LOS on in the Layers of a map"
 msgstr "未確認: マップの「レイヤー」でアンテナLOSをオンにしてください"
+
+msgid "Not found? Adds a second search after this one: it starts where the drift has taken the center by then, and is turned to pass between the first one's legs (30° for 3 passes)"
+msgstr "見つかりませんでしたか? この捜索の後に2回目の捜索を追加します。その時点で漂流により中心が移った場所から始まり、1回目の区間の間を通るように向きが変わります(3回通過の場合は30°)"
 
 msgid "Not known"
 msgstr "不明"
@@ -974,6 +1139,10 @@ msgstr "経路上に該当なし"
 msgid "Numbered markers at the waypoints, each on a line down to the ground"
 msgstr "ウェイポイントに番号付きマーカーを表示し、それぞれ地面まで線を下ろします"
 
+msgctxt "what is searched for"
+msgid "Object"
+msgstr "対象物"
+
 msgid "Obstructed"
 msgstr "障害あり"
 
@@ -986,6 +1155,9 @@ msgstr "機体側"
 
 msgid "One continuous path winding in from the boundary (or out to it), without closing each ring"
 msgstr "境界から内側へ(または境界まで外側へ)巻く1本の連続した経路。環ごとに閉じません"
+
+msgid "Only the current"
+msgstr "海流のみ"
 
 msgid "Outside to inside"
 msgstr "外側から内側へ"
@@ -1020,6 +1192,24 @@ msgstr "経路"
 msgctxt "survey pattern"
 msgid "Pattern"
 msgstr "パターン"
+
+msgid "Person in a scuba suit"
+msgstr "人、ダイビングスーツ着用"
+
+msgid "Person in a survival suit"
+msgstr "人、サバイバルスーツ着用"
+
+msgid "Person in the water"
+msgstr "水中の人"
+
+msgid "Person, deceased"
+msgstr "人、死亡"
+
+msgid "Person, sitting"
+msgstr "人、座位"
+
+msgid "Person, upright"
+msgstr "人、直立"
 
 msgctxt "button: pick a position on the map"
 msgid "Pick"
@@ -1101,6 +1291,9 @@ msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "読み込み"
 
+msgid "Read the terrain data once more"
+msgstr "地形データをもう一度読み込みます"
+
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
 msgstr "相対"
@@ -1163,6 +1356,21 @@ msgctxt "tag on a survey's row in the mission table"
 msgid "SURVEY"
 msgstr "サーベイ"
 
+msgid "Sailboat, fin keel"
+msgstr "ヨット、フィンキール"
+
+msgid "Sailboat, full keel"
+msgstr "ヨット、ロングキール"
+
+msgid "Sea kayak with a person"
+msgstr "シーカヤック、人あり"
+
+msgid "Search again"
+msgstr "再捜索"
+
+msgid "Search lines for something in the water: they move along with it as they are flown"
+msgstr "水上のものを捜すライン: 飛行中、対象と一緒に移動します"
+
 msgid "Search speed ({speedUnit})"
 msgstr "捜索速度({speedUnit})"
 
@@ -1173,6 +1381,10 @@ msgstr "セクター"
 msgid "Sector search: passes through the area's center at even angles, starting and ending there"
 msgstr "セクター捜索: 範囲の中心を等しい角度間隔で通過し、中心で始まり中心で終わります"
 
+msgctxt "where a drifting thing was seen"
+msgid "Seen again"
+msgstr "次の目撃"
+
 msgid "Select an element here or on the map to change it."
 msgstr "変更する要素を、ここまたはマップ上で選択してください。"
 
@@ -1182,6 +1394,12 @@ msgstr "{runwayName} によって決まります。両方のウェイポイン�
 msgid "Set by {runwayName}: both waypoints are held on its approach. Turn the runway, or take one off its approach, to change it."
 msgstr "{runwayName} によって決まります。両方のウェイポイントが進入経路上に固定されています。変更するには、滑走路の向きを変えるか、一方を進入経路から外してください。"
 
+msgid "Set center"
+msgstr "中心を設定"
+
+msgid "Set drift"
+msgstr "漂流を設定"
+
 msgid "Set home to draw the mission along its route."
 msgstr "ミッションを経路に沿って描くには、ホームを設定してください。"
 
@@ -1190,6 +1408,12 @@ msgstr "勾配を計算するにはホームを設定してください。"
 
 msgid "Set return point here"
 msgstr "ここを帰還地点に設定"
+
+msgid "Set spacing"
+msgstr "間隔を設定"
+
+msgid "Set the place with a click on a map"
+msgstr "地図をクリックして場所を設定します"
 
 msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
 msgstr "選択した行を通る最短経路(サーベイは1つの経由地として扱い、最適な角から飛行します)"
@@ -1218,6 +1442,15 @@ msgstr "{name}を表示"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "ミッションパネルに表示中です。隠すには、パネルで別の一覧(コマンド、フェンス、ラリー)を表示してください"
 
+msgid "Skiff, V-hull"
+msgstr "小型ボート、V型船体"
+
+msgid "Skiff, V-hull, swamped"
+msgstr "小型ボート、V型船体、浸水"
+
+msgid "Skiff, flat bottom"
+msgstr "小型ボート、平底"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "スキップする直線"
@@ -1231,6 +1464,12 @@ msgstr "捜索を飛ぶ速度。最初のウェイポイントで機体に設定
 msgctxt "survey pattern"
 msgid "Spiral"
 msgstr "らせん"
+
+msgid "Sport boat, cuddy cabin"
+msgstr "スポーツボート、小型キャビン"
+
+msgid "Sport fishing boat, center console"
+msgstr "スポーツフィッシングボート、センターコンソール"
 
 msgctxt "where a survey starts"
 msgid "Start"
@@ -1259,6 +1498,9 @@ msgstr "角の追加を終了(Esc)"
 
 msgid "Stop adding points (Esc)"
 msgstr "点の追加をやめる(Esc)"
+
+msgid "Surfboard with a person"
+msgstr "サーフボード、人あり"
 
 msgid "Survey"
 msgstr "サーベイ"
@@ -1317,6 +1559,12 @@ msgstr "選択項目を入れ替え"
 msgid "Swap the two selected rows"
 msgstr "選択した2行を入れ替えます"
 
+msgid "Sweep width ({shortUnit})"
+msgstr "掃海幅({shortUnit})"
+
+msgid "Sweep width divided by spacing. 1 = the strips seen just touch; more = they overlap, and the search takes longer"
+msgstr "掃海幅 ÷ 間隔。1 = 見える帯がちょうど接する。大きいほど重なり、捜索に時間がかかります"
+
 msgid "Take these out of the selection"
 msgstr "これらを選択から外します"
 
@@ -1357,11 +1605,17 @@ msgstr "水平からの進入角。進入経路上に固定されたウェイポ
 msgid "The center, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
 msgstr "中心の位置。MCSが読み取れる形式(十進度、度分秒、UTM、MGRS)で入力し、Enterで設定します"
 
+msgid "The circuits stay at least this far inside the boundary (0 = up to it)"
+msgstr "周回は境界から少なくともこの距離だけ内側に保たれます(0 = 境界まで)"
+
 msgid "The copter stops here: the altitude frame changes between Terrain and not, and ArduCopter can't fly a spline through that change. To fly through, use Terrain on both sides, or Absolute / Relative on both."
 msgstr "コプターはここで停止します: 高度基準が地形とそれ以外の間で変わり、ArduCopterはその変化をまたいでスプライン飛行できません。通過させるには、両側とも地形にするか、両側とも絶対 / 相対にしてください。"
 
 msgid "The end landed over"
 msgstr "着陸時に通過する側の末端"
+
+msgid "The first leg goes where the drift goes, as search and rescue crews fly it: the pattern keeps its shape best around something that drifts. Without a drift, the angle is as set"
+msgstr "捜索救助隊の飛び方と同じく、最初のレグを漂流の方向に向けます。漂流するものの周りでパターンの形が最もよく保たれます。漂流がないときは設定した角度になります"
 
 msgid "The first line is this far inside the boundary (0 = on it)"
 msgstr "最初の直線を境界からこの距離だけ内側に置きます(0 = 境界上)"
@@ -1383,6 +1637,9 @@ msgstr "区間の両端のウェイポイント"
 
 msgid "The line of sight to the vehicle now"
 msgstr "現在の機体への見通し"
+
+msgid "The lines go the way the drift goes. Without a drift, the angle is as set"
+msgstr "ラインは漂流の方向に沿います。漂流がなければ設定した角度のままです"
 
 msgid "The lines, then a second set at 90° to them"
 msgstr "直線に加え、それと90°の2組目の直線"
@@ -1441,6 +1698,12 @@ msgstr "旋回として飛ぶ最小の円(0 = 機体のWP_LOITER_RAD)。これ�
 msgid "The tightest turn between lines (0 = the plane's WP_LOITER_RAD): closer lines get a teardrop turn this tight. Don't go under what the plane can turn: it may circle for good"
 msgstr "線と線の間の最小のターン(0 = 機体のWP_LOITER_RAD)。間隔の狭い線では、この半径の涙滴形のターンになります。機体が旋回できる半径より小さくしないでください。回り続けることがあります"
 
+msgid "The vehicle starts later than planned? Move the search to where the drift has taken the object by then"
+msgstr "機体の開始が予定より遅れますか。その時点までに対象物が流された場所へ捜索を移動します"
+
+msgid "The wind may push it up to {deg}° to either side"
+msgstr "風で左右どちらかに最大{deg}°それることがあります"
+
 msgid "This leg follows the ground (a Terrain end): its climb angle can't be locked"
 msgstr "この区間は地面に沿います(端が地形基準)。上昇角はロックできません"
 
@@ -1457,6 +1720,9 @@ msgstr "ミッションが先へ進むまでの周回数。DO_JUMPの繰り返�
 
 msgid "Too tight: min ~{least}"
 msgstr "小さすぎます: 最小 約{least}"
+
+msgid "Try again"
+msgstr "再試行"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "エリアの外でLOITER_TURNSを使って次の線へターンし、次の線が始まる前にその線に乗ります。オフ: 線の両端にウェイポイント"
@@ -1542,6 +1808,9 @@ msgstr "マップの権限を持つプラグインが描くもの(設定 > プ�
 msgid "What the elevation is measured from: home (Rel), sea level (Abs) or the ground at the aim point (Terrain). Changing it keeps the approach where it is"
 msgstr "標高の基準。ホーム (Rel)、海面 (Abs)、目標点の地面 (地形) から選びます。変更しても進入経路の位置は変わりません"
 
+msgid "Where it was, in any format MCS reads (decimal degrees, degrees-minutes-seconds, UTM, MGRS); Enter sets it"
+msgstr "目撃された位置。MCS が読める形式（10進度、度分秒、UTM、MGRS）で入力し、Enter で確定します"
+
 msgid "Where no ground station sees the path clearly"
 msgstr "どの地上局からも経路が良好に見えない場所"
 
@@ -1566,6 +1835,27 @@ msgstr "幅({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "線に沿った帯の幅で、線の両側に半分ずつ。ループと捜索の幅も同じです。フォーカス中はマウスホイールで増減(Shift ×10、Ctrl ×0.1)"
 
+msgid "Wind ({speedUnit})"
+msgstr "風({speedUnit})"
+
+msgid "Wind and current"
+msgstr "風と海流"
+
+msgid "Windsurfer, sail in the water"
+msgstr "ウィンドサーファー、セールは水中"
+
+msgid "Work out the center from where it was last seen, the drift, and the time until the search starts"
+msgstr "最後に目撃された場所、漂流、捜索開始までの時間から中心を計算します"
+
+msgid "Work out the drift from the wind, the current and what is searched for"
+msgstr "風、海流、捜索する対象から漂流を計算します"
+
+msgid "Work out the drift from two places where it was seen, and the time between them"
+msgstr "目撃された2か所とその間の時間から漂流を計算します"
+
+msgid "Working out the contours from the terrain data"
+msgstr "地形データから等高線を計算しています"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "ジグザグ"
@@ -1577,6 +1867,9 @@ msgstr "ズーム"
 msgid "Zoom the maps to this overlay"
 msgstr "このオーバーレイに合わせてマップを拡大縮小します"
 
+msgid "above the ground"
+msgstr "地面から"
+
 msgid "along the line"
 msgstr "線に沿って"
 
@@ -1586,6 +1879,10 @@ msgstr "フライトログ"
 msgctxt "laps of a racetrack: without end"
 msgid "forever"
 msgstr "無限"
+
+msgctxt "wind: from this direction"
+msgid "from"
+msgstr "風向"
 
 msgctxt "a runway's waypoints, by number"
 msgid "holds {waypoints}"
@@ -1694,6 +1991,10 @@ msgstr "{name}: 項目{first}–{last}"
 msgid "{n} camera command"
 msgid_plural "{n} camera commands"
 msgstr[0] "カメラコマンド{n}個"
+
+msgid "{n} circuit"
+msgid_plural "{n} circuits"
+msgstr[0] "{n}周"
 
 msgid "{n} corner"
 msgid_plural "{n} corners"

@@ -152,7 +152,7 @@ fn left_out(place: &str) -> &'static [&'static str] {
     match place {
         "" => &["runways"],
         "home" | "mission" | "fence" | "rally" => &["locks", "survey", "runway", "tangentEntry", "entryPoint"],
-        "surveys" => &["circle", "line", "hidden"],
+        "surveys" => &["circle", "line", "contour", "hidden"],
         "runways" => &["angle", "aim", "height", "heightFrame", "ground", "far", "hidden"],
         "runways/far" => &["angle", "aim", "height", "heightFrame", "ground"],
         "gcs" => &["criterionUnknown"],

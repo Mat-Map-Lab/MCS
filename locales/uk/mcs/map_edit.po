@@ -6,8 +6,23 @@ msgstr ""
 msgid "Antenna {height} above the ground"
 msgstr "Антена на {height} над землею"
 
+msgid "Drift along the line: the farther you drag it from the center, the faster (Ctrl: finer steps)"
+msgstr "Дрейф уздовж лінії: що далі від центру тягнути, то швидший (Ctrl: дрібніші кроки)"
+
+msgid "Drift: drag it to where it goes; the farther from the center, the faster (Ctrl: finer steps)"
+msgstr "Дрейф: тягніть туди, куди він іде; що далі від центру, то швидший (Ctrl: дрібніші кроки)"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps)"
+msgstr "Перший відрізок: тягніть по колу, щоб повернути схему (Ctrl: дрібніші кроки)"
+
+msgid "First leg: drag it round to turn the pattern (Ctrl: finer steps). Beside the drift arrow it follows the drift"
+msgstr "Перший відрізок: тягніть по колу, щоб повернути схему (Ctrl: дрібніші кроки). Біля стрілки дрейфу він іде за дрейфом"
+
 msgid "Frame {frameId}"
 msgstr "Система відліку {frameId}"
 
 msgid "Radius {radius}"
 msgstr "Радіус {radius}"
+
+msgid "Set the search speed first: where the drift takes the center depends on it"
+msgstr "Спочатку задайте швидкість пошуку: від неї залежить, куди дрейф віднесе центр"
