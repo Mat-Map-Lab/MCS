@@ -2,7 +2,7 @@
 //! longitude, height above the ellipsoid (what the page shows and the user types). Meters and
 //! degrees.
 
-use crate::{WGS84_A as A, WGS84_F as F};
+use crate::wgs84::{A, F};
 
 const E2: f64 = F * (2.0 - F);
 

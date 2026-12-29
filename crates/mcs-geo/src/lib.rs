@@ -7,6 +7,7 @@
 pub mod ecef;
 pub mod mercator;
 pub mod utm;
+pub mod wgs84;
 
 pub type LatLon = (f64, f64);
 
@@ -15,14 +16,10 @@ pub const EARTH_M: f64 = 6_371_000.0;
 /// One degree of latitude on that sphere, m: for what is compared with [`distance_m`].
 pub const M_PER_DEG: f64 = EARTH_M * std::f64::consts::PI / 180.0;
 /// One degree along the WGS 84 equator, m: for laying out and drawing on a flat piece of the Earth.
-/// ArduPilot's own scale (LOCATION_SCALING_FACTOR) is within 6 mm per km of it. 0.11% more than
+/// ArduPilot's own scale (`mcs_vehicle::ardupilot::M_PER_E7`) is within 6 mm per km of it. 0.11% more than
 /// [`M_PER_DEG`]: what is worked out with one must be turned back with the same. No third value: the
 /// real one goes from 110 574 at the equator to 111 694 at the poles, so none is better everywhere.
-pub const EQUATOR_M_PER_DEG: f64 = WGS84_A * std::f64::consts::PI / 180.0;
-
-/// The WGS 84 ellipsoid: its semi-major axis (m) and its flattening.
-pub const WGS84_A: f64 = 6_378_137.0;
-pub const WGS84_F: f64 = 1.0 / 298.257_223_563;
+pub const EQUATOR_M_PER_DEG: f64 = wgs84::A * std::f64::consts::PI / 180.0;
 
 /// Meters between two points on the ground (haversine).
 pub fn distance_m(a: LatLon, b: LatLon) -> f64 {

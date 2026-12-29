@@ -26,6 +26,7 @@ use mcs_dataflash::Log;
 use mcs_dataflash::log::Record;
 use num_traits::FromPrimitive;
 
+use crate::ardupilot::{filter_status, log_event};
 use crate::log_sender::{Sender, cells, e7, ended_when_written, int, playable_sysid, rad, start_unix_us};
 use crate::modes::Firmware;
 
@@ -38,11 +39,6 @@ const KINDS: &[&str] = &[
 /// The EKF's velocity (XKF1 / NKF1) stands in for the GPS's and the barometer's this long after
 /// it was logged; older (the EKF no longer logged), the GPS's and the barometer's again.
 const EKF_VELOCITY_FRESH_US: i64 = 1_000_000;
-
-/// EV ids (ArduPilot's log message pages): armed, disarmed, armed by AUTO_ARM.
-const EV_ARMED: f64 = 10.0;
-const EV_DISARMED: f64 = 11.0;
-const EV_AUTO_ARMED: f64 = 15.0;
 
 /// A DataFlash log, by its first bytes (each message starts 0xA3 0x95; the first is an FMT, 128)
 /// or its name.
@@ -186,8 +182,8 @@ fn mode_of(r: &Record) -> Option<u32> {
 fn arming(r: &Record) -> Option<bool> {
     match r.kind() {
         "EV" => match r.number("Id")? {
-            EV_ARMED | EV_AUTO_ARMED => Some(true),
-            EV_DISARMED => Some(false),
+            log_event::ARMED | log_event::AUTO_ARMED => Some(true),
+            log_event::DISARMED => Some(false),
             _ => None,
         },
         "ARM" => Some(r.number("ArmState")? != 0.0),
@@ -590,8 +586,6 @@ impl Converter {
     /// (512) are MAVLink's EKF_STATUS_FLAGS; INITALIZED (65536, unset = EKF_UNINITIALIZED) and
     /// GPS_GLITCHING (16384) have other numbers there.
     fn ekf_status(&mut self, r: &Record) {
-        const SS_GPS_GLITCHING: u32 = 16384;
-        const SS_INITALIZED: u32 = 65536;
         let t = r.time_us();
         let n = |f: &str| r.number(f);
         let primary = n("PI").map_or(0, |p| p as i64);
@@ -601,10 +595,10 @@ impl Converter {
         }
         let ss: u32 = n("SS").map_or(0, |v| int(v, 1.0));
         let mut flags = (ss & 0x3FF) as u16;
-        if ss & SS_INITALIZED == 0 {
+        if ss & filter_status::INITALIZED == 0 {
             flags |= apm::EkfStatusFlags::EKF_UNINITIALIZED.bits();
         }
-        if ss & SS_GPS_GLITCHING != 0 {
+        if ss & filter_status::GPS_GLITCHING != 0 {
             flags |= apm::EkfStatusFlags::EKF_GPS_GLITCHING.bits();
         }
         let v = |f: &str| n(f).unwrap_or(0.0) as f32;

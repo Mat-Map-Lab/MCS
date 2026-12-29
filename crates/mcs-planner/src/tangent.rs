@@ -14,15 +14,12 @@ use std::collections::BTreeSet;
 
 use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::PLANE;
 
 use super::fallbacks::{loiter_radius_flown, param_radius};
 use super::geo::{home_set, unwrap_lon, wrap_lon};
 use crate::plan::{Item, Uid, get_field, has_position, new_waypoint, set_field};
-
-const NAV_WAYPOINT: u16 = 16;
-const LOITER_TURNS: u16 = 18;
-const LOITER_TO_ALT: u16 = 31;
 
 type Lookup<'a> = &'a dyn Fn(&str) -> Option<f64>;
 
@@ -78,7 +75,7 @@ pub fn tangent_point(from: Round, to: Round) -> Option<[f64; 2]> {
 /// and every LOITER_TIME.
 fn round_of(it: &MissionItem, family: u8, param: Lookup) -> Round {
     let value = get_field(it, "radius", family).unwrap_or(0.0);
-    let own = if it.command == LOITER_TURNS && family == PLANE {
+    let own = if it.command == mav_cmd::NAV_LOITER_TURNS && family == PLANE {
         loiter_radius_flown(value.abs()).copysign(value)
     } else {
         value
@@ -92,7 +89,7 @@ fn round_of(it: &MissionItem, family: u8, param: Lookup) -> Round {
 fn flown_from(home: Option<&MissionItem>, out: &[Item], family: u8, param: Lookup) -> Option<Round> {
     if let Some(r) = out.iter().rev().find(|r| has_position(&r.item)) {
         let it = &r.item;
-        let tangent = matches!(it.command, 17..=19 | LOITER_TO_ALT) && get_field(it, "exitTangent", family) == Some(1.0);
+        let tangent = matches!(it.command, 17..=19 | mav_cmd::NAV_LOITER_TO_ALT) && get_field(it, "exitTangent", family) == Some(1.0);
         return Some(if tangent { round_of(it, family, param) } else { Round::point([it.x, it.y]) });
     }
     home_set(home).map(|h| Round::point([h.x, h.y]))
@@ -134,7 +131,7 @@ pub fn normalize_entries(home: Option<&MissionItem>, rows: Vec<Item>, family: u8
                 // At the loiter's altitude and frame: how the plane climbs or descends toward it on
                 // the leg in is left to its own parameters, as for any waypoint.
                 let base = MissionItem {
-                    command: NAV_WAYPOINT,
+                    command: mav_cmd::NAV_WAYPOINT,
                     z: row.item.z,
                     frame: row.item.frame,
                     ..new_waypoint(lat, lon, family)

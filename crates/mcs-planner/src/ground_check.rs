@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_source::{GroundSource, TerrainDataset};
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 use mcs_util::sync::lock;
 
@@ -18,6 +19,7 @@ use super::geo::{LatLon, home_set};
 use super::jumps::{RALLY_UNREAD_NOTE, mission_jumps};
 use super::radii::mission_radii;
 use super::terrain_legs::*;
+use crate::ardupilot::plane;
 use crate::plan::{Item, Uid, get_field};
 use mcs_platform::{Next, Worker};
 
@@ -393,8 +395,6 @@ fn surface(d: TerrainDataset) -> &'static str {
 }
 
 const SIDES: [&str; 8] = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
-/// ArduPlane's WP_LOITER_RAD default (`fallbacks`).
-const ASSUMED_RADIUS_M: f64 = 60.0;
 
 /// A path's marks. Within the caution distance: one at the lowest point. Into the ground: one at
 /// each stretch's first point of impact.
@@ -467,7 +467,7 @@ fn leg_marks(l: &LegState, leg: &str, o: &Options) -> Vec<GroundMark> {
                 continue;
             }
             if p.assumed {
-                let radius = (o.distance)(ASSUMED_RADIUS_M);
+                let radius = (o.distance)(plane::LOITER_RADIUS_DEFAULT_M);
                 m.text += &format!(" (Where it meets the loiter circle assumes ArduPlane's default WP_LOITER_RAD, {radius}, until the vehicle's is read.)");
             }
             out.push(GroundMark {
@@ -503,7 +503,7 @@ fn loiter_marks(l: &LoiterState, o: &Options) -> Vec<GroundMark> {
         clearance_marks(MarkKind::Loiter, l.clearance.as_ref(), "Loitering", "the circle", o)
     };
     if l.assumed {
-        let radius = (o.distance)(ASSUMED_RADIUS_M);
+        let radius = (o.distance)(plane::LOITER_RADIUS_DEFAULT_M);
         for m in &mut out {
             m.text += &format!(" (Its radius is ArduPlane's default WP_LOITER_RAD, {radius}, until the vehicle's is read.)");
         }
@@ -525,7 +525,7 @@ pub fn ground_marks(rows: &[Item], family: u8, legs: &Legs, loiters: &BTreeMap<u
     for (i, r) in rows.iter().enumerate() {
         let mut marks = Vec::new();
         if let Some(l) = legs.get(&i) {
-            let is_rtl = r.item.command == RTL;
+            let is_rtl = r.item.command == mav_cmd::NAV_RETURN_TO_LAUNCH;
             let name = match l.rally {
                 _ if get_field(&r.item, "jumpTo", family).is_some() => "the jump from the waypoint before it to its target".into(),
                 Some(n) if is_rtl => format!("the return to rally point {}", n + 1),
@@ -583,7 +583,7 @@ pub fn check(r: &Request, ground: &Ground, last: &mut HashMap<usize, Slopes>) ->
         rally: r.rally.as_deref().unwrap_or_default(),
     };
     let aircraft = r.family == PLANE || r.family == COPTER;
-    let slope_min = (r.family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(ALT_SLOPE_MIN_DEFAULT));
+    let slope_min = (r.family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(plane::ALT_SLOPE_MIN_M));
     let home_alt = home_set(home).map(|h| h.z);
 
     let circles = mission_radii(rows, r.family, &param);
@@ -791,7 +791,12 @@ mod tests {
         }
     }
     fn rows() -> [Item; 4] {
-        [wp(40.0, -87.0, 100.0), item(18, 40.0, -87.0, 100.0, RELATIVE), cmd(177), cmd(RTL)]
+        [
+            wp(40.0, -87.0, 100.0),
+            item(18, 40.0, -87.0, 100.0, RELATIVE),
+            cmd(177),
+            cmd(mav_cmd::NAV_RETURN_TO_LAUNCH),
+        ]
     }
     fn marks(row: usize, l: Option<LegState>, c: Option<LoiterState>, unread: bool, o: &Options) -> Vec<GroundMark> {
         let (l, c) = (l.map(|l| (row, l)).into_iter().collect(), c.map(|c| (row, c)).into_iter().collect());

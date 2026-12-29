@@ -15,13 +15,10 @@ use std::hash::{Hash, Hasher};
 
 use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 
 use super::geo::{LatLon, PathPoint, unwrap_lon, wrap_lon};
 use crate::plan::{Item, TERRAIN};
-
-pub const SPLINE_WAYPOINT: u16 = 82;
-const WAYPOINT: u16 = 16;
-const RETURN_TO_LAUNCH: u16 = 20;
 
 /// A leg's end, in the order flown.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,7 +34,7 @@ pub struct SplineEnd {
 
 /// Flown through without stopping: a waypoint or spline waypoint without a delay.
 pub fn flown_through(it: &MissionItem) -> bool {
-    matches!(it.command, WAYPOINT | SPLINE_WAYPOINT) && (it.param1 <= 0.0 || it.param1.is_nan())
+    matches!(it.command, mav_cmd::NAV_WAYPOINT | mav_cmd::NAV_SPLINE_WAYPOINT) && (it.param1 <= 0.0 || it.param1.is_nan())
 }
 
 /// Legs in a curve's points, and the steps it is computed in first.
@@ -119,7 +116,7 @@ fn end_at(p: &PathPoint, rows: &[Item]) -> SplineEnd {
     let it = item_at(p, rows);
     SplineEnd {
         at: p.at(),
-        spline: it.is_some_and(|it| it.command == SPLINE_WAYPOINT),
+        spline: it.is_some_and(|it| it.command == mav_cmd::NAV_SPLINE_WAYPOINT),
         through: it.is_some_and(flown_through),
         terrain: it.is_some_and(|it| it.frame == TERRAIN),
     }
@@ -141,7 +138,7 @@ fn rtl_after(path: &[PathPoint], rows: &[Item], k: usize) -> bool {
     let Some(p) = path.get(k) else { return false };
     let from = p.row.map_or(0, |r| r + 1);
     let between = path.get(k + 1).and_then(|next| rows.get(from..next.row?));
-    between.is_some_and(|rows| rows.iter().any(|r| r.item.command == RETURN_TO_LAUNCH))
+    between.is_some_and(|rows| rows.iter().any(|r| r.item.command == mav_cmd::NAV_RETURN_TO_LAUNCH))
 }
 
 /// Changes when anything that shapes `path_curves` or `spline_stops` does: a cache key.
@@ -160,7 +157,7 @@ pub fn curves_key(path: &[PathPoint], rows: &[Item], copter: bool) -> u64 {
 /// The spline legs of a mission drawn in list order, by the row each goes to; none unless a copter
 /// flies it. `path`: `geo::path`.
 pub fn path_curves(path: &[PathPoint], rows: &[Item], copter: bool) -> HashMap<usize, Vec<LatLon>> {
-    if !copter || !rows.iter().any(|r| r.item.command == SPLINE_WAYPOINT) {
+    if !copter || !rows.iter().any(|r| r.item.command == mav_cmd::NAV_SPLINE_WAYPOINT) {
         return HashMap::new();
     }
     let end = |(k, p)| {
@@ -178,7 +175,7 @@ pub fn path_curves(path: &[PathPoint], rows: &[Item], copter: bool) -> HashMap<u
 /// home), arriving there as along the path before it, to the target row, aimed on at the point
 /// after it. None when the target isn't a spline waypoint, or not a copter.
 pub fn jump_curve(path: &[PathPoint], rows: &[Item], from: Option<usize>, to: usize, copter: bool) -> Option<Vec<LatLon>> {
-    if !copter || rows.get(to)?.item.command != SPLINE_WAYPOINT {
+    if !copter || rows.get(to)?.item.command != mav_cmd::NAV_SPLINE_WAYPOINT {
         return None;
     }
     let at = |row| path.iter().position(|p| p.row == row);
@@ -327,7 +324,7 @@ mod tests {
         let last = curves(&rows, true)[&1].clone();
         rows.extend([row(0.0, 0.0, 178, 3), row(40.02, -86.98, 16, 3)]);
         let (on, key) = (curves(&rows, true)[&1].clone(), curves_key(&path(None, &rows), &rows, true));
-        rows[2].item.command = RETURN_TO_LAUNCH;
+        rows[2].item.command = mav_cmd::NAV_RETURN_TO_LAUNCH;
         assert!(on != last && curves(&rows, true)[&1] == last);
         assert_ne!(curves_key(&path(None, &rows), &rows, true), key);
     }

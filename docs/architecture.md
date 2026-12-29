@@ -126,6 +126,7 @@ crates/mcs-platform/   the PC it runs on; the app has it as `crate::platform` an
   src/settings.rs       saved settings: `Key`, each declared once with its default
 crates/mcs-planner/   the plan and what follows from it; the app has it as `crate::plan` and in `crate::mission`
   src/plan.rs, plan/    `Plan`: the lists being edited, each with its selection, one undo history; its runways
+  src/ardupilot.rs      ArduPilot's own numbers that missions are flown by (defaults, limits), and where they are from
   src/analysis.rs       `Analysis`: everything worked out from a plan, once per change
   src/terrain_legs.rs, radii.rs, jumps.rs, spline.rs, tangent.rs, route.rs   legs and circles as flown
   src/survey.rs, survey_rows.rs   surveys, and the rows made from them
@@ -141,7 +142,7 @@ crates/mcs-util/   helpers with no MCS knowledge
   src/sync.rs           `lock`: a mutex's value also after a panic
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
 crates/mcs-geo/    distances, bearings, great circles, wrapping angles (lib.rs); utm.rs (with MGRS), ecef.rs (WGS84 ECEF ↔
-                   latitude / longitude / height), mercator.rs (web maps)
+                   latitude / longitude / height), wgs84.rs (its ellipsoid), mercator.rs (web maps)
 crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links never use it
   src/lib.rs            the HTTP agent, the honest User-Agent (`set_app_version`), each service's
                         timeouts, refusals (`NetError`), request counts (`stats`)
@@ -157,6 +158,7 @@ crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links n
   tests/crate_layers.rs  fails if a crate depends on one of ours, or on egui / wgpu, that isn't listed for it
 crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
+  src/mav_cmd.rs, mav_frame.rs   MAVLink's command and frame numbers, under its names
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
                         the plan written as .kml (export)
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
@@ -195,6 +197,7 @@ crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integrati
   src/wait.rs           waits for the vehicle that block a thread on the desktop and are awaited in a page (missions,
                         parameters, setup commands)
   src/vehicle.rs        VehicleState: telemetry decoded into SI units and degrees (≈ MP CurrentState)
+  src/ardupilot.rs      ArduPilot's own numbers that MCS has to match, and where they are from
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
   src/modes.rs          flight-mode tables per firmware

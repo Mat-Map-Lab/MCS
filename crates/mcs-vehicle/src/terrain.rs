@@ -20,6 +20,8 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crate::ardupilot;
+
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
 use serde::Serialize;
 
@@ -137,9 +139,6 @@ pub struct TerrainNotice {
     pub text: String,
 }
 
-/// Meters per 1e-7° of latitude in ArduPilot's flat-earth math.
-const ARDUPILOT_M_PER_E7: f64 = 0.011_131_884_502_145_034;
-
 /// ArduPilot's longitude scale at a latitude (1e-7°): its cosine, at least 0.01.
 fn longitude_scale(lat_e7: f64) -> f64 {
     (lat_e7 * 1e-7).to_radians().cos().clamp(0.01, 1.0)
@@ -160,10 +159,10 @@ pub fn grid_point(lat_e7: i32, lon_e7: i32, spacing: u16, x: u32, y: u32) -> (f6
     let (ref_lat, ref_lon) = (degree_floor(lat_e7), degree_floor(lon_e7));
     // The grid corner's place in that square, in whole spacings (it is a whole number of blocks
     // from the square's corner; rounding drops ArduPilot's integer rounding of the corner).
-    let corner_north = ((f64::from(lat_e7) - ref_lat) * ARDUPILOT_M_PER_E7 / spacing).round();
-    let corner_east = ((f64::from(lon_e7) - ref_lon) * ARDUPILOT_M_PER_E7 * longitude_scale((ref_lat + f64::from(lat_e7)) / 2.0) / spacing).round();
-    let lat = ref_lat + (corner_north + f64::from(x)) * spacing / ARDUPILOT_M_PER_E7;
-    let lon = ref_lon + (corner_east + f64::from(y)) * spacing / (ARDUPILOT_M_PER_E7 * longitude_scale((ref_lat + lat) / 2.0));
+    let corner_north = ((f64::from(lat_e7) - ref_lat) * ardupilot::M_PER_E7 / spacing).round();
+    let corner_east = ((f64::from(lon_e7) - ref_lon) * ardupilot::M_PER_E7 * longitude_scale((ref_lat + f64::from(lat_e7)) / 2.0) / spacing).round();
+    let lat = ref_lat + (corner_north + f64::from(x)) * spacing / ardupilot::M_PER_E7;
+    let lon = ref_lon + (corner_east + f64::from(y)) * spacing / (ardupilot::M_PER_E7 * longitude_scale((ref_lat + lat) / 2.0));
     (lat * 1e-7, lon * 1e-7)
 }
 
@@ -479,8 +478,8 @@ mod tests {
     /// The grid corner as the vehicle works it out: its 1° square's corner moved `north`, `east`
     /// m (ArduPilot's Location offset: whole 1e-7°, longitude scaled halfway).
     fn vehicle_corner(ref_lat: i32, ref_lon: i32, north: f64, east: f64) -> (i32, i32) {
-        let dlat = (north / ARDUPILOT_M_PER_E7) as i32;
-        let dlon = (east / ARDUPILOT_M_PER_E7 / longitude_scale(f64::from(ref_lat) + f64::from(dlat) / 2.0)) as i32;
+        let dlat = (north / ardupilot::M_PER_E7) as i32;
+        let dlon = (east / ardupilot::M_PER_E7 / longitude_scale(f64::from(ref_lat) + f64::from(dlat) / 2.0)) as i32;
         (ref_lat + dlat, ref_lon + dlon)
     }
 
@@ -489,8 +488,8 @@ mod tests {
     fn vehicle_index(lat: f64, lon: f64, spacing: f64) -> (f64, f64) {
         let (lat, lon) = (lat * 1e7, lon * 1e7);
         let (ref_lat, ref_lon) = ((lat / 1e7).floor() * 1e7, (lon / 1e7).floor() * 1e7);
-        let north = (lat - ref_lat) * ARDUPILOT_M_PER_E7;
-        let east = (lon - ref_lon) * ARDUPILOT_M_PER_E7 * longitude_scale((ref_lat + lat) / 2.0);
+        let north = (lat - ref_lat) * ardupilot::M_PER_E7;
+        let east = (lon - ref_lon) * ardupilot::M_PER_E7 * longitude_scale((ref_lat + lat) / 2.0);
         (north / spacing, east / spacing)
     }
 

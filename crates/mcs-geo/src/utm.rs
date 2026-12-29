@@ -1,7 +1,8 @@
 //! UTM and MGRS on WGS 84 with Krüger's series to sixth order in n (C. F. F. Karney, "Transverse
 //! Mercator with an accuracy of a few nanometers", J. Geodesy 85 (2011)). UTM covers 80°S to 84°N.
 
-use crate::{WGS84_A as A, WGS84_F as F, wrap180};
+use crate::wgs84::{A, F};
+use crate::wrap180;
 
 const K0: f64 = 0.9996;
 const N: f64 = F / (2.0 - F);

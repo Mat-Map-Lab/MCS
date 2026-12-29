@@ -12,6 +12,7 @@ use mcs_ui::{msg, tr};
 use std::sync::Arc;
 
 use egui::{self, Color32, Rect, RichText, Sense, TextWrapMode, Ui, vec2};
+use mcs_vehicle::ardupilot::arming;
 use mcs_vehicle::hub::Hub;
 
 use super::{Buffer, Feed, GAP, Line, View, controls, key, line_color, note, plot};
@@ -26,10 +27,6 @@ const LANE: f32 = 96.0;
 const AVERAGE: f64 = 5000.0;
 /// The Differences graph's averaging, ms.
 const SMOOTH: f64 = 1000.0;
-/// How long every sample must agree before ArduPilot's check passes, ms.
-const CONSISTENT: f64 = 10_000.0;
-/// ARMING_ACCTHRESH's default, m/s².
-const ACC_THRESH: f64 = 0.75;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Sensor {
@@ -57,7 +54,7 @@ impl Sensor {
 
     /// A steady difference worth a look: about what ArduPilot allows.
     fn limit(self) -> f64 {
-        if self == Gyro { 5.0 } else { ACC_THRESH }
+        if self == Gyro { 5.0 } else { arming::ACCTHRESH }
     }
 
     /// ArduPilot's limit for IMU `i`; `acc`: ARMING_ACCTHRESH.
@@ -215,7 +212,7 @@ fn check_at(differences: &[Buffer; IMUS], sensor: Sensor, acc: f64, at: f64) -> 
     let peak = std::array::from_fn(|i| {
         let b = differences.get(i)?;
         let mut most = None;
-        for (t, v) in b.since(b.after(at - CONSISTENT)).take_while(|s| s.0 <= at) {
+        for (t, v) in b.since(b.after(at - arming::IMU_CONSISTENT_MS)).take_while(|s| s.0 <= at) {
             most = Some(v.max(most.unwrap_or(0.0)));
             if v > sensor.check_limit(i, acc) {
                 last_fail = Some(t.max(last_fail.unwrap_or(f64::MIN)));
@@ -225,7 +222,7 @@ fn check_at(differences: &[Buffer; IMUS], sensor: Sensor, acc: f64, at: f64) -> 
     });
     Check {
         peak,
-        passes_in: last_fail.map(|t| CONSISTENT - (at - t)),
+        passes_in: last_fail.map(|t| arming::IMU_CONSISTENT_MS - (at - t)),
     }
 }
 
@@ -543,12 +540,12 @@ impl Imu {
     /// What ArduPilot's pre-arm check would say at the moment shown.
     fn check_line(&mut self, ui: &mut Ui, known: Option<f64>) {
         let at = self.view.moment();
-        let acc = known.unwrap_or(ACC_THRESH);
+        let acc = known.unwrap_or(arming::ACCTHRESH);
         let of = (at, acc, self.feed.epoch);
         if self.checked.as_ref().is_none_or(|(was, _)| *was != of) {
             let results = Sensor::ALL.map(|s| {
                 let axes = std::array::from_fn(|a| axis_of(&self.feed, self.fitted, s, a));
-                check_at(&check_differences(axes, s, at - CONSISTENT), s, acc, at)
+                check_at(&check_differences(axes, s, at - arming::IMU_CONSISTENT_MS), s, acc, at)
             });
             self.checked = Some((of, results));
         }
@@ -579,7 +576,7 @@ impl Imu {
                         Some(v) => tr!("ARMING_ACCTHRESH {threshold} m/s², from the vehicle.", threshold = v),
                         None => tr!(
                             "ARMING_ACCTHRESH not read from the vehicle: its default, {defaultThreshold} m/s², is used.",
-                            defaultThreshold = ACC_THRESH
+                            defaultThreshold = arming::ACCTHRESH
                         ),
                     };
                 }
@@ -679,13 +676,13 @@ mod tests {
         // Accelerometers 1 m/s² apart on Z alone: half of it counts.
         let same = [Some(&zero), Some(&zero), None];
         let d = check_differences([same, same, [Some(&zero), Some(&one), None]], Acc, 0.0);
-        let r = check_at(&d, Acc, ACC_THRESH, 20_000.0);
+        let r = check_at(&d, Acc, arming::ACCTHRESH, 20_000.0);
         assert!(r.peak == [None, Some(0.5), None] && r.passes_in.is_none());
         let d = check_differences([[Some(&zero), Some(&spike), None], same, same], Gyro, 0.0);
-        assert!(check_at(&d, Gyro, ACC_THRESH, 9_900.0).passes_in.is_none());
-        assert_eq!(check_at(&d, Gyro, ACC_THRESH, 12_000.0).passes_in, Some(8_000.0));
-        assert!(check_at(&d, Gyro, ACC_THRESH, 20_001.0).passes_in.is_none());
-        assert_eq!(Acc.check_limit(2, ACC_THRESH), 2.25);
+        assert!(check_at(&d, Gyro, arming::ACCTHRESH, 9_900.0).passes_in.is_none());
+        assert_eq!(check_at(&d, Gyro, arming::ACCTHRESH, 12_000.0).passes_in, Some(8_000.0));
+        assert!(check_at(&d, Gyro, arming::ACCTHRESH, 20_001.0).passes_in.is_none());
+        assert_eq!(Acc.check_limit(2, arming::ACCTHRESH), 2.25);
     }
 
     /// Its samples all went out of the history, after the last one it sent.
@@ -721,7 +718,7 @@ mod tests {
         };
         let accels = |imu: &Imu| {
             let axes = std::array::from_fn(|a| axis_of(&imu.feed, imu.fitted, Acc, a));
-            check_at(&check_differences(axes, Acc, 10_000.0), Acc, ACC_THRESH, 20_000.0)
+            check_at(&check_differences(axes, Acc, 10_000.0), Acc, arming::ACCTHRESH, 20_000.0)
         };
         // Its id says so, and without the parameters its accelerometer does. The gyros of the
         // other two read zero too: they are at rest.

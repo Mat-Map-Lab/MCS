@@ -12,21 +12,19 @@ use mcs_ui::{msg, tr};
 use std::time::Instant;
 
 use egui::{self, RichText, Stroke, Ui, vec2};
+use mcs_vehicle::ardupilot::plane;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::vehicle::VehicleState;
 
 use super::esc_cal::{
-    COPTER_CAL_AUTO, COPTER_CAL_DISABLED, COPTER_CAL_NONE, End, Live, MANUAL_MODE, NoCal, Progress, PwmKind, QUAD_CAL_FULL, QUAD_CAL_STICK, Step, advance,
-    is_throttle, pwm_end, pwm_kind, step, uncalibrated_output,
+    COPTER_CAL_AUTO, COPTER_CAL_DISABLED, COPTER_CAL_NONE, End, Live, NoCal, Progress, PwmKind, QUAD_CAL_FULL, QUAD_CAL_STICK, Step, advance, is_throttle,
+    pwm_end, pwm_kind, step, uncalibrated_output,
 };
 use super::kit::{Look, ask_as, banner as colored, button, live, wide};
 use crate::vehicle::kit::{self, Field, Runner};
 use crate::vehicle::status::{self, esc_calibration, quad_calibration};
 use mcs_pages::setup_screen::{Cx, Level};
 use mcs_ui::theme;
-
-/// ArduPlane's mode number: https://ardupilot.org/plane/docs/parameters.html#fltmode1
-const QSTABILIZE: u32 = 17;
 
 #[derive(Default)]
 pub struct EscCalibration {
@@ -337,7 +335,7 @@ impl EscCalibration {
         if let Some(v) = v.filter(|_| set.is_some()) {
             ui.horizontal_wrapped(|ui| {
                 let color = |ok: bool| Some(if ok { t.accent } else { t.warn });
-                kit::chip(ui, &tr!("Mode: {mode}", mode = v.mode_name), color(v.mode_num == QSTABILIZE));
+                kit::chip(ui, &tr!("Mode: {mode}", mode = v.mode_name), color(v.mode_num == plane::MODE_QSTABILIZE));
                 let (text, ok) = match v.outputs_active {
                     None => (tr!("Safety switch: not reported"), None),
                     Some(true) => (tr!("Safety switch: off (outputs live)"), color(true)),
@@ -556,7 +554,7 @@ impl Hand {
         ui.horizontal_wrapped(|ui| match id {
             Step::Manual => {
                 if button(ui, tr!("Switch to MANUAL"), Look::Plain, None, "") {
-                    c.run("Set mode MANUAL", move |hub| hub.set_mode(sysid, MANUAL_MODE));
+                    c.run("Set mode MANUAL", move |hub| hub.set_mode(sysid, plane::MODE_MANUAL));
                 }
                 ui.weak(tr!("Mode now: {mode}", mode = v.mode_name));
             }

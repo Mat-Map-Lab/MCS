@@ -4,6 +4,7 @@
 
 use eframe::egui::{self, Color32, Stroke, pos2, vec2};
 use mcs_mission::MissionKind;
+use mcs_mission::mav_cmd;
 use mcs_ui::tr;
 use mcs_vehicle::modes::Firmware;
 
@@ -13,8 +14,6 @@ use crate::mission::holds;
 use crate::mission::terrain_legs::{LegEnd, VehicleModel, rtl_target};
 use crate::plan::{Item, KINDS, Plan, has_position};
 use crate::theme;
-
-const RETURN_TO_LAUNCH: u16 = 20;
 
 /// How strongly a list's lines are drawn.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Hash)]
@@ -39,7 +38,7 @@ fn same_returns(vehicle: &Plan, plan: &Plan, fw: Firmware, param: &dyn Fn(&str) 
     let rows = plan.rows();
     let rally = |p: &Plan| p.doc(MissionKind::Rally).rows().to_vec();
     let (rv, rp) = (rally(vehicle), rally(plan));
-    if rows.iter().all(|r| r.item.command != RETURN_TO_LAUNCH) || same_list(&rv, &rp, fw) {
+    if rows.iter().all(|r| r.item.command != mav_cmd::NAV_RETURN_TO_LAUNCH) || same_list(&rv, &rp, fw) {
         return true;
     }
     let home = |p: &Plan| home_set(p.home()).map(|h| (h.x, h.y));
@@ -51,7 +50,7 @@ fn same_returns(vehicle: &Plan, plan: &Plan, fw: Firmware, param: &dyn Fn(&str) 
     };
     let mut from: Option<LatLon> = None;
     rows.iter().all(|r| {
-        if r.item.command == RETURN_TO_LAUNCH {
+        if r.item.command == mav_cmd::NAV_RETURN_TO_LAUNCH {
             let start = from.or(home(plan)).or(home(vehicle));
             return start.is_none_or(|s| target(s, home(vehicle), &rv) == target(s, home(plan), &rp));
         }

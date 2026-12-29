@@ -18,8 +18,9 @@ use super::ground_check::{Ground, GroundCheckResult, GroundMark, MarkKind, Marks
 use super::jumps::mission_jumps;
 use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::mission_radii;
-use super::terrain_legs::{ALT_SLOPE_MIN_DEFAULT, ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
+use super::terrain_legs::{ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
 use super::worker::Worker;
+use crate::ardupilot::plane;
 use crate::plan::{Item, has_altitude, has_position, is_made};
 
 /// Saved in the panel's setting `plan.graph`: never rename one.
@@ -458,7 +459,7 @@ pub struct Shown {
 impl Shown {
     pub fn new(r: &Request, legs: Vec<RouteLeg>, ground: &Ground) -> Self {
         let input = r.input.clone();
-        let slope_min = (input.family == PLANE).then(|| input.params.get("ALT_SLOPE_MIN").copied().unwrap_or(ALT_SLOPE_MIN_DEFAULT));
+        let slope_min = (input.family == PLANE).then(|| input.params.get("ALT_SLOPE_MIN").copied().unwrap_or(plane::ALT_SLOPE_MIN_M));
         let home_alt = legs.first().map(|l| l.a.alt);
         let profile = route_profile(legs, home_alt, &|p| ground.at(p), slope_min, &|p| ground.near(p));
         let graph = build_graph(r.kind, &profile, input.limits.as_ref(), &r.caution, r.dataset);
