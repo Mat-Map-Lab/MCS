@@ -9,11 +9,15 @@
 pub mod convert;
 pub mod gis;
 pub mod kml;
+pub mod mav_cmd;
+pub mod mav_frame;
 pub mod mission_commands;
 pub mod missionfile;
 pub mod newer;
 pub mod qgcplan;
 pub mod wpfile;
+
+pub use mav_cmd::DO_JUMP;
 
 use serde::{Deserialize, Serialize};
 
@@ -69,17 +73,12 @@ pub fn nan_if_null<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Err
     Ok(Option::<f64>::deserialize(d)?.unwrap_or(f64::NAN))
 }
 
-/// MAV_CMD_NAV_WAYPOINT.
-const NAV_WAYPOINT: u16 = 16;
-/// MAV_FRAME_GLOBAL (altitude above mean sea level).
-const FRAME_GLOBAL: u8 = 0;
-
 impl MissionItem {
     /// A plain waypoint (absolute frame) — used for home.
     pub fn home(lat: f64, lon: f64, alt_msl: f64) -> Self {
         MissionItem {
-            command: NAV_WAYPOINT,
-            frame: FRAME_GLOBAL,
+            command: mav_cmd::NAV_WAYPOINT,
+            frame: mav_frame::GLOBAL,
             param1: 0.0,
             param2: 0.0,
             param3: 0.0,
@@ -98,9 +97,6 @@ pub struct Mission {
     pub home: Option<MissionItem>,
     pub items: Vec<MissionItem>,
 }
-
-/// MAV_CMD_DO_JUMP: param 1 is the mission sequence number it jumps to.
-pub const DO_JUMP: u16 = 177;
 
 /// How a vehicle numbers its mission items, which a DO_JUMP's target is given in.
 ///

@@ -32,7 +32,9 @@ use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI, TAU};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
+use mcs_geo::M_PER_DEG;
 use mcs_mission::MissionItem;
+use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::PLANE;
 
 use super::Wake;
@@ -40,29 +42,15 @@ use super::geo::{LatLon, home_set};
 use super::ground_check::Ground;
 use super::jumps::JumpLine;
 use super::radii::LoiterDirection;
-use super::terrain_legs::{LegEnd, LoiterPaths, RTL, VehicleModel, rtl_leg};
+use super::terrain_legs::{LegEnd, LoiterPaths, VehicleModel, rtl_leg};
 use super::worker::Worker;
+use crate::ardupilot::plane;
 use crate::plan::{ABSOLUTE, Item, TERRAIN, get_field, has_position};
 
 type Lookup<'a> = &'a dyn Fn(&str) -> Option<f64>;
 
 const G: f64 = 9.80665;
-/// Meters per degree of latitude.
-const M_DEG: f64 = 111_195.0;
 
-const LOITER_UNLIM: u16 = 17;
-const LOITER_TURNS: u16 = 18;
-const LOITER_TIME: u16 = 19;
-const LAND: u16 = 21;
-const TAKEOFF: u16 = 22;
-const CONTINUE_AND_CHANGE_ALT: u16 = 30;
-const LOITER_TO_ALT: u16 = 31;
-const VTOL_TAKEOFF: u16 = 84;
-const VTOL_LAND: u16 = 85;
-const DO_CHANGE_SPEED: u16 = 178;
-
-/// FLIGHT_OPTIONS bit 14: in AUTO, climb to the next waypoint's altitude immediately.
-const IMMEDIATE_CLIMB: u32 = 1 << 14;
 /// A loiter's altitude counts as reached this close to it (m).
 const ALT_REACHED_M: f64 = 5.0;
 
@@ -205,7 +193,7 @@ pub fn aircraft_of(param: Lookup) -> Option<Aircraft> {
         slope_max_height: get("ALT_SLOPE_MAXHGT").or_else(|| get("GLIDE_SLOPE_THR")).unwrap_or(5.0),
         // Not before 4.7.
         climb_slope_height: get("CLIMB_SLOPE_HGT").unwrap_or(0.0),
-        immediate_climb: get("FLIGHT_OPTIONS").unwrap_or(0.0) as u32 & IMMEDIATE_CLIMB != 0,
+        immediate_climb: get("FLIGHT_OPTIONS").unwrap_or(0.0) as u32 & plane::IMMEDIATE_CLIMB_IN_AUTO != 0,
         terrain: get("TERRAIN_ENABLE") != Some(0.0),
         rtl_radius: rtl.copysign(signed),
     })
@@ -278,8 +266,8 @@ fn wrap_pi(a: f64) -> f64 {
 /// Meters north and east from `a` to `b` (flat, as good as the legs of a mission need).
 fn ne(a: LatLon, b: LatLon) -> (f64, f64) {
     let d = b.1 - a.1;
-    let across = M_DEG * f64::midpoint(a.0, b.0).to_radians().cos();
-    ((b.0 - a.0) * M_DEG, (d - 360.0 * (d / 360.0).round()) * across)
+    let across = M_PER_DEG * f64::midpoint(a.0, b.0).to_radians().cos();
+    ((b.0 - a.0) * M_PER_DEG, (d - 360.0 * (d / 360.0).round()) * across)
 }
 
 fn dist(a: LatLon, b: LatLon) -> f64 {
@@ -293,7 +281,7 @@ fn course_to(a: LatLon, b: LatLon) -> f64 {
 }
 
 fn moved(p: LatLon, n: f64, e: f64) -> LatLon {
-    (p.0 + n / M_DEG, p.1 + e / (M_DEG * p.0.to_radians().cos()))
+    (p.0 + n / M_PER_DEG, p.1 + e / (M_PER_DEG * p.0.to_radians().cos()))
 }
 
 fn ahead(p: LatLon, course: f64, m: f64) -> LatLon {
@@ -316,7 +304,7 @@ fn sequence(rows: &[Item], jumps: &[JumpLine]) -> Vec<usize> {
             continue;
         }
         out.push(i);
-        if matches!(r.item.command, RTL | LAND) {
+        if matches!(r.item.command, mav_cmd::NAV_RETURN_TO_LAUNCH | mav_cmd::NAV_LAND) {
             break;
         }
         i += 1;
@@ -782,11 +770,19 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
     let mut order: Vec<(usize, &Item)> = in_order.collect::<Option<_>>()?;
     // Those that fly somewhere; the rest (DO_…, delays) don't move the aircraft.
     order.retain(|(_, r)| match r.item.command {
-        DO_CHANGE_SPEED | RTL | TAKEOFF | VTOL_TAKEOFF | CONTINUE_AND_CHANGE_ALT => true,
-        16 | LOITER_UNLIM | LOITER_TURNS | LOITER_TIME | LAND | LOITER_TO_ALT | VTOL_LAND => has_position(&r.item),
+        mav_cmd::DO_CHANGE_SPEED | mav_cmd::NAV_RETURN_TO_LAUNCH | mav_cmd::NAV_TAKEOFF | mav_cmd::NAV_VTOL_TAKEOFF | mav_cmd::NAV_CONTINUE_AND_CHANGE_ALT => {
+            true
+        }
+        16
+        | mav_cmd::NAV_LOITER_UNLIM
+        | mav_cmd::NAV_LOITER_TURNS
+        | mav_cmd::NAV_LOITER_TIME
+        | mav_cmd::NAV_LAND
+        | mav_cmd::NAV_LOITER_TO_ALT
+        | mav_cmd::NAV_VTOL_LAND => has_position(&r.item),
         _ => false,
     });
-    let flown: Vec<&Item> = order.iter().map(|(_, r)| *r).filter(|r| r.item.command != DO_CHANGE_SPEED).collect();
+    let flown: Vec<&Item> = order.iter().map(|(_, r)| *r).filter(|r| r.item.command != mav_cmd::DO_CHANGE_SPEED).collect();
     if flown.is_empty() {
         return None;
     }
@@ -796,7 +792,7 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
         ABSOLUTE | 5 => Alt { z, terrain: false },
         _ => Alt { z: z + home.z, terrain: false },
     };
-    let located = |r: &&Item| (has_position(&r.item) && !matches!(r.item.command, TAKEOFF | VTOL_TAKEOFF)).then(|| r.at());
+    let located = |r: &&Item| (has_position(&r.item) && !matches!(r.item.command, mav_cmd::NAV_TAKEOFF | mav_cmd::NAV_VTOL_TAKEOFF)).then(|| r.at());
     // Off home toward the first place flown to (a takeoff holds the runway's heading, not known).
     let first = flown.iter().filter_map(located).find(|p| dist(start.at, *p) > 1.0);
     let mut f = Flight {
@@ -847,7 +843,7 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
         }
         let it = &row.item;
         let field = |name: &str| get_field(it, name, PLANE).filter(|v| v.is_finite()).unwrap_or(0.0);
-        if it.command == DO_CHANGE_SPEED {
+        if it.command == mav_cmd::DO_CHANGE_SPEED {
             let speed = field("speed");
             if field("speedType") != 0.0 {
                 continue; // ground speed: a least one, met in still air
@@ -864,24 +860,24 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
         let from = prev.unwrap_or_else(|| f.here());
         let own_alt = alt_of(it.z, it.frame);
         match it.command {
-            TAKEOFF => {
+            mav_cmd::NAV_TAKEOFF => {
                 f.fly_on(own_alt, Climb::Takeoff, &|over| over >= -0.01);
                 prev = None;
                 continue;
             }
-            VTOL_TAKEOFF => {
+            mav_cmd::NAV_VTOL_TAKEOFF => {
                 if let Some(z) = f.fixed(own_alt) {
                     f.vertical(z);
                 }
                 prev = None;
                 continue;
             }
-            CONTINUE_AND_CHANGE_ALT => {
+            mav_cmd::NAV_CONTINUE_AND_CHANGE_ALT => {
                 f.fly_on(own_alt, Climb::Cruise, &|over| over.abs() <= ALT_REACHED_M);
                 prev = None;
                 continue;
             }
-            RTL => {
+            mav_cmd::NAV_RETURN_TO_LAUNCH => {
                 // 4.6 renamed ALT_HOLD_RTL (cm) to RTL_ALTITUDE (m).
                 let renamed = |n: &str| match n {
                     "ALT_HOLD_RTL" => param("RTL_ALTITUDE").map(|m| m * 100.0).or_else(|| param(n)),
@@ -917,19 +913,19 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
         let to = Target { at: row.at(), alt: own_alt };
         // Already past it (a jump): the leg starts where the aircraft is.
         let leg = if f.along(from.at, to.at).f >= 1.0 { f.here() } else { from };
-        if it.command == VTOL_LAND {
+        if it.command == mav_cmd::NAV_VTOL_LAND {
             let hold = f.alt;
             f.fly_line(leg.at, to.at, &|_| 0.0, &mut |_, _| Some(hold), Climb::Cruise);
             if let Some(z) = f.fixed(to.alt) {
                 f.vertical(z);
             }
-            if flown.get(n).is_none_or(|r| r.item.command != VTOL_TAKEOFF) {
+            if flown.get(n).is_none_or(|r| r.item.command != mav_cmd::NAV_VTOL_TAKEOFF) {
                 break;
             }
             prev = None;
             continue;
         }
-        if it.command == LAND {
+        if it.command == mav_cmd::NAV_LAND {
             let mut down = Slope::new(&mut f, leg, to, Leg::Land, home.z);
             f.fly_line(leg.at, to.at, &|_| 0.0, &mut |f, x| down.at(f, x), Climb::Landing);
             // Too steep for it: it flies on until it is down.
@@ -946,10 +942,10 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
             check(&mut f, i, &c, to);
             let (turns, seconds) = (field("turns"), field("hold"));
             let done = |s: &Circling| match it.command {
-                LOITER_TO_ALT => s.reached_alt || s.stuck,
+                mav_cmd::NAV_LOITER_TO_ALT => s.reached_alt || s.stuck,
                 // Left early only where it would be at the end: a whole number of laps before it.
-                LOITER_TURNS => s.laps >= turns || s.same() && (turns - s.laps) % 1.0 < 0.02,
-                LOITER_TIME => s.seconds >= seconds || s.same(),
+                mav_cmd::NAV_LOITER_TURNS => s.laps >= turns || s.same() && (turns - s.laps) % 1.0 < 0.02,
+                mav_cmd::NAV_LOITER_TIME => s.seconds >= seconds || s.same(),
                 _ => s.same(),
             };
             f.fly_circle(&c, leg.at, prev.is_some(), to.alt, &mut slope, next, &done);
@@ -1157,10 +1153,10 @@ mod tests {
         r
     }
     fn takeoff(z: f64) -> Item {
-        cmd(TAKEOFF, z, 0.0, 0.0)
+        cmd(mav_cmd::NAV_TAKEOFF, z, 0.0, 0.0)
     }
     fn turns(north: f64, n: f64, radius: f64) -> Item {
-        row(LOITER_TURNS, north, 0.0, 100.0, [n, 0.0, radius, 0.0])
+        row(mav_cmd::NAV_LOITER_TURNS, north, 0.0, 100.0, [n, 0.0, radius, 0.0])
     }
     fn frame(mut r: Item, frame: u8) -> Item {
         r.item.frame = frame;
@@ -1215,7 +1211,7 @@ mod tests {
 
     /// ~3.3 km north at 100 m, then ~4.4 km to a circle at `z`.
     fn climbing(z: f64, f: u8) -> [Item; 4] {
-        let circle = row(LOITER_TO_ALT, 0.07, 0.0, z, [0.0, 100.0, 0.0, 0.0]);
+        let circle = row(mav_cmd::NAV_LOITER_TO_ALT, 0.07, 0.0, z, [0.0, 100.0, 0.0, 0.0]);
         [takeoff(100.0), frame(wp(0.03, 0.0, 100.0), f), frame(circle, f), frame(wp(0.07, 0.04, z), f)]
     }
 
@@ -1228,7 +1224,7 @@ mod tests {
         within(arriving(300.0), 280.0, 301.0);
         within(arriving(1500.0), 100.0, 1300.0);
         // FLIGHT_OPTIONS bit 14 climbs at once (descents still slope), ALT_SLOPE_MIN 0 does both.
-        let now = [("FLIGHT_OPTIONS", f64::from(IMMEDIATE_CLIMB))];
+        let now = [("FLIGHT_OPTIONS", f64::from(plane::IMMEDIATE_CLIMB_IN_AUTO))];
         within(halfway(300.0, &now), 299.5, 300.5);
         within(halfway(40.0, &now) - halfway(40.0, &[]), -0.5, 0.5);
         within(halfway(300.0, &[("ALT_SLOPE_MIN", 0.0)]), 299.5, 300.5);
@@ -1267,7 +1263,7 @@ mod tests {
     #[test]
     fn over_the_ground_the_height_is_blended() {
         let slope = |p: LatLon| HOME + (p.0 - H.0) * 2000.0;
-        let options = [("FLIGHT_OPTIONS", f64::from(IMMEDIATE_CLIMB))];
+        let options = [("FLIGHT_OPTIONS", f64::from(plane::IMMEDIATE_CLIMB_IN_AUTO))];
         let p = fly_over(&climbing(300.0, 10), &options, &|p| Some(slope(p)));
         let there = at(0.05, 0.0);
         within(alt_near(&p, there, 20.0) + HOME - slope(there), 185.0, 210.0);
@@ -1299,12 +1295,15 @@ mod tests {
         assert!(cut > 20.0);
         let over = |name, v| north(&fly(&corner, &[("WP_RADIUS", 5.0), (name, v)]));
         let plain = over("WP_LOITER_RAD", 60.0);
-        assert!((plain - 0.03) * M_DEG > 20.0);
+        assert!((plain - 0.03) * M_PER_DEG > 20.0);
         assert!(over("ROLL_LIMIT_DEG", 20.0) > plain && over("AIRSPEED_CRUISE", 28.0) > plain);
         // DO_CHANGE_SPEED counts from the leg after it, within AIRSPEED_MIN and MAX.
         let at_speed = |v: f64| {
             let first = row(16, 0.03, 0.0, 100.0, [0.0, 5.0, 0.0, 0.0]);
-            north(&fly(&[takeoff(100.0), cmd(DO_CHANGE_SPEED, 0.0, 0.0, v), first, wp(0.03, 0.04, 100.0)], &[]))
+            north(&fly(
+                &[takeoff(100.0), cmd(mav_cmd::DO_CHANGE_SPEED, 0.0, 0.0, v), first, wp(0.03, 0.04, 100.0)],
+                &[],
+            ))
         };
         assert!(at_speed(29.0) > at_speed(20.0));
         within(at_speed(99.0) - at_speed(20.0), -1e-8, 1e-8);
@@ -1312,7 +1311,12 @@ mod tests {
 
     #[test]
     fn landing_and_returning_end_it() {
-        let rows = [takeoff(100.0), wp(0.03, 0.0, 60.0), row(LAND, 0.02, 0.0, 0.0, [0.0; 4]), wp(0.1, 0.0, 100.0)];
+        let rows = [
+            takeoff(100.0),
+            wp(0.03, 0.0, 60.0),
+            row(mav_cmd::NAV_LAND, 0.02, 0.0, 0.0, [0.0; 4]),
+            wp(0.1, 0.0, 100.0),
+        ];
         let end = *all(&fly(&rows, &[])).last().unwrap();
         assert!((end.1 - HOME).abs() < 0.05 && dist(end.0, at(0.02, 0.0)) < 60.0);
         // Home at RTL_ALTITUDE, a jump taken once, not to a region of interest.
@@ -1322,7 +1326,7 @@ mod tests {
             row(195, 1.0, 1.0, 0.0, [0.0; 4]),
             wp(0.02, 0.02, 150.0),
             cmd(DO_JUMP, 0.0, 2.0, -1.0),
-            cmd(RTL, 0.0, 0.0, 0.0),
+            cmd(mav_cmd::NAV_RETURN_TO_LAUNCH, 0.0, 0.0, 0.0),
         ];
         let p = fly(&rows, &[]);
         let end = *all(&p).last().unwrap();
@@ -1347,8 +1351,8 @@ mod tests {
         // SITL's plane-jet, and faster.
         for cruise in [22.0, 55.0, 85.0] {
             for radius in [2.0, 30.0, 1000.0] {
-                for command in [LOITER_UNLIM, LOITER_TURNS, LOITER_TO_ALT] {
-                    let p = if command == LOITER_TO_ALT {
+                for command in [mav_cmd::NAV_LOITER_UNLIM, mav_cmd::NAV_LOITER_TURNS, mav_cmd::NAV_LOITER_TO_ALT] {
+                    let p = if command == mav_cmd::NAV_LOITER_TO_ALT {
                         [0.0, radius, 0.0, 0.0]
                     } else {
                         [3.0, 0.0, radius, 0.0]
@@ -1373,7 +1377,7 @@ mod tests {
 
     #[test]
     fn marks_the_circles_tighter_than_the_bank_allows() {
-        let speed = |v| cmd(DO_CHANGE_SPEED, 0.0, 0.0, v);
+        let speed = |v| cmd(mav_cmd::DO_CHANGE_SPEED, 0.0, 0.0, v);
         let of = |rows: &[Item], p: Changed| -> Vec<(usize, i64)> { fly(rows, p).tight.iter().map(|t| (t.index, t.least.round() as i64)).collect() };
         // 45° of bank: 20 m/s needs 400 / 9.81 = 41 m, 28 m/s 80 m.
         let one = |north, r| turns(north, 1.0, r);
@@ -1391,7 +1395,7 @@ mod tests {
         assert_eq!(of(&[takeoff(100.0), one(0.03, 60.0)], &[("ROLL_LIMIT_DEG", 30.0)]), [(1, 71)]);
         assert_eq!(fly(&rows[..2], &[]).tight[0].at, (at(0.03, 0.0), HOME + 100.0));
         // Radius 0 is WP_LOITER_RAD; the circle over home after a RETURN_TO_LAUNCH counts too.
-        let rows = [takeoff(100.0), one(0.03, 0.0), cmd(RTL, 0.0, 0.0, 0.0)];
+        let rows = [takeoff(100.0), one(0.03, 0.0), cmd(mav_cmd::NAV_RETURN_TO_LAUNCH, 0.0, 0.0, 0.0)];
         assert_eq!(of(&rows, &[("WP_LOITER_RAD", 30.0)]), [(1, 41), (2, 41)]);
     }
 

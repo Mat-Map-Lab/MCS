@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use egui::{self, ComboBox, Context, RichText, Ui, vec2};
+use mcs_vehicle::ardupilot;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::modes::Firmware;
 use mcs_vehicle::serial_passthrough::PassthroughOptions;
@@ -24,8 +25,6 @@ use mcs_ui::theme;
 
 /// SERIAL_PASSTIMO offered, s; 0: until the autopilot restarts. ArduPilot's -1 isn't offered.
 const TIMEOUTS: [u8; 4] = [30, 60, 120, 0];
-/// SERIALn_PROTOCOL of a board's second USB port as ArduPilot sets it up (SLCAN).
-const SLCAN: f64 = 22.0;
 /// SERIALn_BAUD while its docs aren't loaded: value, baud rate.
 const BAUDS: [(f64, &str); 8] = [
     (9.0, "9600"),
@@ -177,7 +176,7 @@ impl Passthrough {
         // ArduPilot sets the second USB port up as SLCAN, on the board's last such port.
         let usb = self.usb.known.clone();
         let second_com = usb.as_ref().and_then(|u| u.second.clone());
-        let slcan = |n: &&u32| value(&format!("SERIAL{n}_PROTOCOL")) == Some(SLCAN);
+        let slcan = |n: &&u32| value(&format!("SERIAL{n}_PROTOCOL")) == Some(ardupilot::serial_protocol::SLCAN);
         let second_port = second_com.as_ref().and_then(|_| all.iter().rev().find(slcan)).copied();
         let c = &mut self.choice;
         let second = second_port.filter(|_| c.second);

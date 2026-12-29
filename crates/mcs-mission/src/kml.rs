@@ -10,6 +10,7 @@
 //! `clampToGround` / `relativeToGround` (https://developers.google.com/kml/documentation/kmlreference#gxaltitudemode);
 //! MCS has no sea floor heights, so it reads them as those two everywhere.
 
+use mcs_geo::EQUATOR_M_PER_DEG;
 use serde::{Deserialize, Serialize};
 
 /// A position as (latitude, longitude) in degrees.
@@ -247,13 +248,12 @@ fn polygon(ring: &[(f64, f64)]) -> String {
 
 /// A circle as a 72-sided ring (KML has no circle), on a flat local frame (fine for a fence).
 fn circle(lat: f64, lon: f64, radius_m: f64) -> Vec<(f64, f64)> {
-    const M_PER_DEG: f64 = 111_319.49;
     (0..72)
         .map(|k| {
             let a = (k as f64) * 5.0_f64.to_radians();
             (
-                lat + radius_m * a.cos() / M_PER_DEG,
-                lon + radius_m * a.sin() / (M_PER_DEG * lat.to_radians().cos()),
+                lat + radius_m * a.cos() / EQUATOR_M_PER_DEG,
+                lon + radius_m * a.sin() / (EQUATOR_M_PER_DEG * lat.to_radians().cos()),
             )
         })
         .collect()

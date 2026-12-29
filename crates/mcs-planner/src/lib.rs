@@ -9,6 +9,7 @@
 extern crate mcs_web_std as std;
 
 pub mod analysis;
+pub mod ardupilot;
 pub mod constraints;
 pub mod declination;
 pub mod expected_path;

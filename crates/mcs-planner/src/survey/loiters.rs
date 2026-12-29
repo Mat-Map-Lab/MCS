@@ -10,12 +10,10 @@
 use super::*;
 use crate::fallbacks::loiter_radius_flown;
 use crate::tangent::{Round, entry_waypoint, tangent_point};
-
-const LOITER_TURNS: u16 = 18;
-const DO_JUMP: u16 = 177;
+use mcs_mission::mav_cmd;
 
 /// Largest turn radius the editor takes (m): ArduPlane's largest loiter.
-pub const MAX_TURN_RADIUS: f64 = 2550.0;
+pub const MAX_TURN_RADIUS: f64 = crate::ardupilot::plane::LOITER_RADIUS_MAX_M;
 /// Smallest: ArduPlane flies its WP_LOITER_RAD for a radius of 1 m or less.
 pub const MIN_TURN_RADIUS: f64 = 2.0;
 /// Most laps of a racetrack the editor takes (-1 = forever).
@@ -222,7 +220,7 @@ impl Maker<'_> {
             x: lat,
             y: lon,
             z: self.s.alt,
-            ..self.command(LOITER_TURNS, &[("turns", turns), ("radius", r), ("exitTangent", 1.0)])
+            ..self.command(mav_cmd::NAV_LOITER_TURNS, &[("turns", turns), ("radius", r), ("exitTangent", 1.0)])
         }
     }
 
@@ -325,7 +323,7 @@ pub fn racetrack_items(stops: &[Stop], width: f64, mk: &Maker, from: Option<Poin
     }
     if laps_jump(s.laps) {
         let repeat = if s.laps < 0 { -1.0 } else { f64::from(s.laps - 1) };
-        items.push(mk.command(DO_JUMP, &[("jumpTo", 1.0), ("repeat", repeat)]));
+        items.push(mk.command(mav_cmd::DO_JUMP, &[("jumpTo", 1.0), ("repeat", repeat)]));
     }
     // Laps without end never get there.
     if let Some(end) = end.filter(|_| s.laps >= 0) {

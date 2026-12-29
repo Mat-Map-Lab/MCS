@@ -101,12 +101,7 @@ impl Default for SimOptions {
 impl SimOptions {
     /// Move the start: a new spot takes its ground altitude from terrain.
     pub fn set_start(&mut self, lat: f64, lon: f64) {
-        let lon = if (-180.0..=180.0).contains(&lon) {
-            lon
-        } else {
-            (lon + 180.0).rem_euclid(360.0) - 180.0
-        };
-        (self.home_lat, self.home_lon, self.home_alt) = (lat, lon, None);
+        (self.home_lat, self.home_lon, self.home_alt) = (lat, mcs_geo::wrap_lon(lon), None);
     }
 
     pub fn site(&self) -> Option<&'static Site> {

@@ -5,6 +5,7 @@
 use super::icons::{self, Icon};
 use crate::settings::Key;
 use crate::terrain::{MAX_DIST, MAX_TILT, MIN_DIST, MIN_TILT, Orbit, meters_per_world};
+use mcs_geo::wrap180;
 use mcs_ui::tr;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -76,10 +77,6 @@ const IDLE_S: f64 = 0.08;
 /// Going to another point takes this long, s.
 const GLIDE_S: f64 = 0.7;
 const DEG_PER_POINT: f64 = 0.3;
-
-fn wrap180(a: f64) -> f64 {
-    (a + 540.0).rem_euclid(360.0) - 180.0
-}
 
 /// On the way to another point.
 struct Glide {

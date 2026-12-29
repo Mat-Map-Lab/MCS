@@ -10,19 +10,13 @@ use mcs_ui::i18n::Msg;
 use mcs_ui::{msg, tr};
 use std::collections::BTreeMap;
 
+use mcs_vehicle::ardupilot::{osd_type, serial_protocol};
+
 pub use crate::vehicle::status::Get;
 
 /// The layout screens (wiki, "Screens and screen switching"). OSD5 / OSD6 are the parameter menus:
 /// https://ardupilot.org/plane/docs/common-paramosd.html.
 pub const SCREENS: std::ops::RangeInclusive<u8> = 1..=4;
-
-/// OSD_TYPE / OSD_TYPE2 (parameters): MSP, where the goggles draw the items themselves.
-const MSP: f64 = 3.0;
-/// OSD_TYPE / OSD_TYPE2 (parameters): MSP DisplayPort, the only one with HD text resolutions.
-const MSP_DISPLAYPORT: f64 = 5.0;
-/// SERIALn_PROTOCOL (parameters) of an OSD fed by MSP telemetry: MSP, and DJI FPV.
-const PORT_MSP: f64 = 32.0;
-const PORT_DJI: f64 = 33.0;
 
 /// Columns and rows of characters.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -47,7 +41,7 @@ fn is_type(get: Get<'_>, kind: f64) -> bool {
 
 /// The characters a screen has: OSDn_TXT_RES, which counts only with an MSP DisplayPort OSD.
 pub fn grid_of(screen: u8, get: Get<'_>) -> Grid {
-    let set = get(&format!("OSD{screen}_TXT_RES")).filter(|_| is_type(get, MSP_DISPLAYPORT));
+    let set = get(&format!("OSD{screen}_TXT_RES")).filter(|_| is_type(get, osd_type::MSP_DISPLAYPORT));
     let set = set.filter(|v| *v >= 0.0 && v.fract() == 0.0);
     set.and_then(|v| RESOLUTIONS.get(v as usize)).copied().unwrap_or(RESOLUTIONS[0])
 }
@@ -230,14 +224,14 @@ fn has_port(get: Get<'_>, protocol: f64) -> bool {
 /// One of the vehicle's OSDs can draw this item. MSP telemetry also runs beside another OSD type,
 /// for a serial port set to it (wiki, "Second OSD").
 pub fn drawable(id: &str, get: Get<'_>) -> bool {
-    !MSP_ONLY.contains(&id) || is_type(get, MSP) || has_port(get, PORT_MSP) || has_port(get, PORT_DJI)
+    !MSP_ONLY.contains(&id) || is_type(get, osd_type::MSP) || has_port(get, serial_protocol::MSP) || has_port(get, serial_protocol::DJI_FPV)
 }
 
 /// What to know about an item where the only OSD is one drawing from plain MSP telemetry. DJI's own
 /// protocol can show every item, each at its position (MSP wiki).
 pub fn telemetry_note(id: &str, get: Get<'_>) -> Option<&'static str> {
-    let others = ["OSD_TYPE", "OSD_TYPE2"].iter().any(|n| get(n).is_some_and(|v| v != 0.0 && v != MSP));
-    if others || !has_port(get, PORT_MSP) || has_port(get, PORT_DJI) {
+    let others = ["OSD_TYPE", "OSD_TYPE2"].iter().any(|n| get(n).is_some_and(|v| v != 0.0 && v != osd_type::MSP));
+    if others || !has_port(get, serial_protocol::MSP) || has_port(get, serial_protocol::DJI_FPV) {
         return None;
     }
     match id {

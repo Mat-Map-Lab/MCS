@@ -9,9 +9,9 @@ description: "Use before adding any new feature (ArduPilot / Mission Planner beh
 How ArduPilot or Mission Planner behaves (parameter meanings, defaults, units, failsafe stages and
 timings, mode logic, protocol and file formats) is looked up before it is coded (failsafes written
 from memory were wrong in three places, PR #147): ardupilot.org (the vehicle's pages and parameter
-list), Mission Planner's docs, the parameter dictionary. Cite the page in a code comment; where the
-docs are silent or disagree, say so in the PR. Basic actions (arm, a mode change, a plain parameter
-write) need no lookup.
+list), Mission Planner's docs, the parameter dictionary. Cite the page in a code comment
+(numbers: `mcs-constants`); where the docs are silent or disagree, say so in the PR. Basic actions
+(arm, a mode change, a plain parameter write) need no lookup.
 
 What MCS itself did before the Rust UI (texts, defaults, saved formats) is in the tag
 `react-reference`: `git show react-reference:src/…`. Port from it; don't guess. **Why** it did so is in

@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::time::{Duration, Instant};
 
+use mcs_geo::{EQUATOR_M_PER_DEG as M_PER_DEG, wrap180};
 use mcs_vehicle::playback::PlaybackStatus;
 
 use mcs_platform::settings::Key;
@@ -18,7 +19,6 @@ const PAGE_FRAME: Duration = Duration::from_millis(13);
 const BLEND_S: f64 = 0.3;
 /// Carry on no further than this past a message (a stalled link stops the vehicle).
 const MAX_AHEAD_S: f64 = 1.0;
-const M_PER_DEG: f64 = 111_320.0;
 /// A jump this large (a new vehicle, a reposition) is shown at once.
 const JUMP_M: f64 = 500.0;
 /// Attitude is carried on only within this pitch: near straight up the Euler rates have no bound.
@@ -163,10 +163,6 @@ impl<T> Sample<T> {
 pub struct Motion {
     fix: Option<Sample<Fix>>,
     attitude: Option<Sample<Attitude>>,
-}
-
-fn wrap180(a: f64) -> f64 {
-    (a + 540.0).rem_euclid(360.0) - 180.0
 }
 
 /// `f` of the two on each axis.

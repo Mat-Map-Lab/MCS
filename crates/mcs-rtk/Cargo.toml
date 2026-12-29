@@ -7,6 +7,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 description = "MCS RTK corrections: RTCM 3 from a base GPS (serial, u-blox survey-in), an NTRIP caster, TCP or UDP; no MAVLink (the Hub sends them to the vehicle)"
 
 [dependencies]
+mcs-geo = { path = "../mcs-geo" }
 mcs-net = { path = "../mcs-net" }
 log = "0.4"
 serde = { version = "1.0.229", features = ["derive"] }

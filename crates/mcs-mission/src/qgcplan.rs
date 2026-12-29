@@ -25,21 +25,8 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::MissionItem;
 use crate::missionfile::{PlanFile, PlanRow};
-
-const FENCE_RETURN: u16 = 5000;
-const FENCE_POLY_INCLUSION: u16 = 5001;
-const FENCE_POLY_EXCLUSION: u16 = 5002;
-const FENCE_CIRCLE_INCLUSION: u16 = 5003;
-const FENCE_CIRCLE_EXCLUSION: u16 = 5004;
-const RALLY: u16 = 5100;
-/// MAV_FRAME_GLOBAL: fence items' frame.
-const FRAME_GLOBAL: u8 = 0;
-/// MAV_FRAME_GLOBAL_RELATIVE_ALT.
-const FRAME_RELATIVE: u8 = 3;
-/// MAV_FRAME_GLOBAL_TERRAIN_ALT.
-const FRAME_TERRAIN: u8 = 10;
+use crate::{MissionItem, mav_cmd, mav_frame};
 
 /// The vehicle a `.plan` file is written for (its `vehicleType` and `firmwareType`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,7 +81,7 @@ fn latlon(v: &Value) -> Option<(f64, f64)> {
 /// A SimpleItem (or an item inside a complex one) as a mission item.
 fn simple_item(v: &Value) -> Result<MissionItem, String> {
     let command = v.get("command").and_then(Value::as_u64).ok_or("an item without a command")? as u16;
-    let frame = v.get("frame").and_then(Value::as_u64).unwrap_or(FRAME_RELATIVE as u64) as u8;
+    let frame = v.get("frame").and_then(Value::as_u64).unwrap_or(mav_frame::GLOBAL_RELATIVE_ALT as u64) as u8;
     let p: Vec<f64> = v
         .get("params")
         .and_then(Value::as_array)
@@ -122,8 +109,8 @@ use crate::DO_JUMP;
 /// else relative (1), as QGroundControl itself maps a frame it reads from a vehicle.
 fn altitude_mode(frame: u8) -> u8 {
     match frame {
-        FRAME_GLOBAL | 5 => 2,
-        FRAME_TERRAIN | 11 => 4,
+        mav_frame::GLOBAL | 5 => 2,
+        mav_frame::GLOBAL_TERRAIN_ALT | 11 => 4,
         _ => 1,
     }
 }
@@ -135,7 +122,7 @@ fn row(item: MissionItem) -> PlanRow {
 fn fence_item(command: u16, p1: f64, lat: f64, lon: f64) -> MissionItem {
     MissionItem {
         command,
-        frame: FRAME_GLOBAL,
+        frame: mav_frame::GLOBAL,
         param1: p1,
         param2: 0.0,
         param3: 0.0,
@@ -212,7 +199,11 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
             warn.push(format!("A fence polygon with {} corners was skipped.", pts.len()));
             continue;
         }
-        let cmd = if inclusion { FENCE_POLY_INCLUSION } else { FENCE_POLY_EXCLUSION };
+        let cmd = if inclusion {
+            mav_cmd::NAV_FENCE_POLYGON_VERTEX_INCLUSION
+        } else {
+            mav_cmd::NAV_FENCE_POLYGON_VERTEX_EXCLUSION
+        };
         plan.fence
             .extend(pts.iter().map(|&(lat, lon)| row(fence_item(cmd, pts.len() as f64, lat, lon))));
     }
@@ -228,7 +219,11 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
             continue;
         };
         plan.fence.push(row(fence_item(
-            if inclusion { FENCE_CIRCLE_INCLUSION } else { FENCE_CIRCLE_EXCLUSION },
+            if inclusion {
+                mav_cmd::NAV_FENCE_CIRCLE_INCLUSION
+            } else {
+                mav_cmd::NAV_FENCE_CIRCLE_EXCLUSION
+            },
             r,
             lat,
             lon,
@@ -240,14 +235,14 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
         // Version 3: {"coordinate": [lat, lon, alt], "frame": f}; version 2: [lat, lon, alt],
         // relative to home.
         let (coord, frame) = match p.get("coordinate") {
-            Some(c) => (c, p.get("frame").and_then(Value::as_u64).unwrap_or(FRAME_RELATIVE as u64) as u8),
-            None => (p, FRAME_RELATIVE),
+            Some(c) => (c, p.get("frame").and_then(Value::as_u64).unwrap_or(mav_frame::GLOBAL_RELATIVE_ALT as u64) as u8),
+            None => (p, mav_frame::GLOBAL_RELATIVE_ALT),
         };
         let Some([lat, lon, rest @ ..]) = coord.as_array().map(Vec::as_slice) else {
             warn.push("A rally point without a position was skipped.".into());
             continue;
         };
-        let mut it = fence_item(RALLY, 0.0, num(lat), num(lon));
+        let mut it = fence_item(mav_cmd::NAV_RALLY_POINT, 0.0, num(lat), num(lon));
         it.frame = frame;
         it.z = rest.first().map(num).unwrap_or(0.0);
         plan.rally.push(row(it));
@@ -309,7 +304,7 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
     let mut i = 0;
     while let Some(&it) = f.get(i) {
         match it.command {
-            FENCE_POLY_INCLUSION | FENCE_POLY_EXCLUSION => {
+            mav_cmd::NAV_FENCE_POLYGON_VERTEX_INCLUSION | mav_cmd::NAV_FENCE_POLYGON_VERTEX_EXCLUSION => {
                 let n = (it.param1 as usize).max(1);
                 let run: Vec<Value> = f
                     .iter()
@@ -319,15 +314,15 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
                     .map(|v| json!([v.x, v.y]))
                     .collect();
                 i += run.len().max(1);
-                polygons.push(json!({ "inclusion": it.command == FENCE_POLY_INCLUSION, "polygon": run, "version": 1 }));
+                polygons.push(json!({ "inclusion": it.command == mav_cmd::NAV_FENCE_POLYGON_VERTEX_INCLUSION, "polygon": run, "version": 1 }));
             }
-            FENCE_CIRCLE_INCLUSION | FENCE_CIRCLE_EXCLUSION => {
+            mav_cmd::NAV_FENCE_CIRCLE_INCLUSION | mav_cmd::NAV_FENCE_CIRCLE_EXCLUSION => {
                 circles.push(
-                    json!({ "circle": { "center": [it.x, it.y], "radius": it.param1 }, "inclusion": it.command == FENCE_CIRCLE_INCLUSION, "version": 1 }),
+                    json!({ "circle": { "center": [it.x, it.y], "radius": it.param1 }, "inclusion": it.command == mav_cmd::NAV_FENCE_CIRCLE_INCLUSION, "version": 1 }),
                 );
                 i += 1;
             }
-            FENCE_RETURN => {
+            mav_cmd::NAV_FENCE_RETURN_POINT => {
                 warn.push("The fence return point has no place in a .plan file: it was left out.".into());
                 i += 1;
             }

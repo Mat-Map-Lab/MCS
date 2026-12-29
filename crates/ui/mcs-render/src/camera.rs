@@ -1,11 +1,13 @@
 //! Where the map looks. World coordinates are web mercator, 0-1 across the whole world, in f64;
 //! only offsets from the view's center reach the GPU, so f32 stays exact at any zoom.
 
+use mcs_geo::mercator::MAX_LAT;
+pub use mcs_geo::mercator::{lat_lon, world};
+
 /// Tiles are 256 px; at zoom `z` the world is `256 * 2^z` physical pixels wide.
 pub const TILE_PX: f64 = 256.0;
 pub const MIN_ZOOM: f64 = 2.0;
 pub const MAX_ZOOM: f64 = 22.0;
-const MAX_LAT: f64 = 85.051_128_779_806_6;
 
 /// On a globe: from this zoom (at the equator) on it is drawn flat. A screen is so small a piece of
 /// it by then that the two are a pixel or so apart, and the flat map costs less.
@@ -43,16 +45,6 @@ pub struct Globe {
     pub psi: f64,
     pub sin: f64,
     pub cos: f64,
-}
-
-pub fn world(lat: f64, lon: f64) -> [f64; 2] {
-    let s = lat.clamp(-MAX_LAT, MAX_LAT).to_radians().sin();
-    [lon / 360.0 + 0.5, 0.5 - ((1.0 + s) / (1.0 - s)).ln() / (4.0 * std::f64::consts::PI)]
-}
-
-pub fn lat_lon([x, y]: [f64; 2]) -> (f64, f64) {
-    let lat = (std::f64::consts::PI * (1.0 - 2.0 * y)).sinh().atan().to_degrees();
-    (lat, (x - 0.5) * 360.0)
 }
 
 /// The cosine of the latitude at a height on the map.

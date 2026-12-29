@@ -8,6 +8,9 @@ use std::sync::Arc;
 
 use egui_wgpu::RenderState;
 
+use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
+use mcs_geo::mercator::AROUND_M;
+
 use crate::cache::{Part, TileCache};
 use crate::camera::{Camera, lat_lon};
 use crate::gpu::TileAtlas;
@@ -15,7 +18,6 @@ use crate::heights::{self, HeightSource, Heights};
 use crate::terrain_gpu::{Chunk, IMAGES, TerrainGpu};
 use crate::tiles::{Shown, TileKey};
 
-const EARTH_M: f64 = 40_075_016.686;
 /// Vertical field of view, degrees.
 const FOV: f64 = 50.0;
 /// From this share of the terrain's radius on, the ground goes over into the sky; at the radius
@@ -126,7 +128,7 @@ fn half_fov() -> f64 {
 
 /// Meters on the ground per world unit at a world point.
 pub fn meters_per_world(p: [f64; 2]) -> f64 {
-    EARTH_M * lat_lon(p).0.to_radians().cos()
+    AROUND_M * lat_lon(p).0.to_radians().cos()
 }
 
 /// Where the camera is.
@@ -344,7 +346,6 @@ const MAJOR_EVERY: f64 = 5.0;
 /// equator and the prime meridian (the step east at the whole degree of latitude), so they stay
 /// where they are as the pivot moves.
 fn grid(pivot: [f64; 2]) -> [f32; 4] {
-    const M_PER_DEG: f64 = 111_320.0;
     let (lat, lon) = lat_lon(pivot);
     let cell = GRID_M * MAJOR_EVERY;
     let per_deg = M_PER_DEG * lat.round().to_radians().cos() / cell;

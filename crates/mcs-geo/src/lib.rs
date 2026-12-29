@@ -1,12 +1,25 @@
-//! Geometry on the Earth, taken as a sphere: distances, bearings, great circles. Points are (latitude,
-//! longitude) in degrees, lengths are in meters.
+//! Geometry on the Earth. Points are (latitude, longitude) in degrees, lengths are in meters. Here:
+//! distances, bearings and great circles, on a sphere. [`utm`] (with MGRS) and [`ecef`] are on the
+//! WGS 84 ellipsoid; [`mercator`] is the web maps' projection.
 //!
 //! Only arithmetic: nothing here knows a map, a mission or a vehicle.
+
+pub mod ecef;
+pub mod mercator;
+pub mod utm;
+pub mod wgs84;
 
 pub type LatLon = (f64, f64);
 
 /// The Earth's radius, m.
 pub const EARTH_M: f64 = 6_371_000.0;
+/// One degree of latitude on that sphere, m: for what is compared with [`distance_m`].
+pub const M_PER_DEG: f64 = EARTH_M * std::f64::consts::PI / 180.0;
+/// One degree along the WGS 84 equator, m: for laying out and drawing on a flat piece of the Earth.
+/// ArduPilot's own scale (`mcs_vehicle::ardupilot::M_PER_E7`) is within 6 mm per km of it. 0.11% more than
+/// [`M_PER_DEG`]: what is worked out with one must be turned back with the same. No third value: the
+/// real one goes from 110 574 at the equator to 111 694 at the poles, so none is better everywhere.
+pub const EQUATOR_M_PER_DEG: f64 = wgs84::A * std::f64::consts::PI / 180.0;
 
 /// Meters between two points on the ground (haversine).
 pub fn distance_m(a: LatLon, b: LatLon) -> f64 {
@@ -31,12 +44,17 @@ pub fn destination(from: LatLon, bearing: f64, m: f64) -> LatLon {
     (lat.to_degrees(), wrap_lon(from.1 + lon.to_degrees()))
 }
 
+/// An angle or a difference of two, degrees, as the short way round: -180 up to, not with, 180.
+pub fn wrap180(deg: f64) -> f64 {
+    (deg + 180.0).rem_euclid(360.0) - 180.0
+}
+
 /// Longitude in -180..180; one already there comes back as it is, without rounding.
 pub fn wrap_lon(lon: f64) -> f64 {
     if !lon.is_finite() || (-180.0..=180.0).contains(&lon) {
         return lon;
     }
-    (lon + 180.0).rem_euclid(360.0) - 180.0
+    wrap180(lon)
 }
 
 /// `lon` moved by whole turns to within 180° of `near` (continuous across the antimeridian).
@@ -152,6 +170,15 @@ mod tests {
         assert!((m.1.abs() - 180.0).abs() < 1e-9);
         let d = destination((41.0, -87.0), 30.0, 5000.0);
         assert!((distance_m((41.0, -87.0), d) - 5000.0).abs() < 1e-3 && (bearing_deg((41.0, -87.0), d) - 30.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn wraps() {
+        assert_eq!(
+            [-540.0, -190.0, -180.0, 0.0, 180.0, 190.0, 720.0].map(wrap180),
+            [-180.0, 170.0, -180.0, 0.0, -180.0, -170.0, 0.0]
+        );
+        assert_eq!([-180.0, 180.0, 190.0].map(wrap_lon), [-180.0, 180.0, -170.0]);
     }
 
     #[test]

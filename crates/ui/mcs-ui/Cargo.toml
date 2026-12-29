@@ -7,6 +7,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 description = "What every part of the MCS window is made of: theme, confirmations, toasts, units, text"
 
 [dependencies]
+mcs-geo = { path = "../../mcs-geo" }
 mcs-platform = { path = "../../mcs-platform" }
 mcs-vehicle = { path = "../../mcs-vehicle" }
 egui = { version = "0.38.1", default-features = false, features = ["default_fonts"] }
