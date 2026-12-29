@@ -21,7 +21,8 @@ Use it for mapping, inspection and searches.
 
 2. Its settings show in the **Elements** panel. Choose a **Pattern** and set the **Spacing**.
 3. Set the **Altitude**, and what it's measured from.
-4. For photos, set **Camera every** to the distance between them.
+4. For photos, set **Camera every** to the distance between them, or let MCS [work it out from your
+   camera](#make-a-map-from-photos).
 5. Check the results under the settings.
 6. On the **Command** tab, press **⇧ Write**. The survey is part of the mission.
 
@@ -85,9 +86,6 @@ You see only the settings that the pattern uses.
 | **Altitude**         | The height of every survey waypoint, and what it's measured from                                                                           |
 | **Camera every**     | Triggers the camera each time the vehicle has flown this far, from the first survey waypoint to the last. 0 adds no camera commands        |
 
-MCS doesn't work out spacing from your camera. Get the spacing and photo distance from your camera's
-field of view, the height, and the overlap you want.
-
 Under the settings you see the result: the number of waypoints, lines or rings, the length, and the time
 once a search speed is set. A survey can have up to 2,000 waypoints; if it needs more, MCS tells you.
 Your vehicle may hold fewer: see [If a write fails](/guide/missions#if-a-write-fails).
@@ -96,6 +94,39 @@ Your vehicle may hold fewer: see [If a write fails](/guide/missions#if-a-write-f
 The path doesn't go around notches in an area. If the outline bends inward, the vehicle flies straight
 across the gap. Split the area into two surveys if it must stay out of there.
 :::
+
+## Make a map from photos
+
+Tell MCS about your camera, and it works out how high to fly, how far apart the lines are, and how often to
+take a photo.
+
+![A survey over a hillside with From camera open: the camera's numbers, the overlap and the GSD, with the altitude, spacing and photo distance worked out below](./images/surveys/from-camera.webp)
+
+1. Choose **Lines**, **Crosshatch**, **Concentric** or **Spiral**, and set home.
+2. Next to **Camera every**, press **From camera**.
+3. Type your camera's numbers from its data sheet. MCS remembers them. Use the lens's real **Focal length**, not
+   the 35 mm equivalent.
+4. Set how the camera is **Mounted**. **Landscape** means that the wide side of the photo lies across the flight
+   direction.
+5. Set the **Overlap**. [Pix4D](https://support.pix4d.com/hc/en-us/articles/202557459) advises at least 75 %
+   front and 60 % side for most maps, and 85 % for both over forest.
+6. Type the **GSD**: how much ground one pixel covers. Less is sharper, and flown lower.
+7. Read the result, then press **Set altitude, spacing, camera**.
+
+On hills, MCS uses its terrain data. It sets the altitude for the lowest ground, and the distances for the
+highest, so the sharpness and overlap you asked for hold everywhere. The result says how high above the ground
+you'll be.
+
+::: warning
+Check the lowest height above the ground. The terrain data may not have trees, buildings or
+new earthworks, and it can miss a sharp peak.
+:::
+
+If the hills are too high for one altitude, set the altitude to **Terrain**, so the vehicle follows the ground,
+or split the area. If you change the area, the altitude or the overlap later, press the button again.
+
+MCS doesn't know how fast your camera can take photos. The time between two is their distance divided by your
+speed over the ground: 20 m apart at 10 m/s is one every 2 seconds.
 
 ## Smoother turns for a plane
 

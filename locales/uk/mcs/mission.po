@@ -108,6 +108,9 @@ msgstr "Висота кожної точки маршруту зйомки в с
 msgid "Altitude {alt} MSL"
 msgstr "Висота {alt} MSL"
 
+msgid "Altitude {alt}, spacing {spacing}, a photo every {every}"
+msgstr "Висота {alt}, інтервал {spacing}, фото кожні {every}"
+
 msgid "An area needs at least 3 corners"
 msgstr "Ділянка повинна мати щонайменше 3 кути"
 
@@ -544,8 +547,14 @@ msgstr "Пролітати кола як LOITER_TURNS. Вимкнено: кіл�
 msgid "Fly the rings from the boundary in, or from the middle out"
 msgstr "Пролітати кільця від межі до середини або від середини назовні"
 
+msgid "Focal length (mm)"
+msgstr "Фокусна відст. (mm)"
+
 msgid "Follows the ground (with terrain data on board)"
 msgstr "Огинає землю (за наявності даних рельєфу на борту)"
+
+msgid "For a map made of photos: work out the altitude, the spacing and the photo distance from the camera, the GSD and the overlap"
+msgstr "Для карти з фотографій: обчислити висоту, інтервал і відстань між фото за камерою, GSD і перекриттям"
 
 msgctxt "mission table column: altitude frame"
 msgid "Frame"
@@ -566,12 +575,21 @@ msgstr "Зону Френеля перекрито"
 msgid "From a fence polygon, or an overlay's polygon or line (it is copied: changing one doesn't change the other)"
 msgstr "З полігона геозони або з полігона чи лінії оверлею (створюється копія: зміна одного не змінює іншого)"
 
+msgid "From camera"
+msgstr "За камерою"
+
 msgctxt "map tool: ground station"
 msgid "GCS"
 msgstr "GCS"
 
+msgid "GSD (cm/px)"
+msgstr "GSD (cm/px)"
+
 msgid "Geometric line of sight"
 msgstr "Геометрична пряма видимість"
+
+msgid "Ground sample distance: how much ground one pixel covers, where the ground is lowest. Less is sharper, and flown lower. Until you type one: what the survey's altitude gives"
+msgstr "Розмір пікселя на місцевості: скільки землі покриває один піксель там, де земля найнижча. Менше — чіткіше, і летіти нижче. Доки ви не введете значення: те, що дає висота зйомки"
 
 msgid "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it"
 msgstr "Інструмент наземних станцій: клацання на карті додає наземну станцію іншого екіпажу (видимість антен); перетягніть станцію, щоб перемістити"
@@ -585,6 +603,9 @@ msgstr "ДІМ"
 
 msgid "Height ({altUnit})"
 msgstr "Висота ({altUnit})"
+
+msgid "Height of a photo in pixels"
+msgstr "Висота фото в пікселях"
 
 msgid "Hide it on the maps: what it does in the mission stays"
 msgstr "Сховати на картах: дія в місії лишається"
@@ -626,6 +647,15 @@ msgstr "З якою швидкістю те, що шукають, дрейфує
 
 msgid "How high the approach angle is at the aim point, in the frame next to it. 0 above the terrain: it meets the ground there; 15: it passes 15 above it"
 msgstr "На якій висоті кут заходу проходить над точкою прицілювання, у системі відліку поруч. 0 над рельєфом: там він сягає землі; 15: проходить на 15 вище"
+
+msgid "How much of each line's photos the line beside it shows too. Pix4D advises at least 60 for most maps, 85 over forest"
+msgstr "Яка частина фото кожної лінії є й на фото сусідньої лінії. Pix4D радить щонайменше 60 для більшості карт, 85 над лісом"
+
+msgid "How much of each photo the next one shows too. Pix4D advises at least 75 for most maps, 85 over forest"
+msgstr "Яка частина кожного фото є й на наступному. Pix4D радить щонайменше 75 для більшості карт, 85 над лісом"
+
+msgid "Image (px)"
+msgstr "Зображення (px)"
 
 msgid "In MCS"
 msgstr "В MCS"
@@ -697,6 +727,13 @@ msgstr "Перехід {target}"
 
 msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
 msgstr "Сідати з іншого боку: точки, утримувані на одному заході, переходять на інший. Кожен кінець зберігає свій кут заходу"
+
+msgctxt "camera: the image's width across the flight direction"
+msgid "Landscape"
+msgstr "Альбомна"
+
+msgid "Landscape: the image's width lies across the flight direction. Portrait: along it"
+msgstr "Альбомна: ширина зображення поперек напрямку польоту. Книжкова: уздовж нього"
 
 msgid "Lap length {lengthText}"
 msgstr "Довжина кола {lengthText}"
@@ -902,6 +939,10 @@ msgctxt "altitude frames that differ"
 msgid "Mixed"
 msgstr "Різні"
 
+msgctxt "how the camera is mounted"
+msgid "Mounted"
+msgstr "Кріплення"
+
 msgid "Move down"
 msgstr "Перемістити вниз"
 
@@ -910,6 +951,9 @@ msgstr "Перемістити вгору"
 
 msgid "Nearest the waypoint before it (or home)"
 msgstr "Найближчий до попередньої точки маршруту (або домашньої точки)"
+
+msgid "Needs the camera's numbers and a GSD"
+msgstr "Потрібні дані камери та GSD"
 
 msgid "New survey from it…"
 msgstr "Нова зйомка з цього…"
@@ -940,6 +984,12 @@ msgstr "Точок збору немає. Виберіть «Точка збор
 
 msgid "No terrain data for part of the route (offline?)"
 msgstr "Для частини маршруту немає даних рельєфу (офлайн?)"
+
+msgid "No terrain data here: measure the altitude from home or from the ground instead"
+msgstr "Тут немає даних рельєфу: вимірюйте висоту від домашньої точки або від землі"
+
+msgid "No terrain data, or no home: taken as flat, at home's height. Higher ground gets less overlap"
+msgstr "Немає даних рельєфу або домашньої точки: вважається рівним, на висоті дому. Вища земля матиме менше перекриття"
 
 msgid "No turns: the route needs a waypoint between two others."
 msgstr "Немає поворотів: на маршруті потрібна точка між двома іншими."
@@ -992,6 +1042,9 @@ msgstr "Ззовні всередину"
 
 msgid "Overlap"
 msgstr "Перекриття"
+
+msgid "Overlap (%)"
+msgstr "Перекриття (%)"
 
 msgid "Overlay from a file…"
 msgstr "Оверлей із файлу…"
@@ -1050,6 +1103,10 @@ msgstr "Полігон, усередині якого має лишатися а
 msgid "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)"
 msgstr "Полігон, поза яким має лишатися апарат: клацніть карту для кожного кута, потім «Завершити» (або Esc)"
 
+msgctxt "camera: the image's width along the flight direction"
+msgid "Portrait"
+msgstr "Книжкова"
+
 msgctxt "a waypoint's position"
 msgid "Position"
 msgstr "Позиція"
@@ -1100,6 +1157,9 @@ msgstr "Необроблений параметр MAVLink"
 msgctxt "button: read from the vehicle"
 msgid "Read"
 msgstr "Прочитати"
+
+msgid "Reading the terrain data…"
+msgstr "Читання даних рельєфу…"
 
 msgctxt "altitude frame: above home, abbreviated"
 msgid "Rel"
@@ -1176,6 +1236,12 @@ msgstr "Секторний пошук: проходи через центр ді
 msgid "Select an element here or on the map to change it."
 msgstr "Виберіть об’єкт тут або на карті, щоб змінити його."
 
+msgid "Sensor width (mm)"
+msgstr "Ширина сенсора (mm)"
+
+msgid "Set altitude, spacing, camera"
+msgstr "Задати висоту, інтервал, камеру"
+
 msgid "Set by {runwayName}: both waypoints are held at its approach angle. Change the angle in the Elements panel, or take one off its approach."
 msgstr "Визначає {runwayName}: обидві точки утримуються під кутом її заходу. Змініть кут на панелі «Об’єкти» або зніміть одну з точок із заходу."
 
@@ -1190,6 +1256,9 @@ msgstr "Задайте домашню точку, щоб обчислити на
 
 msgid "Set return point here"
 msgstr "Задати точку повернення тут"
+
+msgid "Set the survey's altitude, spacing and photo distance to these"
+msgstr "Задати ці висоту, інтервал і відстань між фото для зйомки"
 
 msgid "Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
 msgstr "Найкоротший шлях через вибрані рядки (зйомка — одна зупинка, політ від її найвигіднішого кута)"
@@ -1375,14 +1444,23 @@ msgstr "Геозона на землі: дозволені ділянки зел
 msgid "The ground stations for Antenna LOS; home's is home"
 msgstr "Наземні станції для видимості антен; станція в домашній точці стоїть у ній"
 
+msgid "The highest ground is as high as the flight: use a larger GSD, measure the altitude from the ground (Terrain), or split the area"
+msgstr "Найвища земля сягає висоти польоту: візьміть більший GSD, вимірюйте висоту від землі (Рельєф) або розділіть ділянку"
+
 msgid "The landing direction, true: typed, the runway turns about its threshold"
 msgstr "Напрямок посадки, істинний: після введення смуга повертається навколо свого порога"
 
 msgid "The leg's two waypoints"
 msgstr "Дві точки маршруту відрізка"
 
+msgid "The lens's own focal length, not its 35 mm equivalent"
+msgstr "Справжня фокусна відстань об’єктива, а не еквівалент для 35 mm"
+
 msgid "The line of sight to the vehicle now"
 msgstr "Пряма видимість до апарата зараз"
+
+msgid "The lines would be too close together: use a larger GSD or less overlap"
+msgstr "Лінії були б надто близько: візьміть більший GSD або менше перекриття"
 
 msgid "The lines, then a second set at 90° to them"
 msgstr "Лінії, а потім другий набір під кутом 90° до них"
@@ -1563,6 +1641,12 @@ msgstr "До якого полігона геозони належить цей 
 msgid "Width ({shortUnit})"
 msgstr "Ширина ({shortUnit})"
 
+msgid "Width of a photo in pixels"
+msgstr "Ширина фото в пікселях"
+
+msgid "Width of the camera's sensor, from its data sheet: the side the image's width is on"
+msgstr "Ширина сенсора камери за її технічним описом: сторона, на якій лежить ширина зображення"
+
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Ширина смуги вздовж лінії, по половині з кожного боку; кола й пошуки такі ж завширшки. Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
 
@@ -1587,6 +1671,10 @@ msgctxt "laps of a racetrack: without end"
 msgid "forever"
 msgstr "без кінця"
 
+msgctxt "overlap of each photo with the next"
+msgid "front"
+msgstr "поздовжнє"
+
 msgctxt "a runway's waypoints, by number"
 msgid "holds {waypoints}"
 msgstr "утримує {waypoints}"
@@ -1605,6 +1693,10 @@ msgstr "нічого"
 msgctxt "a turn's direction, after its angle"
 msgid "right"
 msgstr "праворуч"
+
+msgctxt "overlap of each line with the one beside it"
+msgid "side"
+msgstr "поперечне"
 
 msgctxt "a turn's direction, after its angle"
 msgid "straight on"
@@ -1626,6 +1718,9 @@ msgstr "{acres} акрів"
 
 msgid "{commandLabel} (not for this vehicle)"
 msgstr "{commandLabel} (не для цього апарата)"
+
+msgid "{height} above the ground"
+msgstr "{height} над землею"
 
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint} (P{slot}). 0: показує {source}"
@@ -1662,6 +1757,9 @@ msgid_plural "{length} of the path in {n} stretches"
 msgstr[0] "{length} шляху на {n} ділянці"
 msgstr[1] "{length} шляху на {n} ділянках"
 msgstr[2] "{length} шляху на {n} ділянках"
+
+msgid "{lowest} to {highest} above the ground, {finest} to {coarsest} cm/px"
+msgstr "Від {lowest} до {highest} над землею, від {finest} до {coarsest} cm/px"
 
 msgid "{name} corner"
 msgstr "{name} кут"

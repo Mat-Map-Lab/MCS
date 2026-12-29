@@ -11,6 +11,7 @@ use mcs_mission::MissionKind;
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
 
+use super::camera_ui;
 use super::elements_ui::tool_toggle;
 use super::gcs_ui::position_input;
 use super::geo::{distance_m, wrap_lon};
@@ -307,7 +308,7 @@ impl Num {
 // ---------------------------------------------------------------- the editor
 
 /// A drop-down as wide as its widest choice, up to the panel's edge (`right`). The one chosen now.
-fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: T, all: &[(T, String)], right: f32, hint: &str) -> Option<T> {
+pub(super) fn choice<T: PartialEq + Copy>(ui: &mut Ui, id: &str, now: T, all: &[(T, String)], right: f32, hint: &str) -> Option<T> {
     let font = FontId::proportional(FONT);
     let wide = |s: &String| ui.painter().layout_no_wrap(s.clone(), font.clone(), Color32::WHITE).size().x;
     let width = all.iter().map(|(_, s)| wide(s)).fold(0.0, f32::max) + 34.0;
@@ -846,8 +847,12 @@ fn height_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, right: f32) {
     ui.weak(tr!("Camera every ({shortUnit})", shortUnit = units.label(Quantity::Short)));
     let hint =
         tr!("DO_SET_CAM_TRIGG_DIST: the camera is triggered every this far, from the first waypoint to the last (then set back to 0). 0 = no camera commands");
-    Num::length(0.0, f64::INFINITY).ui(ui, plan, v.id, ("camera", s.cam_dist), hint, |s, m| s.settings.cam_dist = m);
+    ui.horizontal(|ui| {
+        Num::length(0.0, f64::INFINITY).ui(ui, plan, v.id, ("camera", s.cam_dist), hint, |s, m| s.settings.cam_dist = m);
+        camera_ui::button(ui, plan, v);
+    });
     ui.end_row();
+    camera_ui::rows(ui, plan, v, right);
 }
 
 // ---------------------------------------------------------------- what it makes

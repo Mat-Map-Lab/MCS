@@ -11,10 +11,11 @@ use crate::params::View;
 use crate::units::{self, Quantity};
 
 pub use mcs_planner::{
-    analysis, constraints, declination, expected_path, fallbacks, flown_path, geo, graphs, ground_check, home_ground, jumps, kept, los, profile, radii, route,
-    runway, spline, survey, survey_rows, tangent, terrain_legs, worker,
+    analysis, constraints, declination, expected_path, fallbacks, flown_path, geo, graphs, ground_check, home_ground, jumps, kept, los, photos, profile, radii,
+    route, runway, spline, survey, survey_rows, tangent, terrain_legs, worker,
 };
 
+pub mod camera_ui;
 pub mod draw;
 pub mod elements_ui;
 pub mod files;

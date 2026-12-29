@@ -1,4 +1,5 @@
-//! The ground's height where home was put, and at the aim points of runway approaches.
+//! The ground's height where home was put, at the aim points of runway approaches, and under a survey
+//! whose photos are worked out.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -8,8 +9,8 @@ use std::time::{Duration, Instant};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_source::GroundSource;
 
-use crate::Wake;
 use crate::plan::{GroundAsked, Plan};
+use crate::{Wake, photos};
 use mcs_platform::{Next, Worker};
 
 /// A home put on the map gets the height of the ground there, as in the app: waypoint altitudes
@@ -19,6 +20,14 @@ use mcs_platform::{Next, Worker};
 pub struct HomeGround {
     job: Option<Lookup>,
     runway: Option<(GroundAsked, Lookup)>,
+    area: Option<(Vec<[f64; 2]>, AreaLookup)>,
+}
+
+struct AreaLookup {
+    /// Lowest and highest.
+    ground: Receiver<Option<(f64, f64)>>,
+    /// No longer asked for.
+    stop: Arc<AtomicBool>,
 }
 
 struct Lookup {
@@ -36,6 +45,23 @@ impl HomeGround {
     pub fn poll<S: GroundSource + ?Sized + 'static>(&mut self, plan: &mut Plan, heights: &Arc<S>, wake: &Wake) {
         self.poll_home(plan, heights, wake);
         self.poll_runways(plan, heights, wake);
+        self.poll_area(plan, heights, wake);
+    }
+
+    fn poll_area<S: GroundSource + ?Sized + 'static>(&mut self, plan: &mut Plan, heights: &Arc<S>, wake: &Wake) {
+        if let Some((area, job)) = &self.area {
+            if plan.area_ground_asked() != Some(area) {
+                job.stop.store(true, Ordering::Relaxed);
+            }
+            match job.ground.try_recv() {
+                Err(TryRecvError::Empty) => return,
+                got => plan.set_area_ground(area, got.ok().flatten()),
+            }
+            self.area = None;
+        }
+        if let Some(area) = plan.area_ground_asked() {
+            self.area = Some((area.to_vec(), area_lookup(area.to_vec(), heights, wake)));
+        }
     }
 
     fn poll_home<S: GroundSource + ?Sized + 'static>(&mut self, plan: &mut Plan, heights: &Arc<S>, wake: &Wake) {
@@ -97,9 +123,45 @@ fn lookup<S: GroundSource + ?Sized + 'static>(at: (f64, f64), heights: &Arc<S>, 
     Lookup { ground, at, moved }
 }
 
+/// The lowest and highest ground in an area. None: some of it isn't known.
+fn area_lookup<S: GroundSource + ?Sized + 'static>(area: Vec<[f64; 2]>, heights: &Arc<S>, wake: &Wake) -> AreaLookup {
+    let (tx, ground) = channel();
+    let stop = Arc::new(AtomicBool::new(false));
+    let (heights, wake, stopped) = (heights.clone(), wake.clone(), stop.clone());
+    let mut tries = 1..TRIES;
+    let ask = move || {
+        let (mut found, mut downloading) = (Some((f64::INFINITY, f64::NEG_INFINITY)), false);
+        for [lat, lon] in photos::ground_points(&area) {
+            if stopped.load(Ordering::Relaxed) {
+                found = None;
+                break;
+            }
+            let height = match heights.lookup(lat, lon) {
+                Terrain::Height(h) => Some(h),
+                Terrain::Ocean => Some(0.0),
+                Terrain::Downloading => {
+                    downloading = true;
+                    None
+                }
+                _ => None,
+            };
+            found = found.zip(height).map(|((low, high), h)| (low.min(h), high.max(h)));
+        }
+        if downloading && !stopped.load(Ordering::Relaxed) && tries.next().is_some() {
+            return Next::At(Instant::now() + RETRY);
+        }
+        let _ = tx.send(found.filter(|(low, high)| low <= high));
+        wake.now();
+        Next::Stop
+    };
+    Worker::start("area-ground", ask).detach();
+    AreaLookup { ground, stop }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plan::AreaGround;
 
     const GROUND: f64 = 900.0;
     struct Flat;
@@ -127,6 +189,44 @@ mod tests {
         plan.undo();
         assert!(plan.home().is_none() && !plan.can_undo());
     }
+
+    /// Rises to the east; nothing is known west of 88° W.
+    struct Slope;
+    impl GroundSource for Slope {
+        fn lookup(&self, _: f64, lon: f64) -> Terrain {
+            if lon < -88.0 {
+                Terrain::Missing
+            } else {
+                Terrain::Height((lon + 88.0) * 1000.0)
+            }
+        }
+    }
+
+    #[test]
+    fn a_surveys_lowest_and_highest_ground_is_found() {
+        let mut plan = Plan::default();
+        let square = |west: f64| vec![[41.0, west], [41.0, west + 0.01], [41.01, west + 0.01], [41.01, west]];
+        let v = crate::survey_rows::new_survey(&[], square(-87.5), 100.0, 3);
+        plan.edit_surveys(None, |all| all.push(v));
+        let mut g = HomeGround::default();
+        let mut ask = |plan: &mut Plan| {
+            for _ in 0..500 {
+                match plan.area_ground(1) {
+                    AreaGround::Waiting => g.poll(plan, &Arc::new(Slope), &Wake::default()),
+                    found => return found,
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            AreaGround::Waiting
+        };
+        let AreaGround::Between(low, high) = ask(&mut plan) else { panic!() };
+        assert!((low - 500.0).abs() < 1e-6 && (high - 510.0).abs() < 1e-6, "{low} {high}");
+        // Moved: the answer was for where it was.
+        plan.edit_survey(1, None, |s| s.area = square(-88.005));
+        assert_eq!(plan.area_ground(1), AreaGround::Waiting);
+        assert_eq!(ask(&mut plan), AreaGround::Unknown);
+    }
+
     /// An approach meets the ground at its aim point: it asks until it knows.
     #[test]
     fn an_approach_is_put_on_the_ground() {

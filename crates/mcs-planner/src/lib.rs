@@ -22,6 +22,7 @@ pub mod home_ground;
 pub mod jumps;
 pub mod kept;
 pub mod los;
+pub mod photos;
 pub mod plan;
 pub mod profile;
 pub mod radii;
