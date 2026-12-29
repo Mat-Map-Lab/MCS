@@ -2440,6 +2440,7 @@ dependencies = [
 name = "mcs-mission"
 version = "0.1.0"
 dependencies = [
+ "mcs-geo",
  "mcs-util",
  "roxmltree",
  "serde",

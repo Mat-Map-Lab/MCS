@@ -7,6 +7,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 description = "MCS mission data: the mission model, the command catalog, .mission, .waypoints and KML files; no I/O, so a browser build can run it as WebAssembly"
 
 [dependencies]
+mcs-geo = { path = "../mcs-geo" }
 mcs-util = { path = "../mcs-util" }
 roxmltree = "0.21.2"
 serde = { version = "1.0.229", features = ["derive"] }

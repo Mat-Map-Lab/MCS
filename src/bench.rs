@@ -142,7 +142,11 @@ impl Bench {
                         lat,
                         lon,
                         alt: 2500.0,
-                        velocity: [-radius * speed * sin * 111_320.0, radius * speed * cos * 111_320.0, 0.0],
+                        velocity: [
+                            -radius * speed * sin * mcs_geo::EQUATOR_M_PER_DEG,
+                            radius * speed * cos * mcs_geo::EQUATOR_M_PER_DEG,
+                            0.0,
+                        ],
                     },
                     attitude: Attitude {
                         angles: [20.0, 0.0, (s * speed + f64::from(id)).to_degrees() + 90.0],

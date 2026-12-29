@@ -10,6 +10,7 @@ mod loiters;
 
 use std::f64::consts::{PI, TAU};
 
+use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
 use mcs_mission::missionfile::{RingOrder, RingTurn, Survey, SurveyCircle, SurveyLine, SurveyPattern, SurveySettings, SurveyStart};
@@ -88,7 +89,6 @@ const CIRCLE_CORNERS: usize = 36;
 
 /// Meters east, north.
 type Xy = [f64; 2];
-const M_PER_DEG: f64 = 111_319.49;
 
 struct Frame {
     lat0: f64,

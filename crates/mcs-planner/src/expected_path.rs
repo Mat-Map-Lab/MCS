@@ -32,6 +32,7 @@ use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI, TAU};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
+use mcs_geo::M_PER_DEG;
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
 
@@ -47,8 +48,6 @@ use crate::plan::{ABSOLUTE, Item, TERRAIN, get_field, has_position};
 type Lookup<'a> = &'a dyn Fn(&str) -> Option<f64>;
 
 const G: f64 = 9.80665;
-/// Meters per degree of latitude.
-const M_DEG: f64 = 111_195.0;
 
 const LOITER_UNLIM: u16 = 17;
 const LOITER_TURNS: u16 = 18;
@@ -278,8 +277,8 @@ fn wrap_pi(a: f64) -> f64 {
 /// Meters north and east from `a` to `b` (flat, as good as the legs of a mission need).
 fn ne(a: LatLon, b: LatLon) -> (f64, f64) {
     let d = b.1 - a.1;
-    let across = M_DEG * f64::midpoint(a.0, b.0).to_radians().cos();
-    ((b.0 - a.0) * M_DEG, (d - 360.0 * (d / 360.0).round()) * across)
+    let across = M_PER_DEG * f64::midpoint(a.0, b.0).to_radians().cos();
+    ((b.0 - a.0) * M_PER_DEG, (d - 360.0 * (d / 360.0).round()) * across)
 }
 
 fn dist(a: LatLon, b: LatLon) -> f64 {
@@ -293,7 +292,7 @@ fn course_to(a: LatLon, b: LatLon) -> f64 {
 }
 
 fn moved(p: LatLon, n: f64, e: f64) -> LatLon {
-    (p.0 + n / M_DEG, p.1 + e / (M_DEG * p.0.to_radians().cos()))
+    (p.0 + n / M_PER_DEG, p.1 + e / (M_PER_DEG * p.0.to_radians().cos()))
 }
 
 fn ahead(p: LatLon, course: f64, m: f64) -> LatLon {
@@ -1299,7 +1298,7 @@ mod tests {
         assert!(cut > 20.0);
         let over = |name, v| north(&fly(&corner, &[("WP_RADIUS", 5.0), (name, v)]));
         let plain = over("WP_LOITER_RAD", 60.0);
-        assert!((plain - 0.03) * M_DEG > 20.0);
+        assert!((plain - 0.03) * M_PER_DEG > 20.0);
         assert!(over("ROLL_LIMIT_DEG", 20.0) > plain && over("AIRSPEED_CRUISE", 28.0) > plain);
         // DO_CHANGE_SPEED counts from the leg after it, within AIRSPEED_MIN and MAX.
         let at_speed = |v: f64| {

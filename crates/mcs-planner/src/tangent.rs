@@ -12,6 +12,7 @@
 
 use std::collections::BTreeSet;
 
+use mcs_geo::EQUATOR_M_PER_DEG as M_PER_DEG;
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::PLANE;
 
@@ -22,7 +23,6 @@ use crate::plan::{Item, Uid, get_field, has_position, new_waypoint, set_field};
 const NAV_WAYPOINT: u16 = 16;
 const LOITER_TURNS: u16 = 18;
 const LOITER_TO_ALT: u16 = 31;
-const M_PER_DEG: f64 = 111_319.49;
 
 type Lookup<'a> = &'a dyn Fn(&str) -> Option<f64>;
 

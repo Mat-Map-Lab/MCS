@@ -192,7 +192,7 @@ pub fn spread(samples: &[GpsSample]) -> Option<Spread> {
     let near = |lon: f64| mcs_geo::unwrap_lon(first, lon);
     let lat0 = samples.iter().map(|s| s.lat).sum::<f64>() / count;
     let lon0 = samples.iter().map(|s| near(s.lon)).sum::<f64>() / count;
-    let k = 6_371_008.8 * 1f64.to_radians();
+    let k = mcs_geo::M_PER_DEG;
     let cos = lat0.to_radians().cos();
     let local = |s: &GpsSample| LocalPoint {
         e: (near(s.lon) - lon0) * k * cos,

@@ -287,7 +287,7 @@ fn build() -> Table {
     t.add(
         t.calc("horizonDist", "Distance to the horizon", 0, |c, _| {
             let h = f(c.v.alt_rel);
-            if h > 0.0 { num((2.0 * 6_371_000.0 * h).sqrt()) } else { None }
+            if h > 0.0 { num((2.0 * mcs_geo::EARTH_M * h).sqrt()) } else { None }
         })
         .quantity(Dist),
     );
