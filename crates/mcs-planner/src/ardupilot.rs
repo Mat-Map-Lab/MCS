@@ -8,11 +8,12 @@ pub mod plane {
     pub const LOITER_RADIUS_DEFAULT_M: f64 = 60.0;
     /// The largest loiter radius a mission item keeps, m: 255 steps of 10 (AP_Mission.cpp).
     pub const LOITER_RADIUS_MAX_M: f64 = 2550.0;
-    /// ALT_SLOPE_MIN's default, m: a smaller altitude change isn't sloped (Parameters.cpp).
+    /// ALT_SLOPE_MIN's default, m: a smaller altitude change isn't sloped (Parameters.cpp). Before
+    /// 4.7 it is GLIDE_SLOPE_MIN, with the same default.
     pub const ALT_SLOPE_MIN_M: f64 = 15.0;
-    /// ALT_HOLD_RTL's default, cm above home; RTL_ALTITUDE's, in m, is the same height (config.h,
-    /// ALT_HOLD_HOME).
-    pub const ALT_HOLD_RTL_CM: f64 = 10_000.0;
+    /// RTL_ALTITUDE's default, m above home (config.h, ALT_HOLD_HOME). Before 4.5 it is ALT_HOLD_RTL,
+    /// in cm, the same height (ReleaseNotes.txt).
+    pub const RTL_ALTITUDE_M: f64 = 100.0;
     /// FLIGHT_OPTIONS bit 14: in AUTO, climb to the next waypoint's altitude immediately (defines.h,
     /// IMMEDIATE_CLIMB_IN_AUTO).
     pub const IMMEDIATE_CLIMB_IN_AUTO: u32 = 1 << 14;

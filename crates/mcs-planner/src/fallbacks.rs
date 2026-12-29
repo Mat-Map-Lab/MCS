@@ -134,6 +134,21 @@ pub fn field_fallback(rows: &[Item], row: usize, home: Option<&MissionItem>, fie
     Some(FallbackValue { value, source })
 }
 
+/// The altitude (m above home) a plane returns to home at; negative: it keeps its own. Plane 4.5
+/// renamed ALT_HOLD_RTL (cm) to RTL_ALTITUDE (m).
+pub fn plane_rtl_altitude(param: Lookup) -> f64 {
+    param("RTL_ALTITUDE")
+        .or_else(|| param("ALT_HOLD_RTL").map(|cm| cm / 100.0))
+        .unwrap_or(plane::RTL_ALTITUDE_M)
+}
+
+/// A plane takes a descent smaller than this (m) at once, not sloped along the leg; None: not a
+/// plane. Plane 4.7 renamed GLIDE_SLOPE_MIN to ALT_SLOPE_MIN.
+pub fn slope_min(family: u8, param: Lookup) -> Option<f64> {
+    let own = || param("ALT_SLOPE_MIN").or_else(|| param("GLIDE_SLOPE_MIN"));
+    (family == PLANE).then(|| own().unwrap_or(plane::ALT_SLOPE_MIN_M))
+}
+
 /// The parameters to read by name when a vehicle of this family connects: the fallbacks', and what
 /// else the mission table and maps need.
 pub fn fallback_params(family: u8) -> &'static [&'static str] {
@@ -144,7 +159,9 @@ pub fn fallback_params(family: u8) -> &'static [&'static str] {
             // Terrain waypoints, and the clearance of small descents.
             "TERRAIN_ENABLE",
             "ALT_SLOPE_MIN",
+            "GLIDE_SLOPE_MIN",
             // The leg back after a RETURN_TO_LAUNCH, to home or a rally point.
+            "RTL_ALTITUDE",
             "ALT_HOLD_RTL",
             "RALLY_INCL_HOME",
             "RALLY_LIMIT_KM",
