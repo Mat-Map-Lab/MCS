@@ -77,6 +77,9 @@ pub fn width(high: f32, clear: bool) -> f32 {
 const GREEN: Color32 = Color32::from_rgb(0x3d, 0xdc, 0x84);
 const RED: Color32 = Color32::from_rgb(0xff, 0x45, 0x3a);
 const AMBER: Color32 = Color32::from_rgb(0xfb, 0xbf, 0x24);
+/// The waypoint markers' yellow, and a darker one that shows on a light theme's white.
+const YELLOW: Color32 = Color32::from_rgb(0xff, 0xe1, 0x4d);
+const DARK_YELLOW: Color32 = Color32::from_rgb(0xa8, 0x7b, 0x00);
 
 /// Icon, name and hint. Those used all the time are in the column itself, the others in its menus.
 type Row = (Tool, Icon, Msg, Msg);
@@ -287,6 +290,7 @@ fn colors(tool: Tool, t: theme::Theme) -> Option<(Color32, Color32)> {
     match tool {
         Tool::PolyIn | Tool::CircleIn => Some((GREEN, Color32::from_rgb(0x1f, 0x51, 0x33))),
         Tool::PolyOut | Tool::CircleOut => Some((RED, Color32::from_rgb(0x5a, 0x1f, 0x1c))),
+        Tool::Waypoint => Some((if t.light { DARK_YELLOW } else { YELLOW }, Color32::from_rgb(0x5c, 0x4d, 0x0a))),
         Tool::Return => Some((AMBER, Color32::from_rgb(0x6b, 0x3a, 0x0c))),
         Tool::Survey | Tool::SurveyCircle | Tool::SurveyLine => Some((t.survey, t.accent_dim)),
         _ => None,
