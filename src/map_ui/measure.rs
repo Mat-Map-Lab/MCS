@@ -6,6 +6,7 @@ use mcs_ui::tr;
 use mcs_vehicle::readouts::Quantity;
 
 use super::geo;
+use crate::map_edit::toward;
 use crate::units::{self, Units};
 
 #[derive(Default)]
@@ -101,7 +102,8 @@ impl Measure {
         }
     }
 
-    pub fn paint(&self, p: &Painter, at: impl Fn(f64, f64) -> Option<Pos2>) {
+    /// `turn`: how wide the world is on a flat map, where it repeats.
+    pub fn paint(&self, p: &Painter, turn: Option<f32>, at: impl Fn(f64, f64) -> Option<Pos2>) {
         if self.points.is_empty() {
             return;
         }
@@ -114,6 +116,15 @@ impl Measure {
             for q in geo::great_circle(a, b) {
                 let last = line.last().and_then(|l| l.last().copied());
                 match place(q) {
+                    // Over the edge of this copy of the world, and on from the other one.
+                    Some(q) if last.is_some_and(|l| toward(turn, q, l) != q) => {
+                        let l = last.unwrap_or(q);
+                        if let Some(line) = line.last_mut() {
+                            line.push(toward(turn, q, l));
+                        }
+                        line.push(vec![toward(turn, l, q), q]);
+                        None
+                    }
                     // The other end of a world map: not joined across it.
                     Some(q) if last.is_none_or(|l| l.distance(q) < 20_000.0) => line.last_mut().map(|l| l.push(q)),
                     Some(q) => {

@@ -46,7 +46,8 @@ struct LineView {
     half_width: f32,
     globe: [f32; 4],
     tall: f32,
-    _pad: [f32; 3],
+    shift: f32,
+    _pad: [f32; 2],
 }
 
 /// What egui's own pass has beside its colors, so everything drawn in it is made for it. In a
@@ -516,7 +517,10 @@ impl ViewGpu {
         let scale = camera.scale() / UNITS;
         // On a globe the equator is drawn larger than the middle of the view.
         let largest = round.map_or(scale, |g| scale / g.cos);
-        for l in lines.take(MAX_LINES) {
+        // Each once in every copy of the world in view: those in the middle first, should there be too many.
+        let lines: Vec<&GpuLine> = lines.collect();
+        let shifts = std::iter::once(0.0).chain(camera.copies(f64::from(half.x) * 2.0));
+        for (shift, l) in shifts.flat_map(|s| lines.iter().map(move |l| (s, *l))).take(MAX_LINES) {
             let Some((buffer, segments)) = l.at_scale(largest) else { continue };
             let (center, rest, tall) = l.split([camera.x, camera.y]);
             let view = LineView {
@@ -529,7 +533,8 @@ impl ViewGpu {
                 half_width: l.width * pixels_per_point / 2.0,
                 globe,
                 tall,
-                _pad: [0.0; 3],
+                shift: shift as f32,
+                _pad: [0.0; 2],
             };
             views.resize(draws.len() * LINE_STRIDE as usize, 0u8);
             views.extend_from_slice(bytemuck::bytes_of(&view));

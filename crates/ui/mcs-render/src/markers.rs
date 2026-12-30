@@ -259,13 +259,43 @@ impl MarkerGpu {
         self.glyphs.push(new.clone());
         new
     }
+
+    fn view(&self) -> OnView {
+        let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("marker view"),
+            size: size_of::<View>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("markers"),
+            layout: &self.view_layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: buffer.as_entire_binding(),
+            }],
+        });
+        OnView { buffer, bind, sent: None }
+    }
 }
 
 struct OnGpu {
     instances: wgpu::Buffer,
-    view: wgpu::Buffer,
+    /// One for each copy of the world they are drawn in.
+    views: Vec<OnView>,
+}
+
+struct OnView {
+    buffer: wgpu::Buffer,
     bind: wgpu::BindGroup,
     sent: Option<View>,
+}
+
+/// How many worlds to the side of where they are the markers may be in view (from, to): `origin` px from the
+/// middle of a view this wide, each within half a world of it, and reaching `reach` px around their places.
+fn turns(origin: f64, world: f64, width: f64, reach: f64) -> std::ops::RangeInclusive<i32> {
+    let far = width / 2.0 + reach + world / 2.0;
+    ((-far - origin) / world).ceil() as i32..=((far - origin) / world).floor() as i32
 }
 
 /// Markers drawn together, the last on top.
@@ -327,32 +357,19 @@ impl MarkerSet {
         let (glyph_bind, advance, ppp) = (glyphs.bind.clone(), glyphs.advance, glyphs.ppp);
         let bytes = size_of_val(&self.markers[..]) as u64;
         if self.gpu.as_ref().is_none_or(|g| g.instances.size() < bytes) {
-            let buffer = |label, size, usage| {
-                gpu.device.create_buffer(&wgpu::BufferDescriptor {
-                    label: Some(label),
-                    size,
-                    usage: usage | wgpu::BufferUsages::COPY_DST,
-                    mapped_at_creation: false,
-                })
-            };
-            let view = buffer("marker view", size_of::<View>() as u64, wgpu::BufferUsages::UNIFORM);
             self.gpu = Some(OnGpu {
-                instances: buffer("markers", (bytes * 2).max(4096), wgpu::BufferUsages::VERTEX),
-                bind: gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                instances: gpu.device.create_buffer(&wgpu::BufferDescriptor {
                     label: Some("markers"),
-                    layout: &gpu.view_layout,
-                    entries: &[wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: view.as_entire_binding(),
-                    }],
+                    size: (bytes * 2).max(4096),
+                    usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
                 }),
-                view,
-                sent: None,
+                views: Vec::new(),
             });
             self.changed = true;
         }
         let on_gpu = self.gpu.as_mut()?;
-        let scaled = on_gpu.sent.is_some_and(|v| v.ppp != ppp);
+        let scaled = on_gpu.views.iter().any(|v| v.sent.is_some_and(|v| v.ppp != ppp));
         if std::mem::take(&mut self.changed) || scaled {
             let sized: Vec<Instance> = self
                 .markers
@@ -373,20 +390,34 @@ impl MarkerSet {
         } else {
             (self.origin, 1.0)
         };
-        let view = View {
-            origin: origin.map(|v| v as f32),
-            half_size: [half.x, half.y],
-            corner: [rect.min.x * ppp, rect.min.y * ppp],
-            scale: scale as f32,
-            ppp,
+        let turns = if self.world {
+            let reach = self.markers.iter().map(|m| m.size[0].max(m.size[2]) + m.size[3] * advance).fold(0.0, f32::max);
+            turns(origin[0], scale, f64::from(half.x) * 2.0, f64::from(reach * ppp))
+        } else {
+            0..=0
         };
-        if on_gpu.sent != Some(view) {
-            on_gpu.sent = Some(view);
-            gpu.queue.write_buffer(&on_gpu.view, 0, bytemuck::bytes_of(&view));
+        let mut binds = Vec::new();
+        for (i, k) in turns.enumerate() {
+            let view = View {
+                origin: [(origin[0] + f64::from(k) * scale) as f32, origin[1] as f32],
+                half_size: [half.x, half.y],
+                corner: [rect.min.x * ppp, rect.min.y * ppp],
+                scale: scale as f32,
+                ppp,
+            };
+            if on_gpu.views.len() <= i {
+                on_gpu.views.push(gpu.view());
+            }
+            let Some(on_view) = on_gpu.views.get_mut(i) else { continue };
+            if on_view.sent != Some(view) {
+                on_view.sent = Some(view);
+                gpu.queue.write_buffer(&on_view.buffer, 0, bytemuck::bytes_of(&view));
+            }
+            binds.push(on_view.bind.clone());
         }
         let paint = Paint {
             pipeline: gpu.pipeline.clone(),
-            bind: on_gpu.bind.clone(),
+            binds,
             glyphs: glyph_bind,
             instances: on_gpu.instances.clone(),
             count: self.markers.len() as u32,
@@ -397,7 +428,7 @@ impl MarkerSet {
 
 struct Paint {
     pipeline: wgpu::RenderPipeline,
-    bind: wgpu::BindGroup,
+    binds: Vec<wgpu::BindGroup>,
     glyphs: wgpu::BindGroup,
     instances: wgpu::Buffer,
     count: u32,
@@ -406,9 +437,26 @@ struct Paint {
 impl CallbackTrait for Paint {
     fn paint(&self, _info: egui::PaintCallbackInfo, pass: &mut wgpu::RenderPass<'static>, _resources: &CallbackResources) {
         pass.set_pipeline(&self.pipeline);
-        pass.set_bind_group(0, &self.bind, &[]);
         pass.set_bind_group(1, &self.glyphs, &[]);
         pass.set_vertex_buffer(0, self.instances.slice(..));
-        pass.draw(0..4, 0..self.count);
+        for bind in &self.binds {
+            pass.set_bind_group(0, bind, &[]);
+            pass.draw(0..4, 0..self.count);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn markers_are_drawn_in_every_copy_of_the_world_in_view() {
+        // Close up only where they are, or on the other side of the world's edge.
+        assert_eq!(turns(100.0, 1e6, 2000.0, 20.0), 0..=0);
+        assert_eq!(turns(-499_500.0, 1e6, 2000.0, 20.0), 0..=1);
+        // Almost two worlds wide: one that is 500 px east of the first is seen west of it too.
+        let all = turns(392.0, 1024.0, 1970.0, 20.0);
+        assert!(all.contains(&0) && all.contains(&-1), "{all:?}");
     }
 }

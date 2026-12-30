@@ -90,6 +90,8 @@ struct LineView {
     globe: vec4f,
     // how much larger the units of a point's height are (line.rs, TALL)
     tall: f32,
+    // px to the side: another copy of the world
+    shift: f32,
 }
 @group(0) @binding(0) var<uniform> line: LineView;
 
@@ -116,7 +118,8 @@ fn line_vs(@builtin(vertex_index) i: u32, @location(0) before: vec2i, @location(
     let p0 = select(follow(line_point(before), pa, between(before, a)), pa, nowhere(before));
     let p3 = select(follow(line_point(after), pb, between(after, b)), pb, nowhere(after));
     let k = line.scale;
-    let w = widen(i, pa * k, pb * k, p0 * k, p3 * k, line.half_width, length(line.half_size));
+    let s = vec2f(line.shift, 0.0);
+    let w = widen(i, pa * k + s, pb * k + s, p0 * k + s, p3 * k + s, line.half_width, length(line.half_size));
     let px = w.pos / line.half_size;
     return LineOut(vec4f(px.x, -px.y, 0.0, 1.0), w.q, w.len, w.before, w.after);
 }

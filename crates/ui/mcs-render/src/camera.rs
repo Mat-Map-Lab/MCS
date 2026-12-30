@@ -47,6 +47,14 @@ pub struct Globe {
     pub cos: f64,
 }
 
+/// How often a flat map repeats the world on either side of the copy in its middle: `world` wide, in a
+/// view this wide.
+pub fn repeats(world: f64, view: f64) -> i32 {
+    /// Of the widest screens at the lowest zoom.
+    const MOST: f64 = 16.0;
+    (view / world / 2.0 - 0.5).ceil().clamp(0.0, MOST) as i32
+}
+
 /// The cosine of the latitude at a height on the map.
 fn cos_lat(y: f64) -> f64 {
     1.0 / (std::f64::consts::PI * (1.0 - 2.0 * y)).cosh()
@@ -131,6 +139,14 @@ impl Camera {
                 [east * g.radius, -north * g.radius]
             }
         }
+    }
+
+    /// How far to the side (px) the world is seen again in a view this wide, beside where
+    /// [`Self::to_px`] has it.
+    pub fn copies(&self, width_px: f64) -> impl Iterator<Item = f64> + use<> {
+        let scale = self.scale();
+        let n = if self.round().is_some() { 0 } else { repeats(scale, width_px) };
+        (-n..=n).filter(|k| *k != 0).map(move |k| f64::from(k) * scale)
     }
 
     /// Whether a point is on this side of the globe; on a flat map all are.
@@ -379,6 +395,16 @@ mod tests {
     fn across_the_antimeridian() {
         let c = Camera::at(0.0, 179.99, 10.0);
         assert!(c.to_px(world(0.0, -179.99))[0].abs() < 100.0);
+    }
+
+    #[test]
+    fn a_wide_view_sees_the_world_again() {
+        let c = Camera::at(0.0, 0.0, 2.0);
+        let copies = |width| c.copies(width).collect::<Vec<_>>();
+        assert_eq!(copies(1024.0), [0.0; 0], "all of it, once");
+        assert_eq!(copies(1970.0), [-1024.0, 1024.0]);
+        assert_eq!(copies(3840.0), [-2048.0, -1024.0, 1024.0, 2048.0]);
+        assert_eq!(globe(0.0, 0.0, 2.0).copies(3840.0).count(), 0);
     }
 
     fn globe(lat: f64, lon: f64, zoom: f64) -> Camera {

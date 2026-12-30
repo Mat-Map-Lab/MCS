@@ -11,7 +11,7 @@ use eframe::egui::{self, Color32, CursorIcon, Painter, PointerButton, Pos2, Rect
 use mcs_mission::MissionKind;
 use mcs_vehicle::modes::Firmware;
 
-use crate::camera::{Camera, clamp_past, lat_lon, world_past};
+use crate::camera::{Camera, clamp_past, lat_lon, repeats, world_past};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
 use crate::map_world::Track;
@@ -80,6 +80,57 @@ impl View {
     }
 }
 
+impl View {
+    /// How wide the world is on the screen, points; None: a globe, where it doesn't repeat.
+    pub fn turn(&self) -> Option<f32> {
+        self.camera.round().is_none().then(|| (self.camera.scale() / self.ppp) as f32)
+    }
+
+    /// As [`Self::screen`], in the copy of the world nearest to `to`.
+    pub fn screen_near(&self, w: [f64; 2], to: Option<Pos2>) -> Option<Pos2> {
+        let p = self.screen(w)?;
+        Some(to.map_or(p, |to| toward(self.turn(), p, to)))
+    }
+
+    /// The same place in the copy of the world that [`Self::screen`] places things in.
+    pub fn middle_copy(&self, p: Pos2) -> Pos2 {
+        toward(self.turn(), p, self.rect.center())
+    }
+
+    /// How many shapes were painted so far, for [`Self::repeat`].
+    pub fn painted(painter: &Painter) -> usize {
+        painter.ctx().graphics(|g| g.get(painter.layer_id()).map_or(0, |list| list.next_idx().0))
+    }
+
+    /// What was painted since then, again in the other copies of the world in view.
+    pub fn repeat(&self, painter: &Painter, from: usize) {
+        let copies: Vec<f64> = self.camera.copies(f64::from(self.rect.width()) * self.ppp).collect();
+        if copies.is_empty() {
+            return;
+        }
+        painter.ctx().graphics_mut(|g| {
+            let list = g.entry(painter.layer_id());
+            // (The GPU's lines and markers see to theirs.)
+            let ours = list.all_entries().skip(from).filter(|s| !matches!(s.shape, egui::Shape::Callback(_)));
+            let ours: Vec<_> = ours.cloned().collect();
+            for dx in copies {
+                for s in &ours {
+                    let mut shape = s.shape.clone();
+                    shape.translate(vec2((dx / self.ppp) as f32, 0.0));
+                    list.add(s.clip_rect, shape);
+                }
+            }
+        });
+    }
+}
+
+/// `p` on a map that repeats every `turn` points, moved to its copy nearest to `to`.
+pub fn toward(turn: Option<f32>, p: Pos2, to: Pos2) -> Pos2 {
+    let turns = turn.map_or(0.0, |t| ((to.x - p.x) / t).round() * t);
+    // Exactly itself where it is already.
+    if turns == 0.0 { p } else { p + vec2(turns, 0.0) }
+}
+
 /// Between the ground and the screen, in 2D or 3D.
 #[derive(Clone, Copy)]
 pub struct Space<'a> {
@@ -91,6 +142,8 @@ pub struct Space<'a> {
     /// In 3D, where what is dragged is drawn above the ground: the place at this height that is seen
     /// there. Shift+drag goes up and down.
     pub raised: Option<&'a dyn Fn(Pos2, Above) -> Option<LatLon>>,
+    /// How wide the world is on a flat map, points: it repeats, and `screen` has the copy in the middle.
+    pub turn: Option<f32>,
 }
 
 /// How high something is, m.
@@ -104,6 +157,13 @@ impl Space<'_> {
     /// Where something this high is when it is seen there.
     fn at(&self, p: Pos2, above: Above) -> Option<LatLon> {
         self.raised.map_or_else(|| (self.ground)(p), |f| f(p, above))
+    }
+
+    /// A place on the screen in each copy of the world in view.
+    fn copies(&self, p: Pos2) -> impl Iterator<Item = Pos2> + use<> {
+        let turn = self.turn.unwrap_or(0.0);
+        let n = self.turn.map_or(0, |t| repeats(f64::from(t), f64::from(self.rect.width())));
+        (-n..=n).map(move |k| p + vec2(k as f32 * turn, 0.0))
     }
 }
 
@@ -397,6 +457,8 @@ pub struct MissionLayer {
     near: Vec<(Hit, Pos2, bool)>,
     /// The one of them right under it.
     pointed: Option<Hit>,
+    /// [`Space::turn`] of the map as it was drawn last.
+    turn: Option<f32>,
 }
 
 fn hash(of: impl Hash) -> u64 {
@@ -638,6 +700,7 @@ impl MissionLayer {
 
     /// Place what can be taken hold of on the screen.
     pub fn place(&mut self, space: &Space<'_>) {
+        self.turn = space.turn;
         let waypoints = self.layers[1].show.waypoints;
         for g in self.grips.iter_mut().chain(&mut self.theirs) {
             // Not drawn: nothing to take hold of either.
@@ -662,7 +725,7 @@ impl MissionLayer {
         if !self.editing || selects(self.tool(plan)) || (at.is_none() && !all) {
             return;
         }
-        let shows = |m: &Pos2| at.is_some_and(|at| m.distance(at) <= REVEAL) || (all && space.rect.contains(*m));
+        let shows = |m: &Pos2| at.is_some_and(|at| toward(space.turn, *m, at).distance(at) <= REVEAL) || (all && space.rect.contains(*m));
         for p in &self.plusses {
             let Some(m) = (space.screen)(p.world, p.alt).filter(shows) else {
                 continue;
@@ -676,7 +739,7 @@ impl MissionLayer {
 
     pub fn hit(&self, at: Pos2) -> Option<Hit> {
         let near = |hit: Hit, p: Pos2| {
-            let d = p - at;
+            let d = toward(self.turn, p, at) - at;
             // Tags are boxes, markers round.
             let far = if matches!(hit, Hit::Home | Hit::Row(_)) {
                 d.length()
@@ -702,14 +765,14 @@ impl MissionLayer {
     /// The leg under the pointer, by the row it goes to.
     pub fn leg_at(&self, at: Pos2, space: &Space<'_>) -> Option<usize> {
         let l = &self.layers[1];
-        l.show.mission.then(|| l.leg_at(at, LEG_NEAR, space.screen)).flatten()
+        l.show.mission.then(|| l.leg_at(at, LEG_NEAR, space.screen, space.turn)).flatten()
     }
 
     /// The element there that nothing smaller is drawn on: a survey's area, a runway's or an
     /// overlay's lines.
     pub fn element_at(&self, plan: &Plan, at: Pos2, space: &Space<'_>) -> Option<Element> {
         let l = &self.layers[1];
-        let line = l.element_at(at, LEG_NEAR, space.screen).filter(|e| plan.has_element(*e));
+        let line = l.element_at(at, LEG_NEAR, space.screen, space.turn).filter(|e| plan.has_element(*e));
         line.or_else(|| {
             let ground = (space.ground)(at).filter(|_| l.show.surveys)?;
             survey_at(plan, ground).map(Element::Survey)
@@ -736,7 +799,7 @@ impl MissionLayer {
         self.pointed = hit.filter(|h| h.is_plus());
         let tool = self.tool(plan);
         let picking = matches!(tool, Some(Tool::Center(_) | Tool::Place(_)));
-        let mark = hovered.and_then(|p| self.layers[1].mark_at(p));
+        let mark = hovered.and_then(|p| self.layers[1].mark_at(p, space.turn));
         // With another tool a leg is only in its way.
         let legs = self.takes_legs(plan);
         let leg = hovered.filter(|_| hit.is_none() && mark.is_none() && legs).and_then(|p| self.leg_at(p, space));
@@ -748,7 +811,7 @@ impl MissionLayer {
                 ui.ctx().request_repaint();
             }
         }
-        if let Some(text) = hovered.and_then(|p| self.layers.iter().rev().find_map(|l| l.label_at(p))) {
+        if let Some(text) = hovered.and_then(|p| self.layers.iter().rev().find_map(|l| l.label_at(p, space.turn))) {
             response.clone().on_hover_text_at_pointer(text);
         }
         if picking || selects(tool) {
@@ -1166,7 +1229,7 @@ impl MissionLayer {
                 *to = p;
                 if stopped {
                     let r = Rect::from_two_pos(*from, p);
-                    self.select_inside(plan, add, |s| r.contains(s));
+                    self.select_inside(plan, add, |s| space.copies(s).any(|s| r.contains(s)));
                 }
             }
             Drag::Lasso(line) => {
@@ -1175,7 +1238,7 @@ impl MissionLayer {
                 }
                 if stopped {
                     let line = std::mem::take(line);
-                    self.select_inside(plan, add, |s| inside(&line, s));
+                    self.select_inside(plan, add, |s| space.copies(s).any(|s| inside(&line, s)));
                 }
             }
         }
@@ -1240,7 +1303,7 @@ impl MissionLayer {
     /// Antenna LOS's lines from the ground stations. `flat`: in 2D; `aircraft`: where the vehicle is drawn.
     pub fn sight(&self, s: &Shown<'_>, space: &Space<'_>, flat: bool, aircraft: Option<([f64; 2], f64)>, pointer: Option<Pos2>) -> Sight {
         // What is over the path has a hover text of its own.
-        let free = |p: &Pos2| self.hit(*p).is_none() && self.layers.iter().all(|l| l.label_at(*p).is_none());
+        let free = |p: &Pos2| self.hit(*p).is_none() && self.layers.iter().all(|l| l.label_at(*p, self.turn).is_none());
         let pointer = pointer.filter(|p| self.drag.is_none() && free(p));
         Sight::new(&s.sighted(self.editing).los, space.screen, flat, aircraft, pointer)
     }
@@ -1284,6 +1347,10 @@ impl MissionLayer {
             painter.circle_filled(p, 8.0, Color32::from_black_alpha(153));
             painter.circle(p, 6.0, theme::of(painter.ctx()).accent, Stroke::new(2.0, Color32::WHITE));
         }
+    }
+
+    /// What the mouse does just now, on the screen and not on the ground: over all else.
+    pub fn gesture(&self, painter: &Painter) {
         // Here, not where the mouse is read: the map is painted after that, over it.
         match &self.drag {
             Some(Drag::Box(from, to)) => {
@@ -1465,6 +1532,7 @@ mod tests {
             screen: &screen,
             ground: &|_| None,
             raised: None,
+            turn: None,
         };
         let mut layer = MissionLayer {
             editing: true,
@@ -1502,6 +1570,40 @@ mod tests {
         assert_eq!(shown(&[], 9.0, None), 2, "they stay when it is lifted");
         assert_eq!(shown(&mouse, 10.0, None), 2, "a mouse beside the map");
         assert_eq!(shown(&mouse, 11.0, Some(middle)), 1);
+    }
+
+    /// A map wider than the world shows it more than once: what is on it can be taken hold of in each copy.
+    #[test]
+    fn found_in_every_copy_of_the_world() {
+        let mut plan = Plan::default();
+        plan.add_waypoint(10.0, 0.0, true);
+        plan.add_waypoint(10.0, 90.0, true);
+        let rect = Rect::from_min_size(Pos2::ZERO, vec2(1970.0, 800.0));
+        let view = View {
+            camera: Camera::at(10.0, 0.0, 2.0),
+            rect,
+            ppp: 1.0,
+        };
+        let space = Space {
+            rect,
+            screen: &|w, _| view.screen(w),
+            ground: &|p| view.ground(p),
+            raised: None,
+            turn: view.turn(),
+        };
+        let mut layer = MissionLayer {
+            editing: true,
+            grips: waypoints(&plan, false, &|_, _| None),
+            ..Default::default()
+        };
+        layer.layers[1].show.waypoints = true;
+        layer.place(&space);
+        // The first is in the middle (985), the second 256 to its right, and both 1024 further on either side.
+        for (x, row) in [(985.0, 0), (1241.0, 1), (217.0, 1)] {
+            assert_eq!(layer.hit(Pos2::new(x, 400.0)), Some(Hit::Row(row)), "{x}");
+        }
+        assert_eq!(layer.hit(Pos2::new(600.0, 400.0)), None);
+        assert_eq!(space.copies(Pos2::new(1241.0, 400.0)).map(|p| p.x).collect::<Vec<_>>(), [217.0, 1241.0, 2265.0]);
     }
 
     /// The + on a fence polygon's edges are red where the polygon is one to stay out of.
@@ -1543,6 +1645,7 @@ mod tests {
                 screen: &|_, _| None,
                 ground: &|_| Some((lat, -87.003)),
                 raised: None,
+                turn: None,
             };
             layer.dragged(plan, &space, Pos2::ZERO, false, egui::Modifiers::NONE);
         };
@@ -1574,6 +1677,7 @@ mod tests {
             },
             ground: &ground,
             raised: None,
+            turn: None,
         };
         let none = egui::Modifiers::NONE;
         plan.pick_up(Tool::ShapeLine, 1);
@@ -1622,6 +1726,7 @@ mod tests {
             screen: &|_, alt| Some(Pos2::new(0.0, -2.0 * alt as f32)),
             ground: &|p| Some((41.0, -87.0 + 0.001 * f64::from(p.x))),
             raised: three_d.then_some(&|p, _| Some((41.0, -87.0 + 0.001 * f64::from(p.x)))),
+            turn: None,
         };
         let grip = Grip {
             hit,
@@ -1675,6 +1780,7 @@ mod tests {
                     screen: &|_, _| None,
                     ground: &|_| Some((41.5, -87.5)),
                     raised: Some(&|_, _| Some((41.5, -87.5))),
+                    turn: None,
                 };
                 layer.dragged(&mut plan, &space, Pos2::ZERO, false, egui::Modifiers { shift, ..Default::default() });
                 assert!(layer.drag.is_none() && plan.file() == was, "{hit:?}");
@@ -1736,6 +1842,7 @@ mod tests {
             screen: &screen,
             ground: &ground,
             raised: Some(&raised),
+            turn: None,
         };
 
         let mut plan = Plan::default();
@@ -1799,6 +1906,7 @@ mod tests {
             screen: &screen,
             ground: &|_| None,
             raised: None,
+            turn: None,
         };
         let place = |north: f64, east: f64| (41.0 + north / M, -87.0 + east / M);
         for (north, east) in [(900.0, 0.0), (900.0, 700.0), (300.0, -600.0), (-400.0, 200.0)] {

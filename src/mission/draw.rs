@@ -31,6 +31,7 @@ pub use self::sight::Sight;
 use crate::camera::{TILE_PX, world, world_past};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
+use crate::map_edit::toward;
 use crate::map_ui::measure::distance_text;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
@@ -1308,8 +1309,9 @@ impl PlanLayer {
     }
 
     /// The hover text of what is drawn at `pos`: a leg's label, a mark, a corner.
-    pub fn label_at(&self, pos: eframe::egui::Pos2) -> Option<&str> {
-        match self.hit(pos)? {
+    /// `turn`: how wide the world is on a flat map, where it repeats.
+    pub fn label_at(&self, pos: eframe::egui::Pos2, turn: Option<f32>) -> Option<&str> {
+        match self.hit(pos, turn)? {
             Hit::Label(i) => self.labels.get(i).map(|l| l.title.as_str()),
             Hit::Mark(i) => self.marks.get(i).map(|m| m.title.as_str()),
             Hit::Tight(i) => self.tight.get(i).map(|l| l.title.as_str()),
@@ -1324,18 +1326,18 @@ impl PlanLayer {
     }
 
     /// The waypoint whose ground mark is at `pos`: a click there selects it.
-    pub fn mark_at(&self, pos: eframe::egui::Pos2) -> Option<Uid> {
-        match self.hit(pos)? {
+    pub fn mark_at(&self, pos: eframe::egui::Pos2, turn: Option<f32>) -> Option<Uid> {
+        match self.hit(pos, turn)? {
             Hit::Mark(i) => self.marks.get(i).map(|m| m.uid),
             _ => None,
         }
     }
 
     /// The leg whose line passes within `near` points of `pos`, by the row it goes to: the nearest.
-    pub fn leg_at(&self, pos: eframe::egui::Pos2, near: f32, project: paint::Project) -> Option<usize> {
+    pub fn leg_at(&self, pos: eframe::egui::Pos2, near: f32, project: paint::Project, turn: Option<f32>) -> Option<usize> {
         let mut best = (near, None);
         for (row, range) in &self.legs {
-            let far = distance(self.path.get(range.clone()).unwrap_or_default(), pos, project);
+            let far = distance(self.path.get(range.clone()).unwrap_or_default(), pos, project, turn);
             if far < best.0 {
                 best = (far, Some(*row));
             }
@@ -1344,10 +1346,10 @@ impl PlanLayer {
     }
 
     /// The element one of whose lines passes within `near` points of `pos`: the nearest.
-    pub fn element_at(&self, pos: eframe::egui::Pos2, near: f32, project: paint::Project) -> Option<Element> {
+    pub fn element_at(&self, pos: eframe::egui::Pos2, near: f32, project: paint::Project, turn: Option<f32>) -> Option<Element> {
         let mut best = (near, None);
         for (e, line) in self.element_lines.iter().flatten() {
-            let far = distance(line, pos, project);
+            let far = distance(line, pos, project, turn);
             if far < best.0 {
                 best = (far, Some(*e));
             }
@@ -1355,21 +1357,26 @@ impl PlanLayer {
         best.1
     }
 
-    fn hit(&self, pos: eframe::egui::Pos2) -> Option<Hit> {
-        self.hits.borrow().iter().rev().find(|(r, _)| r.contains(pos)).map(|(_, h)| *h)
+    fn hit(&self, pos: eframe::egui::Pos2, turn: Option<f32>) -> Option<Hit> {
+        let on = |r: &eframe::egui::Rect| r.contains(toward(turn, pos, r.center()));
+        self.hits.borrow().iter().rev().find(|(r, _)| on(r)).map(|(_, h)| *h)
     }
 }
 
-/// From a point on the screen to a line, in points.
-fn distance(line: &[At], pos: eframe::egui::Pos2, project: paint::Project) -> f32 {
+/// From a point on the screen to a line, in points: to the nearest of its copies where the world repeats.
+fn distance(line: &[At], pos: eframe::egui::Pos2, project: paint::Project, turn: Option<f32>) -> f32 {
     let mut least = f32::INFINITY;
     let mut before: Option<eframe::egui::Pos2> = None;
     for p in line {
         let now = finite(p).then(|| project(p.0, f64::from(p.1))).flatten();
         if let (Some(a), Some(b)) = (before, now) {
+            // Over the edge of the world, not back across all of it.
+            let b = toward(turn, b, a);
             let ab = b - a;
-            let t = ((pos - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
-            least = least.min((a + ab * t).distance(pos));
+            for pos in [toward(turn, pos, a), toward(turn, pos, b)] {
+                let t = ((pos - a).dot(ab) / ab.length_sq().max(1e-6)).clamp(0.0, 1.0);
+                least = least.min((a + ab * t).distance(pos));
+            }
         }
         before = now;
     }
