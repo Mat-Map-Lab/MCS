@@ -766,8 +766,9 @@ impl PlanLayer {
                 pen.piece(continuous(line).into_iter().map(|p| at(p, 0.0)));
             }
             let flown = if is_plane { &l.plane } else { &l.copter };
-            // How PX4 flies it isn't known here.
-            if flown.apart_m < TOLD_M || plan.autopilot == Some(Autopilot::Px4) {
+            // How PX4 flies it isn't known here, nor how the others but Plane without a home.
+            let known = plan.autopilot != Some(Autopilot::Px4) && (is_plane || home.is_some());
+            if flown.apart_m < TOLD_M || !known {
                 continue;
             }
             let [plane, copter, rhumb] = [&l.plane, &l.copter, &l.rhumb].map(|x| distance_text(x.apart_m, &now.units));

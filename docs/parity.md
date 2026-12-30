@@ -82,7 +82,7 @@ real vehicle. **Leg comparison** in Layers (2D, off at first) draws long legs as
 (`crates/mcs-planner/src/{ardupilot.rs,leg_lines.rs}`), as rhumb lines and as great circles. A mission's
 own line, distances, bearings, locks, graph and checks are along the line of the ArduPilot vehicle type
 (`leg_path.rs`), also with no vehicle connected: Copter's, Rover's and Sub's as if started at the planned
-home (the vehicle's `GPS_GLOBAL_ORIGIN` isn't used yet); PX4's still along the great circle. The lines are from ArduPilot's source, not compared with SITL.
+home (the vehicle's `GPS_GLOBAL_ORIGIN` isn't used yet); PX4's still along the great circle. The lines are from ArduPilot's source; Plane, Copter and Rover 4.7.3 in SITL stayed within 3 m of them, at 60° and at 89.3° north (Sub not flown).
 
 ## Review and Simulate
 

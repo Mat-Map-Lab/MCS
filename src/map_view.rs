@@ -834,7 +834,7 @@ impl MapView {
                 if let (true, Some(t), Some(f)) = (self.mover.off_ground(), &mut self.three_d, self.frame) {
                     let height = |w| f64::from(t.heights.ground(w).unwrap_or(0.0));
                     if let Some(at) = f.ground_at([0.0; 2], height) {
-                        t.orbit.pivot = [at[0].rem_euclid(1.0), clamp_past(at[1])];
+                        t.orbit.pivot = [at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)];
                     }
                 }
             } else {

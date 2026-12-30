@@ -307,6 +307,33 @@ fn long_legs_are_compared() {
     assert!(b.layer.gaps.is_empty() && b.layer.tracks().count() == without);
 }
 
+/// Where a copter's line starts from isn't known without a home: no number for it.
+#[test]
+fn without_a_home_a_copters_leg_has_no_number() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.family = mcs_mission::mission_commands::COPTER;
+    let items = vec![item(16, 50.0, 0.0, 0.0), item(16, 55.0, 10.0, 0.0)];
+    plan.replace(MissionKind::Mission, Mission { home: None, items });
+    b.layer.show.leg_lines = true;
+    let c = Camera::at(52.0, 5.0, 6.0);
+    b.frame(&plan, c, None);
+    assert!(plan.home().is_none() && b.layer.gaps.is_empty());
+    plan.set_home(50.0, 0.0, Some(0.0), None);
+    b.frame(&plan, c, None);
+    assert_eq!(b.layer.gaps.len(), 1);
+}
+
+/// A radius is as many meters beside the pole as elsewhere.
+#[test]
+fn circles_near_the_pole_have_their_size() {
+    for lat in [0.0_f64, 60.0, 84.0, 88.0, 89.9] {
+        let across = shapes::at((lat, 10.0 + 0.001), 0.0).0[0] - shapes::at((lat, 10.0), 0.0).0[0];
+        let m = 0.001_f64.to_radians() * lat.to_radians().cos() * crate::mission::geo::EARTH_M;
+        assert!((across / per_meter(lat) / m - 1.0).abs() < 1e-6, "{lat}");
+    }
+}
+
 /// A PX4 leg near the pole goes on past the map's edge, where its great circle is. A selected leg's
 /// band lies on it at the zoom it is seen at, not as coarse as for one far out.
 #[test]

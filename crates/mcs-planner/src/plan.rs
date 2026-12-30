@@ -980,7 +980,8 @@ impl Plan {
         for r in &mut state.rows {
             r.runway = r.runway.filter(|id| state.runways.iter().any(|x| x.id == *id));
         }
-        runways::settle_glide(&mut state, self.leg_path());
+        let legs = self.leg_path_from(state.home.as_ref().map(|h| &h.item));
+        runways::settle_glide(&mut state, legs);
         let other = |rows| State { rows, ..State::default() };
         let fence = other(self.items_of(MissionKind::Fence, file.fence));
         let rally = other(self.items_of(MissionKind::Rally, file.rally));
@@ -1704,6 +1705,11 @@ impl Plan {
             .iter()
             .find(|i| v.keys.get(**i) == Some(&None))
             .and_then(|i| done.points.get(*i).copied());
+        if let Some(p) = home
+            && !self.locked_legs_stay(&v, &done, self.leg_path_from(Some(&MissionItem::home(p.0, p.1, p.2))))
+        {
+            return Solve::Refused;
+        }
         self.edit(MissionKind::Mission, live, |s| {
             // Home's altitude is the ground's: never solved.
             if let (Some(h), Some(p)) = (&mut s.home, home) {
@@ -1712,6 +1718,16 @@ impl Plan {
             move_rows(&mut s.rows, &v, &done);
         });
         Solve::Done
+    }
+
+    /// Whether every leg with a lock still goes the same way round the Earth along `path`, that of a
+    /// home moved. Copter's, Rover's and Sub's go the other way when the longitude opposite home
+    /// comes between their ends, and are then of another length and bearing.
+    fn locked_legs_stay(&self, v: &Solvable, done: &constraints::Solved, path: LegPath) -> bool {
+        let was = self.leg_path();
+        let locked = |p: &SolvePoint| p.locks.iter().any(|l| matches!(l, LockAttr::Dist | LockAttr::Bearing | LockAttr::Aoc));
+        let mut legs = done.points.array_windows().zip(v.points.iter().skip(1));
+        legs.all(|([a, b], p)| !locked(p) || (was.turn(a.1, b.1) - path.turn(a.1, b.1)).abs() < 180.0)
     }
 
     /// A position or altitude typed into a mission row (None: home): set exactly, the others follow
@@ -1950,7 +1966,12 @@ impl Plan {
 
     /// How the vehicle planned for flies a leg.
     pub fn leg_path(&self) -> LegPath {
-        LegPath::of(self.family, self.autopilot, home_set(self.home()).map(|h| (h.x, h.y)))
+        self.leg_path_from(self.home())
+    }
+
+    /// The same with another home.
+    fn leg_path_from(&self, home: Option<&MissionItem>) -> LegPath {
+        LegPath::of(self.family, self.autopilot, home_set(home).map(|h| (h.x, h.y)))
     }
 
     /// Everything to show when the map is fitted to the plan.
@@ -2043,6 +2064,27 @@ mod tests {
 
     fn one(p: &Plan, row: usize) -> BTreeSet<Uid> {
         BTreeSet::from([p.uid(row)])
+    }
+
+    /// Home moved so that the longitude opposite it comes between two waypoints: a copter would fly
+    /// their leg the other way round, and its locked length couldn't hold.
+    #[test]
+    fn home_stays_where_a_locked_leg_needs_it() {
+        let mut p = Plan {
+            family: COPTER,
+            ..Plan::default()
+        };
+        p.set_home(80.0, 0.0, Some(0.0), None);
+        p.add_waypoint(80.0, -179.5, true);
+        p.add_waypoint(80.0, 179.5, true);
+        let length = |p: &Plan| p.legs()[1].map(|l| l.dist).unwrap();
+        let far = length(&p);
+        p.set_lock(&one(&p, 1), LockAttr::Dist, true);
+        assert!(p.edit_point(None, None, Some(0.1), None, None) && (length(&p) - far).abs() < 1.0);
+        assert!(!p.edit_point(None, None, Some(1.1), None, None), "{far} {}", length(&p));
+        assert!(p.home().is_some_and(|h| (h.y - 0.1).abs() < 1e-9));
+        p.set_lock(&one(&p, 1), LockAttr::Dist, false);
+        assert!(p.edit_point(None, None, Some(1.1), None, None) && length(&p) < 0.01 * far);
     }
 
     #[test]

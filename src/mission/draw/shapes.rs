@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use eframe::egui::{Color32, Mesh, Pos2, Rect};
+use mcs_geo::mercator::MOST_LAT;
 
 use crate::camera::world_past;
 use crate::mission::geo::{LatLon, unwrap_lon};
@@ -162,7 +163,7 @@ pub fn simpler(line: &[At], by: f64) -> Vec<At> {
 /// World units per meter at a world point.
 pub fn per_meter(lat: f64) -> f64 {
     let around = std::f64::consts::TAU * crate::mission::geo::EARTH_M;
-    1.0 / (around * lat.clamp(-85.0, 85.0).to_radians().cos())
+    1.0 / (around * lat.clamp(-MOST_LAT, MOST_LAT).to_radians().cos())
 }
 
 /// A small circle in dashes, from north. `px`: world units per screen point; `most`: how many

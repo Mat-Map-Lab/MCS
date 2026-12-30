@@ -74,14 +74,16 @@ impl LegPath {
         }
     }
 
-    /// The end from the start: radians north and east, at the latitude half way. The line from an
-    /// origin bends off that by too little to tell in its length.
+    /// The end from the start as ArduPilot has it for its distances and bearings (Location.cpp,
+    /// get_distance and get_bearing): radians north and east, at the latitude half way. Plane's line
+    /// itself is longer or shorter by less than 0.01 % at 100 km up to 75° north, by 1 % at 1000 km
+    /// there, and by more nearer to the pole.
     fn flat(self, a: LatLon, b: LatLon) -> (f64, f64) {
         let east = self.turn(a.1, b.1).to_radians() * f64::midpoint(a.0, b.0).to_radians().cos();
         ((b.0 - a.0).to_radians(), east)
     }
 
-    /// Meters.
+    /// Meters; ArduPilot's as it measures them itself.
     pub fn length(self, a: LatLon, b: LatLon) -> f64 {
         match self {
             Self::GreatCircle => distance_m(a, b),
