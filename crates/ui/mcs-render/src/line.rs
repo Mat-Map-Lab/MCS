@@ -49,6 +49,12 @@ fn fixed([x, y]: [f64; 2], tall: f64) -> Fixed {
     }
 }
 
+/// How much more the map is stretched at this height than at its edge, for heights past it; else 1.
+fn past_edge(y: f64) -> f64 {
+    let stretch = |y: f64| ((y - 0.5) * std::f64::consts::TAU).cosh();
+    (stretch(y) / stretch(0.0)).max(1.0)
+}
+
 /// `new`, going on from `last`, with points between those too far apart.
 pub fn short_steps(last: Option<([f64; 2], f32)>, new: &[([f64; 2], f32)]) -> Vec<([f64; 2], f32)> {
     let mut out = Vec::with_capacity(new.len());
@@ -57,7 +63,10 @@ pub fn short_steps(last: Option<([f64; 2], f32)>, new: &[([f64; 2], f32)]) -> Ve
         if let Some(a) = last {
             let dx = p.0[0] - a.0[0];
             let d = [dx - dx.round(), p.0[1] - a.0[1]];
-            let n = (d[0].hypot(d[1]) * UNITS / LONGEST).ceil();
+            // Toward a pole the map grows without end: there they stay as long on the ground as at its
+            // edge. Else a globe would get far more points beside the pole than it can join (line.wgsl).
+            let longest = LONGEST * past_edge(p.0[1]).min(past_edge(a.0[1]));
+            let n = (d[0].hypot(d[1]) * UNITS / longest).ceil();
             if n.is_finite() {
                 let n = n.min(4096.0) as usize;
                 out.extend((1..n).map(|k| {
@@ -170,6 +179,15 @@ impl GpuLine {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// Its world points; NaN between two pieces.
+    pub fn world_points(&self) -> impl Iterator<Item = [f64; 2]> {
+        let back = |p: &Fixed| match *p {
+            NOWHERE => [f64::NAN; 2],
+            [x, y] => [f64::from(x as u32) / UNITS + 0.5, f64::from(y) * self.tall / UNITS + 0.5],
+        };
+        self.points.list.iter().skip(self.start).map(back)
     }
 
     /// Whether what is behind it shows through.
@@ -308,6 +326,16 @@ mod tests {
         }
         assert!(p.iter().any(|p| (p.1 - 50.0).abs() < 1.0));
         assert_eq!(short_steps(Some(far[0]), &[([0.1 + 1e-6, 0.5], 0.0)]).len(), 1);
+    }
+
+    /// 11 km steps past 0.28° from the pole, as a leg has them.
+    #[test]
+    fn beside_a_pole_steps_are_cut_by_their_size_on_the_ground() {
+        let world = mcs_geo::mercator::world_past;
+        let leg = [(89.51, -42.1), (89.65, -22.7), (89.717, 12.5), (89.65, 47.8), (89.51, 67.3)];
+        let cut = short_steps(None, &leg.map(|(lat, lon)| (world(lat, lon), 0.0)));
+        assert!((9..100).contains(&cut.len()), "{}", cut.len());
+        assert_eq!((past_edge(0.0), past_edge(0.3), past_edge(1.0)), (1.0, 1.0, 1.0));
     }
 
     #[test]

@@ -308,7 +308,7 @@ fn long_legs_are_compared() {
 }
 
 /// A PX4 leg near the pole goes on past the map's edge, where its great circle is. A selected leg's
-/// band is of the zoom level it is seen at, not cut short as for one far out.
+/// band lies on it at the zoom it is seen at, not as coarse as for one far out.
 #[test]
 fn a_leg_over_the_arctic_is_whole() {
     let Some(mut b) = Bench::new() else { return };
@@ -320,19 +320,33 @@ fn a_leg_over_the_arctic_is_whole() {
         vec![item(16, 83.672, -64.802, 0.0), item(16, 83.354, 80.433, 0.0)],
     );
     plan.lit_legs.0.insert(1);
-    let lit = |b: &Bench| b.layer.parts[P::Lit as usize].tracks[0].alts.len();
+    // How far the leg gets from its band, in pixels where the map is drawn largest.
+    let off = |b: &Bench, c: Camera| {
+        let band: Vec<[f64; 2]> = b.layer.parts[P::Lit as usize].tracks[0].line.world_points().collect();
+        let to = |p: [f64; 2]| {
+            let from = band.array_windows().map(|[a, b]| {
+                let turn = |q: [f64; 2]| [(q[0] - p[0] + 0.5).rem_euclid(1.0) - 0.5, q[1] - p[1]];
+                let (a, b) = (turn(*a), turn(*b));
+                let d = [b[0] - a[0], b[1] - a[1]];
+                let t = (-(a[0] * d[0] + a[1] * d[1]) / (d[0] * d[0] + d[1] * d[1])).clamp(0.0, 1.0);
+                (a[0] + d[0] * t).hypot(a[1] + d[1] * t)
+            });
+            from.fold(1.0, f64::min)
+        };
+        let path = &b.layer.path[b.layer.legs[&1].clone()];
+        path.iter().map(|p| to(p.0)).fold(0.0, f64::max) * 256.0 * c.most_zoom().exp2()
+    };
     b.frame(&plan, Camera::at(84.0, 0.0, 1.0), None);
-    let far = lit(&b);
-    b.frame(&plan, Camera::at(84.0, 0.0, 9.0), None);
-    assert!(lit(&b) > far, "{} {far}", lit(&b));
+    let near = Camera::at(84.0, 0.0, 9.0);
+    assert!(off(&b, near) > 10.0, "{}", off(&b, near));
+    b.frame(&plan, near, None);
+    assert!(off(&b, near) < 1.0, "{}", off(&b, near));
     // A globe seen from near the pole: as small a zoom as there is, but the leg is drawn large.
     let mut c = Camera::at(85.0, 0.0, 0.0);
     c.set_globe(true);
     c.zoom -= 3.5;
     b.frame(&plan, c, None);
-    let least = b.layer.parts[P::Lit as usize].tracks[0].alts.len();
-    b.frame(&plan, Camera::at(0.0, 0.0, c.most_zoom()), None);
-    assert_eq!(least, lit(&b));
+    assert!(off(&b, c) < 1.0, "{}", off(&b, c));
     let north = b.layer.path.iter().map(|p| p.0[1]).filter(|y| y.is_finite()).fold(1.0, f64::min);
     let (lat, _) = crate::camera::lat_lon([0.0, north]);
     assert!((88.0..88.1).contains(&lat), "{lat}");
