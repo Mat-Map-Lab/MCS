@@ -16,7 +16,7 @@
 //!   (the one before it, valid up to that instant too, wins). Frames are the continental US
 //!   rasters' times; each other region adds its raster of the same round.
 
-use crate::frame_loop::{LOOP_SPAN_MS, format_time, parse_iso_ms, TimeFormat};
+use crate::frame_loop::{LOOP_SPAN_MS, TimeFormat, format_time, parse_iso_ms};
 
 /// Layer name base of IEM's frames (`IemRadar@<unix seconds>`).
 pub const IEM_BASE: &str = "IemRadar";
@@ -30,6 +30,11 @@ pub const RADAR_MAX_ZOOM: u32 = 9;
 pub const NOAA_TILE_PX: u32 = 512;
 pub const NOAA_MAX_ZOOM: u32 = RADAR_MAX_ZOOM - 1;
 
+/// IEM's tiles loaded at once at most (MCS's own choice). Its server stops answering an address
+/// that opens many connections at once (seen December 2026: about half of all connections, then
+/// all, went unanswered for minutes while NOAA answered every time); a loop of 13 frames would
+/// otherwise take every tile worker.
+pub const IEM_AT_ONCE: usize = 4;
 /// IEM makes a frame every 5 minutes, on the 5-minute mark.
 const IEM_STEP_MS: i64 = 5 * 60_000;
 /// A frame's tiles (`{frame}` = `YYYYMMDDHHMI`). The `/c/` service is IEM's long-cached one, meant
@@ -62,7 +67,11 @@ pub(crate) fn iem_url(sec: i64) -> Option<String> {
 /// (`2026-12-05T03:40:00Z`).
 pub fn parse_iem_latest(json: &str) -> Option<i64> {
     let v: serde_json::Value = serde_json::from_str(json).ok()?;
-    let s = v.get("services")?.as_array()?.iter().find(|s| s.get("id").and_then(|i| i.as_str()) == Some("ridge_uscomp_n0q"))?;
+    let s = v
+        .get("services")?
+        .as_array()?
+        .iter()
+        .find(|s| s.get("id").and_then(|i| i.as_str()) == Some("ridge_uscomp_n0q"))?;
     let ms = parse_iso_ms(s.get("utc_valid")?.as_str()?)?;
     (ms % IEM_STEP_MS == 0).then_some(ms)
 }
@@ -108,7 +117,11 @@ pub fn parse_noaa_catalog(json: &str) -> Option<Vec<NoaaRaster>> {
 /// NOAA's loop: the continental US rasters' times (whole seconds) within an hour of the newest,
 /// oldest first.
 pub fn noaa_frames(rasters: &[NoaaRaster]) -> Vec<i64> {
-    let mut main: Vec<i64> = rasters.iter().filter(|r| r.region == NOAA_MAIN && r.valid_ms % 1000 == 0).map(|r| r.valid_ms).collect();
+    let mut main: Vec<i64> = rasters
+        .iter()
+        .filter(|r| r.region == NOAA_MAIN && r.valid_ms % 1000 == 0)
+        .map(|r| r.valid_ms)
+        .collect();
     main.sort_unstable();
     main.dedup();
     let Some(&newest) = main.last() else { return Vec::new() };
@@ -124,7 +137,10 @@ pub fn noaa_frame_ids(rasters: &[NoaaRaster], frame_ms: i64) -> Option<Vec<i64>>
     regions.sort_unstable();
     regions.dedup();
     for region in regions {
-        let best = rasters.iter().filter(|r| r.region == region && r.valid_ms <= frame_ms + NOAA_ROUND_MS).max_by_key(|r| r.valid_ms);
+        let best = rasters
+            .iter()
+            .filter(|r| r.region == region && r.valid_ms <= frame_ms + NOAA_ROUND_MS)
+            .max_by_key(|r| r.valid_ms);
         if let Some(r) = best {
             ids.push(r.id);
         }
@@ -167,8 +183,14 @@ mod tests {
         // IEM's answer on 5 Dec 2026.
         let json = r#"{"services": [{"id": "ridge_uscomp_n0q", "layername": "ridge::USCOMP-N0Q-202612050340", "utc_valid": "2026-12-05T03:40:00Z"}, {"id": "ridge_uscomp_n0r", "layername": "ridge::USCOMP-N0R-202612050340", "utc_valid": "2026-12-05T03:40:00Z"}], "generated_at": "2026-12-05T03:42:05Z"}"#;
         assert_eq!(parse_iem_latest(json), Some(AT_0340 * 1000));
-        assert_eq!(parse_iem_latest(r#"{"services": [{"id": "ridge_uscomp_n0r", "utc_valid": "2026-12-05T03:40:00Z"}]}"#), None);
-        assert_eq!(parse_iem_latest(r#"{"services": [{"id": "ridge_uscomp_n0q", "utc_valid": "2026-12-05T03:41:00Z"}]}"#), None);
+        assert_eq!(
+            parse_iem_latest(r#"{"services": [{"id": "ridge_uscomp_n0r", "utc_valid": "2026-12-05T03:40:00Z"}]}"#),
+            None
+        );
+        assert_eq!(
+            parse_iem_latest(r#"{"services": [{"id": "ridge_uscomp_n0q", "utc_valid": "2026-12-05T03:41:00Z"}]}"#),
+            None
+        );
         assert_eq!(parse_iem_latest(r#"{"services": [{"id": "ridge_uscomp_n0q", "utc_valid": "soon"}]}"#), None);
         assert_eq!(parse_iem_latest("not json"), None);
     }

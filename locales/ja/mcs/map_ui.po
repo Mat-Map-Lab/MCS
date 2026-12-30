@@ -313,6 +313,10 @@ msgstr "同じ標高を結ぶ線で、5本ごとに太線になります。間�
 msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
 msgstr "地面に200 mごとの線を描き(1 kmごとは太線)、特徴のない場所でも高さと傾斜が分かるようにします"
 
+msgid "Loading map tiles: {n} left"
+msgid_plural "Loading map tiles: {n} left"
+msgstr[0] "地図タイルを読み込み中: 残り{n}枚"
+
 msgid "MCS is offline (the network button at the top)"
 msgstr "MCSはオフラインです(上部のネットワークボタン)"
 

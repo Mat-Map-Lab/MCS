@@ -1203,6 +1203,7 @@ impl eframe::App for App {
             }
         }
         self.work(&ctx);
+        map_ui::notes::note_loading(&ctx, self.maps.tiles_pending());
 
         ui.spacing_mut().item_spacing.y = 0.0;
         let window = ui.max_rect();

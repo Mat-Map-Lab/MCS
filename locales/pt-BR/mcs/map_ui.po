@@ -313,6 +313,11 @@ msgstr "Linhas de mesma altura do solo, mais forte a cada 5; o intervalo acompan
 msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
 msgstr "Linhas no solo a cada 200 m (mais forte a cada 1 km), para mostrar a altura e a inclinação dele onde não há referências"
 
+msgid "Loading map tiles: {n} left"
+msgid_plural "Loading map tiles: {n} left"
+msgstr[0] "Carregando tiles do mapa: falta {n}"
+msgstr[1] "Carregando tiles do mapa: faltam {n}"
+
 msgid "MCS is offline (the network button at the top)"
 msgstr "o MCS está offline (o botão de rede no topo)"
 

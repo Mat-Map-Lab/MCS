@@ -194,8 +194,11 @@ approved service before you fly.
 
 ![NOAA weather radar over the Midwest, with the age of the latest frame and the loop player at the top left](./images/maps/radar.webp)
 
-Press play to loop the last hour, or drag the slider to one frame. Times are UTC (**Z**). The note above
-the player gives the age of the latest frame and becomes a caution at 15 minutes.
+Press play to loop the last hour, or drag the slider to one frame. Frames load newest first, and the loop
+and the slider reach further back as each older frame arrives. Times are UTC (**Z**). The note above the
+player gives the age of the latest frame and becomes a caution at 15 minutes.
+
+While map tiles are loading, a small bar fills up in the box at the bottom right of the map.
 
 ::: warning Not a weather briefing
 Radar is for situational awareness only. It is always minutes old, it shows precipitation rather than
