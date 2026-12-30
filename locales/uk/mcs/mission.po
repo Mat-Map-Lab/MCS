@@ -495,11 +495,18 @@ msgctxt "map layer: geofence"
 msgid "Fence"
 msgstr "Геозона"
 
+msgctxt "map tools, a menu"
+msgid "Fence"
+msgstr "Геозона"
+
 msgid "Fence return point"
 msgstr "Точка повернення геозони"
 
 msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
 msgstr "Точка повернення геозони: клацніть, щоб розмістити або перемістити. ArduPlane летить сюди після порушення, лише якщо FENCE_ACTION дорівнює 6 або 7 (Guided), а FENCE_RET_RALLY — 0"
+
+msgid "Fence tools: polygons and circles to stay inside or out of, and the return point"
+msgstr "Інструменти геозони: полігони й кола, у яких або поза якими має лишатися апарат, і точка повернення"
 
 msgctxt "survey pattern"
 msgid "Figure 8"
@@ -1053,6 +1060,10 @@ msgstr "Перекриття"
 msgid "Overlay"
 msgstr "Оверлей"
 
+msgctxt "map tools, a menu"
+msgid "Overlay"
+msgstr "Оверлей"
+
 msgid "Overlay area"
 msgstr "Ділянка оверлею"
 
@@ -1067,6 +1078,9 @@ msgstr "Точка оверлею"
 
 msgid "Overlay point here"
 msgstr "Точка оверлею тут"
+
+msgid "Overlay tools: draw an area, a line or a point for reference"
+msgstr "Інструменти оверлею: намалювати ділянку, лінію або точку для довідки"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1108,6 +1122,10 @@ msgstr "Розмістіть клацанням на карті"
 
 msgid "Place the center with a click on a map"
 msgstr "Розмістіть центр клацанням на карті"
+
+msgctxt "map tools, a menu: rally point, ground station, runway"
+msgid "Places"
+msgstr "Місця"
 
 msgid "Plugin drawings"
 msgstr "Малюнки плагінів"
@@ -1353,6 +1371,10 @@ msgstr "Припинити додавання точок (Esc)"
 msgid "Survey"
 msgstr "Зйомка"
 
+msgctxt "map tools, a menu"
+msgid "Survey"
+msgstr "Зйомка"
+
 msgid "Survey center: drag to move"
 msgstr "Центр зйомки: перетягніть, щоб перемістити"
 
@@ -1397,6 +1419,9 @@ msgstr "Полігон зйомки"
 
 msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "Полігон зйомки: клацніть карту для кожного кута, потім «Завершити»; клацання на ділянці вибирає її"
+
+msgid "Survey tools: a polygon, a circle, or a line along a road, river or shore"
+msgstr "Інструменти зйомки: полігон, коло або лінія вздовж дороги, річки чи берега"
 
 msgid "Surveys"
 msgstr "Зйомки"
@@ -1547,6 +1572,9 @@ msgstr "Скільки кіл пролетіти, перш ніж місія п�
 
 msgid "Too tight: min ~{least}"
 msgstr "Затісно: мін. ~{least}"
+
+msgid "Tools for places on the ground: a rally point, another crew's ground station, a runway"
+msgstr "Інструменти для місць на землі: точка збору, наземна станція іншого екіпажу, смуга"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "Розвертатися з однієї лінії на наступну через LOITER_TURNS поза ділянкою, повернувшись на наступну лінію до її початку. Вимкнено: точка маршруту на кожному кінці лінії"

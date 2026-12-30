@@ -495,11 +495,18 @@ msgctxt "map layer: geofence"
 msgid "Fence"
 msgstr "Cerca"
 
+msgctxt "map tools, a menu"
+msgid "Fence"
+msgstr "Cerca"
+
 msgid "Fence return point"
 msgstr "Ponto de retorno da cerca"
 
 msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
 msgstr "Ponto de retorno da cerca: clique para posicioná-lo ou movê-lo. O ArduPlane só voa para cá após uma violação se FENCE_ACTION for 6 ou 7 (Guided) e FENCE_RET_RALLY for 0"
+
+msgid "Fence tools: polygons and circles to stay inside or out of, and the return point"
+msgstr "Ferramentas de cerca: polígonos e círculos dentro ou fora dos quais o veículo deve ficar, e o ponto de retorno"
 
 msgctxt "survey pattern"
 msgid "Figure 8"
@@ -1053,6 +1060,10 @@ msgstr "Cobertura dupla"
 msgid "Overlay"
 msgstr "Sobreposição"
 
+msgctxt "map tools, a menu"
+msgid "Overlay"
+msgstr "Sobreposição"
+
 msgid "Overlay area"
 msgstr "Área de sobreposição"
 
@@ -1067,6 +1078,9 @@ msgstr "Ponto de sobreposição"
 
 msgid "Overlay point here"
 msgstr "Ponto de sobreposição aqui"
+
+msgid "Overlay tools: draw an area, a line or a point for reference"
+msgstr "Ferramentas de sobreposição: desenhar uma área, uma linha ou um ponto para referência"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1108,6 +1122,10 @@ msgstr "Posicionar com um clique em um mapa"
 
 msgid "Place the center with a click on a map"
 msgstr "Posicionar o centro com um clique em um mapa"
+
+msgctxt "map tools, a menu: rally point, ground station, runway"
+msgid "Places"
+msgstr "Locais"
 
 msgid "Plugin drawings"
 msgstr "Desenhos de plugins"
@@ -1353,6 +1371,10 @@ msgstr "Parar de adicionar pontos (Esc)"
 msgid "Survey"
 msgstr "Mapeamento"
 
+msgctxt "map tools, a menu"
+msgid "Survey"
+msgstr "Mapeamento"
+
 msgid "Survey center: drag to move"
 msgstr "Centro do mapeamento: arraste para mover"
 
@@ -1397,6 +1419,9 @@ msgstr "Políg. mapeam."
 
 msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "Polígono de mapeamento: clique no mapa para cada vértice e depois em Concluir; um clique em uma área a seleciona"
+
+msgid "Survey tools: a polygon, a circle, or a line along a road, river or shore"
+msgstr "Ferramentas de mapeamento: um polígono, um círculo ou uma linha ao longo de uma estrada, rio ou costa"
 
 msgid "Surveys"
 msgstr "Mapeamentos"
@@ -1547,6 +1572,9 @@ msgstr "Voltas antes de a missão continuar. Como na repetição de um DO_JUMP: 
 
 msgid "Too tight: min ~{least}"
 msgstr "Fechado demais: mín. ~{least}"
+
+msgid "Tools for places on the ground: a rally point, another crew's ground station, a runway"
+msgstr "Ferramentas para locais no solo: um ponto de rally, a estação de solo de outra equipe, uma pista"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "Faz a curva de uma linha para a próxima com um LOITER_TURNS fora da área, já de volta à próxima linha antes que ela comece. Desligado: um waypoint em cada ponta da linha"

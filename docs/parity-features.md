@@ -454,6 +454,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 - **M2D-6** Controls in the same three places on every map: Tools (narrow icon column with short names, top left, only where there are tools), View (top right, under zoom and compass), Layers (last button of the View column); zoom and compass buttons follow the theme (#193)
 - **M2D-7** Flight Map: Clear track and Edit plan in Tools; 3D, Follow and Center in View (commit f9ee7cb8, #193, #224); Center zooms to at least 16
 - **M2D-8** Mission Map: Fit in View (#193); all the add tools at once, then Box and Lasso (#193, #224)
+  - Changed since: Home, Waypoint, Box and Lasso in the column, the others in four groups (places, survey, fence, overlay): a click takes the one used last (its picture under the group's name, its own name while in hand), its arrow or a right-click shows the rest
 - **M2D-9** Survey polygon, circle and line are a group of their own in Tools, in the survey color, the same in 2D and 3D (#274)
 - **M2D-10** Drawing an area or fence polygon: point / corner count and Finish in a small fixed-width box beside the tool column, level with the tool's group; the column never moves or resizes, Finish stays put (#303)
   - Gone on Finish, Enter or Esc; the same on the Mission Map, its 3D view and Edit plan, for Survey polygon, Survey line, Inclusion and Exclusion (#303)

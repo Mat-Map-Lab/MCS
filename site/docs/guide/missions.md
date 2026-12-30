@@ -121,6 +121,17 @@ No tool is on until you pick one. It stays on while you click, drag and zoom tha
 anywhere outside the map, to put it down. While you draw an area, Esc or a click outside the map finishes it
 first.
 
+A button with a small arrow stands for a group of tools. Click the button to use the tool in its picture, the
+one you used last. While you use it, the button shows its name. Click the arrow, or right-click the button,
+for the whole group:
+
+| Group       | Its tools                                                                    |
+| ----------- | ---------------------------------------------------------------------------- |
+| **Places**  | **Rally point**, **GCS** (ground station), **RWY** (runway)                  |
+| **Survey**  | **Survey polygon**, **Survey circle**, **Survey line**                       |
+| **Fence**   | **Inclusion**, **Exclusion**, **Incl. circle**, **Excl. circle**, **Return** |
+| **Overlay** | **Overlay area**, **Overlay line**, **Overlay point**                        |
+
 New waypoints get the **Default Alt** and the frame next to it. A jump keeps pointing at the same item
 when you insert, delete or reorder rows.
 
@@ -220,7 +231,7 @@ something. **Unlock selected** clears the locks on the selected rows. Locks help
 
 ### Line up on a runway
 
-Draw the runway with the map's **RWY** tool, then hold the approach's waypoints on it. They stay on its centerline,
+Draw the runway with the map's **RWY** tool (under **Places**), then hold the approach's waypoints on it. They stay on its centerline,
 and on its glide path if you set one. See [Runways](/guide/runways).
 
 ## Common commands

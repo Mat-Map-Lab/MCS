@@ -495,11 +495,18 @@ msgctxt "map layer: geofence"
 msgid "Fence"
 msgstr "גדר"
 
+msgctxt "map tools, a menu"
+msgid "Fence"
+msgstr "גדר"
+
 msgid "Fence return point"
 msgstr "נקודת חזרה של הגדר"
 
 msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
 msgstr "נקודת החזרה של הגדר: לחץ כדי למקם או להזיז אותה. ArduPlane טס לכאן לאחר חריגה רק אם FENCE_ACTION הוא 6 או 7 (Guided) ו-FENCE_RET_RALLY הוא 0"
+
+msgid "Fence tools: polygons and circles to stay inside or out of, and the return point"
+msgstr "כלי גדר: מצולעים ועיגולים שהכלי חייב להישאר בתוכם או מחוצה להם, ונקודת החזרה"
 
 msgctxt "survey pattern"
 msgid "Figure 8"
@@ -1053,6 +1060,10 @@ msgstr "חפיפה"
 msgid "Overlay"
 msgstr "שכבת-על"
 
+msgctxt "map tools, a menu"
+msgid "Overlay"
+msgstr "שכבת-על"
+
 msgid "Overlay area"
 msgstr "שטח בשכבת-על"
 
@@ -1067,6 +1078,9 @@ msgstr "נקודה בשכבת-על"
 
 msgid "Overlay point here"
 msgstr "נקודה בשכבת-על כאן"
+
+msgid "Overlay tools: draw an area, a line or a point for reference"
+msgstr "כלי שכבת-על: ציור שטח, קו או נקודה לעיון"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1108,6 +1122,10 @@ msgstr "מיקום בלחיצה על מפה"
 
 msgid "Place the center with a click on a map"
 msgstr "מיקום המרכז בלחיצה על מפה"
+
+msgctxt "map tools, a menu: rally point, ground station, runway"
+msgid "Places"
+msgstr "מקומות"
 
 msgid "Plugin drawings"
 msgstr "ציורי תוספים"
@@ -1353,6 +1371,10 @@ msgstr "הפסק להוסיף נקודות (Esc)"
 msgid "Survey"
 msgstr "סקר"
 
+msgctxt "map tools, a menu"
+msgid "Survey"
+msgstr "סקר"
+
 msgid "Survey center: drag to move"
 msgstr "מרכז הסקר: גרור להזזה"
 
@@ -1397,6 +1419,9 @@ msgstr "מצולע סקר"
 
 msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "מצולע סקר: לחץ על המפה לכל פינה, ואז סיום; לחיצה על אזור בוחרת אותו"
+
+msgid "Survey tools: a polygon, a circle, or a line along a road, river or shore"
+msgstr "כלי סקר: מצולע, עיגול או קו לאורך כביש, נהר או חוף"
 
 msgid "Surveys"
 msgstr "סקרים"
@@ -1547,6 +1572,9 @@ msgstr "מספר ההקפות לפני שהמשימה ממשיכה. כמו הח�
 
 msgid "Too tight: min ~{least}"
 msgstr "הדוק מדי: מינימום ~{least}"
+
+msgid "Tools for places on the ground: a rally point, another crew's ground station, a runway"
+msgstr "כלים למקומות על הקרקע: נקודת התכנסות, תחנת קרקע של צוות נוסף, מסלול"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "פנייה מקו אחד לבא עם LOITER_TURNS מחוץ לאזור, וחזרה לקו הבא לפני שהוא מתחיל. כבוי: נקודת ציון בכל קצה של קו"

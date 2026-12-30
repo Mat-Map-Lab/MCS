@@ -495,11 +495,18 @@ msgctxt "map layer: geofence"
 msgid "Fence"
 msgstr "フェンス"
 
+msgctxt "map tools, a menu"
+msgid "Fence"
+msgstr "フェンス"
+
 msgid "Fence return point"
 msgstr "フェンス帰還地点"
 
 msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
 msgstr "フェンス帰還地点: クリックで配置または移動。ArduPlaneが逸脱後ここへ飛行するのは、FENCE_ACTIONが6または7(Guided)で、FENCE_RET_RALLYが0のときだけです"
+
+msgid "Fence tools: polygons and circles to stay inside or out of, and the return point"
+msgstr "フェンスツール: 機体が中にとどまる、または入ってはならないポリゴンと円、および帰還地点"
 
 msgctxt "survey pattern"
 msgid "Figure 8"
@@ -1053,6 +1060,10 @@ msgstr "重複"
 msgid "Overlay"
 msgstr "オーバーレイ"
 
+msgctxt "map tools, a menu"
+msgid "Overlay"
+msgstr "オーバーレイ"
+
 msgid "Overlay area"
 msgstr "オーバーレイのエリア"
 
@@ -1067,6 +1078,9 @@ msgstr "オーバーレイの点"
 
 msgid "Overlay point here"
 msgstr "ここにオーバーレイの点"
+
+msgid "Overlay tools: draw an area, a line or a point for reference"
+msgstr "オーバーレイツール: 参照用のエリア、線、点を描きます"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1108,6 +1122,10 @@ msgstr "マップをクリックして配置します"
 
 msgid "Place the center with a click on a map"
 msgstr "マップをクリックして中心を配置します"
+
+msgctxt "map tools, a menu: rally point, ground station, runway"
+msgid "Places"
+msgstr "地点"
 
 msgid "Plugin drawings"
 msgstr "プラグインの描画"
@@ -1353,6 +1371,10 @@ msgstr "点の追加をやめる(Esc)"
 msgid "Survey"
 msgstr "サーベイ"
 
+msgctxt "map tools, a menu"
+msgid "Survey"
+msgstr "サーベイ"
+
 msgid "Survey center: drag to move"
 msgstr "サーベイの中心: ドラッグで移動"
 
@@ -1397,6 +1419,9 @@ msgstr "サーベイ多角形"
 
 msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "サーベイ多角形: マップをクリックして角を置き、「終了」。範囲をクリックすると選択します"
+
+msgid "Survey tools: a polygon, a circle, or a line along a road, river or shore"
+msgstr "サーベイツール: ポリゴン、円、または道路、川、海岸に沿った線"
 
 msgid "Surveys"
 msgstr "サーベイ"
@@ -1547,6 +1572,9 @@ msgstr "ミッションが先へ進むまでの周回数。DO_JUMPの繰り返�
 
 msgid "Too tight: min ~{least}"
 msgstr "小さすぎます: 最小 約{least}"
+
+msgid "Tools for places on the ground: a rally point, another crew's ground station, a runway"
+msgstr "地上の地点のツール: ラリーポイント、別のチームの地上局、滑走路"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "エリアの外でLOITER_TURNSを使って次の線へターンし、次の線が始まる前にその線に乗ります。オフ: 線の両端にウェイポイント"

@@ -11,7 +11,7 @@ use super::geo::LatLon;
 use super::survey::survey_handles;
 use super::survey_rows;
 use crate::map_edit::MissionLayer;
-use crate::map_ui::controls::{TOOL, tool_button};
+use crate::map_ui::controls::{Face, TOOL, menu_arrow, tool_button};
 use crate::map_ui::icons::{self, Icon};
 use crate::plan::drawn::{corners, kind_of};
 use crate::plan::{DEFAULT_ALT, DEFAULT_FRAME, Drawing, Element, KINDS, Plan, ShapeKind, Tool, is_inclusion};
@@ -22,16 +22,13 @@ const GAP: f32 = 2.0;
 const PAD: f32 = 3.0;
 
 /// Where each tool of these groups goes (its column and top), how many columns there are and how
-/// high they are. A group is split only where it is higher than the map itself.
+/// high they are. Each column is filled before the next, so that they cover little of a low map.
 fn arrange(groups: &[usize], height: f32) -> (Vec<Vec<(usize, f32)>>, usize, f32) {
     let step = TOOL.y + GAP;
     let room = height - PAD;
     let (mut col, mut y, mut high) = (0, PAD, 0.0f32);
     let mut spots = Vec::new();
     for n in groups {
-        if y > PAD && y + *n as f32 * step > room {
-            (col, y) = (col + 1, PAD);
-        }
         let mut group = Vec::new();
         for _ in 0..*n {
             if y > PAD && y + step > room {
@@ -47,9 +44,23 @@ fn arrange(groups: &[usize], height: f32) -> (Vec<Vec<(usize, f32)>>, usize, f32
     (spots, col + 1, high + PAD - GAP)
 }
 
+/// Where a menu of the tools opens: beside all of them (`back`), so that it covers none, or under
+/// them where they are one row. `at`: its button.
+fn menu_place(back: Rect, at: Rect) -> (Rect, egui::RectAlign) {
+    if one_row(back) {
+        (Rect::from_x_y_ranges(at.x_range(), back.y_range()), egui::RectAlign::BOTTOM_START)
+    } else {
+        (Rect::from_x_y_ranges(back.x_range(), at.y_range()), egui::RectAlign::RIGHT_START)
+    }
+}
+
+fn one_row(back: Rect) -> bool {
+    back.height() < TOOL.y * 2.0
+}
+
 /// The tools in groups, as the column has them. `clear`: with Clear track.
 fn groups(clear: bool) -> &'static [usize] {
-    const ALL: [usize; 6] = [ADD.len(), SURVEY.len(), FENCE.len(), SHAPES.len(), AREAS.len(), 1];
+    const ALL: [usize; 4] = [ADD.len(), MENUS.len(), AREAS.len(), 1];
     if clear { &ALL } else { ALL.split_last().map_or(&[], |(_, tools)| tools) }
 }
 
@@ -67,9 +78,9 @@ const GREEN: Color32 = Color32::from_rgb(0x3d, 0xdc, 0x84);
 const RED: Color32 = Color32::from_rgb(0xff, 0x45, 0x3a);
 const AMBER: Color32 = Color32::from_rgb(0xfb, 0xbf, 0x24);
 
-/// Icon, name and hint; the groups the column has.
+/// Icon, name and hint. Those used all the time are in the column itself, the others in its menus.
 type Row = (Tool, Icon, Msg, Msg);
-const ADD: [Row; 5] = [
+const ADD: [Row; 2] = [
     (
         Tool::Home,
         icons::HOME,
@@ -82,6 +93,8 @@ const ADD: [Row; 5] = [
         msg!("map tool" => "Waypoint"),
         msg!("Waypoint tool: a click on the map adds a waypoint at the end of the mission"),
     ),
+];
+const PLACES: [Row; 3] = [
     (
         Tool::Rally,
         icons::RALLY,
@@ -179,6 +192,47 @@ const SHAPES: [Row; 3] = [
         msg!("Put a point into the selected overlay, or a new one, for reference: click the map"),
     ),
 ];
+/// Tools of one kind behind one button of the column: it is the one used last,
+/// under the name of them all until it is in hand; its arrow opens them.
+struct Menu {
+    id: &'static str,
+    name: Msg,
+    hint: Msg,
+    rows: &'static [Row],
+}
+
+const MENUS: [Menu; 4] = [
+    Menu {
+        id: "places menu",
+        name: msg!("map tools, a menu: rally point, ground station, runway" => "Places"),
+        hint: msg!("Tools for places on the ground: a rally point, another crew's ground station, a runway"),
+        rows: &PLACES,
+    },
+    Menu {
+        id: "survey menu",
+        name: msg!("map tools, a menu" => "Survey"),
+        hint: msg!("Survey tools: a polygon, a circle, or a line along a road, river or shore"),
+        rows: &SURVEY,
+    },
+    Menu {
+        id: "fence menu",
+        name: msg!("map tools, a menu" => "Fence"),
+        hint: msg!("Fence tools: polygons and circles to stay inside or out of, and the return point"),
+        rows: &FENCE,
+    },
+    Menu {
+        id: "overlay menu",
+        name: msg!("map tools, a menu" => "Overlay"),
+        hint: msg!("Overlay tools: draw an area, a line or a point for reference"),
+        rows: &SHAPES,
+    },
+];
+/// The places of these in `MENUS`, for what is shown beside them.
+const PLACES_MENU: usize = 0;
+const SURVEY_MENU: usize = 1;
+const FENCE_MENU: usize = 2;
+const OVERLAY_MENU: usize = 3;
+
 /// Not a tool to pick: on a 3D map, which shows the vehicle's track while the plan is edited.
 const CLEAR: (Icon, Msg, Msg) = (icons::CLEAR, msg!("Clear track"), crate::map_ui::CLEAR_TRACK);
 
@@ -380,33 +434,28 @@ impl MissionLayer {
             let line = egui::Stroke::new(1.0, t.border);
             ui.painter().hline(left..=left + TOOL.x + PAD * 2.0, back.top() + y - 3.0, line);
         }
-        for (rows, spots) in [&ADD[..], &SURVEY[..], &FENCE[..], &SHAPES[..], &AREAS[..]].into_iter().zip(&spots) {
-            for ((tool, icon, name, hint), spot) in rows.iter().zip(spots) {
-                let on = picked == Some(*tool);
-                let hint = format!(
-                    "{}. {}",
-                    hint.tr().trim_end_matches('.'),
-                    tr!("Click again, press Esc or click off the map to put it down.")
-                );
-                if tool_button(ui, place(*spot), icon, name.tr(), on, &hint, colors(*tool, t)) {
-                    if on {
-                        plan.put_down();
-                    } else {
-                        plan.pick_up(*tool, self.id);
-                    }
-                }
-            }
+        let spots_of = |group: usize| spots.get(group).into_iter().flatten().map(|s| place(*s));
+        for (row, at) in ADD.iter().zip(spots_of(0)).chain(AREAS.iter().zip(spots_of(2))) {
+            self.row(ui, at, row, None, picked, plan);
         }
-        if let Some((clear, spot)) = clear.zip(spots.get(5).and_then(|g| g.first())) {
+        self.tools_open = false;
+        for (i, at) in spots_of(1).enumerate() {
+            self.tools_open |= self.menu_of(ui, (back, at), i, picked, plan);
+        }
+        if let Some((clear, at)) = clear.zip(spots_of(3).next()) {
             let (icon, name, hint) = CLEAR;
-            *clear = tool_button(ui, place(*spot), icon, name.tr(), false, hint.tr(), None);
+            let face = Face {
+                icon,
+                name: name.tr(),
+                colors: None,
+            };
+            *clear = tool_button(ui, at, "clear track", &face, false, hint.tr()).clicked();
         }
-        // Beside the tools of the area being drawn, so that no tool moves.
-        let top = |group: usize| spots.get(group).and_then(|g| g.first()).map_or(back.top(), |s| place(*s).top());
-        let beside = |group: usize| pos2(back.right() + 6.0, top(group));
+        // Beside the menu with the tool that draws it, so that no tool moves.
+        let beside = |menu: usize| pos2(back.right() + 6.0, spots_of(1).nth(menu).map_or(back.top(), |r| r.top()));
         let drawing = self.drawing(plan);
         let done = match drawing {
-            Some(Drawing::Runway(_)) => runway_status(ui, beside(0) + vec2(0.0, 4.0 * (TOOL.y + GAP))),
+            Some(Drawing::Runway(_)) => runway_status(ui, beside(PLACES_MENU)),
             Some(Drawing::Survey(id)) => plan.survey_of(id).is_some_and(|v| {
                 let line = v.line.is_some();
                 let hint = if line {
@@ -414,7 +463,7 @@ impl MissionLayer {
                 } else {
                     tr!("Finish this survey area (Esc); drag its corners to change it")
                 };
-                status(ui, beside(1), survey_handles(v).len(), line, hint)
+                status(ui, beside(SURVEY_MENU), survey_handles(v).len(), line, hint)
             }),
             Some(Drawing::Shape(k)) => plan.shape_of(k).is_some_and(|s| {
                 let line = kind_of(s) == ShapeKind::Line;
@@ -423,11 +472,11 @@ impl MissionLayer {
                 } else {
                     tr!("Finish this polygon (Esc); the next click starts a new one")
                 };
-                status(ui, beside(3), corners(s), line, hint)
+                status(ui, beside(OVERLAY_MENU), corners(s), line, hint)
             }),
             Some(Drawing::Fence(_)) => {
                 let hint = tr!("Finish this polygon (Esc); the next click starts a new one");
-                status(ui, beside(2), Self::corners(plan), false, hint)
+                status(ui, beside(FENCE_MENU), Self::corners(plan), false, hint)
             }
             None => false,
         };
@@ -435,6 +484,65 @@ impl MissionLayer {
             plan.finish_drawing();
         }
         self.below(ui, pos2(back.right() + 6.0, at.top()), plan)
+    }
+
+    /// One tool: a click picks it up, or puts it down. `group`: its button's name while it isn't in
+    /// hand; the hint says which tool it is.
+    fn row(&self, ui: &mut Ui, at: Rect, row: &Row, group: Option<Msg>, picked: Option<Tool>, plan: &mut Plan) -> egui::Response {
+        let (tool, icon, name, hint) = row;
+        let on = picked == Some(*tool);
+        let name = name.tr();
+        let mut hint = format!(
+            "{}. {}",
+            hint.tr().trim_end_matches('.'),
+            tr!("Click again, press Esc or click off the map to put it down.")
+        );
+        if group.is_some() && !hint.starts_with(name) {
+            hint = format!("{name}\n{hint}");
+        }
+        let face = Face {
+            icon,
+            name: group.filter(|_| !on).map_or(name, |g| g.tr()),
+            colors: colors(*tool, theme::of(ui.ctx())),
+        };
+        let button = tool_button(ui, at, name, &face, on, &hint);
+        if button.clicked() {
+            if on {
+                plan.put_down();
+            } else {
+                plan.pick_up(*tool, self.id);
+            }
+        }
+        button
+    }
+
+    /// The tool of a menu used last, with an arrow (or a right-click) for the others of it, which
+    /// open beside all the tools (`back`). Whether they are open.
+    fn menu_of(&mut self, ui: &mut Ui, (back, at): (Rect, Rect), i: usize, picked: Option<Tool>, plan: &mut Plan) -> bool {
+        let (Some(menu), Some(last)) = (MENUS.get(i), self.tools_last.get_mut(i)) else {
+            return false;
+        };
+        if picked.is_some_and(|p| menu.rows.iter().any(|r| r.0 == p)) {
+            *last = picked;
+        }
+        let shown = menu.rows.iter().find(|r| *last == Some(r.0)).or(menu.rows.first());
+        let Some(shown) = shown else { return false };
+        let button = self.row(ui, at, shown, Some(menu.name), picked, plan);
+        let arrow = menu_arrow(ui, at, menu.id, one_row(back), menu.hint.tr());
+        let toggle = arrow.clicked() || button.secondary_clicked() || arrow.secondary_clicked();
+        let (from, align) = menu_place(back, at);
+        let popup = egui::Popup::menu(&arrow).anchor(from).align(align).gap(4.0);
+        let popup = popup.open_memory(toggle.then_some(egui::SetOpenCommand::Toggle));
+        let shown = popup.show(|ui| {
+            let step = TOOL.x + GAP;
+            let wide = menu.rows.len() as f32 * step - GAP;
+            let (all, _) = ui.allocate_exact_size(vec2(wide, TOOL.y), egui::Sense::hover());
+            for (i, row) in menu.rows.iter().enumerate() {
+                let at = Rect::from_min_size(all.min + vec2(i as f32 * step, 0.0), TOOL);
+                self.row(ui, at, row, None, picked, plan);
+            }
+        });
+        shown.is_some()
     }
 
     /// Beside the column's top: what is selected of each list, and which line is which.
@@ -554,7 +662,7 @@ mod tests {
 
     #[test]
     fn tools_take_more_columns_on_a_low_map() {
-        let groups = [5, 3, 5, 3, 2];
+        let groups = [5, 3, 5, 3, 2]; // More than there are, for more columns.
         for height in [1000.0, 480.0, 240.0, 160.0, 60.0] {
             let (spots, columns, high) = arrange(&groups, height);
             assert_eq!(spots.iter().map(Vec::len).collect::<Vec<_>>(), groups);
@@ -565,6 +673,98 @@ mod tests {
             assert_eq!(all.len(), 18, "{height}: each has a place of its own");
         }
         assert_eq!([1000.0, 480.0].map(|h| arrange(&groups, h).1), [1, 2]);
+    }
+
+    #[test]
+    fn a_menu_opens_clear_of_the_tools_however_they_wrap() {
+        for height in [1000.0, 200.0, 110.0, 60.0] {
+            let room = Rect::from_min_size(pos2(10.0, 10.0), vec2(900.0, height));
+            let (_, columns, high) = arrange(groups(false), height);
+            let back = Rect::from_min_size(room.min, vec2(columns_wide(columns), high));
+            let (mut layer, mut plan) = (MissionLayer::default(), Plan::default());
+            let mut hand = Hand::new(1200.0, 1100.0);
+            let mut panel = |ui: &mut Ui| {
+                layer.toolbar(ui, room, &mut plan, None);
+            };
+            hand.frame(vec![], &mut panel);
+            open(&mut hand, back, PLACES_MENU, height, &mut panel);
+            assert!(hand.shows("RWY"), "{height}: open");
+            // Every tool can still be reached.
+            for x in 0..columns {
+                for y in 0..(high / TOOL.y) as usize {
+                    let at = back.min + vec2(columns_wide(x) + 30.0, PAD + 20.0 + y as f32 * (TOOL.y + GAP));
+                    let over = hand.ctx.layer_id_at(at);
+                    assert!(over.is_none_or(|l| l.order != egui::Order::Foreground), "{height}: {at:?}");
+                }
+            }
+        }
+        assert_eq!(arrange(groups(false), 200.0).1, 2, "eight tools, four high");
+    }
+
+    #[test]
+    fn every_tool_is_in_the_column_or_a_menu_once() {
+        let menus = [PLACES_MENU, SURVEY_MENU, FENCE_MENU, OVERLAY_MENU].map(|i| MENUS[i].id);
+        assert_eq!(menus, ["places menu", "survey menu", "fence menu", "overlay menu"]);
+        let menu_rows = MENUS.iter().flat_map(|m| m.rows);
+        let all: Vec<Tool> = ADD.iter().chain(menu_rows).chain(&AREAS).map(|r| r.0).collect();
+        assert_eq!(all.len(), 18);
+        assert!(all.iter().enumerate().all(|(i, t)| !all[..i].contains(t)));
+    }
+
+    /// Click the arrow of a menu.
+    fn open(hand: &mut Hand, back: Rect, menu: usize, height: f32, panel: &mut dyn FnMut(&mut Ui)) {
+        let (spots, ..) = arrange(groups(false), height);
+        let (c, y) = spots[1][menu];
+        let pos = back.min + vec2(PAD + columns_wide(c) + TOOL.x - 5.0, y + 10.0);
+        hand.frame(vec![egui::Event::PointerMoved(pos)], panel);
+        for pressed in [true, false] {
+            let (button, modifiers) = (egui::PointerButton::Primary, Modifiers::NONE);
+            hand.frame(
+                vec![egui::Event::PointerButton {
+                    pos,
+                    button,
+                    pressed,
+                    modifiers,
+                }],
+                panel,
+            );
+        }
+        hand.frame(vec![], panel);
+    }
+
+    #[test]
+    fn a_click_takes_the_tool_used_last_and_the_arrow_shows_the_others() {
+        let layer = std::cell::RefCell::new(MissionLayer::default());
+        (layer.borrow_mut().editing, layer.borrow_mut().id) = (true, 1);
+        let plan = std::cell::RefCell::new(Plan::default());
+        let room = Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 1000.0));
+        let mut hand = Hand::new(600.0, 1000.0);
+        let mut panel = |ui: &mut Ui| {
+            layer.borrow_mut().toolbar(ui, room, &mut plan.borrow_mut(), None);
+        };
+        let left = egui::PointerButton::Primary;
+        let tool = || plan.borrow().tool();
+        hand.frame(vec![], &mut panel);
+        assert!(hand.shows("Fence") && !hand.shows("Inclusion"));
+        hand.click("Fence", left, &mut panel);
+        assert_eq!(tool(), Some(Tool::PolyIn), "one click");
+        assert!(hand.shows("Inclusion") && !hand.shows("Fence"), "in hand it has its own name");
+        assert!(!layer.borrow().tools_open);
+        hand.click("Inclusion", left, &mut panel);
+        assert_eq!(tool(), None, "and it is put down");
+        open(&mut hand, room, FENCE_MENU, 1000.0, &mut panel);
+        assert!(layer.borrow().tools_open);
+        assert_eq!(tool(), None, "the arrow only opens");
+        hand.click("Exclusion", left, &mut panel);
+        assert_eq!(tool(), Some(Tool::PolyOut));
+        assert!(!layer.borrow().tools_open);
+        plan.borrow_mut().put_down();
+        hand.frame(vec![], &mut panel);
+        assert!(hand.shows("Fence") && !hand.shows("Exclusion"));
+        hand.click("Fence", left, &mut panel);
+        assert_eq!(tool(), Some(Tool::PolyOut), "it stays the button's");
+        hand.click("Exclusion", egui::PointerButton::Secondary, &mut panel);
+        assert!(layer.borrow().tools_open && hand.shows("Inclusion"), "a right-click opens it too");
     }
 
     #[test]

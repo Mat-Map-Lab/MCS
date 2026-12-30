@@ -9,7 +9,7 @@ is never sent to the vehicle, only the waypoints. It is saved in the mission and
 
 ## Line up on a runway
 
-1. Pick **RWY** in the map's tools. Click the threshold you land over, then the far end. Dashed
+1. Pick **RWY** in the map's tools (under **Places**). Click the threshold you land over, then the far end. Dashed
    lines show the approach to each end.
 2. Right-click a waypoint and choose **Hold on RWY 09/27's approach** (with your runway's name), or pick
    the runway in the **Runway** column of the table.

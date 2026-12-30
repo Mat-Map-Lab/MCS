@@ -13,7 +13,7 @@ closer or safer than home. You draw both on the **MISSION** screen, and each is 
 ## Draw a fence
 
 1. Open **MISSION**.
-2. Pick a shape from the tools on the left of the map (see the table below) and draw it.
+2. Pick a shape from the tools on the left of the map (the arrow on **Fence** shows them all, see the table below) and draw it.
 3. Open the **Fence** tab and check the summary under the table, such as
    _1 inclusion polygon, 1 exclusion polygon_.
 4. Press **⇧ Write**.
@@ -98,7 +98,7 @@ does what you expect.
 
 When a vehicle returns to launch, ArduPilot can send it to the nearest rally point instead of home.
 
-1. Pick the **Rally point** tool and click the map, or right-click and choose **Add rally point here**.
+1. Pick the **Rally point** tool (under **Places**) and click the map, or right-click and choose **Add rally point here**.
 2. Open the **Rally** tab and set **Alt** for each one. New points get the **Default Alt**.
 3. Press **⇧ Write**.
 
