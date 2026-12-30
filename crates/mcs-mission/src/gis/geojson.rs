@@ -130,10 +130,8 @@ pub(crate) fn write(plan: &PlanFile) -> (String, Vec<String>) {
     let mut features = Vec::new();
     for l in layers(plan) {
         for (_, s) in &l.shapes {
-            if let Some(geometry) = geometry(s) {
-                let properties = json!({ "name": shape_name(s), "layer": l.name });
-                features.push(json!({ "type": "Feature", "properties": properties, "geometry": geometry }).to_string());
-            }
+            let properties = json!({ "name": shape_name(s), "layer": l.name });
+            features.push(json!({ "type": "Feature", "properties": properties, "geometry": geometry(s) }).to_string());
         }
     }
     let raised = |s: &Shape| {
@@ -151,11 +149,10 @@ pub(crate) fn write(plan: &PlanFile) -> (String, Vec<String>) {
     (text, warn)
 }
 
-/// None: too few points to be one yet (3.1.4, 3.1.6).
-fn geometry(s: &Shape) -> Option<Value> {
+fn geometry(s: &Shape) -> Value {
     let place = |p: &LatLon| [mcs_geo::wrap_lon(p[1]), p[0]];
     let (kind, coordinates) = match s {
-        Shape::Polygon { outer, holes, .. } if outer.len() >= 3 => {
+        Shape::Polygon { outer, holes, .. } => {
             // "Exterior rings are counterclockwise, and holes are clockwise", closed by the first point (3.1.6).
             let ring = |r: &Vec<LatLon>, left: bool| {
                 let mut r: Vec<_> = r.iter().map(place).collect();
@@ -168,11 +165,10 @@ fn geometry(s: &Shape) -> Option<Value> {
             let holes = holes.iter().filter(|h| h.len() >= 3).map(|h| ring(h, false));
             ("Polygon", json!(std::iter::once(ring(outer, true)).chain(holes).collect::<Vec<_>>()))
         }
-        Shape::Line { points, .. } if points.len() >= 2 => ("LineString", json!(points.iter().map(place).collect::<Vec<_>>())),
+        Shape::Line { points, .. } => ("LineString", json!(points.iter().map(place).collect::<Vec<_>>())),
         Shape::Point { lat, lon, .. } => ("Point", json!(place(&[*lat, *lon]))),
-        _ => return None,
     };
-    Some(json!({ "type": kind, "coordinates": coordinates }))
+    json!({ "type": kind, "coordinates": coordinates })
 }
 
 /// Of a ring as [longitude, latitude].
@@ -234,6 +230,7 @@ mod tests {
         assert_eq!(warn.len(), 1, "{warn:?}");
         let v: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(v["features"].as_array().unwrap().len(), 2, "one isn't a line yet");
+        assert!(!crate::kml::write(&plan, "p").contains("LineString"), "nor in a .kml");
         assert_eq!(v["features"][0]["properties"], json!({ "name": "A \"1\"", "layer": "Farm" }));
         assert_eq!(v["features"][0]["geometry"]["coordinates"][0][0], json!([179.0, 1.0]));
         for f in 0..2 {

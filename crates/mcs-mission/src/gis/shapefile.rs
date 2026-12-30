@@ -25,6 +25,10 @@ pub(super) fn parse(shp: &[u8], beside: &Beside) -> Result<Vec<Shape>, String> {
         records.push(of);
         at = start + of.len();
     }
+    // How long the file says it is, in the same words (byte 24, page 4): one cut short between two records.
+    if at < big(shp, 24).and_then(|w| usize::try_from(w).ok()).unwrap_or(0).saturating_mul(2) {
+        return Err("this shapefile is damaged or cut short".into());
+    }
     // One with no shape has a name too.
     let names = beside.dbf.as_ref().map(|d| dbf::names(d, records.len())).unwrap_or_default();
     let mut names = names.iter().map(String::as_str).chain(std::iter::repeat(""));
@@ -65,14 +69,17 @@ fn number(b: &[u8], at: usize) -> Option<f64> {
     b.get(at..)?.first_chunk().map(|c| f64::from_le_bytes(*c))
 }
 
+/// As they are in the file, y before x.
+type Raw = Vec<[f64; 2]>;
+
+fn placed(system: System, raw: &Raw) -> Result<Vec<LatLon>, String> {
+    raw.iter().map(|[y, x]| system.place(*x, *y)).collect()
+}
+
 /// `n` points from there: x and y, 16 bytes each.
-fn points(b: &[u8], system: System, at: usize, n: usize) -> Option<Result<Vec<LatLon>, String>> {
+fn points(b: &[u8], at: usize, n: usize) -> Option<Raw> {
     let all = b.get(at..at.checked_add(n.checked_mul(16)?)?)?;
-    all.as_chunks::<16>()
-        .0
-        .iter()
-        .map(|p| Some(system.place(number(p, 0)?, number(p, 8)?)))
-        .collect()
+    all.as_chunks::<16>().0.iter().map(|p| Some([number(p, 8)?, number(p, 0)?])).collect()
 }
 
 /// One record's contents. The kinds with heights (Z) and measures (M) have the same fields first,
@@ -81,17 +88,23 @@ fn shape(b: &[u8], system: System, name: &str, out: &mut Vec<Shape>) -> Result<(
     let damaged = || "this shapefile is damaged or cut short".to_string();
     match little(b, 0).ok_or_else(damaged)? {
         0 => {}
-        1 | 11 | 21 => out.extend(points(b, system, 4, 1).ok_or_else(damaged)??.into_iter().map(|p| point(name, p))),
-        8 | 18 | 28 => {
-            let n = count(b, 36).ok_or_else(damaged)?;
-            out.extend(points(b, system, 40, n).ok_or_else(damaged)??.into_iter().map(|p| point(name, p)));
+        kind @ (1 | 11 | 21 | 8 | 18 | 28) => {
+            let (at, n) = if matches!(kind, 1 | 11 | 21) { (4, Some(1)) } else { (40, count(b, 36)) };
+            let raw = n.and_then(|n| points(b, at, n)).ok_or_else(damaged)?;
+            out.extend(placed(system, &raw)?.into_iter().map(|p| point(name, p)));
         }
         kind @ (3 | 13 | 23 | 5 | 15 | 25) => {
-            let parts = parts(b, system).ok_or_else(damaged)??;
+            let parts = parts(b).ok_or_else(damaged)?;
             if matches!(kind, 3 | 13 | 23) {
-                out.extend(parts.into_iter().filter_map(|p| line(name, p)));
+                for p in &parts {
+                    out.extend(line(name, placed(system, p)?));
+                }
             } else {
-                polygons(name, parts, out);
+                // Before they are placed: a ring across the 180th meridian isn't in one piece in degrees.
+                for (outer, holes) in polygons(parts) {
+                    let holes = holes.iter().map(|h| placed(system, h)).collect::<Result<_, _>>()?;
+                    out.push(polygon(name, placed(system, &outer)?, holes));
+                }
             }
         }
         _ => return Err("this shapefile has 3D surfaces (MultiPatch), which can't be flown over as an area".into()),
@@ -101,59 +114,70 @@ fn shape(b: &[u8], system: System, name: &str, out: &mut Vec<Shape>) -> Result<(
 
 /// The parts of a PolyLine or Polygon (tables 6 and 7): how many, how many points in all, where each
 /// begins in them, the points.
-fn parts(b: &[u8], system: System) -> Option<Result<Vec<Vec<LatLon>>, String>> {
+fn parts(b: &[u8]) -> Option<Vec<Raw>> {
     let (parts, n) = (count(b, 36)?, count(b, 40)?);
     // Not more than there is room for, before anything is made of that size.
     let first = 44usize.checked_add(parts.checked_mul(4)?)?;
     b.get(44..first)?;
-    let all = match points(b, system, first, n)? {
-        Ok(all) => all,
-        Err(e) => return Some(Err(e)),
-    };
+    let all = points(b, first, n)?;
     let start = |i: usize| if i == parts { Some(n) } else { count(b, 44 + 4 * i) };
     let part = |i: usize| all.get(start(i)?..start(i + 1)?).map(<[_]>::to_vec);
-    (0..parts).map(part).collect::<Option<Vec<_>>>().map(Ok)
+    (0..parts).map(part).collect()
 }
 
 /// Twice a ring's area: positive counterclockwise.
-fn turn(ring: &[LatLon]) -> f64 {
-    let Some(&[lat0, lon0]) = ring.first() else { return 0.0 };
+fn turn(ring: &[[f64; 2]]) -> f64 {
+    let Some(&[y0, x0]) = ring.first() else { return 0.0 };
     let next = ring.iter().cycle().skip(1);
-    ring.iter()
-        .zip(next)
-        .map(|(a, b)| (a[1] - lon0) * (b[0] - lat0) - (b[1] - lon0) * (a[0] - lat0))
-        .sum()
+    ring.iter().zip(next).map(|(a, b)| (a[1] - x0) * (b[0] - y0) - (b[1] - x0) * (a[0] - y0)).sum()
 }
 
-fn inside(ring: &[LatLon], [lat, lon]: LatLon) -> bool {
-    let sides = ring.iter().zip(ring.iter().cycle().skip(1));
-    let crossed = sides.filter(|(a, b)| (a[0] > lat) != (b[0] > lat) && lon < (b[1] - a[1]) * (lat - a[0]) / (b[0] - a[0]) + a[1]);
-    crossed.count() % 2 == 1
+/// None: on its edge, give or take what rounding does.
+fn inside(ring: &[[f64; 2]], [y, x]: [f64; 2]) -> Option<bool> {
+    let mut inside = false;
+    for (a, b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+        let (d, p) = ([b[0] - a[0], b[1] - a[1]], [y - a[0], x - a[1]]);
+        let len2 = d[0] * d[0] + d[1] * d[1];
+        let along = d[0] * p[0] + d[1] * p[1];
+        let off = d[1] * p[0] - d[0] * p[1];
+        if off.abs() <= 1e-9 * len2 && (-1e-9 * len2..=(1.0 + 1e-9) * len2).contains(&along) {
+            return None;
+        }
+        inside ^= (a[0] > y) != (b[0] > y) && x < d[1] * p[0] / d[0] + a[1];
+    }
+    Some(inside)
+}
+
+/// Whether a hole is in a ring. It may touch it, at corners or along edges: those points don't say, and with
+/// every corner on the ring's edge the middles of its sides do.
+fn is_around(ring: &[[f64; 2]], hole: &[[f64; 2]]) -> bool {
+    let sides = hole.iter().zip(hole.iter().cycle().skip(1));
+    let middles = sides.map(|(a, b)| [f64::midpoint(a[0], b[0]), f64::midpoint(a[1], b[1])]);
+    let said: Vec<bool> = hole.iter().copied().chain(middles).filter_map(|p| inside(ring, p)).collect();
+    2 * said.iter().filter(|i| **i).count() > said.len()
 }
 
 /// Outer rings run clockwise, holes counterclockwise, in any order (pages 8 and 9): each hole goes
 /// with the ring around it.
-fn polygons(name: &str, rings: Vec<Vec<LatLon>>, out: &mut Vec<Shape>) {
+fn polygons(rings: Vec<Raw>) -> Vec<(Raw, Vec<Raw>)> {
     let rings: Vec<_> = rings.into_iter().filter_map(open).collect();
     let (mut outer, mut holes): (Vec<_>, Vec<_>) = rings.into_iter().partition(|r| turn(r) <= 0.0);
     if outer.is_empty() {
         // Written the wrong way round, as some programs do.
         std::mem::swap(&mut outer, &mut holes);
     }
-    let mut found: Vec<(Vec<LatLon>, Vec<Vec<LatLon>>)> = outer.into_iter().map(|r| (r, Vec::new())).collect();
+    let mut found: Vec<(Raw, Vec<Raw>)> = outer.into_iter().map(|r| (r, Vec::new())).collect();
     for h in holes {
-        // A hole may touch the ring around it at corners: most of its corners are inside. Of rings in
-        // rings, the smallest.
-        let around = |ring: &[LatLon]| 2 * h.iter().filter(|p| inside(ring, **p)).count() > h.len();
+        // Of rings in rings, the smallest.
         let ring = found
             .iter_mut()
-            .filter(|f| around(&f.0))
+            .filter(|f| is_around(&f.0, &h))
             .min_by(|a, b| turn(&a.0).abs().total_cmp(&turn(&b.0).abs()));
         if let Some(f) = ring {
             f.1.push(h);
         }
     }
-    out.extend(found.into_iter().map(|(r, holes)| polygon(name, r, holes)));
+    found
 }
 
 #[cfg(test)]
@@ -179,6 +203,8 @@ mod tests {
             f.extend((r.len() as i32 / 2).to_be_bytes());
             f.extend(r);
         }
+        let words = f.len() as i32 / 2;
+        f[24..28].copy_from_slice(&words.to_be_bytes());
         f
     }
 
@@ -236,6 +262,33 @@ mod tests {
     }
 
     #[test]
+    fn holes_stay_where_they_touch_and_across_the_180th_meridian() {
+        let holes = |f: &[u8], text: &str| -> Vec<usize> {
+            let s = parse(f, &prj(text)).unwrap();
+            s.iter().map(|s| if let Shape::Polygon { holes, .. } = s { holes.len() } else { 9 }).collect()
+        };
+        // Every corner of the hole on the edge of its square, and of the square beside it only one.
+        let square = |x: f64| [(x, 0.0), (x, 5.0), (x, 10.0), (x + 5.0, 10.0), (x + 10.0, 10.0), (x + 10.0, 0.0), (x, 0.0)];
+        let diamond = [(5.0, 0.0), (10.0, 5.0), (5.0, 10.0), (0.0, 5.0), (5.0, 0.0)];
+        assert_eq!(holes(&file(&[of_parts(5, &[&square(10.0), &square(0.0), &diamond])]), WGS84), [0, 1]);
+
+        // Zone 60 ends at 180°, 834 km east at the equator.
+        let block = |x: f64, y: f64, w: f64, h: f64| [(x, y), (x, y + h), (x + w, y + h), (x + w, y), (x, y)];
+        let mut hole = block(833_100.0, 1500.0, 400.0, 500.0);
+        hole.reverse();
+        let zone_60 = format!(
+            r#"PROJCS["WGS_1984_UTM_Zone_60N",{WGS84},PROJECTION["Transverse_Mercator"],PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",0.0],
+            PARAMETER["Central_Meridian",177.0],PARAMETER["Scale_Factor",0.9996],PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]"#
+        );
+        let f = file(&[of_parts(5, &[&block(833_000.0, 1000.0, 2000.0, 2000.0), &hole])]);
+        assert_eq!(holes(&f, &zone_60), [1]);
+        let Shape::Polygon { outer, .. } = &parse(&f, &prj(&zone_60)).unwrap()[0] else {
+            panic!()
+        };
+        assert!(outer[0][1] > 179.0 && outer[2][1] < -179.0, "{outer:?}");
+    }
+
+    #[test]
     fn only_wgs_84_is_taken() {
         let f = file(&[of_parts(5, &[&OUTER])]);
         assert!(parse(&f, &Beside::default()).unwrap_err().contains(".prj"));
@@ -276,9 +329,9 @@ mod tests {
 
     #[test]
     fn damaged_files_are_errors_not_panics() {
-        let f = file(&[of_parts(5, &[&OUTER, &HOLE])]);
+        let f = file(&[of_parts(5, &[&OUTER, &HOLE]), of_parts(3, &[&FAR])]);
         assert!(parse(b"PK", &prj(WGS84)).is_err());
-        for cut in HEADER + RECORD..f.len() {
+        for cut in HEADER..f.len() {
             assert!(parse(&f[..cut], &prj(WGS84)).is_err(), "{cut}");
         }
         // Any one number replaced by a huge or negative one.

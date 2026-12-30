@@ -49,12 +49,15 @@ fn read(dbf: &[u8], records: usize) -> Option<Vec<String>> {
 fn text(bytes: &[u8], ansi: bool) -> String {
     let end = bytes.iter().position(|b| *b == 0).unwrap_or(bytes.len());
     let bytes = bytes.get(..end).unwrap_or_default();
+    // In 1252, but for 0x80 to 0x9F, a byte is the letter's number.
+    let ansi = ansi && !bytes.iter().any(|b| (0x80..0xA0).contains(b));
     let read = match std::str::from_utf8(bytes) {
         Ok(s) => s.to_string(),
-        // The field ended inside a letter.
-        Err(e) if e.error_len().is_none() && e.valid_up_to() > 0 => String::from_utf8_lossy(bytes.get(..e.valid_up_to()).unwrap_or_default()).into(),
-        // In 1252, but for 0x80 to 0x9F, a byte is the letter's number.
-        Err(_) if ansi && !bytes.iter().any(|b| (0x80..0xA0).contains(b)) => bytes.iter().map(|b| char::from(*b)).collect(),
+        // The field ended inside a letter: of UTF-8, unless the file says 1252 and no other letter is of UTF-8.
+        Err(e) if e.error_len().is_none() && e.valid_up_to() > 0 && !(ansi && bytes.iter().take(e.valid_up_to()).all(u8::is_ascii)) => {
+            String::from_utf8_lossy(bytes.get(..e.valid_up_to()).unwrap_or_default()).into()
+        }
+        Err(_) if ansi => bytes.iter().map(|b| char::from(*b)).collect(),
         Err(_) => String::new(),
     };
     read.trim().to_string()
@@ -108,7 +111,11 @@ pub(super) mod tests {
         let mut t = table(&[("NAME", 6)], &[&[b"H\xF6he"], &["Höhe\u{fc}".as_bytes().get(..6).unwrap()]]);
         assert_eq!(names(&t, 2), ["", "Höhe"], "the second is cut inside its last letter");
         t[29] = ANSI;
-        assert_eq!(names(&t, 2)[0], "Höhe");
+        assert_eq!(names(&t, 2), ["Höhe", "Höhe"]);
+        // Its last byte could begin a letter of UTF-8.
+        let mut t = table(&[("NAME", 7)], &[&[b"Field \xC5"]]);
+        t[29] = ANSI;
+        assert_eq!(names(&t, 1), ["Field Å"]);
     }
 
     #[test]

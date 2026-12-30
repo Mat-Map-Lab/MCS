@@ -118,7 +118,10 @@ pub fn simplified(s: &Shape, m: f64) -> Shape {
             // An altitude that says nothing doesn't keep a corner.
             let line: Vec<_> = all.iter().map(|(p, z)| ((p[0], p[1]), if raised { *z } else { 0.0 })).collect();
             let less = if closed { douglas_peucker_ring(&line, m) } else { douglas_peucker(&line, m) };
-            *all = less.into_iter().map(|((lat, lon), z)| ([lat, lon], z)).collect();
+            // Those left, in the same order, each with the altitude it has.
+            let mut left = less.into_iter().peekable();
+            let mut kept = line.into_iter().map(|p| left.next_if_eq(&p).is_some());
+            all.retain(|_| kept.next().unwrap_or(false));
         });
     }
     out
@@ -184,7 +187,11 @@ impl Plan {
     }
 
     pub fn remove_shape(&mut self, k: ShapeKey) {
+        if self.shape_of(k).is_none() {
+            return;
+        }
         self.picked_shape = None;
+        self.shape_goes(k);
         self.edit_overlay(k.overlay, None, |o| {
             if k.shape < o.shapes.len() {
                 o.shapes.remove(k.shape);
@@ -366,6 +373,24 @@ mod tests {
         assert_eq!((p.drawing(), p.overlay(1).unwrap().shapes.len()), (None, 1));
     }
 
+    /// The next click never goes to another shape.
+    #[test]
+    fn a_shape_deleted_or_undone_while_drawing_changes_no_other() {
+        let two = |x: f64| line(&[[x, x], [x, x + 1.0]], &[], AltitudeMode::ClampToGround);
+        let mut p = Plan::default();
+        let overlay = p.add_overlay("O".into(), "o.kml".into(), vec![two(1.0), two(2.0), two(3.0)]);
+        let of = |shape| ShapeKey { overlay, shape };
+        p.draw(Drawing::Shape(of(1)));
+        p.remove_shape(of(0));
+        assert_eq!(p.drawing(), Some(Drawing::Shape(of(0))), "the same one, moved up");
+        p.undo();
+        assert_eq!((p.drawing(), p.tool()), (None, None), "it is another by its number");
+        p.draw(Drawing::Shape(of(1)));
+        p.remove_shape(of(1));
+        assert_eq!((p.drawing(), p.tool()), (None, None));
+        assert_eq!(p.overlay(overlay).unwrap().shapes, [two(1.0), two(3.0)]);
+    }
+
     #[test]
     fn a_file_opened_while_drawing_is_left_alone() {
         let one = Shape::Point {
@@ -426,6 +451,9 @@ mod tests {
         let points = [[0.0, 0.0], [0.00001, 0.001], [0.0, 0.002], [0.01, 0.002]];
         let flat = line(&points, &[0.0, 500.0, 0.0, 0.0], AltitudeMode::ClampToGround);
         assert_eq!(corners(&simplified(&flat, 2.0)), 3, "heights that say nothing don't count");
+        let few = line(&points, &[1.0, 500.0, 3.0, 4.0], AltitudeMode::ClampToGround);
+        let want = line(&[points[0], points[2], points[3]], &[1.0, 3.0, 4.0], AltitudeMode::ClampToGround);
+        assert_eq!((simplified(&few, 2.0), simplified(&few, 0.001)), (want, few), "but stay");
         let up = line(&points, &[0.0, 500.0, 0.0, 0.0], AltitudeMode::Absolute);
         assert_eq!(simplified(&up, 2.0), up);
         let mut p = Plan::default();

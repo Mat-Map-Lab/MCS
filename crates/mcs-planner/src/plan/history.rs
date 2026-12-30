@@ -57,6 +57,17 @@ impl Step {
     }
 }
 
+/// What a change that may be cancelled found, beside the mission: put back with it.
+pub(super) struct Before {
+    live: u64,
+    /// What could be done again.
+    future: Vec<Step>,
+    /// Unsaved, and each list's `dirty`. None: saved since, or changed without a step.
+    marks: Option<(bool, [bool; 3])>,
+    /// `Plan::edits` after its last change.
+    edits: u64,
+}
+
 #[derive(Default)]
 pub(super) struct History {
     past: Vec<Step>,
@@ -64,6 +75,7 @@ pub(super) struct History {
     future: Vec<Step>,
     /// The drag or typing in progress: its later changes join the first one's step.
     pub live: Option<u64>,
+    pub before: Option<Before>,
     /// Counts the steps.
     pushed: usize,
     /// Steps are being made into one: none is dropped before they are.
@@ -76,6 +88,7 @@ impl History {
         self.pushed += 1;
         self.future.clear();
         self.live = None;
+        self.before = None;
         self.trim();
     }
 
@@ -123,14 +136,41 @@ impl Plan {
         self.show_change(false);
     }
 
-    /// Take back what this drag or slider has changed, as if it never was. False: it changed nothing, or
-    /// something else was changed since.
+    /// What `live` changes from here on may be cancelled.
+    pub fn begin_live(&mut self, live: u64) {
+        self.end_live();
+        self.history.before = Some(Before {
+            live,
+            future: Vec::new(),
+            marks: Some((self.unsaved, KINDS.map(|k| self.doc(k).dirty))),
+            edits: self.edits,
+        });
+    }
+
+    /// What is changed now is in a file or on the vehicle: cancelling is a change to that.
+    pub(super) fn keep_marks(&mut self) {
+        if let Some(b) = &mut self.history.before {
+            b.marks = None;
+        }
+    }
+
+    /// Take back what this drag or slider has changed, as if it never was (what could be done again and
+    /// whether it is saved: after `begin_live`). False: it changed nothing, or something else was changed since.
     pub fn cancel_live(&mut self, live: u64) -> bool {
         if self.history.live != Some(live) {
             return false;
         }
+        let before = self.history.before.take().filter(|b| b.live == live);
+        let edits = self.edits;
         self.undo();
         self.history.future.pop();
+        if let Some(b) = before {
+            self.history.future = b.future;
+            if let Some((unsaved, dirty)) = b.marks.filter(|_| b.edits == edits) {
+                self.unsaved = unsaved;
+                KINDS.into_iter().zip(dirty).for_each(|(k, d)| self.doc_mut(k).dirty = d);
+            }
+        }
         true
     }
 
@@ -171,7 +211,13 @@ impl Plan {
         if let Some(o) = &mut s.overlays {
             // The one selected may be another by its number.
             let of = |all: &[MapOverlay], id| all.iter().find(|o| o.id == id).map(|o| o.shapes.len());
-            self.picked_shape = self.picked_shape.filter(|k| of(&self.overlays, k.overlay) == of(o, k.overlay));
+            let same = |k: &ShapeKey| of(&self.overlays, k.overlay) == of(o, k.overlay);
+            self.picked_shape = self.picked_shape.filter(same);
+            if let Some(Drawing::Shape(k)) = self.drawing()
+                && !same(&k)
+            {
+                self.forget_drawing();
+            }
             std::mem::swap(&mut self.overlays, o);
             self.overlays_changed += 1;
         }
@@ -210,6 +256,13 @@ impl Plan {
             None
         };
         let joins = first.is_some();
+        let mut before = self.history.before.take().filter(|b| live == Some(b.live));
+        if let Some(b) = &mut before {
+            b.marks = b.marks.filter(|_| b.edits == self.edits);
+            if !joins {
+                b.future = std::mem::take(&mut self.history.future);
+            }
+        }
         let mut step = match first {
             Some(s) => s.with(was),
             None => was,
@@ -223,6 +276,7 @@ impl Plan {
         }
         self.history.live = live;
         self.changed_file();
+        self.history.before = before.map(|b| Before { edits: self.edits, ..b });
     }
 
     /// The steps `f` makes, however many, as one. Whether it made any.
@@ -505,6 +559,36 @@ mod tests {
         assert_eq!(p.save_asks(), Some(SaveAsks::Replaced));
         p.start_new();
         assert_eq!(p.save_asks(), None);
+    }
+
+    /// Cancelled: not unsaved, and what was undone before can still be done again.
+    #[test]
+    fn a_cancelled_change_leaves_no_trace() {
+        let mut p = Plan::default();
+        let a = p.add_waypoint(41.0, -87.0, true);
+        p.add_waypoint(41.1, -87.0, true);
+        p.undo();
+        p.saved(p.edits(), "mine.mission".into());
+        let slide = |p: &mut Plan| [50.0, 60.0].into_iter().for_each(|z| p.update(M, a, Some(7), |it| it.z = z));
+        let was = p.rows()[0].item.z;
+        p.begin_live(7);
+        slide(&mut p);
+        assert!(p.is_unsaved() && p.doc(M).dirty && !p.can_redo());
+        assert!(p.cancel_live(7));
+        assert_eq!(
+            (p.is_unsaved(), p.doc(M).dirty, p.steps(), p.rows()[0].item.z),
+            (false, false, (vec!["Add item 1", "Add item 2"], 1), was)
+        );
+        // Saved with the change in it: without it, it isn't what the file has.
+        p.begin_live(7);
+        slide(&mut p);
+        p.saved(p.edits(), "mine.mission".into());
+        assert!(p.cancel_live(7) && p.is_unsaved() && p.doc(M).dirty);
+        // Something else was changed since: that stays, and nothing can be done again.
+        p.begin_live(7);
+        slide(&mut p);
+        p.update(M, a, None, |it| it.x = 41.5);
+        assert!(!p.cancel_live(7) && !p.can_redo() && p.rows()[0].item.x == 41.5);
     }
 
     #[test]

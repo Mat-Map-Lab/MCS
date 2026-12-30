@@ -4,9 +4,17 @@
 
 use std::io::Read;
 
+/// Most an entry may unpack to (our choice): a small file can hold one that would fill the memory.
+pub const MOST: usize = 512 << 20;
+
 /// The first entry whose name `want` accepts: `Ok(Some((name, contents)))`, `Ok(None)` if no
 /// entry matches, `Err` if the zip is damaged or the entry uses another compression method.
 pub fn read_entry(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Option<(String, Vec<u8>)>, String> {
+    read_entry_within(zip, MOST, want)
+}
+
+/// The same; `Err` too if it unpacks to more than `most` bytes.
+pub fn read_entry_within(zip: &[u8], most: usize, want: impl Fn(&str) -> bool) -> Result<Option<(String, Vec<u8>)>, String> {
     let bad = || "damaged zip file".to_string();
     let u16_at = |o: usize| {
         zip.get(o..)
@@ -47,9 +55,13 @@ pub fn read_entry(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Option<(Str
         match method {
             0 => out.extend_from_slice(data),
             8 => {
-                flate2::read::DeflateDecoder::new(data).read_to_end(&mut out).map_err(|e| e.to_string())?;
+                let mut unpacked = flate2::read::DeflateDecoder::new(data).take(most as u64 + 1);
+                unpacked.read_to_end(&mut out).map_err(|e| e.to_string())?;
             }
             m => return Err(format!("unsupported zip compression method ({m})")),
+        }
+        if out.len() > most {
+            return Err(format!("{name} in this zip file is too large"));
         }
         return Ok(Some((name, out)));
     }
@@ -105,5 +117,7 @@ mod tests {
         assert_eq!(data, b"hello terrain");
         assert!(super::read_entry(&zip, |n| n.ends_with(".kml")).unwrap().is_none());
         assert!(super::read_entry(b"not a zip", |_| true).is_err());
+        assert!(super::read_entry_within(&zip, 13, |_| true).is_ok());
+        assert!(super::read_entry_within(&zip, 12, |_| true).unwrap_err().contains("too large"));
     }
 }

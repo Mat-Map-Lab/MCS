@@ -68,8 +68,11 @@ impl Of {
     fn put(&self, plan: &mut Plan, t: Target, live: u64) {
         match (self.clone(), t) {
             (Self::Shape(s), Target::Shape(k)) => _ = plan.edit_shape(k, Some(live), |x| *x = s),
-            // Only the corners: its settings may have been changed meanwhile.
-            (Self::Survey(v), Target::Survey(id)) => plan.edit_survey(id, Some(live), |x| (x.area, x.line) = (v.area, v.line)),
+            // Only the corners: its settings, a line's width too, may have been changed meanwhile.
+            (Self::Survey(v), Target::Survey(id)) => plan.edit_survey(id, Some(live), |x| match v.line {
+                Some(l) => _ = survey_rows::set_line(x, |own| own.points = l.points),
+                None => x.area = v.area,
+            }),
             _ => {}
         }
     }
@@ -101,9 +104,9 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, target: Target, least: usize) {
             && let Some(was) = Of::get(plan, target)
         {
             plan.finish_drawing();
-            plan.end_live();
             // One step of its own each time.
             let live = id.with(ui.input(|i| i.time.to_bits())).value();
+            plan.begin_live(live);
             let now = was.within(FIRST);
             now.put(plan, target, live);
             let open = Open {
@@ -144,12 +147,17 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, target: Target, least: usize) {
                 tr!("{from} → {to} corners", from, to)
             });
             if ui.button(tr!("Done")).clicked() {
+                // Back at what it was: no step for that.
+                if open.now == open.was {
+                    plan.cancel_live(open.live);
+                }
                 plan.end_live();
                 close = true;
             }
             if ui.button(tr!("Cancel")).clicked() {
+                plan.cancel_live(open.live);
                 // Something else was a step since: this is one more.
-                if open.now != open.was && !plan.cancel_live(open.live) {
+                if !open.was.same(plan, target) {
                     open.was.put(plan, target, open.live);
                 }
                 plan.end_live();
@@ -203,6 +211,46 @@ mod tests {
         h.idle(draw);
         assert!(h.shows("Simplify…") && !h.shows("Cancel"));
         assert_eq!(h.plan.shape_of(k), Some(&line));
+    }
+
+    /// What the slider and Cancel put back is the points: a width changed meanwhile stays.
+    #[test]
+    fn a_survey_line_comes_back_whole() {
+        let mut plan = Plan::default();
+        let points = [[41.0, -87.0], [41.00001, -86.995], [41.0, -86.99], [41.002, -86.985], [41.0, -86.98]];
+        plan.edit_surveys(None, |all| {
+            let mut v = survey_rows::new_survey(all, points.to_vec(), 100.0, 3);
+            v.line = Some(mcs_mission::missionfile::SurveyLine {
+                points: points.to_vec(),
+                width: 50.0,
+            });
+            all.push(v);
+        });
+        let id = plan.surveys()[0].id;
+        let mut h = Hand::new(plan);
+        let draw = &mut |u: &mut Ui, p: &mut Plan| ui(u, p, Target::Survey(id), 2);
+        let line = |h: &Hand| h.plan.survey_of(id).unwrap().line.clone().unwrap();
+        h.idle(draw);
+        h.click("Simplify…", draw);
+        assert_eq!(line(&h).points.len(), 4);
+        h.plan.edit_survey(id, None, |v| _ = survey_rows::set_line(v, |l| l.width = 80.0));
+        // The slider again.
+        let less = Of::get(&h.plan, Target::Survey(id)).unwrap().within(1000.0);
+        less.put(&mut h.plan, Target::Survey(id), 1);
+        assert_eq!((line(&h).points.len(), line(&h).width), (2, 80.0));
+        Of::Survey(Box::new(Survey {
+            line: Some(mcs_mission::missionfile::SurveyLine {
+                points: points.to_vec(),
+                width: 50.0,
+            }),
+            ..h.plan.survey_of(id).unwrap().clone()
+        }))
+        .put(&mut h.plan, Target::Survey(id), 1);
+        let v = h.plan.survey_of(id).unwrap();
+        assert_eq!((line(&h).points, line(&h).width), (points.to_vec(), 80.0));
+        let mut same = v.clone();
+        survey_rows::set_line(&mut same, |_| {});
+        assert_eq!(v.area, same.area, "its area is as wide as it is");
     }
 
     #[test]

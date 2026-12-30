@@ -172,7 +172,7 @@ fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile
     let at = |e: String| Fail(format!("{}: {e}", path.display()), 1);
     let looks_kml = bytes.starts_with(b"PK\x03\x04") || String::from_utf8_lossy(bytes.get(..64).unwrap_or(&bytes)).trim_start().starts_with('<');
     let format = from
-        .or_else(|| Format::of(path).filter(|f| f.has_shapes()))
+        .or_else(|| Format::of_file(path, &bytes).filter(|f| f.has_shapes()))
         .or(looks_kml.then_some(Format::Kml));
     if let Some(format) = format.filter(|f| f.has_shapes()) {
         let beside = gis::Beside::read(|ending| std::fs::read(path.with_extension(ending)).ok());

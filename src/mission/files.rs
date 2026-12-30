@@ -62,13 +62,21 @@ pub fn read_mission(path: &Path) -> Result<(PlanFile, Unknown), String> {
 
 /// Any file with parts of a mission, to import.
 pub fn read_parts(path: &Path) -> Result<Contents, String> {
-    if let Some(format) = Format::of(path).filter(|f| f.has_shapes()) {
+    if Format::of(path).is_some_and(Format::has_shapes) {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+        // A .json can be a mission.
+        let Some(format) = Format::of_file(path, &bytes).filter(|f| f.has_shapes()) else {
+            return parts(read(path)?);
+        };
         let beside = gis::Beside::read(|ending| std::fs::read(path.with_extension(ending)).ok());
         return gis::read(format, &bytes, &beside).map(Contents::Shapes);
     }
+    parts(read(path)?)
+}
+
+fn parts(file: LoadedFile) -> Result<Contents, String> {
     let mut left_out = Unknown::default();
-    let (file, warnings) = match read(path)? {
+    let (file, warnings) = match file {
         LoadedFile::Plan { plan, unknown } => {
             left_out = unknown;
             (plan, Vec::new())

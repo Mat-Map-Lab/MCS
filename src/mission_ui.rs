@@ -288,7 +288,11 @@ fn start_asking(
 }
 
 const PLAN_FILES: [&str; 6] = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
-const SHAPE_FILES: [&str; 7] = ["kml", "kmz", "gpx", "geojson", "json", "shp", "zip"];
+#[cfg(not(target_arch = "wasm32"))]
+const SHAPE_FILES: &[&str] = &["kml", "kmz", "gpx", "geojson", "json", "shp", "zip"];
+/// A browser gives only the file picked, and a .shp needs the .prj beside it: only in a .zip.
+#[cfg(target_arch = "wasm32")]
+const SHAPE_FILES: &[&str] = &["kml", "kmz", "gpx", "geojson", "json", "zip"];
 const LOG_FILES: [&str; 3] = ["bin", "log", "tlog"];
 
 fn open_dialog() -> Ask {
@@ -296,9 +300,9 @@ fn open_dialog() -> Ask {
         .set_title(unmarked(tr!("Import into mission")))
         .add_filter(
             unmarked(tr!("Missions, waypoint files, areas and flight logs")),
-            &[&PLAN_FILES[..], &SHAPE_FILES, &LOG_FILES].concat(),
+            &[&PLAN_FILES[..], SHAPE_FILES, &LOG_FILES].concat(),
         )
-        .add_filter(unmarked(tr!("Areas and lines (KML, GPX, GeoJSON, shapefile)")), &SHAPE_FILES)
+        .add_filter(unmarked(tr!("Areas and lines (KML, GPX, GeoJSON, shapefile)")), SHAPE_FILES)
         .add_filter(unmarked(tr!("MCS mission")), &["mission"])
         .add_filter(unmarked(tr!("QGroundControl plan")), &["plan"])
         .add_filter(unmarked(tr!("Waypoint files (Mission Planner)")), &PLAN_FILES[2..])

@@ -150,6 +150,25 @@ impl Plan {
         }
     }
 
+    /// The shape drawn is deleted, or can't be told from others any more: nothing is drawn, and nothing is
+    /// done to a shape.
+    pub(super) fn forget_drawing(&mut self) {
+        self.hand.drawing = None;
+        if self.hand.once {
+            self.forget_hand();
+        }
+    }
+
+    /// A shape is deleted: those after it in its overlay move up.
+    pub(super) fn shape_goes(&mut self, gone: ShapeKey) {
+        let Some(Drawing::Shape(k)) = &mut self.hand.drawing else { return };
+        if *k == gone {
+            self.forget_drawing();
+        } else if k.overlay == gone.overlay && k.shape > gone.shape {
+            k.shape -= 1;
+        }
+    }
+
     pub fn put_down(&mut self) {
         self.let_go();
         self.forget_hand();

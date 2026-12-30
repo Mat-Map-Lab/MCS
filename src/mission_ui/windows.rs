@@ -149,7 +149,7 @@ impl MissionPanel {
                     open_dialog()
                 } else {
                     let d = FileDialog::new().set_title(unmarked(tr!("Overlay from a file")));
-                    d.add_filter(unmarked(tr!("Areas and lines (KML, GPX, GeoJSON, shapefile)")), &SHAPE_FILES)
+                    d.add_filter(unmarked(tr!("Areas and lines (KML, GPX, GeoJSON, shapefile)")), SHAPE_FILES)
                         .open()
                 };
                 self.pick(dialog, "Import", ctx, |p| {

@@ -49,6 +49,27 @@ impl Format {
         })
     }
 
+    /// The same, but for a `.json` file, which can be a mission or a QGroundControl plan too: by what is in it.
+    pub fn of_file(path: &Path, bytes: &[u8]) -> Option<Format> {
+        let format = Format::of(path)?;
+        if format != Format::GeoJson {
+            return Some(format);
+        }
+        #[derive(serde::Deserialize)]
+        struct Header {
+            format: Option<String>,
+            #[serde(rename = "fileType")]
+            file_type: Option<String>,
+        }
+        let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+        Some(match serde_json::from_slice::<Header>(bytes) {
+            Ok(h) if h.format.as_deref() == Some(missionfile::FORMAT) => Format::Mission,
+            Ok(h) if h.file_type.as_deref() == Some("Plan") => Format::Qgc,
+            Err(_) if bytes.starts_with(b"QGC WPL") => Format::Waypoints(MissionKind::Mission),
+            _ => format,
+        })
+    }
+
     /// Areas, lines and points, not a plan's own parts: read with [`gis::read`].
     pub fn has_shapes(self) -> bool {
         matches!(self, Format::Kml | Format::GeoJson | Format::Shapefile | Format::Gpx)
@@ -330,6 +351,15 @@ mod tests {
         assert_eq!(Format::of(Path::new("a.rally")), Some(Format::Waypoints(MissionKind::Rally)));
         assert_eq!(Format::of(Path::new("a.json")), Some(Format::GeoJson));
         assert_eq!(Format::of(Path::new("noext")), None);
+        // A .json is what is in it.
+        let json = |text: &str| Format::of_file(Path::new("a.json"), text.as_bytes()).unwrap();
+        assert_eq!(json(&missionfile::write(&PlanFile::default(), "MCS").unwrap()), Format::Mission);
+        assert_eq!(json("\u{feff}{\"fileType\":\"Plan\",\"mission\":{}}"), Format::Qgc);
+        assert_eq!(json("QGC WPL 110\n"), Format::Waypoints(MissionKind::Mission));
+        for shapes in [r#"{"type":"Point","coordinates":[1,2]}"#, "{", r#"{"format":5}"#] {
+            assert_eq!(json(shapes), Format::GeoJson, "{shapes}");
+        }
+        assert_eq!(Format::of_file(Path::new("a.kml"), b"{\"fileType\":\"Plan\"}"), Some(Format::Kml));
     }
 
     #[test]

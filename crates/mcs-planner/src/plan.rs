@@ -687,6 +687,7 @@ impl Plan {
 
     /// Saved there as it was at `edits`.
     pub fn saved(&mut self, edits: u64, path: PathBuf) {
+        self.keep_marks();
         self.path = Some(path);
         self.partial = false;
         self.save_asks = None;
@@ -704,6 +705,7 @@ impl Plan {
 
     /// Written to the vehicle or a file of its own, unless changed since `revision`.
     pub fn mark_saved(&mut self, k: MissionKind, revision: u64) {
+        self.keep_marks();
         let d = self.doc_mut(k);
         d.dirty &= d.revision != revision;
         self.revision += 1;
@@ -886,6 +888,7 @@ impl Plan {
     pub fn end_live(&mut self) {
         self.drop_survey();
         self.history.live = None;
+        self.history.before = None;
     }
 
     // ------------------------------------------------------------ whole plans

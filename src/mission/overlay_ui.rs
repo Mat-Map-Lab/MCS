@@ -142,11 +142,14 @@ pub(super) fn ui(ui: &mut Ui, plan: &mut Plan, id: u32) {
                 .on_disabled_hover_text(tr!("It has no polygons or lines to start from"));
         });
     });
-    if !o.shapes.is_empty() {
-        list(ui, plan, &o);
-    }
+    let clicked = if o.shapes.is_empty() { None } else { list(ui, plan, &o) };
     if let Some(k) = plan.shape() {
         shape(ui, plan, k);
+    }
+    // After the one selected so far: a name being typed is that one's.
+    if let Some(k) = clicked {
+        plan.select_shape(k);
+        ui.ctx().request_repaint();
     }
     ui.add_space(4.0);
     ui.weak(tr!("Lines for reference: never sent to the vehicle"));
@@ -163,8 +166,9 @@ pub(super) fn title(s: &Shape, i: usize) -> String {
     }
 }
 
-/// Its shapes: a click selects one.
-fn list(ui: &mut Ui, plan: &mut Plan, o: &MapOverlay) {
+/// Its shapes. The one clicked, to select.
+fn list(ui: &mut Ui, plan: &Plan, o: &MapOverlay) -> Option<ShapeKey> {
+    let mut clicked = None;
     ui.add_space(6.0);
     let high = ui.spacing().interact_size.y;
     // Files have thousands: only those seen are drawn.
@@ -180,10 +184,11 @@ fn list(ui: &mut Ui, plan: &mut Plan, o: &MapOverlay) {
                 ShapeKind::Polygon => format!("{} · {}", title(s, i), tr!("{n} corner" | "{n} corners" % n)),
             };
             if ui.selectable_label(plan.shape() == Some(k), text).clicked() {
-                plan.select_shape(k);
+                clicked = Some(k);
             }
         }
     });
+    clicked
 }
 
 /// The shape selected.

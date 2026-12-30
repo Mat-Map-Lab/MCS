@@ -8,7 +8,7 @@
 //! Heights in these files are left out: neither format says what they are measured from in a way a
 //! mission could use.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::Path;
 
 use mcs_geo::{utm, wrap180};
@@ -33,8 +33,10 @@ pub struct Beside {
 }
 
 impl Beside {
-    /// `get`: the file with that ending; None: there is none.
+    /// `get`: the file with that ending; None: there is none. Asked for in small letters, then in capitals,
+    /// which are another file on Linux.
     pub fn read(get: impl Fn(&str) -> Option<Vec<u8>>) -> Self {
+        let get = |ending: &str| get(ending).or_else(|| get(&ending.to_ascii_uppercase()));
         Self {
             prj: get("prj").map(|b| String::from_utf8_lossy(&b).into_owned()),
             dbf: get("dbf"),
@@ -124,9 +126,15 @@ fn zipped(bytes: &[u8]) -> Result<Vec<Shape>, String> {
     let is = |n: &str, ending: &str| Path::new(n).extension().is_some_and(|e| e.eq_ignore_ascii_case(ending)) && !n.starts_with("__MACOSX");
     let mut shapes = Vec::new();
     let mut any = false;
+    // For all of them together.
+    let left = Cell::new(zip::MOST);
     for name in names.iter().filter(|n| is(n, "shp")) {
         any = true;
-        let of = |n: &str| zip::read_entry(bytes, |e| e == n).map(|e| e.map(|e| e.1).unwrap_or_default());
+        let of = |n: &str| {
+            let of = zip::read_entry_within(bytes, left.get(), |e| e == n)?.map(|e| e.1).unwrap_or_default();
+            left.set(left.get() - of.len());
+            Ok::<_, String>(of)
+        };
         let stem = Path::new(name).with_extension("");
         let beside = Beside::read(|ending| {
             let n = names.iter().find(|n| is(n, ending) && Path::new(n).with_extension("") == stem)?;
@@ -221,6 +229,14 @@ mod tests {
                 .contains("no shapefile")
         );
     }
+
+    #[test]
+    fn files_beside_are_found_in_capitals_too() {
+        let there = |ending: &str| ["PRJ", "dbf"].contains(&ending).then(|| ending.as_bytes().to_vec());
+        let b = Beside::read(there);
+        assert_eq!((b.prj.as_deref(), b.dbf.as_deref()), (Some("PRJ"), Some(&b"dbf"[..])));
+    }
+
     #[test]
     fn utm_lands_where_it_should() {
         // The Opera House in Sydney, and Chicago (the values `mcs_geo::utm` is tested with).

@@ -395,7 +395,17 @@ pub(crate) fn layers(plan: &crate::missionfile::PlanFile) -> Vec<Layer> {
         layer(&o.name, o.shapes.iter().map(|s| (style.clone(), s.clone())).collect())
     };
     all.extend(plan.overlays.iter().map(drawn));
+    // One with too few points isn't a shape yet: neither format takes it.
+    all.iter_mut().for_each(|l| l.shapes.retain(|s| is_whole(&s.1)));
     all
+}
+
+fn is_whole(s: &Shape) -> bool {
+    match s {
+        Shape::Polygon { outer, .. } => outer.len() >= 3,
+        Shape::Line { points, .. } => points.len() >= 2,
+        Shape::Point { .. } => true,
+    }
 }
 
 fn overlay_style(id: u32) -> String {
