@@ -689,12 +689,13 @@ impl GraphPanel {
         let [mission, _, rally] = plan.revisions();
         let of = [a.revision, mission, rally];
         let input = match &self.input {
-            Some((was, input)) if *was == of && input.family == plan.family => input.clone(),
+            Some((was, input)) if *was == of && (input.family, input.leg_path) == (plan.family, plan.leg_path()) => input.clone(),
             _ => {
                 let input = Arc::new(Input {
                     home: plan.home().cloned(),
                     rows: plan.rows().to_vec(),
                     family: plan.family,
+                    leg_path: plan.leg_path(),
                     rally: plan.doc(MissionKind::Rally).rows().to_vec(),
                     params: a.params.clone(),
                     limits: a.limits.clone(),

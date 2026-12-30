@@ -5,7 +5,7 @@ use mcs_map::antenna_los::LosStatus;
 use mcs_ui::i18n::Msg;
 use mcs_ui::{msg, tr};
 
-use super::draw::{EXPECTED, PLAN, VEHICLE};
+use super::draw::{EXPECTED, LINE_COPTER, LINE_PLANE, LINE_RHUMB, LINE_SHORTEST, PLAN, VEHICLE};
 use super::gcs_ui::los_color;
 use super::tools::{Adds, adds};
 use crate::map_ui::layers::{self, Layer, Swatch, section};
@@ -80,6 +80,18 @@ const PLUGINS: Layer = list(
     None,
     msg!("What plugins with the map permission draw (SETTINGS > Plugins)"),
 );
+/// Off until switched on. Only in 2D: seen from above, where the lines differ.
+const LEG_LINES: Layer = Layer {
+    off: true,
+    ..list(
+        "legLines",
+        msg!("Leg comparison"),
+        None,
+        msg!(
+            "How ArduPilot flies long legs: green Plane, orange Copter and Rover. Beside them, white a rhumb line (constant course) and blue the great circle (the shortest way). Where they are the same they cover each other. The numbers are how far the vehicle type planned for gets from the great circle; there are none for PX4. Calculated from ArduPilot's navigation math, without wind or turns; Copter's and Rover's as if started at the planned home."
+        ),
+    )
+};
 const EDITED: Msg = msg!("Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one");
 
 /// The layer of the list the Mission panel shows.
@@ -178,6 +190,8 @@ pub struct Drawn {
     pub expected: bool,
     /// Antenna LOS: as well.
     pub los: bool,
+    /// Long legs as ArduPilot flies them, beside the mission's line.
+    pub leg_lines: bool,
 }
 
 impl Drawn {
@@ -241,6 +255,7 @@ pub fn shown_3d(role: Role, mode: MissionKind, hidden: &[String], waypoints: boo
         waypoints,
         expected: false,
         los: false,
+        leg_lines: false,
     }
 }
 
@@ -331,6 +346,7 @@ pub fn shown(role: Role, mode: MissionKind, hidden: &[String]) -> Drawn {
             waypoints: on("waypoints"),
             expected: false,
             los: false,
+            leg_lines: false,
         };
     }
     let flight = role == Role::Flight;
@@ -350,6 +366,7 @@ pub fn shown(role: Role, mode: MissionKind, hidden: &[String]) -> Drawn {
         waypoints: true,
         expected: false,
         los: false,
+        leg_lines: LEG_LINES.shown(hidden),
     }
 }
 
@@ -398,6 +415,14 @@ pub fn ui(ui: &mut Ui, role: Role, mode: MissionKind, hidden: &mut Vec<String>) 
     }
 }
 
+pub fn leg_lines(ui: &mut Ui, hidden: &mut Vec<String>) {
+    let mut on = LEG_LINES.shown(hidden);
+    let scale = [LINE_PLANE, LINE_COPTER, LINE_RHUMB, LINE_SHORTEST];
+    if layers::switch(ui, &mut on, LEG_LINES.label.tr(), Swatch::Scale(scale), LEG_LINES.hint.tr()).changed() {
+        LEG_LINES.show(hidden, on);
+    }
+}
+
 /// Whether a 2D map shows what plugins draw.
 pub fn plugins(role: Role, hidden: &[String]) -> bool {
     match role {
@@ -421,6 +446,13 @@ mod tests {
         switch(&ON_VEHICLE[0], false, false, &mut hidden);
         switch(&OF_PLAN[2], false, false, &mut hidden);
         assert_eq!(hidden, ["prally"]);
+    }
+
+    #[test]
+    fn the_leg_comparison_starts_off() {
+        let on = |hidden: &[String]| [Role::Flight, Role::Plan, Role::Log].map(|r| shown(r, MissionKind::Mission, hidden).leg_lines);
+        assert_eq!(on(&[]), [false; 3]);
+        assert_eq!(on(&["+legLines".into()]), [true, true, false]);
     }
 
     #[test]

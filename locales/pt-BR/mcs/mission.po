@@ -655,6 +655,9 @@ msgstr "Ferramenta de home: um clique no mapa coloca ali o home da missão, no s
 msgid "Home: the vehicle's, else the mission's"
 msgstr "Home: o do veículo ou, na falta dele, o da missão"
 
+msgid "How ArduPilot flies long legs: green Plane, orange Copter and Rover. Beside them, white a rhumb line (constant course) and blue the great circle (the shortest way). Where they are the same they cover each other. The numbers are how far the vehicle type planned for gets from the great circle; there are none for PX4. Calculated from ArduPilot's navigation math, without wind or turns; Copter's and Rover's as if started at the planned home."
+msgstr "Como o ArduPilot voa trechos longos: verde Plane, laranja Copter e Rover. Ao lado deles, branco uma linha loxodrômica (rumo constante) e azul o círculo máximo (o caminho mais curto). Onde são iguais, uma cobre a outra. Os números mostram quanto o tipo de veículo do planejamento se afasta do círculo máximo; para o PX4 não há nenhum. Calculado com as fórmulas de navegação do ArduPilot, sem vento nem curvas; para Copter e Rover, como se ligados no Home planejado."
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "Com que velocidade o que se busca deriva (0 = não deriva): cada waypoint é movido para onde seu lugar no traçado estará então, desde o início da busca. Precisa da velocidade de busca"
 
@@ -783,6 +786,12 @@ msgstr "Remover os vértices dispensáveis: você escolhe quanto as linhas podem
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "Trecho"
+
+msgid "Leg comparison"
+msgstr "Comparação de trechos"
+
+msgid "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}"
+msgstr "Trecho até o item {item}, maior distância do círculo máximo: Plane {plane}, Copter e Rover {copter}, linha loxodrômica {rhumb}"
 
 msgid "Leg {legName}"
 msgstr "Trecho {legName}"

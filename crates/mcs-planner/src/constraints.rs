@@ -9,11 +9,14 @@
 //! is solved by Newton steps on its KKT system. Only the points an edit can reach through locks
 //! are solved, so an edit far from any lock is a plain move.
 
+use std::f64::consts::TAU;
+
 use mcs_mission::missionfile::LockAttr;
 
 use mcs_geo::{M_PER_DEG, wrap180};
 
-use super::geo::{EARTH_M as R, bearing_deg, distance_m};
+use super::geo::EARTH_M as R;
+use super::leg_path::LegPath;
 use crate::plan::{ABSOLUTE, RELATIVE, TERRAIN};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -28,6 +31,8 @@ pub struct SolvePoint {
     pub fixed: bool,
     /// Held on a great circle: a runway's extended centerline.
     pub line: Option<Line>,
+    /// How the leg to it is flown: its length, bearing and climb are along that.
+    pub path: LegPath,
 }
 
 /// The great circle through a point at a bearing (degrees), and the glide paths along it.
@@ -220,9 +225,70 @@ fn east_north([p1, l1, p2, l2]: [f64; 4], hess: bool) -> (Jet4, Jet4) {
     (y, x)
 }
 
-/// Initial great-circle bearing (radians, −π..π).
-fn bearing_jet(at: [f64; 4], hess: bool) -> Jet4 {
-    let (y, x) = east_north(at, hess);
+/// The same for ArduPlane's line, which is straight in that (`leg_path`): the second point's place
+/// from the first (y east, x north, radians), flat at the latitude half way.
+fn flat_east_north([p1, l1, p2, l2]: [f64; 4], hess: bool) -> (Jet4, Jet4) {
+    let (s, c) = f64::midpoint(p1, p2).sin_cos();
+    let turn = l2 - l1;
+    let l = turn - TAU * (turn / TAU).round();
+    let zero = [[0.0; 4]; 4];
+    let mut y = Jet4 {
+        v: l * c,
+        g: [-l * s / 2.0, -c, -l * s / 2.0, c],
+        h: zero,
+    };
+    let x = Jet4 {
+        v: p2 - p1,
+        g: [-1.0, 0.0, 1.0, 0.0],
+        h: zero,
+    };
+    if hess {
+        let (pp, pl) = (-l * c / 4.0, s / 2.0);
+        y.h = sym([[pp, pl, pp, -pl], [0.0, 0.0, pl, 0.0], [0.0, 0.0, pp, -pl], [0.0; 4]]);
+    }
+    (y, x)
+}
+
+/// Where a leg's second point is from its first, the way the leg goes.
+fn leg_east_north(path: LegPath, at: [f64; 4], hess: bool) -> (Jet4, Jet4) {
+    match path {
+        LegPath::GreatCircle => east_north(at, hess),
+        LegPath::ArduPlane => flat_east_north(at, hess),
+    }
+}
+
+/// A leg's length (m).
+fn length_jet(path: LegPath, at: [f64; 4], hess: bool) -> Jet4 {
+    if path == LegPath::GreatCircle {
+        return distance_jet(at, hess);
+    }
+    let (y, x) = flat_east_north(at, hess);
+    let d = x.v.hypot(y.v);
+    let mut jet = Jet4 {
+        v: R * d,
+        g: [0.0; 4],
+        h: [[0.0; 4]; 4],
+    };
+    // No slope where the points meet.
+    if d.is_nan() || d <= 1e-12 {
+        return jet;
+    }
+    let g = zip4(y.g, x.g, |yg, xg| (y.v * yg + x.v * xg) / d);
+    jet.g = g.map(|g| R * g);
+    if hess {
+        let slopes = zip4(y.g, x.g, |yg, xg| (yg, xg));
+        let slopes = zip4(g, slopes, |g, (yg, xg)| (g, yg, xg));
+        let curves = zip4(y.h, x.h, |yh, xh| zip4(yh, xh, |yh, xh| y.v * yh + x.v * xh));
+        jet.h = sym(zip4(slopes, curves, |(gi, yi, xi), row| {
+            zip4(slopes, row, |(gj, yj, xj), h| R * (yi * yj + xi * xj + h - gi * gj) / d)
+        }));
+    }
+    jet
+}
+
+/// The bearing a leg starts out at (radians, −π..π).
+fn bearing_jet(path: LegPath, at: [f64; 4], hess: bool) -> Jet4 {
+    let (y, x) = leg_east_north(path, at, hess);
     let mut jet = Jet4 {
         v: y.v.atan2(x.v),
         g: [0.0; 4],
@@ -244,10 +310,10 @@ fn bearing_jet(at: [f64; 4], hess: bool) -> Jet4 {
     jet
 }
 
-/// How far (m) the second point is to the right of the great circle leaving the first at `bearing`
+/// How far (m) the second point is to the right of the line leaving the first at `bearing`
 /// (radians). Smooth everywhere, even where the points meet (the bearing itself is not).
-fn cross_track_jet(at: [f64; 4], bearing: f64, hess: bool) -> Jet4 {
-    let (y, x) = east_north(at, hess);
+fn cross_track_jet(path: LegPath, at: [f64; 4], bearing: f64, hess: bool) -> Jet4 {
+    let (y, x) = leg_east_north(path, at, hess);
     let (s, c) = bearing.sin_cos();
     let mix = |y: f64, x: f64| R * (y * c - x * s);
     let mut jet = Jet4 {
@@ -270,15 +336,15 @@ fn angles(a: Pos, b: Pos) -> [f64; 4] {
     [a.0, a.1, b.0, b.1].map(f64::to_radians)
 }
 
-fn length(a: Pos, b: Pos) -> f64 {
-    distance_m((a.0, a.1), (b.0, b.1))
+fn length(path: LegPath, a: Pos, b: Pos) -> f64 {
+    path.length((a.0, a.1), (b.0, b.1))
 }
 
 #[derive(Clone, Copy)]
 enum Hold {
     Dist(f64),
     /// `deg`: the bearing to hold; `len`: the leg's length before the edit. A lock is solved as
-    /// "on the great circle leaving at `deg`", which stays smooth on a short leg. A `typed` one is
+    /// "on the line leaving at `deg`", which stays smooth on a short leg. A `typed` one is
     /// solved as the bearing: it starts far from its answer, and that circle also passes behind
     /// the first point, where the bearing is the opposite one.
     Bearing {
@@ -308,7 +374,7 @@ impl Line {
     }
 
     fn along(&self, p: (f64, f64)) -> f64 {
-        cross_track_jet(angles((self.lat, self.lon, 0.0), (p.0, p.1, 0.0)), self.ahead(), false).v
+        cross_track_jet(LegPath::GreatCircle, angles((self.lat, self.lon, 0.0), (p.0, p.1, 0.0)), self.ahead(), false).v
     }
 }
 
@@ -316,6 +382,8 @@ impl Line {
 struct Constraint {
     b: usize,
     hold: Hold,
+    /// How its leg is flown.
+    path: LegPath,
 }
 
 /// The miss in meters, and its derivatives in the leg's unknowns: east, north, up of its start,
@@ -348,7 +416,7 @@ impl Hold {
     /// None: the leg has no such value to hold.
     fn new(a: &SolvePoint, b: &SolvePoint, attr: LegAttr, value: Option<f64>, home_alt: Option<f64>) -> Option<Hold> {
         let (pa, pb) = ((a.lat, a.lon), (b.lat, b.lon));
-        let len = distance_m(pa, pb);
+        let len = b.path.length(pa, pb);
         if attr == LegAttr::Dist {
             return Some(Hold::Dist(value.unwrap_or(len)));
         }
@@ -357,7 +425,7 @@ impl Hold {
         }
         if attr == LegAttr::Bearing {
             return Some(Hold::Bearing {
-                deg: value.unwrap_or_else(|| bearing_deg(pa, pb)),
+                deg: value.unwrap_or_else(|| b.path.bearing(pa, pb)),
                 len,
                 typed: value.is_some(),
             });
@@ -370,12 +438,12 @@ impl Hold {
 
     /// The miss that is checked at the end, in meters. A bearing is checked as the bearing: on the
     /// circle but behind the start is the opposite one.
-    fn miss(self, a: Pos, b: Pos) -> f64 {
+    fn miss(self, path: LegPath, a: Pos, b: Pos) -> f64 {
         match self {
-            Hold::Dist(d) => length(a, b) - d,
-            Hold::Bearing { deg, len, .. } => wrap180(bearing_deg((a.0, a.1), (b.0, b.1)) - deg).to_radians() * len.max(BEARING_ARM_M),
-            Hold::Aoc { tan, off } => b.2 - a.2 + off - length(a, b) * tan,
-            Hold::Line(l) => cross_track_jet(angles(a, b), l.bearing.to_radians(), false).v,
+            Hold::Dist(d) => length(path, a, b) - d,
+            Hold::Bearing { deg, len, .. } => wrap180(path.bearing((a.0, a.1), (b.0, b.1)) - deg).to_radians() * len.max(BEARING_ARM_M),
+            Hold::Aoc { tan, off } => b.2 - a.2 + off - length(path, a, b) * tan,
+            Hold::Line(l) => cross_track_jet(LegPath::GreatCircle, angles(a, b), l.bearing.to_radians(), false).v,
             Hold::Glide { line, path, dir } => {
                 let before = dir * (path.at - line.along((b.0, b.1)));
                 b.2 - path.alt - path.tan * before.max(0.0)
@@ -393,45 +461,45 @@ impl Hold {
     }
 
     /// How far (m) the leg reaches in its direction: a bearing or climb angle needs MIN_LEG_M.
-    fn reach(self, a: Pos, b: Pos) -> Option<f64> {
+    fn reach(self, path: LegPath, a: Pos, b: Pos) -> Option<f64> {
         match self {
             Hold::Dist(_) | Hold::Line(_) | Hold::Glide { .. } => None,
             Hold::Bearing { deg, .. } => {
-                let (y, x) = east_north(angles(a, b), false);
+                let (y, x) = leg_east_north(path, angles(a, b), false);
                 let (s, c) = deg.to_radians().sin_cos();
                 Some(R * (x.v * c + y.v * s))
             }
-            Hold::Aoc { .. } => Some(length(a, b)),
+            Hold::Aoc { .. } => Some(length(path, a, b)),
         }
     }
 
     /// `cos`: cosines of the latitudes the points' east meters are measured at.
-    fn jet(self, a: Pos, b: Pos, cos: (f64, f64), hess: bool) -> Jet6 {
+    fn jet(self, path: LegPath, a: Pos, b: Pos, cos: (f64, f64), hess: bool) -> Jet6 {
         let at = angles(a, b);
         // k: factor of the angles' derivatives; dz: of the climb's.
         let (v, jet, k, dz) = match self {
             Hold::Dist(d) => {
-                let j = distance_jet(at, hess);
+                let j = length_jet(path, at, hess);
                 (j.v - d, j, 1.0, 0.0)
             }
             Hold::Bearing { deg, len, typed: true } => {
-                let j = bearing_jet(at, hess);
+                let j = bearing_jet(path, at, hess);
                 (wrap180(j.v.to_degrees() - deg).to_radians() * len, j, len, 0.0)
             }
             Hold::Bearing { deg, .. } => {
-                let j = cross_track_jet(at, deg.to_radians(), hess);
+                let j = cross_track_jet(path, at, deg.to_radians(), hess);
                 (j.v, j, 1.0, 0.0)
             }
             Hold::Aoc { tan, off } => {
-                let j = distance_jet(at, hess);
+                let j = length_jet(path, at, hess);
                 (b.2 - a.2 + off - j.v * tan, j, -tan, 1.0)
             }
             Hold::Line(l) => {
-                let j = cross_track_jet(at, l.bearing.to_radians(), hess);
+                let j = cross_track_jet(LegPath::GreatCircle, at, l.bearing.to_radians(), hess);
                 (j.v, j, 1.0, 0.0)
             }
             Hold::Glide { line, path, dir } => {
-                let j = cross_track_jet(at, line.ahead(), hess);
+                let j = cross_track_jet(LegPath::GreatCircle, at, line.ahead(), hess);
                 let before = dir * (path.at - j.v);
                 let k = if before > 0.0 { dir * path.tan } else { 0.0 };
                 (b.2 - path.alt - path.tan * before.max(0.0), j, k, 1.0)
@@ -648,9 +716,11 @@ fn try_solve(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exa
     let mut cons: Vec<Constraint> = Vec::new();
     let leg = |b: usize, attr, value| {
         let a = b.checked_sub(1)?;
+        let (a, to) = (points.get(a)?, points.get(b)?);
         Some(Constraint {
             b,
-            hold: Hold::new(points.get(a)?, points.get(b)?, attr, value, home_alt)?,
+            hold: Hold::new(a, to, attr, value, home_alt)?,
+            path: to.path,
         })
     };
     let mut typed = None;
@@ -684,7 +754,11 @@ fn try_solve(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exa
     }
     let on_line = nodes.iter().enumerate().filter(|(_, node)| !node.q.fixed);
     for (p, node, l) in on_line.filter_map(|(p, node)| Some((p, node, node.q.line?))) {
-        cons.push(Constraint { b: p, hold: Hold::Line(l) });
+        cons.push(Constraint {
+            b: p,
+            hold: Hold::Line(l),
+            path: node.q.path,
+        });
         // The path of the end it is nearer to where the edit puts it, for the whole solve: it never
         // jumps over the runway to the other one looking for an altitude.
         let to = match *edit {
@@ -697,6 +771,7 @@ fn try_solve(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exa
             cons.push(Constraint {
                 b: p,
                 hold: Hold::Glide { line: l, path, dir },
+                path: node.q.path,
             });
         }
     }
@@ -793,7 +868,7 @@ fn try_solve(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exa
         let mut worst: f64 = 0.0;
         for k in &mut cons {
             let (a, b) = k.c.ends(&nodes)?;
-            let jet = k.c.hold.jet(a, b, k.cos, k.lambda != 0.0);
+            let jet = k.c.hold.jet(k.c.path, a, b, k.cos, k.lambda != 0.0);
             *kkt.rhs.get_mut(k.row)? = if jet.v.is_finite() { -jet.v - EPS * k.lambda } else { 0.0 };
             worst = worse(worst, jet.v);
             kkt.add(k.row, k.row, -EPS)?;
@@ -843,7 +918,7 @@ fn try_solve(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exa
             let ([ae, an, _], [be, bn, _]) = (&a.u, &b.u);
             let rel = (step_of(be)? - step_of(ae)?).hypot(step_of(bn)? - step_of(an)?);
             if rel > 0.0 {
-                scale = scale.min(0.5 * length(a.at(), b.at()).max(1.0) / rel);
+                scale = scale.min(0.5 * length(b.q.path, a.at(), b.at()).max(1.0) / rel);
             }
         }
         let mut step: f64 = 0.0;
@@ -882,8 +957,8 @@ fn try_solve(points: &[SolvePoint], home_alt: Option<f64>, edit: &SolveEdit, exa
     let mut collapsed = Vec::new();
     for c in cons.iter().map(|k| &k.c) {
         let (a, b) = c.ends(&nodes)?;
-        residual = worse(residual, c.hold.miss(a, b));
-        if c.hold.reach(a, b).is_some_and(|m| m < MIN_LEG_M) {
+        residual = worse(residual, c.hold.miss(c.path, a, b));
+        if c.hold.reach(c.path, a, b).is_some_and(|m| m < MIN_LEG_M) {
             collapsed.push(c.b);
         }
     }
@@ -1044,11 +1119,11 @@ mod tests {
     }
 
     fn dist(a: &SolvePoint, b: &SolvePoint) -> f64 {
-        distance_m((a.lat, a.lon), (b.lat, b.lon))
+        mcs_geo::distance_m((a.lat, a.lon), (b.lat, b.lon))
     }
 
     fn brg(a: &SolvePoint, b: &SolvePoint) -> f64 {
-        bearing_deg((a.lat, a.lon), (b.lat, b.lon))
+        mcs_geo::bearing_deg((a.lat, a.lon), (b.lat, b.lon))
     }
 
     #[track_caller]
@@ -1058,7 +1133,32 @@ mod tests {
 
     #[track_caller]
     fn at_cursor(p: &SolvePoint, lat: f64, lon: f64) {
-        near(distance_m((p.lat, p.lon), (lat, lon)), 0.0, 0.01);
+        near(mcs_geo::distance_m((p.lat, p.lon), (lat, lon)), 0.0, 0.01);
+    }
+
+    /// Locks on a plane's long leg hold what the table shows of it: along its own line.
+    #[test]
+    fn a_planes_locks_are_along_its_line() {
+        let to = |lat, lon, locks: &[LockAttr]| SolvePoint {
+            path: LegPath::ArduPlane,
+            ..pt(lat, lon, 100.0, locks)
+        };
+        let of = |p: &[SolvePoint]| {
+            let (a, b) = ((p[0].lat, p[0].lon), (p[1].lat, p[1].lon));
+            (LegPath::ArduPlane.length(a, b), LegPath::ArduPlane.bearing(a, b))
+        };
+        let pts = [to(48.0, 2.0, &[]), to(48.5, 9.0, &[Dist, Bearing])];
+        let moved = applied(&pts, &drag(&pts, 0, 48.4, 2.3));
+        near(of(&moved).0, of(&pts).0, 0.05);
+        near(of(&moved).1, of(&pts).1, 1e-5);
+        assert!(moved[1].lon > 9.1, "it came along: {moved:?}");
+        // Typed: due east is along the parallel.
+        let pts = [to(48.0, 2.0, &[]), to(48.5, 9.0, &[])];
+        let r = type_leg(&pts, 1, LegAttr::Bearing, 90.0);
+        let turned = applied(&pts, &r);
+        assert!(r.ok);
+        near(turned[1].lat, 48.0, 1e-6);
+        near(of(&turned).0, of(&pts).0, 0.05);
     }
 
     #[test]
@@ -1170,7 +1270,7 @@ mod tests {
         let q = applied(&pts, &r);
         assert!(r.ok);
         at_cursor(&q[0], 40.002, -87.0);
-        near(distance_m((q[1].lat, q[1].lon), (40.002, -86.99)), 0.0, 0.05);
+        near(mcs_geo::distance_m((q[1].lat, q[1].lon), (40.002, -86.99)), 0.0, 0.05);
         // Typed over its own lock.
         let pts = line(2, &[(1, &[Pos, Alt])]);
         let r = solve(
@@ -1323,7 +1423,15 @@ mod tests {
 
     #[test]
     fn derivatives_match_finite_differences() {
-        let fns: [fn([f64; 4]) -> Jet4; 3] = [|v| distance_jet(v, true), |v| bearing_jet(v, true), |v| cross_track_jet(v, 0.7, true)];
+        use LegPath::{ArduPlane, GreatCircle};
+        let fns: [fn([f64; 4]) -> Jet4; 6] = [
+            |v| length_jet(GreatCircle, v, true),
+            |v| bearing_jet(GreatCircle, v, true),
+            |v| cross_track_jet(GreatCircle, v, 0.7, true),
+            |v| length_jet(ArduPlane, v, true),
+            |v| bearing_jet(ArduPlane, v, true),
+            |v| cross_track_jet(ArduPlane, v, 0.7, true),
+        ];
         for f in fns {
             for v in [
                 [0.7, -1.4, 0.72, -1.38],
@@ -1340,7 +1448,9 @@ mod tests {
                     let (p, m) = (f(p), f(m));
                     near((p.v - m.v) / (2.0 * e), jet.g[i], 1e-6 * (jet.g[i].abs() + 1.0));
                     for j in 0..4 {
-                        near((p.g[j] - m.g[j]) / (2.0 * e), jet.h[i][j], 1e-5 * (jet.h[i][j].abs() + 1.0));
+                        // Slopes are in meters per radian: their last digit is seen in so small a step.
+                        let rounding = 2.0 * jet.g[j].abs() * f64::EPSILON / e;
+                        near((p.g[j] - m.g[j]) / (2.0 * e), jet.h[i][j], 1e-5 * (jet.h[i][j].abs() + 1.0) + rounding);
                     }
                 }
             }

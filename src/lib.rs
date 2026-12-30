@@ -554,8 +554,9 @@ impl App {
         let target = self.target();
         let family = target.family();
         for p in [&mut self.plan, &mut self.on_vehicle] {
-            if p.family != family {
-                p.family = family;
+            let autopilot = target.autopilot(p.autopilot);
+            if (p.family, p.autopilot) != (family, autopilot) {
+                (p.family, p.autopilot) = (family, autopilot);
                 p.revision += 1;
             }
         }

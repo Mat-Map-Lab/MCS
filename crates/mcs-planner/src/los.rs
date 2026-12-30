@@ -21,6 +21,7 @@ use super::flown_path::{Point, known_path};
 use super::geo::{LatLon, PathPoint, distance_m, unwrap_lon, wrap_lon};
 use super::ground_check::Ground;
 use super::jumps::JumpLine;
+use super::leg_path::LegPath;
 use super::terrain_legs::LoiterPaths;
 use super::worker::Worker;
 use crate::plan::{ABSOLUTE, Item, has_position};
@@ -148,6 +149,7 @@ pub struct Mission {
     pub rows: Vec<Item>,
     pub rally: Vec<Item>,
     pub family: u8,
+    pub leg_path: LegPath,
     pub path: Vec<PathPoint>,
     pub jumps: Vec<JumpLine>,
     pub loiters: LoiterPaths,
@@ -519,7 +521,9 @@ fn check(job: Job) -> impl FnMut() -> Option<Done> + Send + 'static {
         no_criterion,
     } = job;
     let param = |n: &str| m.params.get(n).copied();
-    let known = known_path(m.home.as_ref(), &m.rows, &m.rally, m.family, &m.jumps, &m.loiters, &param, &|p| ground.at(p));
+    let known = known_path(m.home.as_ref(), &m.rows, &m.rally, m.family, m.leg_path, &m.jumps, &m.loiters, &param, &|p| {
+        ground.at(p)
+    });
     let (path, gaps) = known.map_or_else(|| without_home(&m), |p| (p, false));
     let mut check = PathCheck::new(path, gaps, antennas, radio, heights);
     move || {
@@ -1002,6 +1006,7 @@ mod tests {
             rows: vec![crate::terrain_legs::fixtures::wp(41.04, -87.0, 80.0)],
             rally: Vec::new(),
             family: 1,
+            leg_path: LegPath::ArduPlane,
             path: Vec::new(),
             jumps: Vec::new(),
             loiters: LoiterPaths::new(),

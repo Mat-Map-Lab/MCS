@@ -444,6 +444,7 @@ impl MapView {
                 self.start_switch(ui, Swatch::Blank);
                 self.expected_switch(ui, notes.no_path);
                 self.sight_switch(ui, notes);
+                crate::mission::layers::leg_lines(ui, &mut hidden);
                 super::coverage::switch(ui, &mut hidden);
             }
         }

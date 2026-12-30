@@ -17,9 +17,10 @@ use mcs_mission::mav_cmd;
 
 use super::analysis::Analysis;
 use super::fallbacks::{Lookup, slope_min};
-use super::geo::{LatLon, bearing_deg, destination, distance_m, great_circle_point};
+use super::geo::{LatLon, bearing_deg, destination, distance_m};
 use super::ground_check::GroundAt;
 use super::jumps::JumpLine;
+use super::leg_path::LegPath;
 use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::LoiterDirection;
 use super::terrain_legs::{LoiterPath, LoiterPaths, VehicleModel};
@@ -67,7 +68,7 @@ pub fn flown_path(
 ) -> Option<Vec<Piece>> {
     let param = |n: &str| a.param(n);
     let vehicle = VehicleModel { family, param: &param, rally };
-    let legs = route_legs(home, rows, &a.jumps, &a.loiters, Some(&vehicle));
+    let legs = route_legs(home, rows, &a.jumps, &a.loiters, a.leg_path, Some(&vehicle));
     let home_alt = legs.first()?.a.alt;
     let slope_min = slope_min(family, &param);
     let follows = legs.iter().any(|l| l.a.frame == TERRAIN || l.b.frame == TERRAIN);
@@ -87,13 +88,14 @@ pub fn known_path(
     rows: &[Item],
     rally: &[Item],
     family: u8,
+    path: LegPath,
     jumps: &[JumpLine],
     loiters: &LoiterPaths,
     param: Lookup,
     ground: &dyn Fn(LatLon) -> GroundAt,
 ) -> Option<Vec<(bool, Vec<Point>)>> {
     let vehicle = VehicleModel { family, param, rally };
-    let legs = route_legs(home, rows, jumps, loiters, Some(&vehicle));
+    let legs = route_legs(home, rows, jumps, loiters, path, Some(&vehicle));
     let home_alt = legs.first()?.a.alt;
     let slope_min = slope_min(family, param);
     // Not between two known ones either, where it is still loading.
@@ -165,14 +167,14 @@ fn pieces(profile: &RouteProfile, rows: &[Item], loiters: &LoiterPaths, param: L
     out
 }
 
-/// Where a point of the route really is: along its leg's great circle or round its circle, by its
+/// Where a point of the route really is: along its leg's line or round its circle, by its
 /// distance from the leg's start. Its sample is on the grid: a line through those zigzags.
 fn exact(p: &RouteProfile, q: &ProfilePoint, loiters: &LoiterPaths) -> LatLon {
     let Some(leg) = p.legs.get(q.leg) else { return q.at };
     let s = q.s - leg.s0;
     let at = match loiters.get(&leg.to).filter(|_| leg.lap) {
         Some(l) => on_circle(l, leg, s / l.circle.radius),
-        None if leg.length() > 0.0 => great_circle_point(leg.a.at, leg.b.at, (s / leg.length()).clamp(0.0, 1.0)),
+        None if leg.length() > 0.0 => leg.path.point(leg.a.at, leg.b.at, (s / leg.length()).clamp(0.0, 1.0)),
         None => leg.a.at,
     };
     if distance_m(at, q.at) > OFF_GRID_M { q.at } else { at }
@@ -232,7 +234,7 @@ mod tests {
     const FLAT: &dyn Fn(LatLon) -> f64 = &|_| 0.0;
 
     fn fly(rows: &[Item], jumps: &[JumpLine], loiters: &LoiterPaths, param: Lookup, ground: &dyn Fn(LatLon) -> f64) -> Vec<Piece> {
-        let legs = route_legs(Some(&home()), rows, jumps, loiters, None);
+        let legs = route_legs(Some(&home()), rows, jumps, loiters, LegPath::GreatCircle, None);
         let profile = route_profile(legs, Some(200.0), &|p| GroundAt::Height(ground(p)), None, &|_| None);
         pieces(&profile, rows, loiters, param)
     }
@@ -325,7 +327,20 @@ mod tests {
             wp(40.04, -87.0, 100.0),
             wp(40.05, -87.0, 100.0),
         ];
-        let line = |ground: &dyn Fn(LatLon) -> GroundAt| known_path(Some(&home()), &rows, &[], PLANE, &[], &LoiterPaths::new(), &|_| None, ground).unwrap();
+        let line = |ground: &dyn Fn(LatLon) -> GroundAt| {
+            known_path(
+                Some(&home()),
+                &rows,
+                &[],
+                PLANE,
+                LegPath::GreatCircle,
+                &[],
+                &LoiterPaths::new(),
+                &|_| None,
+                ground,
+            )
+            .unwrap()
+        };
         let of = |l: &[(bool, Vec<Point>)]| l.iter().map(|l| l.0).collect::<Vec<_>>();
         assert_eq!(of(&line(&|_| GroundAt::Height(200.0))), [true]);
         let part = line(&|p| {
@@ -338,7 +353,12 @@ mod tests {
         assert_eq!(of(&part), [true, false, true]);
         assert_eq!(part[0].1.last(), part[1].1.first());
         near(part[2].1[0].0.0, 40.03, 1e-4);
-        assert!(known_path(None, &rows, &[], PLANE, &[], &LoiterPaths::new(), &|_| None, &|_| GroundAt::Missing).is_none());
+        assert!(
+            known_path(None, &rows, &[], PLANE, LegPath::GreatCircle, &[], &LoiterPaths::new(), &|_| None, &|_| {
+                GroundAt::Missing
+            })
+            .is_none()
+        );
     }
 
     #[test]
@@ -350,7 +370,7 @@ mod tests {
         let (a, b) = (leg[0].0, leg[leg.len() - 1].0);
         for (p, _) in leg {
             let t = distance_m(a, *p) / distance_m(a, b);
-            assert!(distance_m(*p, great_circle_point(a, b, t)) < 0.1);
+            assert!(distance_m(*p, crate::geo::great_circle_point(a, b, t)) < 0.1);
         }
     }
 

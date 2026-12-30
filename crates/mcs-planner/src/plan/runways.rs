@@ -129,8 +129,8 @@ fn held_target(r: &Runway, rows: &[Item], (i, row): (usize, &Item)) -> LatLon {
 
 /// Send these rows there, each as near as the locks allow. None: they allow it nowhere. Else the
 /// state after it, and whether anything moved.
-fn send(s: &State, to: &[(Uid, LatLon)]) -> Option<(Vec<Item>, bool)> {
-    let v = solvable(s);
+fn send(s: &State, to: &[(Uid, LatLon)], path: LegPath) -> Option<(Vec<Item>, bool)> {
+    let v = solvable(s, path);
     let places = to
         .iter()
         .filter_map(|(uid, at)| Some((v.keys.iter().position(|k| *k == Some(*uid))?, at.0, at.1)))
@@ -145,7 +145,7 @@ fn send(s: &State, to: &[(Uid, LatLon)]) -> Option<(Vec<Item>, bool)> {
 
 /// Put the waypoints held on a glide path back on it, where something else moved it off them:
 /// home's altitude, their altitude frame.
-pub(super) fn settle_glide(s: &mut State) {
+pub(super) fn settle_glide(s: &mut State, path: LegPath) {
     if !s.runways.iter().any(|r| (0..2).any(|e| runway::approach(r, e).angle.is_some())) {
         return;
     }
@@ -157,7 +157,7 @@ pub(super) fn settle_glide(s: &mut State) {
     };
     let to: Vec<(Uid, LatLon)> = s.rows.iter().enumerate().filter(off).map(|(_, r)| (r.uid, r.at())).collect();
     if !to.is_empty()
-        && let Some((rows, _)) = send(s, &to)
+        && let Some((rows, _)) = send(s, &to, path)
     {
         s.rows = rows;
     }
@@ -165,13 +165,13 @@ pub(super) fn settle_glide(s: &mut State) {
 
 /// Held rows of `uids`, moved by hand with others, go back on their approaches; where the locks
 /// don't let them, they stay as they were in `before`.
-pub(super) fn settle_moved(s: &mut State, before: &[Item], uids: &BTreeSet<Uid>) {
+pub(super) fn settle_moved(s: &mut State, before: &[Item], uids: &BTreeSet<Uid>, path: LegPath) {
     let held = |r: &&Item| r.runway.is_some() && uids.contains(&r.uid);
     let to: Vec<(Uid, LatLon)> = s.rows.iter().filter(held).map(|r| (r.uid, r.at())).collect();
     if to.is_empty() {
         return;
     }
-    match send(s, &to) {
+    match send(s, &to, path) {
         Some((rows, _)) => s.rows = rows,
         None => {
             for r in s.rows.iter_mut().filter(|r| r.runway.is_some()) {
@@ -184,7 +184,7 @@ pub(super) fn settle_moved(s: &mut State, before: &[Item], uids: &BTreeSet<Uid>)
 }
 
 /// A row with a runway made a landing goes to its aim point. Whether the locks let it.
-pub(super) fn settle_landings(s: &mut State, before: &State) -> bool {
+pub(super) fn settle_landings(s: &mut State, before: &State, path: LegPath) -> bool {
     let was_land = |uid| {
         before
             .rows
@@ -205,7 +205,7 @@ pub(super) fn settle_landings(s: &mut State, before: &State) -> bool {
     if to.is_empty() {
         return true;
     }
-    let sent = send(s, &to);
+    let sent = send(s, &to, path);
     let ok = sent.is_some();
     if let Some((rows, _)) = sent {
         s.rows = rows;
@@ -322,7 +322,7 @@ impl Plan {
         if to.is_empty() {
             return Some((s.runways, s.rows, false));
         }
-        let (rows, moved) = send(&s, &to)?;
+        let (rows, moved) = send(&s, &to, self.leg_path())?;
         Some((s.runways, rows, moved))
     }
 
@@ -508,7 +508,7 @@ impl Plan {
         if let Some(r) = &runway {
             let held = s.rows.iter().enumerate().filter(|(_, row)| changed.contains(&row.uid));
             let to: Vec<(Uid, LatLon)> = held.map(|(i, row)| (row.uid, held_target(r, &s.rows, (i, row)))).collect();
-            match send(&s, &to) {
+            match send(&s, &to, self.leg_path()) {
                 Some((rows, m)) => (s.rows, moved) = (rows, m),
                 None => {
                     self.warn(REFUSED);

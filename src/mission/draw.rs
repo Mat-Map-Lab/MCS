@@ -31,6 +31,7 @@ pub use self::sight::Sight;
 use crate::camera::{TILE_PX, world};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
+use crate::map_ui::measure::distance_text;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
 use crate::mission::expected_path::{ExpectedPath, TightLoiter};
@@ -38,6 +39,8 @@ use crate::mission::flown_path::flown_path;
 use crate::mission::geo::{LatLon, along_line, bearing_deg, distance_m, great_circle_path};
 use crate::mission::ground_check::{GroundCheckResult, Level};
 use crate::mission::jumps::leg_points;
+use crate::mission::leg_lines::leg_lines;
+use crate::mission::leg_path::Autopilot;
 use crate::mission::los::Found;
 use crate::mission::radii::{LoiterDirection, RadiusKind, circle_ring};
 use crate::mission::runway;
@@ -67,6 +70,11 @@ const STALK: Color32 = rgb(0xffe14d);
 const FLOWN_OFF_M: f64 = 0.2;
 /// The expected path: map data, the same in every theme.
 pub const EXPECTED: Color32 = rgb(0xd933bf);
+/// The leg comparison's lines: map data as well.
+pub const LINE_PLANE: Color32 = rgb(0x7ddc3c);
+pub const LINE_COPTER: Color32 = rgb(0xff7a3c);
+pub const LINE_RHUMB: Color32 = Color32::WHITE;
+pub const LINE_SHORTEST: Color32 = rgb(0x3c8cff);
 const LOCK: Color32 = rgb(0xc084fc);
 pub(crate) const INCLUSION: Color32 = rgb(0x3ddc84);
 pub(crate) const EXCLUSION: Color32 = rgb(0xff453a);
@@ -110,6 +118,8 @@ pub struct Show {
     pub expected: bool,
     /// The path in the colors of Antenna LOS.
     pub los: bool,
+    /// Long legs as ArduPilot flies them.
+    pub leg_lines: bool,
 }
 
 impl Default for Show {
@@ -126,6 +136,7 @@ impl Default for Show {
             waypoints: true,
             expected: false,
             los: false,
+            leg_lines: false,
         }
     }
 }
@@ -139,6 +150,8 @@ enum P {
     Radii,
     Lit,
     Locked,
+    /// The leg comparison: under the mission's line.
+    LegLines,
     Path,
     Extra,
     Expected,
@@ -257,6 +270,8 @@ pub struct PlanLayer {
     distances: Vec<(At, usize, f64)>,
     /// The loiters too tight for the aircraft.
     tight: Vec<Tight>,
+    /// How far long legs get from the mission's line.
+    gaps: Vec<Tight>,
     expected_of: Option<Arc<ExpectedPath>>,
     los_of: Option<Arc<Found>>,
     marks: Vec<Mark>,
@@ -298,6 +313,7 @@ impl Default for PlanLayer {
             element_lines: Default::default(),
             distances: Vec::new(),
             tight: Vec::new(),
+            gaps: Vec::new(),
             expected_of: None,
             los_of: None,
             marks: Vec::new(),
@@ -395,6 +411,8 @@ impl PlanLayer {
         let z = of(self.curved, zoomed);
         self.part(P::Lit, key((g, &plan.lit_legs, theme.accent, theme.text_muted, z)), &now, Self::lit);
         self.part(P::Locked, key((g, z)), &now, Self::locked);
+        let dist = units.format(Quantity::Dist, 1000.0, 1);
+        self.part(P::LegLines, key((g, plan.family, plan.autopilot, dist)), &now, Self::leg_lines);
         let mut asked = self.show.los && a.los.want();
         let found = a.los.found().filter(|_| self.show.los);
         if self.los_of.as_ref().map(Arc::as_ptr) != found.map(Arc::as_ptr) {
@@ -556,7 +574,7 @@ impl PlanLayer {
             let Some(row) = end.row else { continue };
             // A loiter left on its tangent: the leg starts there, not at the center.
             let exit = start.row.and_then(|r| a.loiters.get(&r)?.tangent(end.at()));
-            let line = leg_points(exit.unwrap_or(start.at()), end.at(), a.curves.get(&row).map(Vec::as_slice));
+            let line = leg_points(exit.unwrap_or(start.at()), end.at(), a.curves.get(&row).map(Vec::as_slice), a.leg_path);
             let follows = self.three_d && item(end).is_some_and(|it| it.frame == TERRAIN);
             let leg = if follows {
                 let z = item(end).map_or(0.0, |it| it.z);
@@ -716,6 +734,63 @@ impl PlanLayer {
             .into_iter()
             .flatten()
             .collect()
+    }
+
+    /// Long legs as ArduPilot flies them, as rhumb lines and as great circles, over each other where
+    /// they are the same. The mission's own line goes on top, narrower than Plane's and the great
+    /// circle, which it is one of.
+    fn leg_lines(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        /// Less apart than this isn't worth a number.
+        const TOLD_M: f64 = 1.0;
+        self.gaps.clear();
+        if !self.show.leg_lines || !self.show.mission || self.three_d {
+            return Vec::new();
+        }
+        let (plan, a) = (now.plan, now.a);
+        let is_plane = plan.family == mcs_mission::mission_commands::PLANE;
+        let home = crate::mission::geo::home_set(plan.home()).map(|h| (h.x, h.y));
+        let mut pens: [Pen; 4] = Default::default();
+        for [start, end] in a.path.array_windows() {
+            // A spline is no leg of these.
+            let Some(row) = end.row.filter(|r| !a.curves.contains_key(r)) else { continue };
+            let from = start.row.and_then(|r| a.loiters.get(&r)?.tangent(end.at())).unwrap_or(start.at());
+            let Some(l) = leg_lines(home.unwrap_or(from), from, end.at()) else { continue };
+            let shortest = great_circle_path(&[from, end.at()]);
+            for (pen, line) in pens.iter_mut().zip([&shortest, &l.rhumb.points, &l.plane.points, &l.copter.points]) {
+                pen.piece(continuous(line).into_iter().map(|p| at(p, 0.0)));
+            }
+            let flown = if is_plane { &l.plane } else { &l.copter };
+            // How PX4 flies it isn't known here.
+            if flown.apart_m < TOLD_M || plan.autopilot == Some(Autopilot::Px4) {
+                continue;
+            }
+            let [plane, copter, rhumb] = [&l.plane, &l.copter, &l.rhumb].map(|x| distance_text(x.apart_m, &now.units));
+            self.gaps.push(Tight {
+                at: at(flown.at, 0.0),
+                text: distance_text(flown.apart_m, &now.units),
+                title: tr!(
+                    "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}",
+                    item = row + 1,
+                    plane,
+                    copter,
+                    rhumb
+                ),
+            });
+        }
+        let [shortest, rhumb, plane, copter] = &pens;
+        [
+            (shortest, casing(1.0), 8.0),
+            (shortest, LINE_SHORTEST, 6.5),
+            (rhumb, casing(1.0), 10.5),
+            (rhumb, LINE_RHUMB, 9.0),
+            (plane, casing(1.0), 8.0),
+            (plane, LINE_PLANE, 6.5),
+            (copter, casing(1.0), 2.5),
+            (copter, LINE_COPTER, 1.5),
+        ]
+        .into_iter()
+        .filter_map(|(pen, color, width)| track(now.gpu, color, width, &pen.points))
+        .collect()
     }
 
     /// Loiter circles: the path's line in dashes, on its dark outline. Acceptance circles:
@@ -1227,6 +1302,7 @@ impl PlanLayer {
             Hit::Label(i) => self.labels.get(i).map(|l| l.title.as_str()),
             Hit::Mark(i) => self.marks.get(i).map(|m| m.title.as_str()),
             Hit::Tight(i) => self.tight.get(i).map(|l| l.title.as_str()),
+            Hit::Gap(i) => self.gaps.get(i).map(|l| l.title.as_str()),
             Hit::Fence(i) => self.fence_pins.get(i).map(|p| p.title.as_str()),
             Hit::Survey(i) => self.survey_pins.get(i).map(|p| p.title.as_str()),
             Hit::Runway(i) => self.runway_pins.get(i).map(|p| p.title.as_str()),

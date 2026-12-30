@@ -78,7 +78,11 @@ CI and packages are worked on beside it, see "Release".
 New here, not in the React app: very quick clicks never drag the map; dragging to an edge carries on
 from the opposite one; **Globe** in Layers (off at first) shows the 2D map as a globe when zoomed out
 (`crates/ui/mcs-render/src/{globe.rs,globe.wgsl}`, `Camera::round`), with the real stars behind it (`stars.rs`). Not tried: in a browser, or with a
-real vehicle.
+real vehicle. **Leg comparison** in Layers (2D, off at first) draws long legs as ArduPilot flies them
+(`crates/mcs-planner/src/{ardupilot.rs,leg_lines.rs}`), as rhumb lines and as great circles. A Plane
+mission's own line, distances, bearings, locks, graph and checks are along ArduPlane's line
+(`leg_path.rs`), also with no vehicle connected; PX4's, Copter's, Rover's and Sub's still along the great
+circle. The lines are from ArduPilot's source, not compared with SITL.
 
 ## Review and Simulate
 

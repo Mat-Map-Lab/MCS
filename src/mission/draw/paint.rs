@@ -64,7 +64,7 @@ pub struct Mark {
     pub title: String,
 }
 
-/// A loiter tighter than the aircraft turns.
+/// A loiter tighter than the aircraft turns; or how far a leg gets from the mission's line.
 pub struct Tight {
     pub at: At,
     pub text: String,
@@ -102,6 +102,7 @@ pub enum Hit {
     Label(usize),
     Mark(usize),
     Tight(usize),
+    Gap(usize),
     Fence(usize),
     Survey(usize),
     Runway(usize),
@@ -118,6 +119,22 @@ pub struct Scratch {
 
 fn place(project: Project, p: &At) -> Option<Pos2> {
     project(p.0, f64::from(p.1)).filter(|p| p.is_finite())
+}
+
+/// Each above its place: a loiter's own marker is there.
+fn boxes(painter: &Painter, project: Project, all: &[Tight], edge: Color32, hit: fn(usize) -> Hit, hits: &mut Vec<(Rect, Hit)>) {
+    let clip = painter.clip_rect().expand(100.0);
+    for (i, l) in all.iter().enumerate() {
+        let Some(p) = place(project, &l.at).filter(|p| clip.contains(*p)) else {
+            continue;
+        };
+        let text = painter.layout_no_wrap(l.text.clone(), theme::bold(11.0), Color32::WHITE);
+        let size = text.size() + vec2(12.0, 6.0);
+        let r = Rect::from_min_size(pos2(p.x - size.x / 2.0, p.y - 15.0 - size.y), size);
+        painter.rect(r, 4.0, DARK, Stroke::new(2.0, edge), StrokeKind::Inside);
+        painter.galley(r.center() - text.size() / 2.0, text, Color32::WHITE);
+        hits.push((r, hit(i)));
+    }
 }
 
 impl PlanLayer {
@@ -206,23 +223,8 @@ impl PlanLayer {
         self.tags(painter, project, &self.runway_pins, Hit::Runway, &mut hits);
         self.labels(painter, project, &mut hits);
         self.ground_marks(painter, project, &mut hits);
-        self.too_tight(painter, project, &mut hits);
-    }
-
-    /// Each above its loiter's own marker.
-    fn too_tight(&self, painter: &Painter, project: Project, hits: &mut Vec<(Rect, Hit)>) {
-        let clip = painter.clip_rect().expand(100.0);
-        for (i, l) in self.tight.iter().enumerate() {
-            let Some(p) = place(project, &l.at).filter(|p| clip.contains(*p)) else {
-                continue;
-            };
-            let text = painter.layout_no_wrap(l.text.clone(), theme::bold(11.0), Color32::WHITE);
-            let size = text.size() + vec2(12.0, 6.0);
-            let r = Rect::from_min_size(pos2(p.x - size.x / 2.0, p.y - 15.0 - size.y), size);
-            painter.rect(r, 4.0, DARK, Stroke::new(2.0, BLOCKED), StrokeKind::Inside);
-            painter.galley(r.center() - text.size() / 2.0, text, Color32::WHITE);
-            hits.push((r, Hit::Tight(i)));
-        }
+        boxes(painter, project, &self.gaps, super::LINE_RHUMB, Hit::Gap, &mut hits);
+        boxes(painter, project, &self.tight, BLOCKED, Hit::Tight, &mut hits);
     }
 
     /// The held waypoints' distances to their runway.

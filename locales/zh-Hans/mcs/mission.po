@@ -655,6 +655,9 @@ msgstr "家工具：点击地图将任务的家设在该处的地面上"
 msgid "Home: the vehicle's, else the mission's"
 msgstr "家：载具的家，否则为任务的家"
 
+msgid "How ArduPilot flies long legs: green Plane, orange Copter and Rover. Beside them, white a rhumb line (constant course) and blue the great circle (the shortest way). Where they are the same they cover each other. The numbers are how far the vehicle type planned for gets from the great circle; there are none for PX4. Calculated from ArduPilot's navigation math, without wind or turns; Copter's and Rover's as if started at the planned home."
+msgstr "ArduPilot 飞行长航段的方式：绿色为 Plane，橙色为 Copter 和 Rover。对照：白色为恒向线（航向不变），蓝色为大圆航线（最短路径）。相同之处会互相覆盖。数字表示所规划的飞行器类型偏离大圆航线的最大距离；PX4 不显示数字。根据 ArduPilot 的导航算法计算，不含风和转弯；Copter 和 Rover 按在规划的家位置启动计算。"
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "搜索目标的漂移速度（0 = 不漂移）：从搜索开始起，每个航点都会移到届时其在图案中的位置。需要设置搜索速度"
 
@@ -783,6 +786,12 @@ msgstr "去掉可以省略的角点：由您选择线条最多可以偏移多少
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "航段"
+
+msgid "Leg comparison"
+msgstr "航段对比"
+
+msgid "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}"
+msgstr "到第 {item} 项的航段，与大圆航线的最大距离：Plane {plane}，Copter 和 Rover {copter}，恒向线 {rhumb}"
 
 msgid "Leg {legName}"
 msgstr "航段 {legName}"

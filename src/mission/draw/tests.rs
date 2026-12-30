@@ -273,6 +273,40 @@ fn the_expected_path_follows_its_switch() {
     assert_eq!(b.layer.tracks().count(), without);
 }
 
+#[test]
+fn long_legs_are_compared() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.family = mcs_mission::mission_commands::PLANE;
+    // From home a short one, then about 85 km due east.
+    list(
+        &mut plan,
+        MissionKind::Mission,
+        vec![item(16, 40.001, -87.0, 0.0), item(16, 40.001, -86.0, 0.0)],
+    );
+    let c = Camera::at(40.0, -86.5, 9.0);
+    b.frame(&plan, c, None);
+    let without = b.layer.tracks().count();
+    b.layer.show.leg_lines = true;
+    b.frame(&plan, c, None);
+    assert_eq!(b.layer.tracks().count(), without + 8);
+    let [gap] = &b.layer.gaps[..] else { panic!("one leg is long") };
+    assert_eq!(gap.text, "119 m");
+    assert!(gap.title.starts_with("Leg to item 2, ") && gap.title.contains("Plane 119 m"), "{}", gap.title);
+    // Drawn where it flies: along the parallel, not north of it as the great circle is. A PX4
+    // vehicle's line isn't known: the great circle, and ArduPilot's numbers aren't given as its.
+    // How far north of the parallel its northernmost point is, on the map (world 0..1, y down).
+    let north = |b: &Bench| world(40.001, 0.0)[1] - b.layer.path.iter().map(|p| p.0[1]).filter(|y| y.is_finite()).fold(1.0, f64::min);
+    assert!(north(&b).abs() < 1e-9, "{}", north(&b));
+    plan.autopilot = Some(Autopilot::Px4);
+    plan.revision += 1;
+    b.frame(&plan, c, None);
+    assert!(north(&b) > 1e-6 && b.layer.gaps.is_empty(), "{}", north(&b));
+    b.layer.show.leg_lines = false;
+    b.frame(&plan, c, None);
+    assert!(b.layer.gaps.is_empty() && b.layer.tracks().count() == without);
+}
+
 /// Its colors take the place of the mission's line, only while they are of the mission as it is.
 #[test]
 fn antenna_los_colors_the_path() {

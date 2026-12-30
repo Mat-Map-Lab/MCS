@@ -122,7 +122,7 @@ struct Nothing {}
 fn change(plan: &mut Plan, what: &str, f: impl Fn(&mut Plan) -> Result<Value, String>) -> Result<Value, String> {
     let mut trial = Plan::default();
     trial.restore(plan.file(), None, false);
-    trial.family = plan.family;
+    (trial.family, trial.autopilot) = (plan.family, plan.autopilot);
     f(&mut trial)?;
 
     let said = plan.said.len();

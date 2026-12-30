@@ -463,6 +463,7 @@ impl MissionLayer {
             (l.show.marks, l.show.waypoints) = (shown.marks, shown.waypoints);
             // Of the vehicle's mission, or of the plan being edited.
             l.show.expected = shown.expected && theirs != self.editing;
+            l.show.leg_lines = shown.leg_lines && theirs != self.editing;
             l.show.los = shown.los && theirs == (!self.editing && s.read[0]);
             // Changed since in this frame: with the next one, when what follows from it is known.
             if a.is_of(p) {
@@ -594,7 +595,7 @@ impl MissionLayer {
             if survey(from.hit).is_some() && survey(from.hit) == survey(to.hit) {
                 continue;
             }
-            let line = leg_points(from.at, to.at, a.curves.get(&row).map(Vec::as_slice));
+            let line = leg_points(from.at, to.at, a.curves.get(&row).map(Vec::as_slice), a.leg_path);
             let Some((middle, _)) = along_line(&line, 0.5) else { continue };
             self.plusses.push(Plus {
                 hit: Hit::Plus(row),

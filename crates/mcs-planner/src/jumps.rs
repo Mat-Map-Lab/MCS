@@ -8,7 +8,8 @@ use std::collections::HashMap;
 use mcs_mission::MissionItem;
 use mcs_mission::mission_commands::COPTER;
 
-use super::geo::{LatLon, great_circle_path, home_set, path};
+use super::geo::{LatLon, home_set, path};
+use super::leg_path::LegPath;
 use super::spline::{continuous, jump_curve};
 use super::terrain_legs::LoiterPaths;
 use crate::plan::{Item, get_field, has_position};
@@ -56,10 +57,10 @@ pub fn mission_jumps(home: Option<&MissionItem>, rows: &[Item], family: u8, firs
     rows.iter().enumerate().filter_map(line).collect()
 }
 
-/// A leg's points: along its spline curve, if it has one, else a great circle; longitudes
+/// A leg's points: along its spline curve, if it has one, else as `path` goes; longitudes
 /// continuous across the antimeridian.
-pub fn leg_points(a: LatLon, b: LatLon, curve: Option<&[LatLon]>) -> Vec<LatLon> {
-    curve.map_or_else(|| great_circle_path(&[a, b]), continuous)
+pub fn leg_points(a: LatLon, b: LatLon, curve: Option<&[LatLon]>, path: LegPath) -> Vec<LatLon> {
+    curve.map_or_else(|| path.points(a, b), continuous)
 }
 
 /// The leg back after a RETURN_TO_LAUNCH, as flown (`terrain_legs`).
@@ -132,6 +133,7 @@ pub fn extra_lines(
     flown: &HashMap<usize, Vec<LatLon>>,
     back: Option<&ReturnLeg>,
     rally_read: bool,
+    leg_path: LegPath,
 ) -> Vec<ExtraLine> {
     let path = if jumps.is_empty() { Vec::new() } else { path(home, rows) };
     let jump = |j: &JumpLine| {
@@ -143,14 +145,14 @@ pub fn extra_lines(
         let exit = j.from_row.and_then(|r| loiters.get(&r)?.exit);
         ExtraLine {
             index: j.index,
-            points: leg_points(exit.unwrap_or(j.from), j.to, curve.as_deref()),
+            points: leg_points(exit.unwrap_or(j.from), j.to, curve.as_deref(), leg_path),
             label: jump_label(j),
         }
     };
     let mut out: Vec<ExtraLine> = jumps.iter().map(jump).collect();
     out.extend(back.map(|r| ExtraLine {
         index: r.row,
-        points: leg_points(r.from, r.to, None),
+        points: leg_points(r.from, r.to, None, leg_path),
         label: return_label(r, rally_read),
     }));
     out
@@ -192,9 +194,9 @@ mod tests {
         (loiter.item.param3, loiter.item.param4) = (100.0, 1.0);
         jump.item.y = 0.0;
         let rows = [row(16, 40.0, 0.0, 0.0), loiter, jump];
-        let loiters = loiter_paths(&rows, PLANE, &mission_radii(&rows, PLANE, &|_| None));
+        let loiters = loiter_paths(&rows, PLANE, LegPath::ArduPlane, &mission_radii(&rows, PLANE, &|_| None));
         let jumps = mission_jumps(None, &rows, PLANE, 1);
-        let lines = extra_lines(None, &rows, PLANE, &loiters, &jumps, &HashMap::new(), None, true);
+        let lines = extra_lines(None, &rows, PLANE, &loiters, &jumps, &HashMap::new(), None, true, LegPath::ArduPlane);
         let from = lines[0].points[0];
         assert!((distance_m((40.02, -87.0), from) - 100.0).abs() < 0.1);
         assert!(from.1 > -87.0, "clockwise, southward: on the east side");
@@ -224,7 +226,17 @@ mod tests {
             to: (40.0, -87.0),
             rally: None,
         };
-        let lines = extra_lines(None, &rows, COPTER, &LoiterPaths::new(), &jumps, &HashMap::new(), Some(&back), false);
+        let lines = extra_lines(
+            None,
+            &rows,
+            COPTER,
+            &LoiterPaths::new(),
+            &jumps,
+            &HashMap::new(),
+            Some(&back),
+            false,
+            LegPath::GreatCircle,
+        );
         let labels: Vec<_> = lines.iter().map(|l| (l.label.text.as_str(), l.label.title.as_str())).collect();
         assert_eq!(labels[0], ("5 ↪ 2 ×1", "DO_JUMP (item 5): back to item 2, 1 time"));
         assert_eq!(labels[1], ("6 ↪ 1 ∞", "DO_JUMP (item 6): back to item 1, forever"));

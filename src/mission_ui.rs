@@ -26,6 +26,7 @@ use crate::dock::Screen;
 use crate::mission::analysis::Analysis;
 use crate::mission::files::{self, Contents, Save};
 use crate::mission::holds::{self, HomeMatch};
+use crate::mission::leg_path::Autopilot;
 use crate::mission::overlay_ui::plural;
 use crate::mission::survey_ui;
 use crate::mission::table::{FRAMES, RAW, Table};
@@ -66,6 +67,19 @@ impl Target {
             Firmware::ArduRover => Some(catalog::ROVER),
             Firmware::ArduSub => Some(catalog::SUB),
             Firmware::Px4 | Firmware::Unknown => None,
+        }
+    }
+
+    /// The flight stack it runs. No vehicle connected: `last`, the one seen before, so a lost link
+    /// doesn't change how the plan's legs go.
+    pub fn autopilot(self, last: Option<Autopilot>) -> Option<Autopilot> {
+        if self.sysid.is_none() {
+            return last;
+        }
+        match self.firmware {
+            Firmware::ArduPlane | Firmware::ArduCopter | Firmware::ArduRover | Firmware::ArduSub => Some(Autopilot::ArduPilot),
+            Firmware::Px4 => Some(Autopilot::Px4),
+            Firmware::Unknown => None,
         }
     }
 
@@ -1284,6 +1298,16 @@ mod tests {
         let t = |sysid, firmware| Target { sysid, armed: false, firmware };
         assert_eq!(t(Some(1), Firmware::ArduCopter).family(), catalog::COPTER);
         assert_eq!(t(None, Firmware::ArduCopter).family(), plan::FAMILY.get());
+    }
+
+    #[test]
+    fn the_flight_stack_stays_when_the_link_is_lost() {
+        let of = |sysid, firmware, last| Target { sysid, armed: false, firmware }.autopilot(last);
+        let (ardupilot, px4) = (Some(Autopilot::ArduPilot), Some(Autopilot::Px4));
+        assert_eq!(of(Some(1), Firmware::ArduPlane, px4), ardupilot);
+        assert_eq!(of(Some(1), Firmware::Px4, None), px4);
+        assert_eq!([None, px4].map(|last| of(None, Firmware::Unknown, last)), [None, px4]);
+        assert_eq!(of(Some(1), Firmware::Unknown, px4), None, "another vehicle, which doesn't say");
     }
 
     /// The whole panel, as used with the mouse and no vehicle.
