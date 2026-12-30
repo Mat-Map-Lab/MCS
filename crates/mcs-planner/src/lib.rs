@@ -21,6 +21,8 @@ pub mod ground_check;
 pub mod home_ground;
 pub mod jumps;
 pub mod kept;
+pub mod leg_lines;
+pub mod leg_path;
 pub mod los;
 pub mod plan;
 pub mod profile;

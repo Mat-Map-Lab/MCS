@@ -17,6 +17,7 @@ use super::fallbacks::fallback_params;
 use super::geo::{self, LatLon, PathPoint};
 use super::ground_check::{Ground, GroundCheck, GroundCheckResult, GroundMark, Length, Options, Request};
 use super::jumps::{ExtraLine, JumpLine, ReturnLeg, extra_lines, mission_jumps};
+use super::leg_path::LegPath;
 use super::los::{self, Aircraft, Ask, Los};
 use super::radii::{RadiusCircle, mission_radii};
 use super::spline::{path_curves, spline_stops};
@@ -67,6 +68,8 @@ pub struct Analysis {
     pub revision: u64,
     /// The vehicle's parameters that matter here, as far as known.
     pub params: HashMap<String, f64>,
+    /// How the vehicle planned for flies a leg.
+    pub leg_path: LegPath,
     pub path: Vec<PathPoint>,
     /// The leg to each row.
     pub legs: Vec<Option<geo::Leg>>,
@@ -103,6 +106,7 @@ impl Analysis {
             lists: [u64::MAX; 2],
             revision: 0,
             params: HashMap::new(),
+            leg_path: LegPath::default(),
             path: Vec::new(),
             legs: Vec::new(),
             circles: Vec::new(),
@@ -166,7 +170,15 @@ impl Analysis {
         let [mission, _, rallies] = plan.revisions();
         self.lists = [mission, rallies];
         let mut h = DefaultHasher::new();
-        (mission, rallies, family, v.is_some(), matches!(rally, Rally::Vehicle { read: true })).hash(&mut h);
+        (
+            mission,
+            rallies,
+            family,
+            plan.leg_path(),
+            v.is_some(),
+            matches!(rally, Rally::Vehicle { read: true }),
+        )
+            .hash(&mut h);
         for n in fallback_params(family) {
             params.get(*n).map(|p| p.to_bits()).hash(&mut h);
         }
@@ -202,6 +214,7 @@ impl Analysis {
                     home: plan.home().cloned(),
                     rows: plan.rows().to_vec(),
                     family,
+                    leg_path: plan.leg_path(),
                     rally: (rally != Rally::Vehicle { read: false }).then(|| plan.doc(MissionKind::Rally).rows().to_vec()),
                     options: Options {
                         first_seq: FIRST_SEQ,
@@ -238,6 +251,7 @@ impl Analysis {
             rows: of.rows().to_vec(),
             rally: of.doc(MissionKind::Rally).rows().to_vec(),
             family: of.family,
+            leg_path: of.leg_path(),
             path: self.path.clone(),
             jumps: self.jumps.clone(),
             loiters: self.loiters.clone(),
@@ -250,17 +264,18 @@ impl Analysis {
         let params = &self.params;
         let param = |n: &str| params.get(n).copied();
         let rally_points: &[Item] = plan.doc(MissionKind::Rally).rows();
+        self.leg_path = plan.leg_path();
         self.path = plan.path();
         self.legs = plan.legs();
         self.circles = mission_radii(rows, family, &param);
-        self.loiters = loiter_paths(rows, family, &self.circles);
+        self.loiters = loiter_paths(rows, family, self.leg_path, &self.circles);
         self.jumps = mission_jumps(home, rows, family, FIRST_SEQ);
         let vehicle = VehicleModel {
             family,
             param: &param,
             rally: rally_points,
         };
-        self.visits = flown_visits(home, rows, &self.jumps, &self.loiters, Some(&vehicle));
+        self.visits = flown_visits(home, rows, &self.jumps, &self.loiters, self.leg_path, Some(&vehicle));
         self.arcs = self.loiters.iter().filter_map(|(k, l)| Some((*k, loiter_arc(l, &self.visits)?))).collect();
         self.curves = path_curves(&self.path, rows, family == COPTER);
         self.spline_stops = spline_stops(&self.path, rows, family == COPTER);
@@ -275,7 +290,17 @@ impl Analysis {
             rally: v.rally,
         });
         let read = rally != Rally::Vehicle { read: false };
-        self.extra = extra_lines(home, rows, family, &self.loiters, &self.jumps, &flown.collect(), back.as_ref(), read);
+        self.extra = extra_lines(
+            home,
+            rows,
+            family,
+            &self.loiters,
+            &self.jumps,
+            &flown.collect(),
+            back.as_ref(),
+            read,
+            self.leg_path,
+        );
         self.limits = climb_limits(family, &param);
         let was = self.terrain_off.take().map(|t| t.text);
         if connected && matches!(family, PLANE | COPTER) && has_terrain_waypoint(rows) {
@@ -336,6 +361,45 @@ mod tests {
         assert!(why(Has(&[("LIM_PITCH_MIN", -2500.0)]), -30.0).contains("LIM_PITCH_MIN"));
         assert!(why(Has(&[("TECS_PITCH_MAX", 10.0)]), 12.0).contains("TECS_PITCH_MAX"));
         assert_eq!(why(Has(&[("PTCH_LIM_MAX_DEG", 20.0)]), 15.0), "");
+    }
+
+    /// The table, the path drawn, the graph and the ground check are of the line the firmware flies,
+    /// worked out again when another firmware is seen.
+    #[test]
+    fn a_long_leg_is_the_firmwares_line_everywhere() {
+        let wake = Wake::default();
+        let lengths = Lengths {
+            distance: Arc::new(|m| format!("{m} m")),
+            altitude: Arc::new(|m| format!("{m} m")),
+        };
+        let mut plan = Plan::default();
+        plan.family = PLANE;
+        plan.set_home(60.0, 0.0, Some(0.0), None);
+        let to = MissionItem {
+            command: mav_cmd::NAV_WAYPOINT,
+            frame: RELATIVE,
+            z: 100.0,
+            ..MissionItem::home(60.0, 20.0, 0.0)
+        };
+        plan.insert_all(MissionKind::Mission, 0, vec![to]);
+        let mut a = Analysis::new(Arc::new(Flat), &wake);
+        let mut of = |plan: &Plan| {
+            a.update(plan, None, Rally::Plan, &lengths, &wake);
+            let checked = a.visits[0].samples();
+            let leg = a.legs[0].unwrap();
+            assert!((checked.last().unwrap().s - leg.dist).abs() < 1e-6);
+            let farthest = checked.iter().map(|s| s.at.0).fold(0.0, f64::max);
+            (leg.dist, leg.bearing, farthest)
+        };
+        let (dist, bearing, north) = of(&plan);
+        assert!(
+            (dist / (20.0 * mcs_geo::M_PER_DEG * 0.5) - 1.0).abs() < 1e-9 && (bearing - 90.0).abs() < 1e-9,
+            "{dist} {bearing}"
+        );
+        assert!((north - 60.0).abs() < 1e-3, "along the parallel: {north}");
+        plan.autopilot = Some(crate::leg_path::Autopilot::Px4);
+        let (shorter, bearing, north) = of(&plan);
+        assert!(shorter < dist - 1000.0 && bearing < 82.0 && north > 60.3, "{shorter} {bearing} {north}");
     }
 
     /// A plane's 20 m descent and its return, asked for under the names of either firmware: the

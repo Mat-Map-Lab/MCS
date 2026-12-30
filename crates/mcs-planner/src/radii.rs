@@ -10,7 +10,8 @@ use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{PLANE, ROVER};
 
 use super::fallbacks::{Lookup, assumed_param, loiter_radius_flown, param_radius, radius_ignored};
-use super::geo::{LatLon, bearing_deg, destination, distance_m, unwrap_lon};
+use super::geo::{LatLon, destination, unwrap_lon};
+use super::leg_path::LegPath;
 use crate::plan::{Item, get_field, has_position};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -140,8 +141,8 @@ const ON_CIRCLE: f64 = 0.01;
 
 /// Where a loiter that exits on its tangent leaves its circle toward `next`: where its heading
 /// points there; at `next` itself when that is on the circle. None when it is inside.
-pub fn tangent_exit(c: &RadiusCircle, next: LatLon) -> Option<LatLon> {
-    let d = distance_m(c.at, next);
+pub fn tangent_exit(c: &RadiusCircle, next: LatLon, path: LegPath) -> Option<LatLon> {
+    let d = path.length(c.at, next);
     if d.is_nan() || d <= c.radius * (1.0 - ON_CIRCLE) {
         return None;
     }
@@ -149,13 +150,14 @@ pub fn tangent_exit(c: &RadiusCircle, next: LatLon) -> Option<LatLon> {
     // leaves on the side counter-clockwise of the line to the waypoint.
     let side = (c.radius / d).min(1.0).acos().to_degrees();
     let side = if c.direction == Some(LoiterDirection::Cw) { -side } else { side };
-    Some(on_circle(c.at, c.radius, bearing_deg(c.at, next) + side))
+    Some(on_circle(c.at, c.radius, path.bearing(c.at, next) + side))
 }
 
 #[cfg(test)]
 mod tests {
     use mcs_mission::MissionItem;
 
+    use super::super::geo::{bearing_deg, distance_m};
     use super::*;
 
     const AT: LatLon = (41.86, -87.6);
@@ -220,7 +222,13 @@ mod tests {
     #[test]
     fn tangents() {
         let next = (41.87, AT.1);
-        let of = |radius| tangent_exit(&mission_radii(&[row(mav_cmd::NAV_LOITER_TURNS, AT.0, radius, 1.0)], PLANE, &|_| None)[0], next);
+        let of = |radius| {
+            tangent_exit(
+                &mission_radii(&[row(mav_cmd::NAV_LOITER_TURNS, AT.0, radius, 1.0)], PLANE, &|_| None)[0],
+                next,
+                LegPath::ArduPlane,
+            )
+        };
         assert!(of(2000.0).is_none(), "inside the circle");
         for (radius, west) in [(100.0, true), (-100.0, false)] {
             let from = of(radius).unwrap();

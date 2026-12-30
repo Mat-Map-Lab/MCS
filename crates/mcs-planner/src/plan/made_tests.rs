@@ -530,8 +530,8 @@ fn a_closing_turn_is_drawn_only_where_it_is_flown() {
             let p = surveyed(wp(-1000., n * side), along(&[[0., 0.], [1000., 0.]], 220.), |s| {
                 (s.pattern, s.turn, s.tangent_entry) = (pattern, turn, true);
             });
-            let paths = loiter_paths(p.rows(), PLANE, &mission_radii(p.rows(), PLANE, &|_| None));
-            let visits = flown_visits(None, p.rows(), &[], &paths, None);
+            let paths = loiter_paths(p.rows(), PLANE, p.leg_path(), &mission_radii(p.rows(), PLANE, &|_| None));
+            let visits = flown_visits(None, p.rows(), &[], &paths, p.leg_path(), None);
             assert_eq!(paths.len(), 2);
             for (row, l) in &paths {
                 assert!(loiter_arc(l, &visits).is_some(), "{pattern:?} {turn:?} from {n}: row {row} is a whole circle");

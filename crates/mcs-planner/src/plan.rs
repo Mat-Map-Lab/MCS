@@ -14,6 +14,7 @@ mod runways;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
+use mcs_geo::mercator::MOST_LAT;
 use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{self as catalog, ParamMap};
 use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, PlanFile, PlanRow, Runway, RunwayApproach, Survey, SurveyStart};
@@ -22,6 +23,7 @@ use mcs_mission::{Mission, MissionItem, MissionKind};
 use crate::constraints::{self, LegAttr, SolveEdit, SolvePoint, alt_offsets};
 use crate::fallbacks::{assumed_param, param_radius};
 use crate::geo::{self, LatLon, home_set, wrap_lon};
+use crate::leg_path::{Autopilot, LegPath};
 use crate::route::{Way, shortest_stops};
 use crate::survey_rows::{self, RowMaker};
 use crate::tangent::{normalize_entries, takes_tangent_entry, with_entries};
@@ -246,6 +248,8 @@ pub struct Plan {
     pub home_needs_ground: bool,
     /// The vehicle family planned for.
     pub family: u8,
+    /// The flight stack of the vehicle connected, or of the last one that was. None: not known.
+    pub autopilot: Option<Autopilot>,
     /// The connected plane's WP_LOITER_RAD, once read.
     loiter_rad: Option<f64>,
     /// The family and WP_LOITER_RAD the made rows (surveys, tangent entries) are for; None: not known
@@ -293,6 +297,7 @@ impl Default for Plan {
             edits: 0,
             home_needs_ground: false,
             family: catalog::PLANE,
+            autopilot: None,
             loiter_rad: None,
             made_for: None,
             said: Vec::new(),
@@ -518,7 +523,7 @@ struct Solvable {
     home_alt: Option<f64>,
 }
 
-fn solvable(s: &State) -> Solvable {
+fn solvable(s: &State, path: LegPath) -> Solvable {
     let home = home_set(s.home.as_ref().map(|h| &h.item));
     let point = |it: &MissionItem, frame, locks: &[LockAttr], fixed, line| SolvePoint {
         lat: it.x,
@@ -528,6 +533,7 @@ fn solvable(s: &State) -> Solvable {
         locks: locks.to_vec(),
         fixed,
         line,
+        path,
     };
     let mut out = Solvable {
         points: Vec::new(),
@@ -769,7 +775,7 @@ impl Plan {
 
     /// Surveys' rows as their surveys make them, jumps to the rows they went to, only locks that hold.
     fn settle_mission(&mut self, before: &State, uids: &[Uid]) {
-        let family = self.family;
+        let (family, leg_path) = (self.family, self.leg_path());
         let mut next = self.next_uid;
         let mut new_uid = || {
             next += 1;
@@ -803,10 +809,10 @@ impl Plan {
         }
         runways::drop_ties(&mut s.rows);
         drop_locks(s.home.as_ref().map(|h| &h.item), &mut s.rows, &mut self.said);
-        if !runways::settle_landings(s, before) {
+        if !runways::settle_landings(s, before, leg_path) {
             self.said.push((true, REFUSED.into()));
         }
-        runways::settle_glide(s);
+        runways::settle_glide(s, leg_path);
         self.next_uid = next;
         if let Some(first) = added.first() {
             self.mission.anchor = Some(*first);
@@ -974,7 +980,8 @@ impl Plan {
         for r in &mut state.rows {
             r.runway = r.runway.filter(|id| state.runways.iter().any(|x| x.id == *id));
         }
-        runways::settle_glide(&mut state);
+        let legs = self.leg_path_from(state.home.as_ref().map(|h| &h.item));
+        runways::settle_glide(&mut state, legs);
         let other = |rows| State { rows, ..State::default() };
         let fence = other(self.items_of(MissionKind::Fence, file.fence));
         let rally = other(self.items_of(MissionKind::Rally, file.rally));
@@ -1481,7 +1488,7 @@ impl Plan {
             .chain(run_rows.iter().filter(|r| has_position(&r.item)).map(Item::at))
             .chain(run.end)
             .collect();
-        let run_was: f64 = run_path.array_windows().map(|[a, b]| geo::distance_m(*a, *b)).sum();
+        let run_was: f64 = run_path.array_windows().map(|[a, b]| self.leg_path().length(*a, *b)).sum();
         // Both ways to settle the surveys' starts, measured as they would be flown.
         let mut found: Option<(f64, bool)> = None;
         let attempt = |p: &mut Self, pin: bool| {
@@ -1671,9 +1678,10 @@ impl Plan {
     /// The ground's height where home was put: part of the step that put it there. Nothing if it
     /// is elsewhere by now.
     pub fn ground_home(&mut self, at: (f64, f64), alt: f64) {
+        let leg_path = self.leg_path();
         if let Some(h) = self.mission.state.home.as_mut().filter(|h| (h.item.x, h.item.y) == at && h.item.z != alt) {
             h.item.z = alt;
-            runways::settle_glide(&mut self.mission.state);
+            runways::settle_glide(&mut self.mission.state, leg_path);
             self.mission.changed();
             self.changed_file();
             self.revision += 1;
@@ -1684,7 +1692,7 @@ impl Plan {
 
     /// Make one edit so that every lock still holds, the rest moving as little as it can.
     fn solve(&mut self, key: Option<Uid>, live: Option<u64>, edit: impl FnOnce(usize) -> SolveEdit) -> Solve {
-        let v = solvable(&self.mission.state);
+        let v = solvable(&self.mission.state, self.leg_path());
         let Some(point) = v.keys.iter().position(|k| *k == key) else {
             return Solve::OffPath;
         };
@@ -1697,6 +1705,11 @@ impl Plan {
             .iter()
             .find(|i| v.keys.get(**i) == Some(&None))
             .and_then(|i| done.points.get(*i).copied());
+        if let Some(p) = home
+            && !self.locked_legs_stay(&v, &done, self.leg_path_from(Some(&MissionItem::home(p.0, p.1, p.2))))
+        {
+            return Solve::Refused;
+        }
         self.edit(MissionKind::Mission, live, |s| {
             // Home's altitude is the ground's: never solved.
             if let (Some(h), Some(p)) = (&mut s.home, home) {
@@ -1705,6 +1718,16 @@ impl Plan {
             move_rows(&mut s.rows, &v, &done);
         });
         Solve::Done
+    }
+
+    /// Whether every leg with a lock still goes the same way round the Earth along `path`, that of a
+    /// home moved. Copter's, Rover's and Sub's go the other way when the longitude opposite home
+    /// comes between their ends, and are then of another length and bearing.
+    fn locked_legs_stay(&self, v: &Solvable, done: &constraints::Solved, path: LegPath) -> bool {
+        let was = self.leg_path();
+        let locked = |p: &SolvePoint| p.locks.iter().any(|l| matches!(l, LockAttr::Dist | LockAttr::Bearing | LockAttr::Aoc));
+        let mut legs = done.points.array_windows().zip(v.points.iter().skip(1));
+        legs.all(|([a, b], p)| !locked(p) || (was.turn(a.1, b.1) - path.turn(a.1, b.1)).abs() < 180.0)
     }
 
     /// A position or altitude typed into a mission row (None: home): set exactly, the others follow
@@ -1743,7 +1766,7 @@ impl Plan {
             return false;
         }
         if attr == LegAttr::Aoc {
-            let s = solvable(&self.mission.state);
+            let s = solvable(&self.mission.state, self.leg_path());
             let mut legs = s.points.array_windows().zip(s.keys.iter().skip(1));
             if let Some(([a, b], _)) = legs.find(|(_, k)| **k == Some(uid)) {
                 let (a, b) = (a.frame, b.frame);
@@ -1796,6 +1819,7 @@ impl Plan {
         let picked = self.mission.selected_rows().into_iter().filter(|i| self.can_move(*i));
         let rows: Vec<&Item> = picked.filter_map(|i| self.rows().get(i)).filter(|r| has_position(&r.item)).collect();
         let uids: BTreeSet<Uid> = rows.iter().map(|r| r.uid).collect();
+        let path = self.leg_path();
         let before = if rows.iter().any(|r| r.runway.is_some()) {
             self.rows().to_vec()
         } else {
@@ -1804,10 +1828,10 @@ impl Plan {
         self.edit(MissionKind::Mission, Some(live), |s| {
             for r in s.rows.iter_mut().filter(|r| uids.contains(&r.uid)) {
                 let it = &mut r.item;
-                it.x = (it.x + dlat).clamp(-85.0, 85.0);
+                it.x = (it.x + dlat).clamp(-MOST_LAT, MOST_LAT);
                 it.y = wrap_lon(it.y + dlon);
             }
-            runways::settle_moved(s, &before, &uids);
+            runways::settle_moved(s, &before, &uids, path);
         });
     }
 
@@ -1937,7 +1961,17 @@ impl Plan {
 
     /// The leg to each mission row; None for rows without one.
     pub fn legs(&self) -> Vec<Option<geo::Leg>> {
-        geo::legs(self.home(), self.rows())
+        geo::legs(self.home(), self.rows(), self.leg_path())
+    }
+
+    /// How the vehicle planned for flies a leg.
+    pub fn leg_path(&self) -> LegPath {
+        self.leg_path_from(self.home())
+    }
+
+    /// The same with another home.
+    fn leg_path_from(&self, home: Option<&MissionItem>) -> LegPath {
+        LegPath::of(self.family, self.autopilot, home_set(home).map(|h| (h.x, h.y)))
     }
 
     /// Everything to show when the map is fitted to the plan.
@@ -2030,6 +2064,27 @@ mod tests {
 
     fn one(p: &Plan, row: usize) -> BTreeSet<Uid> {
         BTreeSet::from([p.uid(row)])
+    }
+
+    /// Home moved so that the longitude opposite it comes between two waypoints: a copter would fly
+    /// their leg the other way round, and its locked length couldn't hold.
+    #[test]
+    fn home_stays_where_a_locked_leg_needs_it() {
+        let mut p = Plan {
+            family: COPTER,
+            ..Plan::default()
+        };
+        p.set_home(80.0, 0.0, Some(0.0), None);
+        p.add_waypoint(80.0, -179.5, true);
+        p.add_waypoint(80.0, 179.5, true);
+        let length = |p: &Plan| p.legs()[1].map(|l| l.dist).unwrap();
+        let far = length(&p);
+        p.set_lock(&one(&p, 1), LockAttr::Dist, true);
+        assert!(p.edit_point(None, None, Some(0.1), None, None) && (length(&p) - far).abs() < 1.0);
+        assert!(!p.edit_point(None, None, Some(1.1), None, None), "{far} {}", length(&p));
+        assert!(p.home().is_some_and(|h| (h.y - 0.1).abs() < 1e-9));
+        p.set_lock(&one(&p, 1), LockAttr::Dist, false);
+        assert!(p.edit_point(None, None, Some(1.1), None, None) && length(&p) < 0.01 * far);
     }
 
     #[test]

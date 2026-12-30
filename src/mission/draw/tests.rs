@@ -81,7 +81,7 @@ impl Bench {
     fn frame(&mut self, plan: &Plan, camera: Camera, heights: Option<&Heights>) -> [Option<u64>; PARTS] {
         self.a
             .update(plan, None, Rally::Plan, &crate::mission::lengths(&self.ctx), &crate::mission::waker(&self.ctx));
-        self.layer.sync(&self.gpu, plan, &self.a, false, camera.zoom, heights);
+        self.layer.sync(&self.gpu, plan, &self.a, false, [camera.zoom, camera.most_zoom()], heights);
         let project = |w: [f64; 2], _: f64| -> Option<Pos2> {
             let [x, y] = camera.to_px(w);
             Some(pos2(400.0 + x as f32, 300.0 + y as f32))
@@ -248,7 +248,7 @@ fn the_expected_path_follows_its_switch() {
         let (family, revision) = (plan.family, b.a.revision);
         b.a.expected
             .update(family, loaded, &param, revision, &heights, &crate::mission::waker(&b.ctx), mission);
-        b.layer.sync(&b.gpu, &plan, &b.a, false, c.zoom, None)
+        b.layer.sync(&b.gpu, &plan, &b.a, false, [c.zoom; 2], None)
     };
     assert!(update(&mut b, true), "one more frame: nothing asked for it yet");
     let start = Instant::now();
@@ -273,6 +273,143 @@ fn the_expected_path_follows_its_switch() {
     assert_eq!(b.layer.tracks().count(), without);
 }
 
+#[test]
+fn long_legs_are_compared() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.family = mcs_mission::mission_commands::PLANE;
+    // From home a short one, then about 85 km due east.
+    list(
+        &mut plan,
+        MissionKind::Mission,
+        vec![item(16, 40.001, -87.0, 0.0), item(16, 40.001, -86.0, 0.0)],
+    );
+    let c = Camera::at(40.0, -86.5, 9.0);
+    b.frame(&plan, c, None);
+    let without = b.layer.tracks().count();
+    b.layer.show.leg_lines = true;
+    b.frame(&plan, c, None);
+    assert_eq!(b.layer.tracks().count(), without + 8);
+    let [gap] = &b.layer.gaps[..] else { panic!("one leg is long") };
+    assert_eq!(gap.text, "119 m");
+    assert!(gap.title.starts_with("Leg to item 2, ") && gap.title.contains("Plane 119 m"), "{}", gap.title);
+    // Drawn where it flies: along the parallel, not north of it as the great circle is. A PX4
+    // vehicle's line isn't known: the great circle, and ArduPilot's numbers aren't given as its.
+    // How far north of the parallel its northernmost point is, on the map (world 0..1, y down).
+    let north = |b: &Bench| world(40.001, 0.0)[1] - b.layer.path.iter().map(|p| p.0[1]).filter(|y| y.is_finite()).fold(1.0, f64::min);
+    assert!(north(&b).abs() < 1e-9, "{}", north(&b));
+    plan.autopilot = Some(Autopilot::Px4);
+    plan.revision += 1;
+    b.frame(&plan, c, None);
+    assert!(north(&b) > 1e-6 && b.layer.gaps.is_empty(), "{}", north(&b));
+    b.layer.show.leg_lines = false;
+    b.frame(&plan, c, None);
+    assert!(b.layer.gaps.is_empty() && b.layer.tracks().count() == without);
+}
+
+/// Where a copter's line starts from isn't known without a home: no number for it.
+#[test]
+fn without_a_home_a_copters_leg_has_no_number() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.family = mcs_mission::mission_commands::COPTER;
+    let items = vec![item(16, 50.0, 0.0, 0.0), item(16, 55.0, 10.0, 0.0)];
+    plan.replace(MissionKind::Mission, Mission { home: None, items });
+    b.layer.show.leg_lines = true;
+    let c = Camera::at(52.0, 5.0, 6.0);
+    b.frame(&plan, c, None);
+    assert!(plan.home().is_none() && b.layer.gaps.is_empty());
+    plan.set_home(50.0, 0.0, Some(0.0), None);
+    b.frame(&plan, c, None);
+    assert_eq!(b.layer.gaps.len(), 1);
+}
+
+/// A radius is as many meters beside the pole as elsewhere.
+#[test]
+fn circles_near_the_pole_have_their_size() {
+    for lat in [0.0_f64, 60.0, 84.0, 88.0, 89.9] {
+        let across = shapes::at((lat, 10.0 + 0.001), 0.0).0[0] - shapes::at((lat, 10.0), 0.0).0[0];
+        let m = 0.001_f64.to_radians() * lat.to_radians().cos() * crate::mission::geo::EARTH_M;
+        assert!((across / per_meter(lat) / m - 1.0).abs() < 1e-6, "{lat}");
+    }
+}
+
+/// A PX4 leg near the pole goes on past the map's edge, where its great circle is. A selected leg's
+/// band lies on it at the zoom it is seen at, not as coarse as for one far out.
+#[test]
+fn a_leg_over_the_arctic_is_whole() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.autopilot = Some(Autopilot::Px4);
+    list(
+        &mut plan,
+        MissionKind::Mission,
+        vec![item(16, 83.672, -64.802, 0.0), item(16, 83.354, 80.433, 0.0)],
+    );
+    plan.lit_legs.0.insert(1);
+    // How far the leg gets from its band, in pixels where the map is drawn largest.
+    let off = |b: &Bench, c: Camera| {
+        let band: Vec<[f64; 2]> = b.layer.parts[P::Lit as usize].tracks[0].line.world_points().collect();
+        let to = |p: [f64; 2]| {
+            let from = band.array_windows().map(|[a, b]| {
+                let turn = |q: [f64; 2]| [(q[0] - p[0] + 0.5).rem_euclid(1.0) - 0.5, q[1] - p[1]];
+                let (a, b) = (turn(*a), turn(*b));
+                let d = [b[0] - a[0], b[1] - a[1]];
+                let t = (-(a[0] * d[0] + a[1] * d[1]) / (d[0] * d[0] + d[1] * d[1])).clamp(0.0, 1.0);
+                (a[0] + d[0] * t).hypot(a[1] + d[1] * t)
+            });
+            from.fold(1.0, f64::min)
+        };
+        let path = &b.layer.path[b.layer.legs[&1].clone()];
+        path.iter().map(|p| to(p.0)).fold(0.0, f64::max) * 256.0 * c.most_zoom().exp2()
+    };
+    b.frame(&plan, Camera::at(84.0, 0.0, 1.0), None);
+    let near = Camera::at(84.0, 0.0, 9.0);
+    assert!(off(&b, near) > 10.0, "{}", off(&b, near));
+    b.frame(&plan, near, None);
+    assert!(off(&b, near) < 1.0, "{}", off(&b, near));
+    // A globe seen from near the pole: as small a zoom as there is, but the leg is drawn large.
+    let mut c = Camera::at(85.0, 0.0, 0.0);
+    c.set_globe(true);
+    c.zoom -= 3.5;
+    b.frame(&plan, c, None);
+    assert!(off(&b, c) < 1.0, "{}", off(&b, c));
+    let north = b.layer.path.iter().map(|p| p.0[1]).filter(|y| y.is_finite()).fold(1.0, f64::min);
+    let (lat, _) = crate::camera::lat_lon([0.0, north]);
+    assert!((88.0..88.1).contains(&lat), "{lat}");
+}
+
+/// Waypoints beyond the map's tiles are where they are, and can be moved there.
+#[test]
+fn waypoints_near_the_pole_can_be_dragged() {
+    let mut plan = Plan::default();
+    list(&mut plan, MissionKind::Mission, vec![item(16, 84.9, 10.0, 0.0), item(16, 88.0, 10.0, 0.0)]);
+    plan.select_all(MissionKind::Mission);
+    plan.shift_selected(1.0, 5.0, 1);
+    let at: Vec<_> = plan.rows().iter().map(|r| r.at()).collect();
+    assert!((at[0].0 - 85.9).abs() < 1e-9 && (at[1].0 - 89.0).abs() < 1e-9 && at[1].1 == 15.0, "{at:?}");
+}
+
+/// A copter's leg more than half way round the world, the same latitude all along: its band is as
+/// long as the leg.
+#[test]
+fn a_leg_the_long_way_round_is_lit_whole() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.family = mcs_mission::mission_commands::COPTER;
+    list(&mut plan, MissionKind::Mission, vec![item(16, 83.5, -65.0, 0.0), item(16, 83.5, 80.0, 0.0)]);
+    plan.set_home(82.0, -115.0, Some(19.0), None);
+    plan.lit_legs.0.insert(1);
+    b.frame(&plan, Camera::at(80.0, 0.0, 2.0), None);
+    let mut pen = Pen::default();
+    let leg = b.layer.path.get(b.layer.legs[&1].clone()).unwrap();
+    pen.piece(simpler(leg, 1e-3));
+    let points: Vec<_> = pen.points.iter().filter(|p| finite(p)).collect();
+    let round: f64 = points.windows(2).map(|w| shapes::east(w[0].0[0], w[1].0[0])).sum();
+    assert!((round * 360.0 + 215.0).abs() < 0.01, "{}", round * 360.0);
+    assert_eq!(pen.points.iter().filter(|p| !finite(p)).count(), 1, "in one piece");
+}
+
 /// Its colors take the place of the mission's line, only while they are of the mission as it is.
 #[test]
 fn antenna_los_colors_the_path() {
@@ -291,7 +428,7 @@ fn antenna_los_colors_the_path() {
     let update = |b: &mut Bench, plan: &Plan| {
         let wake = crate::mission::waker(&b.ctx);
         b.a.check_los(plan, &gcs, None, None, Duration::ZERO, &wake);
-        b.layer.sync(&b.gpu, plan, &b.a, false, c.zoom, None);
+        b.layer.sync(&b.gpu, plan, &b.a, false, [c.zoom; 2], None);
     };
     let start = Instant::now();
     while b.layer.los_of.is_none() && start.elapsed() < Duration::from_secs(20) {

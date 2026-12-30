@@ -28,9 +28,10 @@ use self::paint::{Dot, Fill, Hit, Label, Loiter, Mark, Pin, PinKind, Tight};
 use self::shapes::{At, Dash, GAP, Pen, at, dashed, dashed_circle, fence_shapes, finer, finite, per_meter, placed, ring, simpler};
 pub use self::shapes::{on_globe, triangles};
 pub use self::sight::Sight;
-use crate::camera::{TILE_PX, world};
+use crate::camera::{TILE_PX, world, world_past};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
+use crate::map_ui::measure::distance_text;
 use crate::map_world::Track;
 use crate::mission::analysis::Analysis;
 use crate::mission::expected_path::{ExpectedPath, TightLoiter};
@@ -38,6 +39,8 @@ use crate::mission::flown_path::flown_path;
 use crate::mission::geo::{LatLon, along_line, bearing_deg, distance_m, great_circle_path};
 use crate::mission::ground_check::{GroundCheckResult, Level};
 use crate::mission::jumps::leg_points;
+use crate::mission::leg_lines::leg_lines;
+use crate::mission::leg_path::Autopilot;
 use crate::mission::los::Found;
 use crate::mission::radii::{LoiterDirection, RadiusKind, circle_ring};
 use crate::mission::runway;
@@ -67,6 +70,11 @@ const STALK: Color32 = rgb(0xffe14d);
 const FLOWN_OFF_M: f64 = 0.2;
 /// The expected path: map data, the same in every theme.
 pub const EXPECTED: Color32 = rgb(0xd933bf);
+/// The leg comparison's lines: map data as well.
+pub const LINE_PLANE: Color32 = rgb(0x7ddc3c);
+pub const LINE_COPTER: Color32 = rgb(0xff7a3c);
+pub const LINE_RHUMB: Color32 = Color32::WHITE;
+pub const LINE_SHORTEST: Color32 = rgb(0x3c8cff);
 const LOCK: Color32 = rgb(0xc084fc);
 pub(crate) const INCLUSION: Color32 = rgb(0x3ddc84);
 pub(crate) const EXCLUSION: Color32 = rgb(0xff453a);
@@ -110,6 +118,8 @@ pub struct Show {
     pub expected: bool,
     /// The path in the colors of Antenna LOS.
     pub los: bool,
+    /// Long legs as ArduPilot flies them.
+    pub leg_lines: bool,
 }
 
 impl Default for Show {
@@ -126,6 +136,7 @@ impl Default for Show {
             waypoints: true,
             expected: false,
             los: false,
+            leg_lines: false,
         }
     }
 }
@@ -139,6 +150,8 @@ enum P {
     Radii,
     Lit,
     Locked,
+    /// The leg comparison: under the mission's line.
+    LegLines,
     Path,
     Extra,
     Expected,
@@ -217,6 +230,8 @@ struct Now<'a> {
     heights: Option<&'a Heights>,
     /// World units per screen point, at the zoom level lines' dashes are cut for.
     px: f64,
+    /// The same where the map is drawn largest: a globe seen from near a pole is far larger elsewhere.
+    least_px: f64,
     theme: Theme,
     units: Units,
 }
@@ -257,6 +272,8 @@ pub struct PlanLayer {
     distances: Vec<(At, usize, f64)>,
     /// The loiters too tight for the aircraft.
     tight: Vec<Tight>,
+    /// How far long legs get from the mission's line.
+    gaps: Vec<Tight>,
     expected_of: Option<Arc<ExpectedPath>>,
     los_of: Option<Arc<Found>>,
     marks: Vec<Mark>,
@@ -298,6 +315,7 @@ impl Default for PlanLayer {
             element_lines: Default::default(),
             distances: Vec::new(),
             tight: Vec::new(),
+            gaps: Vec::new(),
             expected_of: None,
             los_of: None,
             marks: Vec::new(),
@@ -344,32 +362,34 @@ fn css(color: &str) -> Color32 {
 }
 
 impl PlanLayer {
-    /// Take what changed. `a`: worked out from this `plan`. `zoom`: the camera's (3D: about the
-    /// same view's in 2D). `heights`: in 3D. True: the ground is still settling, call again soon.
+    /// Take what changed. `a`: worked out from this `plan`. `zoom`: the camera's, and where it
+    /// draws the map largest (3D: about the same view's in 2D). `heights`: in 3D. True: the ground is still settling, call again soon.
     #[allow(clippy::too_many_arguments)]
-    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, a: &Analysis, on_vehicle: bool, zoom: f64, heights: Option<&Heights>) -> bool {
+    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, a: &Analysis, on_vehicle: bool, [zoom, most_zoom]: [f64; 2], heights: Option<&Heights>) -> bool {
         self.three_d = heights.is_some();
         self.on_vehicle = on_vehicle;
         let (ppp, theme, units) = self.seen.get();
         // Dashes are cut again every half zoom level, not in every frame of zooming.
-        let level = (zoom * 2.0).round();
+        let [level, finest] = [zoom, most_zoom].map(|z| (z * 2.0).round());
+        let px = |level: f64| f64::from(ppp) / (TILE_PX * (level / 2.0).exp2());
         let now = Now {
             gpu,
             plan,
             a,
             on_vehicle,
             heights,
-            px: f64::from(ppp) / (TILE_PX * (level / 2.0).exp2()),
+            px: px(level),
+            least_px: px(finest),
             theme,
             units,
         };
         if let Some(h) = heights {
             self.look_at_ground(h);
         }
-        let zoomed = (level as i64, ppp.to_bits());
+        let zoomed = (level as i64, finest as i64, ppp.to_bits());
         let all = (on_vehicle, self.three_d, self.show, self.handles);
         let [mission, fence, rally] = plan.revisions();
-        let of = |on: bool, z: (i64, u32)| if on { z } else { (0, 0) };
+        let of = |on: bool, z: (i64, i64, u32)| if on { z } else { (0, 0, 0) };
         let picked = |k: MissionKind| if self.handles { key(plan.doc(k).selected()) } else { 0 };
         let quiet = self.emphasis.map(|e| e == Emphasis::Quiet);
 
@@ -395,6 +415,8 @@ impl PlanLayer {
         let z = of(self.curved, zoomed);
         self.part(P::Lit, key((g, &plan.lit_legs, theme.accent, theme.text_muted, z)), &now, Self::lit);
         self.part(P::Locked, key((g, z)), &now, Self::locked);
+        let dist = units.format(Quantity::Dist, 1000.0, 1);
+        self.part(P::LegLines, key((g, plan.family, plan.autopilot, dist)), &now, Self::leg_lines);
         let mut asked = self.show.los && a.los.want();
         let found = a.los.found().filter(|_| self.show.los);
         if self.los_of.as_ref().map(Arc::as_ptr) != found.map(Arc::as_ptr) {
@@ -556,7 +578,9 @@ impl PlanLayer {
             let Some(row) = end.row else { continue };
             // A loiter left on its tangent: the leg starts there, not at the center.
             let exit = start.row.and_then(|r| a.loiters.get(&r)?.tangent(end.at()));
-            let line = leg_points(exit.unwrap_or(start.at()), end.at(), a.curves.get(&row).map(Vec::as_slice));
+            let line = leg_points(exit.unwrap_or(start.at()), end.at(), a.curves.get(&row).map(Vec::as_slice), a.leg_path);
+            // Lines along it are cut to fewer points for the zoom level.
+            self.curved |= line.len() > 2;
             let follows = self.three_d && item(end).is_some_and(|it| it.frame == TERRAIN);
             let leg = if follows {
                 let z = item(end).map_or(0.0, |it| it.z);
@@ -718,6 +742,68 @@ impl PlanLayer {
             .collect()
     }
 
+    /// Long legs as ArduPilot flies them, as rhumb lines and as great circles, over each other where
+    /// they are the same. The mission's own line goes on top, narrower than the one it is
+    /// of: the great circle, or that of the type planned for.
+    fn leg_lines(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
+        /// Less apart than this isn't worth a number.
+        const TOLD_M: f64 = 1.0;
+        self.gaps.clear();
+        if !self.show.leg_lines || !self.show.mission || self.three_d {
+            return Vec::new();
+        }
+        let (plan, a) = (now.plan, now.a);
+        let is_plane = plan.family == mcs_mission::mission_commands::PLANE;
+        let home = crate::mission::geo::home_set(plan.home()).map(|h| (h.x, h.y));
+        let mut pens: [Pen; 4] = Default::default();
+        for [start, end] in a.path.array_windows() {
+            // A spline is no leg of these.
+            let Some(row) = end.row.filter(|r| !a.curves.contains_key(r)) else { continue };
+            let from = start.row.and_then(|r| a.loiters.get(&r)?.tangent(end.at())).unwrap_or(start.at());
+            let Some(l) = leg_lines(home.unwrap_or(from), from, end.at()) else { continue };
+            let shortest = great_circle_path(&[from, end.at()]);
+            for (pen, line) in pens.iter_mut().zip([&shortest, &l.rhumb.points, &l.plane.points, &l.copter.points]) {
+                pen.piece(continuous(line).into_iter().map(|p| at(p, 0.0)));
+            }
+            let flown = if is_plane { &l.plane } else { &l.copter };
+            // How PX4 flies it isn't known here, nor how the others but Plane without a home.
+            let known = plan.autopilot != Some(Autopilot::Px4) && (is_plane || home.is_some());
+            if flown.apart_m < TOLD_M || !known {
+                continue;
+            }
+            let [plane, copter, rhumb] = [&l.plane, &l.copter, &l.rhumb].map(|x| distance_text(x.apart_m, &now.units));
+            self.gaps.push(Tight {
+                at: at(flown.at, 0.0),
+                text: distance_text(flown.apart_m, &now.units),
+                title: tr!(
+                    "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}",
+                    item = row + 1,
+                    plane,
+                    copter,
+                    rhumb
+                ),
+            });
+        }
+        let [shortest, rhumb, plane, copter] = &pens;
+        let [wide, thin] = {
+            let (plane, copter) = ((plane, LINE_PLANE), (copter, LINE_COPTER));
+            if is_plane { [plane, copter] } else { [copter, plane] }
+        };
+        [
+            (shortest, casing(1.0), 8.0),
+            (shortest, LINE_SHORTEST, 6.5),
+            (rhumb, casing(1.0), 10.5),
+            (rhumb, LINE_RHUMB, 9.0),
+            (wide.0, casing(1.0), 8.0),
+            (wide.0, wide.1, 6.5),
+            (thin.0, casing(1.0), 2.5),
+            (thin.0, thin.1, 1.5),
+        ]
+        .into_iter()
+        .filter_map(|(pen, color, width)| track(now.gpu, color, width, &pen.points))
+        .collect()
+    }
+
     /// Loiter circles: the path's line in dashes, on its dark outline. Acceptance circles:
     /// quieter, thinner on a lighter outline.
     fn radii(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
@@ -788,7 +874,7 @@ impl PlanLayer {
             let lines = self.extra.iter().filter(|(r, l)| *r == row && l.len() > 1);
             // A jump's or the return's row has no leg of its own.
             let own = leg.into_iter().chain(lines.map(|(_, l)| l.as_slice()).filter(|_| leg.is_none()));
-            own.for_each(|l| pen.piece(simpler(l, now.px * 0.75)));
+            own.for_each(|l| pen.piece(simpler(l, now.least_px * 0.75)));
         }
         track(now.gpu, color.gamma_multiply(0.6), width, &pen.points)
     }
@@ -1227,6 +1313,7 @@ impl PlanLayer {
             Hit::Label(i) => self.labels.get(i).map(|l| l.title.as_str()),
             Hit::Mark(i) => self.marks.get(i).map(|m| m.title.as_str()),
             Hit::Tight(i) => self.tight.get(i).map(|l| l.title.as_str()),
+            Hit::Gap(i) => self.gaps.get(i).map(|l| l.title.as_str()),
             Hit::Fence(i) => self.fence_pins.get(i).map(|p| p.title.as_str()),
             Hit::Survey(i) => self.survey_pins.get(i).map(|p| p.title.as_str()),
             Hit::Runway(i) => self.runway_pins.get(i).map(|p| p.title.as_str()),
@@ -1361,12 +1448,12 @@ impl Outline {
     }
 
     fn triangles(&self, on_ground: bool) -> Vec<[[f64; 2]; 3]> {
-        let of = |ring: &[LatLon]| -> Vec<[f64; 2]> { ring.iter().map(|p| world(p.0, p.1)).collect() };
+        let of = |ring: &[LatLon]| -> Vec<[f64; 2]> { ring.iter().map(|p| world_past(p.0, p.1)).collect() };
         match self {
             Self::Corners(ring) => triangles(&of(ring)),
             Self::Circle(at, radius) if on_ground => triangles(&of(&circle_ring(*at, *radius, LoiterDirection::Cw, ROUND_ON_GROUND))),
             Self::Circle(at, radius) => {
-                let center = world(at.0, at.1);
+                let center = world_past(at.0, at.1);
                 let edge = of(&circle_ring(*at, *radius, LoiterDirection::Cw, ROUND_AREA));
                 edge.array_windows().map(|&[a, b]| [center, a, b]).collect()
             }

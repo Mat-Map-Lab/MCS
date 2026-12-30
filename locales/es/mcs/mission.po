@@ -655,6 +655,9 @@ msgstr "Herramienta de Home: un clic en el mapa coloca allí el Home de la misi�
 msgid "Home: the vehicle's, else the mission's"
 msgstr "Home: el del vehículo; si no, el de la misión"
 
+msgid "How ArduPilot flies long legs: green Plane, orange Copter and Rover. Beside them, white a rhumb line (constant course) and blue the great circle (the shortest way). Where they are the same they cover each other. The numbers are how far the vehicle type planned for gets from the great circle; there are none for PX4. Calculated from ArduPilot's navigation math, without wind or turns; Copter's and Rover's as if started at the planned home."
+msgstr "Cómo vuela ArduPilot los tramos largos: verde Plane, naranja Copter y Rover. Junto a ellos, blanco una línea loxodrómica (rumbo constante) y azul el círculo máximo (el camino más corto). Donde coinciden, se tapan unas a otras. Los números indican cuánto se aleja del círculo máximo el tipo de vehículo para el que se planifica; para PX4 no hay ninguno. Calculado con las fórmulas de navegación de ArduPilot, sin viento ni virajes; para Copter y Rover, como si arrancaran en el Home planificado."
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "A qué velocidad deriva lo que se busca (0 = no deriva): cada waypoint se mueve adonde estará entonces su lugar en el patrón, desde que empieza la búsqueda. Necesita la velocidad de búsqueda"
 
@@ -783,6 +786,12 @@ msgstr "Quitar los vértices prescindibles: usted elige cuánto pueden moverse s
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "Tramo"
+
+msgid "Leg comparison"
+msgstr "Comparación de tramos"
+
+msgid "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}"
+msgstr "Tramo al elemento {item}, máxima distancia al círculo máximo: Plane {plane}, Copter y Rover {copter}, línea loxodrómica {rhumb}"
 
 msgid "Leg {legName}"
 msgstr "Tramo {legName}"

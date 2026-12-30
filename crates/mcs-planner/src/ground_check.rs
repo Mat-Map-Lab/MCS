@@ -18,6 +18,7 @@ use mcs_util::sync::lock;
 use super::fallbacks::slope_min;
 use super::geo::{LatLon, home_set};
 use super::jumps::{RALLY_UNREAD_NOTE, mission_jumps};
+use super::leg_path::LegPath;
 use super::radii::mission_radii;
 use super::terrain_legs::*;
 use crate::ardupilot::plane;
@@ -555,6 +556,7 @@ pub struct Request {
     pub rows: Vec<Item>,
     /// Vehicle family (`mission_commands`).
     pub family: u8,
+    pub leg_path: LegPath,
     /// The rally points a RETURN_TO_LAUNCH may go to; None: the vehicle's aren't read yet (it is
     /// checked to home, the marks saying it may be a rally point instead).
     pub rally: Option<Vec<Item>>,
@@ -588,14 +590,14 @@ pub fn check(r: &Request, ground: &Ground, last: &mut HashMap<usize, Slopes>) ->
     let home_alt = home_set(home).map(|h| h.z);
 
     let circles = mission_radii(rows, r.family, &param);
-    let paths = loiter_paths(rows, r.family, &circles);
+    let paths = loiter_paths(rows, r.family, r.leg_path, &circles);
     let jumps = mission_jumps(home, rows, r.family, o.first_seq);
-    let visits = flown_visits(home, rows, &jumps, &paths, Some(&vehicle));
+    let visits = flown_visits(home, rows, &jumps, &paths, r.leg_path, Some(&vehicle));
     let mut wants = legs_of(rows, &visits, aircraft);
     if !jumps.is_empty() {
         // Legs a forward DO_JUMP skips: in list order, for their Angle cells only.
         let flown: HashSet<usize> = wants.iter().map(|w| w.to).collect();
-        let listed = legs_of(rows, &flown_visits(home, rows, &[], &paths, None), false);
+        let listed = legs_of(rows, &flown_visits(home, rows, &[], &paths, r.leg_path, None), false);
         wants.extend(listed.into_iter().filter(|w| !flown.contains(&w.to)).map(|w| Want { skipped: true, ..w }));
     }
 
@@ -992,6 +994,7 @@ mod tests {
             home: Some(home()),
             rows,
             family: PLANE,
+            leg_path: LegPath::ArduPlane,
             rally: None,
             options: Options::default(),
         };
@@ -1054,6 +1057,7 @@ mod tests {
             home: Some(home()),
             rows: rows.collect(),
             family: PLANE,
+            leg_path: LegPath::ArduPlane,
             rally: None,
             options: Options::default(),
         };

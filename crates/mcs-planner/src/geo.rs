@@ -3,6 +3,7 @@
 
 use mcs_mission::MissionItem;
 
+use crate::leg_path::LegPath;
 use crate::plan::{ABSOLUTE, Item, RELATIVE, TERRAIN, has_position};
 pub use mcs_geo::{EARTH_M, LatLon, along_line, bearing_deg, destination, distance_m, great_circle_path, great_circle_point, unwrap_lon, wrap_lon};
 
@@ -52,7 +53,7 @@ pub struct Leg {
 }
 
 /// The leg to each row; None for rows without one.
-pub fn legs(home: Option<&MissionItem>, rows: &[Item]) -> Vec<Option<Leg>> {
+pub fn legs(home: Option<&MissionItem>, rows: &[Item], path: LegPath) -> Vec<Option<Leg>> {
     let home = home_set(home);
     let msl = |it: &MissionItem| match it.frame {
         ABSOLUTE => Some(it.z),
@@ -67,7 +68,7 @@ pub fn legs(home: Option<&MissionItem>, rows: &[Item]) -> Vec<Option<Leg>> {
         }
         before.replace((Some(i), b)).map(|(from, a)| {
             let (pa, pb) = ((a.x, a.y), (b.x, b.y));
-            let dist = distance_m(pa, pb);
+            let dist = path.length(pa, pb);
             let terrain = a.frame == TERRAIN || b.frame == TERRAIN;
             let up = match terrain {
                 true => None,
@@ -77,7 +78,7 @@ pub fn legs(home: Option<&MissionItem>, rows: &[Item]) -> Vec<Option<Leg>> {
             Leg {
                 from,
                 dist,
-                bearing: bearing_deg(pa, pb),
+                bearing: path.bearing(pa, pb),
                 angle: up.filter(|_| dist >= 0.1).map(|z| z.atan2(dist).to_degrees()),
                 terrain,
             }

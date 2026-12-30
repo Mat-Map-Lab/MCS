@@ -655,6 +655,9 @@ msgstr "ホームツール: マップをクリックすると、ミッション�
 msgid "Home: the vehicle's, else the mission's"
 msgstr "ホーム: 機体のもの、なければミッションのもの"
 
+msgid "How ArduPilot flies long legs: green Plane, orange Copter and Rover. Beside them, white a rhumb line (constant course) and blue the great circle (the shortest way). Where they are the same they cover each other. The numbers are how far the vehicle type planned for gets from the great circle; there are none for PX4. Calculated from ArduPilot's navigation math, without wind or turns; Copter's and Rover's as if started at the planned home."
+msgstr "ArduPilotが長いレグを飛ぶ経路: 緑はPlane、オレンジはCopterとRover。比較用に、白は航程線(一定の針路)、青は大圏コース(最短経路)です。同じ経路のところでは重なります。数値は、計画対象の機体タイプが大圏コースから最大でどれだけ離れるかです。PX4では表示されません。ArduPilotの航法計算に基づき、風と旋回は含みません。CopterとRoverは、計画したホームで起動した場合の値です。"
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "捜索対象が漂流する速さ(0 = 漂流しない): 捜索開始から、各ウェイポイントを、その時点でのパターン内の位置へ動かします。捜索速度が必要です"
 
@@ -783,6 +786,12 @@ msgstr "なくてもよい角を省きます: 線がどこまで動いてよい�
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "区間"
+
+msgid "Leg comparison"
+msgstr "レグの比較"
+
+msgid "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}"
+msgstr "項目{item}へのレグ、大圏コースからの最大距離: Plane {plane}、CopterとRover {copter}、航程線 {rhumb}"
 
 msgid "Leg {legName}"
 msgstr "区間{legName}"

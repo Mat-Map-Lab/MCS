@@ -28,21 +28,31 @@ const LEVELS: u32 = 12;
 /// Points this near each other on the screen (px) can stand for those between them.
 const NEAR_PX: f64 = 0.5;
 
-/// A world point in line units: whole, and the rest.
-pub fn split([x, y]: [f64; 2]) -> (Fixed, [f32; 2]) {
-    let u = [(x - 0.5).rem_euclid(1.0) * UNITS, (y - 0.5) * UNITS];
+/// A line that goes past the map's edges toward a pole ([`crate::camera::world_past`]) has its points'
+/// heights in units this many times as large: they reach as much farther.
+const TALL: f64 = 4.0;
+
+/// A world point in line units: whole, and the rest. `tall`: how much larger those of its height are.
+fn split([x, y]: [f64; 2], tall: f64) -> (Fixed, [f32; 2]) {
+    let u = [(x - 0.5).rem_euclid(1.0) * UNITS, (y - 0.5) * UNITS / tall];
     let whole = u.map(f64::floor);
     let y = whole[1].clamp(f64::from(i32::MIN + 1), f64::from(i32::MAX));
     // Over half way round: the same place counted the other way.
     ([whole[0] as u32 as i32, y as i32], [(u[0] - whole[0]) as f32, (u[1] - whole[1]) as f32])
 }
 
-fn fixed([x, y]: [f64; 2]) -> Fixed {
+fn fixed([x, y]: [f64; 2], tall: f64) -> Fixed {
     if x.is_finite() && y.is_finite() {
-        split([x + 0.5 / UNITS, y + 0.5 / UNITS]).0
+        split([x + 0.5 / UNITS, y + 0.5 * tall / UNITS], tall).0
     } else {
         NOWHERE
     }
+}
+
+/// How much more the map is stretched at this height than at its edge, for heights past it; else 1.
+fn past_edge(y: f64) -> f64 {
+    let stretch = |y: f64| ((y - 0.5) * std::f64::consts::TAU).cosh();
+    (stretch(y) / stretch(0.0)).max(1.0)
 }
 
 /// `new`, going on from `last`, with points between those too far apart.
@@ -53,7 +63,10 @@ pub fn short_steps(last: Option<([f64; 2], f32)>, new: &[([f64; 2], f32)]) -> Ve
         if let Some(a) = last {
             let dx = p.0[0] - a.0[0];
             let d = [dx - dx.round(), p.0[1] - a.0[1]];
-            let n = (d[0].hypot(d[1]) * UNITS / LONGEST).ceil();
+            // Toward a pole the map grows without end: there they stay as long on the ground as at its
+            // edge. Else a globe would get far more points beside the pole than it can join (line.wgsl).
+            let longest = LONGEST * past_edge(p.0[1]).min(past_edge(a.0[1]));
+            let n = (d[0].hypot(d[1]) * UNITS / longest).ceil();
             if n.is_finite() {
                 let n = n.min(4096.0) as usize;
                 out.extend((1..n).map(|k| {
@@ -106,6 +119,7 @@ impl Points {
 /// A line with only points at least `step` apart; `of`: which of all its points they were.
 struct Level {
     step: u32,
+    tall: u32,
     points: Points,
     of: Vec<u64>,
 }
@@ -116,7 +130,7 @@ impl Level {
         let mut last = self.points.list.last().copied().unwrap_or(NOWHERE);
         let far = |a: Fixed, b: Fixed| {
             let d = [a[0].wrapping_sub(b[0]).unsigned_abs(), a[1].wrapping_sub(b[1]).unsigned_abs()];
-            d[0].max(d[1]) >= self.step
+            d[0].max(d[1].saturating_mul(self.tall)) >= self.step
         };
         let mut took = Vec::new();
         for (p, k) in new {
@@ -134,6 +148,8 @@ impl Level {
 /// A line's points on the GPU. Appending uploads only the new ones.
 pub struct GpuLine {
     points: Points,
+    /// 1, or [`TALL`].
+    tall: f64,
     /// Points from here on are drawn; earlier ones are given up.
     start: usize,
     /// How many points were dropped before the first one kept.
@@ -148,6 +164,7 @@ impl GpuLine {
     pub fn new(color: Color32, width: f32) -> Self {
         Self {
             points: Points::default(),
+            tall: 1.0,
             start: 0,
             dropped: 0,
             levels: Vec::new(),
@@ -162,6 +179,15 @@ impl GpuLine {
 
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// Its world points; NaN between two pieces.
+    pub fn world_points(&self) -> impl Iterator<Item = [f64; 2]> {
+        let back = |p: &Fixed| match *p {
+            NOWHERE => [f64::NAN; 2],
+            [x, y] => [f64::from(x as u32) / UNITS + 0.5, f64::from(y) * self.tall / UNITS + 0.5],
+        };
+        self.points.list.iter().skip(self.start).map(back)
     }
 
     /// Whether what is behind it shows through.
@@ -205,9 +231,34 @@ impl GpuLine {
         Some(gone)
     }
 
+    /// A place in this line's units, for the shaders: whole, the rest, and how much larger those of
+    /// its height are.
+    pub fn split(&self, at: [f64; 2]) -> (Fixed, [f32; 2], f32) {
+        let (whole, rest) = split(at, self.tall);
+        (whole, rest, self.tall as f32)
+    }
+
+    /// It got to the map's edge and goes on past it: the points it has, in the taller units.
+    fn make_tall(&mut self) {
+        self.tall = TALL;
+        for p in self.points.list.iter_mut().filter(|p| **p != NOWHERE) {
+            p[1] = p[1].div_euclid(TALL as i32);
+        }
+        self.levels.clear();
+    }
+
     pub fn append(&mut self, gpu: &MapGpu, new: impl IntoIterator<Item = [f64; 2]>) {
-        let from = self.points.list.len();
-        self.points.list.extend(new.into_iter().map(fixed));
+        let new: Vec<[f64; 2]> = new.into_iter().collect();
+        let mut from = self.points.list.len();
+        let past = new.iter().any(|p| p[1] < 0.0 || p[1] > 1.0);
+        if from == 0 {
+            self.tall = if past { TALL } else { 1.0 };
+        } else if past && self.tall < TALL {
+            self.make_tall();
+            // All of it goes to the GPU again.
+            from = 0;
+        }
+        self.points.list.extend(new.into_iter().map(|p| fixed(p, self.tall)));
         if self.points.list.len() == from {
             return;
         }
@@ -227,8 +278,10 @@ impl GpuLine {
         }
         let from = if self.levels.is_empty() { 0 } else { from };
         if self.levels.is_empty() {
+            let tall = self.tall as u32;
             self.levels.extend((0..LEVELS).map(|k| Level {
                 step: FINEST << (2 * k),
+                tall,
                 points: Points::default(),
                 of: Vec::new(),
             }));
@@ -251,18 +304,21 @@ mod tests {
     #[test]
     fn points_are_exact_and_go_round_the_world() {
         let px = |p: Fixed, c: [f64; 2]| {
-            let (whole, rest) = split(c);
+            let (whole, rest) = split(c, 1.0);
             [0, 1].map(|i| f64::from(p[i].wrapping_sub(whole[i])) - f64::from(rest[i]))
         };
+        // Past the map's edge, in a line for that.
+        let (p, _) = split([0.3, -0.9], TALL);
+        assert!((f64::from(p[1]) * TALL / UNITS + 1.4).abs() < 1e-8, "{p:?}");
         for (p, c) in [([0.2, 0.4], [0.2001, 0.4001]), ([0.9999, 0.4], [0.0001, 0.4]), ([0.5, 0.0], [0.5, 0.001])] {
-            let d = px(fixed(p), c);
+            let d = px(fixed(p, 1.0), c);
             let dx: f64 = p[0] - c[0];
             assert!((d[0] - (dx - dx.round()) * UNITS).abs() < 0.6, "{p:?} {d:?}");
             assert!((d[1] - (p[1] - c[1]) * UNITS).abs() < 1.6, "{p:?} {d:?}");
         }
-        assert_eq!(fixed([f64::NAN, 0.5]), NOWHERE);
+        assert_eq!(fixed([f64::NAN, 0.5], 1.0), NOWHERE);
         // The top of the map isn't nowhere.
-        assert_ne!(fixed([0.5, 0.0]), NOWHERE);
+        assert_ne!(fixed([0.5, 0.0], 1.0), NOWHERE);
     }
 
     #[test]
@@ -282,6 +338,33 @@ mod tests {
         }
         assert!(p.iter().any(|p| (p.1 - 50.0).abs() < 1.0));
         assert_eq!(short_steps(Some(far[0]), &[([0.1 + 1e-6, 0.5], 0.0)]).len(), 1);
+    }
+
+    /// A vehicle's track that gets to the edge and goes on past it.
+    #[test]
+    fn a_line_can_go_past_the_edge_later() {
+        let mut l = GpuLine::new(Color32::RED, 2.0);
+        let points = [[0.2, 0.7], [0.3, 0.001], [f64::NAN; 2], [0.4, 0.2]];
+        l.points.list = points.iter().map(|p| fixed(*p, 1.0)).collect();
+        l.make_tall();
+        l.points.list.push(fixed([0.4, -0.45], l.tall));
+        for (p, q) in points.iter().chain([&[0.4, -0.45]]).zip(l.world_points()) {
+            let same = |a: f64, b: f64| (a.is_nan() && b.is_nan()) || ((a - b + 0.5).rem_euclid(1.0) - 0.5).abs() < 2e-9;
+            assert!(
+                same(p[0], q[0]) && same(p[1], q[1]) && (p[1].is_nan() || (p[1] - q[1]).abs() < 2e-9),
+                "{p:?} {q:?}"
+            );
+        }
+    }
+
+    /// 11 km steps past 0.28° from the pole, as a leg has them.
+    #[test]
+    fn beside_a_pole_steps_are_cut_by_their_size_on_the_ground() {
+        let world = mcs_geo::mercator::world_past;
+        let leg = [(89.51, -42.1), (89.65, -22.7), (89.717, 12.5), (89.65, 47.8), (89.51, 67.3)];
+        let cut = short_steps(None, &leg.map(|(lat, lon)| (world(lat, lon), 0.0)));
+        assert!((9..100).contains(&cut.len()), "{}", cut.len());
+        assert_eq!((past_edge(0.0), past_edge(0.3), past_edge(1.0)), (1.0, 1.0, 1.0));
     }
 
     #[test]

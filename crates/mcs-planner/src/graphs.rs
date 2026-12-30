@@ -16,6 +16,7 @@ use super::fallbacks::slope_min;
 use super::geo::{LatLon, distance_m};
 use super::ground_check::{Ground, GroundCheckResult, GroundMark, MarkKind, Marks};
 use super::jumps::mission_jumps;
+use super::leg_path::LegPath;
 use super::profile::{ProfilePoint, RouteLeg, RouteProfile, route_legs, route_profile};
 use super::radii::mission_radii;
 use super::terrain_legs::{ClimbLimits, TerrainOff, VehicleModel, loiter_paths};
@@ -402,6 +403,7 @@ pub struct Input {
     pub home: Option<MissionItem>,
     pub rows: Vec<Item>,
     pub family: u8,
+    pub leg_path: LegPath,
     /// The rally points a RETURN_TO_LAUNCH may go to.
     pub rally: Vec<Item>,
     pub params: HashMap<String, f64>,
@@ -418,8 +420,15 @@ impl Input {
             param: &param,
             rally: &self.rally,
         };
-        let loiters = loiter_paths(rows, self.family, &mission_radii(rows, self.family, &param));
-        route_legs(home, rows, &mission_jumps(home, rows, self.family, FIRST_SEQ), &loiters, Some(&vehicle))
+        let loiters = loiter_paths(rows, self.family, self.leg_path, &mission_radii(rows, self.family, &param));
+        route_legs(
+            home,
+            rows,
+            &mission_jumps(home, rows, self.family, FIRST_SEQ),
+            &loiters,
+            self.leg_path,
+            Some(&vehicle),
+        )
     }
 }
 
@@ -549,7 +558,7 @@ mod tests {
         Caution { m: 30.0, text: "30 m".into() }
     }
     fn fly(home: &MissionItem, rows: &[Item], loiters: &LoiterPaths, ground: f64, slope_min: Option<f64>) -> RouteProfile {
-        let legs = route_legs(Some(home), rows, &[], loiters, None);
+        let legs = route_legs(Some(home), rows, &[], loiters, LegPath::GreatCircle, None);
         route_profile(legs, Some(home.z), &|_| GroundAt::Height(ground), slope_min, &|_| None)
     }
     fn mark(kind: MarkKind, at: Option<LatLon>, start: Option<LatLon>) -> GroundMark {

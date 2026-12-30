@@ -655,6 +655,9 @@ msgstr "Інструмент домашньої точки: клацання н�
 msgid "Home: the vehicle's, else the mission's"
 msgstr "Домашня точка: апарата, інакше — місії"
 
+msgid "How ArduPilot flies long legs: green Plane, orange Copter and Rover. Beside them, white a rhumb line (constant course) and blue the great circle (the shortest way). Where they are the same they cover each other. The numbers are how far the vehicle type planned for gets from the great circle; there are none for PX4. Calculated from ArduPilot's navigation math, without wind or turns; Copter's and Rover's as if started at the planned home."
+msgstr "Як ArduPilot пролітає довгі відрізки: зелена лінія — Plane, помаранчева — Copter і Rover. Поруч біла — локсодрома (сталий курс) і синя — дуга великого кола (найкоротший шлях). Де вони однакові, вони перекривають одна одну. Числа показують, наскільки тип апарата, для якого складено план, відхиляється від дуги великого кола; для PX4 їх немає. Обчислено за навігаційними формулами ArduPilot, без вітру й поворотів; для Copter і Rover — ніби їх увімкнено в запланованій точці «Дім»."
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "З якою швидкістю дрейфує те, що шукають (0 = не дрейфує): кожна точка маршруту зсувається туди, де тоді буде її місце у схемі, від початку пошуку. Потребує швидкості пошуку"
 
@@ -783,6 +786,12 @@ msgstr "Прибрати кути, без яких можна обійтися: 
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "Відрізок"
+
+msgid "Leg comparison"
+msgstr "Порівняння відрізків"
+
+msgid "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}"
+msgstr "Відрізок до елемента {item}, найбільша відстань від дуги великого кола: Plane {plane}, Copter і Rover {copter}, локсодрома {rhumb}"
 
 msgid "Leg {legName}"
 msgstr "Відрізок {legName}"

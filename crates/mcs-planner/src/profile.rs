@@ -8,9 +8,10 @@
 use mcs_mission::MissionItem;
 use mcs_mission::mav_cmd;
 
-use super::geo::{LatLon, bearing_deg, distance_m, home_set};
+use super::geo::{LatLon, distance_m, home_set};
 use super::ground_check::GroundAt;
 use super::jumps::JumpLine;
+use super::leg_path::LegPath;
 use super::terrain_legs::*;
 use crate::plan::{ABSOLUTE, Item, TERRAIN};
 
@@ -38,6 +39,8 @@ pub struct RouteLeg {
     pub from_arrival: bool,
     /// A spline's (`curve_id`), as the ground marks name it.
     pub curve_id: Option<u64>,
+    /// How any other goes.
+    pub path: LegPath,
 }
 
 impl RouteLeg {
@@ -47,13 +50,20 @@ impl RouteLeg {
 }
 
 /// The route's legs as flown, home first; none without home.
-pub fn route_legs(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine], loiters: &LoiterPaths, vehicle: Option<&VehicleModel>) -> Vec<RouteLeg> {
+pub fn route_legs(
+    home: Option<&MissionItem>,
+    rows: &[Item],
+    jumps: &[JumpLine],
+    loiters: &LoiterPaths,
+    path: LegPath,
+    vehicle: Option<&VehicleModel>,
+) -> Vec<RouteLeg> {
     let mut out: Vec<RouteLeg> = Vec::new();
     if home_set(home).is_none() {
         return out;
     }
     let mut s0 = 0.0;
-    for v in flown_visits(home, rows, jumps, loiters, vehicle) {
+    for v in flown_visits(home, rows, jumps, loiters, path, vehicle) {
         let Some(it) = rows.get(v.to).map(|r| &r.item) else { continue };
         // Home counts as on the ground (the vehicle takes off from it).
         let from_ground = v.from.is_none_or(|f| rows.get(f).is_some_and(|r| is_ground_end(r.item.command)));
@@ -75,6 +85,7 @@ pub fn route_legs(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine],
             lap: false,
             from_arrival: false,
             curve_id: v.curve.as_deref().map(curve_id),
+            path,
         };
         s0 += leg.length();
         out.push(leg);
@@ -97,6 +108,7 @@ pub fn route_legs(home: Option<&MissionItem>, rows: &[Item], jumps: &[JumpLine],
             lap: true,
             from_arrival: it.command == mav_cmd::NAV_LOITER_TO_ALT,
             curve_id: None,
+            path,
         };
         s0 += lap.length();
         out.push(lap);
@@ -241,7 +253,7 @@ pub fn route_profile(
         .into_iter()
         .collect();
     let turn = |a: &RouteLeg, b: &RouteLeg| {
-        let turn = bearing_deg(b.a.at, b.b.at) - bearing_deg(a.a.at, a.b.at);
+        let turn = b.path.bearing(b.a.at, b.b.at) - a.path.bearing(a.a.at, a.b.at);
         (turn + 540.0) % 360.0 - 180.0
     };
     // A loiter's waypoint is where the leg in reaches it; its turn is to the leg leaving the circle.
@@ -343,7 +355,7 @@ mod tests {
     use crate::plan::RELATIVE;
 
     fn legs(rows: &[Item], jumps: &[JumpLine], loiters: &LoiterPaths) -> Vec<RouteLeg> {
-        route_legs(Some(&home()), rows, jumps, loiters, None)
+        route_legs(Some(&home()), rows, jumps, loiters, LegPath::GreatCircle, None)
     }
     fn plain(rows: &[Item]) -> Vec<RouteLeg> {
         legs(rows, &[], &LoiterPaths::new())
@@ -369,7 +381,7 @@ mod tests {
 
     #[test]
     fn joins_the_legs() {
-        assert!(route_legs(None, &[wp(40.0, -86.99, 100.0)], &[], &LoiterPaths::new(), None).is_empty());
+        assert!(route_legs(None, &[wp(40.0, -86.99, 100.0)], &[], &LoiterPaths::new(), LegPath::GreatCircle, None).is_empty());
         assert_eq!(fly(Vec::new(), |_| 0.0, None).climb_angles(), []);
         let rows = [wp(40.0, -86.99, 100.0), cmd(178), wp(40.01, -86.99, 100.0)];
         let p = fly(plain(&rows), |_| 150.0, None);
@@ -472,6 +484,7 @@ mod tests {
             &[wp(40.0, -86.99, 110.0), cmd(mav_cmd::NAV_RETURN_TO_LAUNCH)],
             &[],
             &LoiterPaths::new(),
+            LegPath::GreatCircle,
             Some(&v),
         );
         assert!(l[1].rtl && l[1].slope_drop);

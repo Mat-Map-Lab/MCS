@@ -1,5 +1,5 @@
 //! Geometry on the Earth. Points are (latitude, longitude) in degrees, lengths are in meters. Here:
-//! distances, bearings and great circles, on a sphere. [`utm`] (with MGRS) and [`ecef`] are on the
+//! distances, bearings, great circles and rhumb lines, on a sphere. [`utm`] (with MGRS) and [`ecef`] are on the
 //! WGS 84 ellipsoid; [`mercator`] is the web maps' projection. [`simplify`] leaves
 //! out the points a line can do without.
 //!
@@ -110,6 +110,29 @@ pub fn great_circle_point(a: LatLon, b: LatLon, t: f64) -> LatLon {
     between(ab, t)
 }
 
+/// The point a fraction `t` of the way along the rhumb line, the way of one constant bearing (straight
+/// on a Mercator map), going the short way round in longitude; the ends come back as given.
+pub fn rhumb_point(a: LatLon, b: LatLon, t: f64) -> LatLon {
+    /// Below this change in latitude (degrees) the ratio of two tiny differences is only noise, and the
+    /// line is the parallel.
+    const LEVEL_DEG: f64 = 1e-6;
+    if t <= 0.0 {
+        return (a.0, wrap_lon(a.1));
+    }
+    if t >= 1.0 {
+        return (b.0, wrap_lon(b.1));
+    }
+    // The height on a Mercator map without an end.
+    let up = |lat: f64| lat.to_radians().tan().asinh();
+    let lat = a.0 + (b.0 - a.0) * t;
+    let part = if (b.0 - a.0).abs() < LEVEL_DEG {
+        t
+    } else {
+        (up(lat) - up(a.0)) / (up(b.0) - up(a.0))
+    };
+    (lat, wrap_lon(a.1 + wrap180(b.1 - a.1) * part))
+}
+
 /// ~11 km: the chord is within a few meters of the arc.
 const STEP_DEG: f64 = 0.1;
 const MAX_STEPS: f64 = 512.0;
@@ -172,6 +195,20 @@ mod tests {
         assert!((m.1.abs() - 180.0).abs() < 1e-9);
         let d = destination((41.0, -87.0), 30.0, 5000.0);
         assert!((distance_m((41.0, -87.0), d) - 5000.0).abs() < 1e-3 && (bearing_deg((41.0, -87.0), d) - 30.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn rhumb_lines() {
+        let m = rhumb_point((50.0, 170.0), (50.0, -170.0), 0.25);
+        assert!((m.0 - 50.0).abs() < 1e-9 && (m.1 - 175.0).abs() < 1e-9, "along the parallel, over 180°: {m:?}");
+        let (a, b) = ((-20.0, 10.0), (65.0, 80.0));
+        let ([ax, ay], [bx, by]) = (mercator::world(a.0, a.1), mercator::world(b.0, b.1));
+        for t in [0.1, 0.5, 0.9] {
+            let p = rhumb_point(a, b, t);
+            let [x, y] = mercator::world(p.0, p.1);
+            assert!(((x - ax) * (by - ay) - (y - ay) * (bx - ax)).abs() < 1e-12, "straight on the map: {p:?}");
+        }
+        assert_eq!((rhumb_point(a, b, 0.0), rhumb_point(a, b, 1.0)), (a, b));
     }
 
     #[test]

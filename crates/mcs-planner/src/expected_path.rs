@@ -1123,7 +1123,7 @@ mod tests {
             home: Some(&home),
             rows,
             jumps: &mission_jumps(Some(&home), rows, PLANE, 1),
-            loiters: &loiter_paths(rows, PLANE, &mission_radii(rows, PLANE, &param)),
+            loiters: &loiter_paths(rows, PLANE, crate::leg_path::LegPath::ArduPlane, &mission_radii(rows, PLANE, &param)),
             rally: &[],
         };
         expected_path(&route, &param, ground).unwrap()

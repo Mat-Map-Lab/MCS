@@ -9,7 +9,7 @@ use mcs_ui::i18n::Msg;
 use mcs_ui::{msg, tr};
 use mcs_vehicle::modes::Firmware;
 
-use crate::camera::{Camera, lat_lon, world};
+use crate::camera::{Camera, lat_lon, world_past};
 use crate::dock::{Pane, Screen};
 use crate::map_edit::Shown;
 use crate::map_ui::controls::tool;
@@ -279,7 +279,7 @@ fn flown(paths: &[ReviewPath], t: &Theme) -> Vec<Flown> {
                 .iter()
                 .zip(&p.lon)
                 .zip(&p.alt)
-                .map(|((lat, lon), alt)| (world(*lat, *lon), *alt))
+                .map(|((lat, lon), alt)| (world_past(*lat, *lon), *alt))
                 .collect(),
         }
     };
@@ -685,7 +685,7 @@ impl Layer<'_> {
         let main = self.main();
         let place = |e: &ReviewMissionEvent| {
             let alt = main.and_then(|m| m.at(e.time)).map_or(0.0, |a| a.1);
-            self.seen((world(e.lat?, e.lon?), alt))
+            self.seen((world_past(e.lat?, e.lon?), alt))
         };
         let mut found = None;
         let (mut lit, mut rest) = (Vec::new(), Vec::new());
@@ -758,7 +758,7 @@ impl Layer<'_> {
         let path = self.plan.path();
         let alt = |lat, lon| s.mission_plan.as_ref().map_or(0.0, |_| self.near_alt(lat, lon));
         let hit = path.iter().rev().find(|q| {
-            let at = (self.place)((world(q.lat, q.lon), alt(q.lat, q.lon)));
+            let at = (self.place)((world_past(q.lat, q.lon), alt(q.lat, q.lon)));
             at.is_some_and(|a| a.distance(p) <= 13.0)
         })?;
         let row = hit.row?;
@@ -787,7 +787,7 @@ impl Layer<'_> {
 
     /// The altitude the vehicle had nearest a place: about where a waypoint there is drawn in 3D.
     fn near_alt(&self, lat: f64, lon: f64) -> f64 {
-        let w = world(lat, lon);
+        let w = world_past(lat, lon);
         let away = |a: &&([f64; 2], f64)| (a.0[0] - w[0]).powi(2) + (a.0[1] - w[1]).powi(2);
         let near = self.main().and_then(|m| m.at.iter().min_by(|a, b| away(a).total_cmp(&away(b))));
         near.map_or(0.0, |a| a.1)

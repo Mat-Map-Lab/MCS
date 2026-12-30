@@ -9,7 +9,7 @@ use eframe::egui::{self, Align2, Color32, FontId, PointerButton, Pos2, Sense, St
 use serde::{Deserialize, Serialize};
 
 use crate::cache::TileCache;
-use crate::camera::{Camera, Globe, MIN_ZOOM, lat_lon, world};
+use crate::camera::{Camera, Globe, MIN_ZOOM, clamp_past, lat_lon, world, world_past};
 use crate::data_dir;
 use crate::dock::{Pane, Panel, Screen};
 use crate::globe::{self, CAP};
@@ -899,7 +899,7 @@ impl MapView {
         let pin = self.shows_plugins() && {
             let camera = self.camera;
             let seen = View { camera, rect, ppp };
-            w.plugins.grabs(&response, |lat, lon| seen.screen(world(lat, lon)))
+            w.plugins.grabs(&response, |lat, lon| seen.screen(world_past(lat, lon)))
         };
         map_ui::quick_click::on(&response, pin || self.mission.grabs(&response, plan));
         self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
@@ -1045,7 +1045,7 @@ impl MapView {
     fn vehicle_at(w: &MapWorld, view: &View, p: Pos2, now: Instant) -> Option<u8> {
         w.vehicles.iter().rev().find_map(|(id, v)| {
             let pose = v.motion.shown(now)?;
-            (view.screen(world(pose.lat, pose.lon))?.distance(p) <= vehicles::SIZE * 0.45).then_some(*id)
+            (view.screen(world_past(pose.lat, pose.lon))?.distance(p) <= vehicles::SIZE * 0.45).then_some(*id)
         })
     }
 
@@ -1072,7 +1072,7 @@ impl MapView {
         let measuring = self.over.measure.input(ui, response, |p| seen.ground(p));
         let plugins = self.shows_plugins();
         let holding = plugins && !measuring && {
-            let place = |lat, lon| seen.screen(world(lat, lon));
+            let place = |lat, lon| seen.screen(world_past(lat, lon));
             w.plugins.input(ui, response, &mut self.over.held, place, |p| seen.ground(p))
         };
         let measuring = measuring || holding;
@@ -1136,7 +1136,10 @@ impl MapView {
         let mut shown = lists::shown(self.role(), plan.active(), &self.hidden().get());
         shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
         shown.los = self.log.is_none() && self.keys.three_d.los.get();
-        if self.mission.sync(&w.gpu, plan, &cx.shown, &shown, self.camera.zoom, None) {
+        if self
+            .mission
+            .sync(&w.gpu, plan, &cx.shown, &shown, [self.camera.zoom, self.camera.most_zoom()], None)
+        {
             ui.ctx().request_repaint();
         }
         let (screen, ground) = (|w, _| view.screen(w), |p| view.ground(p));
@@ -1201,7 +1204,7 @@ impl MapView {
         if plugins {
             w.plugins.over(&painter, rect, self.over.held.as_ref(), |at| view.screen(at));
         }
-        let place = |lat, lon| view.screen(world(lat, lon));
+        let place = |lat, lon| view.screen(world_past(lat, lon));
         if self.flight && on(&layers::GUIDED) {
             for (id, t) in w.targets.list() {
                 let radius = cx.params.view();
@@ -1215,7 +1218,7 @@ impl MapView {
 
         let pointer = response.hover_pos().filter(|_| pointed.is_none() && !measuring);
         let traffic = if self.flight { &*w.traffic.list } else { &[] };
-        let at = |lat, lon| view.screen_north(world(lat, lon));
+        let at = |lat, lon| view.screen_north(world_past(lat, lon));
         let aircraft = adsb::paint(&painter, rect, traffic, cx.vehicle, pointer, at);
 
         let mut moving = false;
@@ -1223,7 +1226,8 @@ impl MapView {
         let sight = shown.los.then(|| {
             let pose = w.selected.filter(|id| drawn(*id)).and_then(|id| w.vehicles.get(&id)?.motion.shown(now));
             let pointer = pointer.filter(|_| aircraft.is_none() && !ui.input(|i| i.pointer.any_down()));
-            self.mission.sight(&cx.shown, &space, true, pose.map(|p| (world(p.lat, p.lon), p.alt)), pointer)
+            self.mission
+                .sight(&cx.shown, &space, true, pose.map(|p| (world_past(p.lat, p.lon), p.alt)), pointer)
         });
         if let Some(sight) = &sight {
             sight.paint_rays(&painter, space.screen);
@@ -1237,7 +1241,7 @@ impl MapView {
             }
             let Some(pose) = v.motion.shown(now) else { continue };
             moving |= v.motion.moving(now);
-            let Some((p, north)) = view.screen_north(world(pose.lat, pose.lon)) else {
+            let Some((p, north)) = view.screen_north(world_past(pose.lat, pose.lon)) else {
                 continue;
             };
             // From the last message's position to where smoothing draws the vehicle.
@@ -1308,7 +1312,7 @@ impl MapView {
             let ground = |p: Pos2| {
                 let d = (p - rect.center()) * ppp as f32;
                 let at = frame.ground_at([f64::from(d.x), f64::from(d.y)], |w| f64::from(heights.ground(w).unwrap_or(0.0)))?;
-                Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
+                Some(lat_lon([at[0].rem_euclid(1.0), clamp_past(at[1])]))
             };
             let raised = |p: Pos2, above: Above| {
                 let d = (p - rect.center()) * ppp as f32;
@@ -1317,7 +1321,7 @@ impl MapView {
                     Above::Sea(alt) => frame.level_at(px, alt),
                     Above::Ground(h) => frame.ground_at(px, |w| f64::from(heights.ground(w).unwrap_or(0.0)) + h),
                 }?;
-                Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
+                Some(lat_lon([at[0].rem_euclid(1.0), clamp_past(at[1])]))
             };
             let space = Space {
                 rect,
@@ -1433,7 +1437,7 @@ impl MapView {
         let offered = self.log.is_none() && !self.synthetic;
         shown.expected = offered && self.keys.three_d.expected.get();
         shown.los = offered && self.keys.three_d.los.get();
-        more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, zoom, Some(&t.heights));
+        more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, [zoom; 2], Some(&t.heights));
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
         let ground = f64::from(t.heights.ground(start).unwrap_or(0.0));
@@ -1456,7 +1460,7 @@ impl MapView {
             && seat != Seat::Cockpit
         {
             instances.push((VehicleClass::Plane, vehicle_instance(&frame, &pose, Color32::TRANSPARENT, ppp)));
-            rays.extend(drop(world(pose.lat, pose.lon), pose.alt));
+            rays.extend(drop(world_past(pose.lat, pose.lon), pose.alt));
         }
         // Of the vehicles drawn, while the plan is edited too.
         let tracked = |id: u8| drawn(id) && layers::TRAIL.shown(&hidden);
@@ -1469,7 +1473,7 @@ impl MapView {
                 continue;
             }
             let color = vehicles::color(v.connected, Some(*id) == selected);
-            let at = world(pose.lat, pose.lon);
+            let at = world_past(pose.lat, pose.lon);
             let lost = if v.connected { Color32::TRANSPARENT } else { color };
             if Some(*id) == selected {
                 aircraft = Some((at, pose.alt));
@@ -1544,14 +1548,14 @@ impl MapView {
             for (id, target) in w.targets.list() {
                 let circle = cx.vehicle.filter(|v| v.sysid == id).and_then(|_| guided::loiter(&radius));
                 let place = |lat, lon| {
-                    let at = world(lat, lon);
+                    let at = world_past(lat, lon);
                     screen(at, f64::from(t.heights.ground(at)?))
                 };
                 guided::paint(&painter, &target, circle, place);
             }
         }
         let on_ground = |lat, lon| {
-            let at = world(lat, lon);
+            let at = world_past(lat, lon);
             screen(at, f64::from(t.heights.ground(at)?))
         };
         for v in w.vehicles.values().filter(|_| self.flight) {
@@ -1889,7 +1893,7 @@ fn m_per_px(frame: &Frame, at: [f64; 3]) -> f64 {
 fn vehicle_instance(frame: &Frame, pose: &Pose, color: Color32, ppp: f64) -> VehicleInstance {
     /// Its length, points.
     const LONG: f64 = 44.0;
-    let at = frame.local(world(pose.lat, pose.lon), pose.alt);
+    let at = frame.local(world_past(pose.lat, pose.lon), pose.alt);
     let [(sr, cr), (sp, cp), (sy, cy)] = pose.angles.map(|a| a.to_radians().sin_cos());
     let ahead = [sy * cp, cy * cp, sp];
     let level = [cy, -sy, 0.0];

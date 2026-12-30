@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use mcs_vehicle::hub::{Hub, Snapshot};
 
-use crate::camera::world;
+use crate::camera::world_past;
 use crate::platform::{self, Next, Worker};
 
 /// How often the Hub is looked at: what this adds to a message's way to the screen, at most.
@@ -94,7 +94,7 @@ fn watch(hub: Arc<Hub>, latest: Arc<Mutex<Option<Update>>>, wake: impl Fn() + Se
         let ms = snapshot.playback_ms.unwrap_or(f64::NAN);
         for v in snapshot.vehicles.iter().filter(|v| v.has_position) {
             if last_point.insert(v.sysid, (v.lat, v.lon)) != Some((v.lat, v.lon)) {
-                points.entry(v.sysid).or_default().push((world(v.lat, v.lon), v.alt_msl, ms));
+                points.entry(v.sysid).or_default().push((world_past(v.lat, v.lon), v.alt_msl, ms));
             }
         }
         *slot = Some(Update {

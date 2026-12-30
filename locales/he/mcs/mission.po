@@ -655,6 +655,9 @@ msgstr "כלי בית: לחיצה על המפה ממקמת שם את הבית ש
 msgid "Home: the vehicle's, else the mission's"
 msgstr "בית: של הכלי, אחרת של המשימה"
 
+msgid "How ArduPilot flies long legs: green Plane, orange Copter and Rover. Beside them, white a rhumb line (constant course) and blue the great circle (the shortest way). Where they are the same they cover each other. The numbers are how far the vehicle type planned for gets from the great circle; there are none for PX4. Calculated from ArduPilot's navigation math, without wind or turns; Copter's and Rover's as if started at the planned home."
+msgstr "איך ArduPilot טס מקטעים ארוכים: ירוק Plane, כתום Copter ו-Rover. לצידם, לבן קו לוקסודרומי (כיוון קבוע) וכחול המעגל הגדול (הדרך הקצרה ביותר). במקום שבו הקווים זהים הם מכסים זה את זה. המספרים מראים כמה מתרחק מהמעגל הגדול סוג הכלי שעבורו מתכננים; עבור PX4 אין מספרים. מחושב לפי נוסחאות הניווט של ArduPilot, בלי רוח ובלי פניות; עבור Copter ו-Rover כאילו הופעלו בנקודת הבית המתוכננת."
+
 msgid "How fast what is searched for drifts (0 = it doesn't): each waypoint is moved to where its place in the pattern will be by then, from when the search starts. Needs the search speed"
 msgstr "באיזו מהירות נסחף מה שמחפשים (0 = אינו נסחף): כל נקודת ציון מוזזת למקום שבו יהיה אז מקומה בתבנית, מתחילת החיפוש. דורש את מהירות החיפוש"
 
@@ -783,6 +786,12 @@ msgstr "השמטת הפינות שאפשר לוותר עליהן: אתם בוח�
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "קטע"
+
+msgid "Leg comparison"
+msgstr "השוואת מקטעים"
+
+msgid "Leg to item {item}, farthest from the great circle: Plane {plane}, Copter and Rover {copter}, rhumb line {rhumb}"
+msgstr "המקטע לפריט {item}, המרחק הגדול ביותר מהמעגל הגדול: Plane {plane}, Copter ו-Rover {copter}, קו לוקסודרומי {rhumb}"
 
 msgid "Leg {legName}"
 msgstr "קטע {legName}"

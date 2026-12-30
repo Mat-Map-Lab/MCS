@@ -8,7 +8,7 @@ use eframe::egui::{Color32, CursorIcon, Mesh, Painter, PointerButton, Pos2, Rect
 use mcs_ui::tr;
 
 use super::{guided, seen, vehicles};
-use crate::camera::world;
+use crate::camera::world_past;
 use crate::gpu::MapGpu;
 use crate::map_world::Track;
 use crate::mission::draw::{on_globe, triangles};
@@ -83,7 +83,7 @@ fn joined(rings: &[Vec<[f64; 2]>]) -> Vec<[f64; 2]> {
 
 /// Without the point that closes it.
 fn ring(points: &[(f64, f64)]) -> Vec<[f64; 2]> {
-    let mut r: Vec<[f64; 2]> = points.iter().map(|p| world(p.0, p.1)).collect();
+    let mut r: Vec<[f64; 2]> = points.iter().map(|p| world_past(p.0, p.1)).collect();
     if r.len() > 1 && r.first() == r.last() {
         r.pop();
     }
@@ -108,13 +108,13 @@ impl Layer {
                 let mut line = |points: &[(f64, f64)]| {
                     let color = s.stroke.unwrap_or(accent).gamma_multiply(s.stroke_opacity);
                     let mut t = Track::new(color, s.stroke_width);
-                    t.append(gpu, &points.iter().map(|p| (world(p.0, p.1), 0.0)).collect::<Vec<_>>());
+                    t.append(gpu, &points.iter().map(|p| (world_past(p.0, p.1), 0.0)).collect::<Vec<_>>());
                     if s.stroke_width > 0.0 && s.stroke_opacity > 0.0 {
                         self.lines.push(t);
                     }
                 };
                 match &s.form {
-                    Form::Point(p) => self.dots.push((world(p.0, p.1), s.marker_color.unwrap_or(accent))),
+                    Form::Point(p) => self.dots.push((world_past(p.0, p.1), s.marker_color.unwrap_or(accent))),
                     Form::Line(p) => line(p),
                     Form::Polygon(rings) => {
                         for r in rings {
@@ -241,7 +241,7 @@ impl Layer {
         let accent = theme::of(painter.ctx()).accent;
         for pin in &self.pins {
             let own = held.filter(|h| (&h.0, &h.1) == (&pin.plugin, &pin.key));
-            let p = own.map_or_else(|| screen(world(pin.at.0, pin.at.1)), |h| Some(h.3));
+            let p = own.map_or_else(|| screen(world_past(pin.at.0, pin.at.1)), |h| Some(h.3));
             if let Some(p) = p.filter(|p| seen(rect, *p, 60.0)) {
                 guided::pin(painter, p, PIN.x, accent, black);
                 if !pin.label.is_empty() {
