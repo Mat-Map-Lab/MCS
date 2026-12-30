@@ -10,7 +10,7 @@ use mcs_ui::tr;
 use super::paint::{DARK, Project};
 use super::shapes::{At, Pen, at};
 use super::{CASING, Now, casing, track};
-use crate::camera::world;
+use crate::camera::world_past;
 use crate::map_world::Track;
 use crate::mission::flown_path::Point;
 use crate::mission::gcs_ui::{los_color, short_time, site_color, status_label};
@@ -66,7 +66,7 @@ pub(super) fn tracks(f: &Found, now: &Now) -> (Vec<Track>, Vec<Track>) {
 }
 
 fn place(project: Project, (at, alt): &Point) -> Option<Pos2> {
-    project(world(at.0, at.1), *alt).filter(|p| p.is_finite())
+    project(world_past(at.0, at.1), *alt).filter(|p| p.is_finite())
 }
 
 impl Sight {
@@ -83,7 +83,7 @@ impl Sight {
         };
         let spot = pointer.and_then(|p| f.spot(p.into(), NEAR, flat, |p| place(project, p).map(Into::into)));
         let live = los.report().map_or(&[][..], |r| &r.live);
-        let on_map = |p: &Point| (world(p.0.0, p.0.1), p.1);
+        let on_map = |p: &Point| (world_past(p.0.0, p.0.1), p.1);
         for (i, top) in f.checked.tops.iter().enumerate() {
             let Some(top) = top.as_ref().map(on_map) else { continue };
             let now = live.get(i).copied().flatten().map(|l| l.status);

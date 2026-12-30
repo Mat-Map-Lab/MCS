@@ -233,6 +233,8 @@ struct Line {
     // meters per line unit
     meters: f32,
     half_width: f32,
+    // how much larger the units of a point's height are (line.rs, TALL)
+    tall: f32,
 }
 @group(1) @binding(0) var<uniform> line: Line;
 
@@ -246,7 +248,7 @@ struct LineOut {
 }
 
 fn line_point(p: vec2i) -> vec2f {
-    return between(p, line.center) - line.rest;
+    return (between(p, line.center) - line.rest) * vec2f(1.0, line.tall);
 }
 
 fn line_clip(p: vec2f, alt: f32) -> vec4f {

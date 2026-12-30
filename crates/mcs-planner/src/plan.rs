@@ -14,6 +14,7 @@ mod runways;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
+use mcs_geo::mercator::MOST_LAT;
 use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{self as catalog, ParamMap};
 use mcs_mission::missionfile::{GcsPoint, GroundStations, LockAttr, MapOverlay, PlanFile, PlanRow, Runway, RunwayApproach, Survey, SurveyStart};
@@ -1811,7 +1812,7 @@ impl Plan {
         self.edit(MissionKind::Mission, Some(live), |s| {
             for r in s.rows.iter_mut().filter(|r| uids.contains(&r.uid)) {
                 let it = &mut r.item;
-                it.x = (it.x + dlat).clamp(-85.0, 85.0);
+                it.x = (it.x + dlat).clamp(-MOST_LAT, MOST_LAT);
                 it.y = wrap_lon(it.y + dlon);
             }
             runways::settle_moved(s, &before, &uids, path);
@@ -1949,7 +1950,7 @@ impl Plan {
 
     /// How the vehicle planned for flies a leg.
     pub fn leg_path(&self) -> LegPath {
-        LegPath::of(self.family, self.autopilot)
+        LegPath::of(self.family, self.autopilot, home_set(self.home()).map(|h| (h.x, h.y)))
     }
 
     /// Everything to show when the map is fitted to the plan.

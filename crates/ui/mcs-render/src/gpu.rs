@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 use bytemuck::{Pod, Zeroable};
 use egui_wgpu::{CallbackResources, CallbackTrait, RenderState, wgpu};
 
-use crate::line::{GpuLine, UNITS, split};
+use crate::line::{GpuLine, UNITS};
 use crate::stars::StarsGpu;
 use crate::tiles::TILE;
 
@@ -45,6 +45,8 @@ struct LineView {
     scale: f32,
     half_width: f32,
     globe: [f32; 4],
+    tall: f32,
+    _pad: [f32; 3],
 }
 
 /// What egui's own pass has beside its colors, so everything drawn in it is made for it. In a
@@ -511,12 +513,12 @@ impl ViewGpu {
 
         let mut draws = Vec::new();
         let mut views = Vec::new();
-        let (center, rest) = split([camera.x, camera.y]);
         let scale = camera.scale() / UNITS;
         // On a globe the equator is drawn larger than the middle of the view.
         let largest = round.map_or(scale, |g| scale / g.cos);
         for l in lines.take(MAX_LINES) {
             let Some((buffer, segments)) = l.at_scale(largest) else { continue };
+            let (center, rest, tall) = l.split([camera.x, camera.y]);
             let view = LineView {
                 // Premultiplied and gamma-encoded, as egui's own colors.
                 color: l.color.to_array().map(|c| f32::from(c) / 255.0),
@@ -526,6 +528,8 @@ impl ViewGpu {
                 scale: scale as f32,
                 half_width: l.width * pixels_per_point / 2.0,
                 globe,
+                tall,
+                _pad: [0.0; 3],
             };
             views.resize(draws.len() * LINE_STRIDE as usize, 0u8);
             views.extend_from_slice(bytemuck::bytes_of(&view));

@@ -9,7 +9,7 @@ use eframe::egui::{self, Align2, Color32, FontId, PointerButton, Pos2, Sense, St
 use serde::{Deserialize, Serialize};
 
 use crate::cache::TileCache;
-use crate::camera::{Camera, Globe, MIN_ZOOM, lat_lon, world};
+use crate::camera::{Camera, Globe, MIN_ZOOM, clamp_past, lat_lon, world};
 use crate::data_dir;
 use crate::dock::{Pane, Panel, Screen};
 use crate::globe::{self, CAP};
@@ -834,7 +834,7 @@ impl MapView {
                 if let (true, Some(t), Some(f)) = (self.mover.off_ground(), &mut self.three_d, self.frame) {
                     let height = |w| f64::from(t.heights.ground(w).unwrap_or(0.0));
                     if let Some(at) = f.ground_at([0.0; 2], height) {
-                        t.orbit.pivot = [at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)];
+                        t.orbit.pivot = [at[0].rem_euclid(1.0), clamp_past(at[1])];
                     }
                 }
             } else {
@@ -1136,7 +1136,10 @@ impl MapView {
         let mut shown = lists::shown(self.role(), plan.active(), &self.hidden().get());
         shown.expected = self.log.is_none() && self.keys.three_d.expected.get();
         shown.los = self.log.is_none() && self.keys.three_d.los.get();
-        if self.mission.sync(&w.gpu, plan, &cx.shown, &shown, self.camera.zoom, None) {
+        if self
+            .mission
+            .sync(&w.gpu, plan, &cx.shown, &shown, [self.camera.zoom, self.camera.most_zoom()], None)
+        {
             ui.ctx().request_repaint();
         }
         let (screen, ground) = (|w, _| view.screen(w), |p| view.ground(p));
@@ -1308,7 +1311,7 @@ impl MapView {
             let ground = |p: Pos2| {
                 let d = (p - rect.center()) * ppp as f32;
                 let at = frame.ground_at([f64::from(d.x), f64::from(d.y)], |w| f64::from(heights.ground(w).unwrap_or(0.0)))?;
-                Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
+                Some(lat_lon([at[0].rem_euclid(1.0), clamp_past(at[1])]))
             };
             let raised = |p: Pos2, above: Above| {
                 let d = (p - rect.center()) * ppp as f32;
@@ -1317,7 +1320,7 @@ impl MapView {
                     Above::Sea(alt) => frame.level_at(px, alt),
                     Above::Ground(h) => frame.ground_at(px, |w| f64::from(heights.ground(w).unwrap_or(0.0)) + h),
                 }?;
-                Some(lat_lon([at[0].rem_euclid(1.0), at[1].clamp(0.0, 1.0)]))
+                Some(lat_lon([at[0].rem_euclid(1.0), clamp_past(at[1])]))
             };
             let space = Space {
                 rect,
@@ -1433,7 +1436,7 @@ impl MapView {
         let offered = self.log.is_none() && !self.synthetic;
         shown.expected = offered && self.keys.three_d.expected.get();
         shown.los = offered && self.keys.three_d.los.get();
-        more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, zoom, Some(&t.heights));
+        more |= self.mission.sync(&w.gpu, plan, &cx.shown, &shown, [zoom; 2], Some(&t.heights));
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
         let ground = f64::from(t.heights.ground(start).unwrap_or(0.0));

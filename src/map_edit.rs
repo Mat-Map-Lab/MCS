@@ -11,7 +11,7 @@ use eframe::egui::{self, Color32, CursorIcon, Painter, PointerButton, Pos2, Rect
 use mcs_mission::MissionKind;
 use mcs_vehicle::modes::Firmware;
 
-use crate::camera::{Camera, lat_lon, world};
+use crate::camera::{Camera, clamp_past, lat_lon, world, world_past};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
 use crate::map_world::Track;
@@ -76,7 +76,7 @@ impl View {
     /// None: beside the globe.
     pub fn ground(&self, p: Pos2) -> Option<LatLon> {
         let [x, y] = self.camera.ground(self.from_center(p))?;
-        Some(lat_lon([x.rem_euclid(1.0), y.clamp(0.0, 1.0)]))
+        Some(lat_lon([x.rem_euclid(1.0), clamp_past(y)]))
     }
 }
 
@@ -448,7 +448,7 @@ impl MissionLayer {
     }
 
     /// Take what changed. `heights`: in 3D. True: to be called again soon.
-    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, s: &Shown<'_>, shown: &layers::Drawn, zoom: f64, heights: Option<&Heights>) -> bool {
+    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, s: &Shown<'_>, shown: &layers::Drawn, zoom: [f64; 2], heights: Option<&Heights>) -> bool {
         let a = s.of_plan;
         self.lists
             .update(self.editing, shown.lists, s.vehicle, s.read, plan, s.firmware, a.revision, &|n| a.param(n));
@@ -514,7 +514,7 @@ impl MissionLayer {
             self.grips.push(Grip {
                 hit,
                 at,
-                world: world(at.0, at.1),
+                world: world_past(at.0, at.1),
                 alt,
                 screen: None,
                 made: false,
@@ -600,7 +600,7 @@ impl MissionLayer {
             self.plusses.push(Plus {
                 hit: Hit::Plus(row),
                 keep_out: false,
-                world: world(middle.0, middle.1),
+                world: world_past(middle.0, middle.1),
                 alt: (from.alt + to.alt) / 2.0,
                 ends: [(from.world, from.alt), (to.world, to.alt)],
             });
@@ -1340,11 +1340,11 @@ fn shown_shape(plan: &Plan, three_d: bool) -> Option<(plan::ShapeKey, &mcs_missi
 fn plus(hit: Hit, keep_out: bool, a: LatLon, b: LatLon, ground: &dyn Fn(LatLon) -> f64) -> Plus {
     let b = (b.0, crate::mission::geo::unwrap_lon(a.1, b.1));
     let middle = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
-    let end = |p: LatLon| (world(p.0, p.1), ground(p));
+    let end = |p: LatLon| (world_past(p.0, p.1), ground(p));
     Plus {
         hit,
         keep_out,
-        world: world(middle.0, middle.1),
+        world: world_past(middle.0, middle.1),
         alt: ground(middle),
         ends: [end(a), end(b)],
     }
@@ -1365,7 +1365,7 @@ fn waypoints(plan: &Plan, three_d: bool, ground: &dyn Fn(f64, f64) -> Option<f64
     let grip = |p: plan::PathPoint| Grip {
         hit: p.row.map_or(Hit::Home, Hit::Row),
         at: p.at(),
-        world: world(p.lat, p.lon),
+        world: world_past(p.lat, p.lon),
         alt: alt(p.row, p.at()),
         screen: None,
         made: p.row.and_then(|r| plan.rows().get(r)).is_some_and(|r| r.survey.is_some() || r.entry_point),
@@ -1756,7 +1756,7 @@ mod tests {
             layer.grips = vec![Grip {
                 hit: Hit::Row(0),
                 at,
-                world: world(at.0, at.1),
+                world: world_past(at.0, at.1),
                 alt: it.z,
                 screen: Some(seen(plan)),
                 made: false,

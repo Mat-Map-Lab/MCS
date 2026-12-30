@@ -2,7 +2,7 @@
 //! only offsets from the view's center reach the GPU, so f32 stays exact at any zoom.
 
 use mcs_geo::mercator::MAX_LAT;
-pub use mcs_geo::mercator::{lat_lon, world};
+pub use mcs_geo::mercator::{clamp_past, lat_lon, world, world_past};
 
 /// Tiles are 256 px; at zoom `z` the world is `256 * 2^z` physical pixels wide.
 pub const TILE_PX: f64 = 256.0;
@@ -162,7 +162,7 @@ impl Camera {
         let up = up.sqrt();
         let (sin, out) = (north * g.cos + up * g.sin, up * g.cos - north * g.sin);
         let y = 0.5 - sin.clamp(-1.0, 1.0).atanh() / std::f64::consts::TAU;
-        Some([self.x + east.atan2(out) / std::f64::consts::TAU, y.clamp(0.0, 1.0)])
+        Some([self.x + east.atan2(out) / std::f64::consts::TAU, clamp_past(y)])
     }
 
     /// The point there; beside the globe the nearest on its edge.
@@ -329,6 +329,18 @@ impl Camera {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ground beyond the map's tiles is there on a globe: a click near the pole is of that place.
+    #[test]
+    fn a_globe_has_places_up_to_the_pole() {
+        let mut c = Camera::at(84.0, 0.0, 2.0);
+        c.set_globe(true);
+        for (lat, lon) in [(88.0, 30.0), (89.5, -120.0), (86.0, 179.0)] {
+            let (a, b) = lat_lon(c.from_px(c.to_px(world_past(lat, lon))));
+            let b = (b + 540.0).rem_euclid(360.0) - 180.0;
+            assert!((a - lat).abs() < 1e-6 && (b - lon).abs() < 1e-5, "{a} {b}");
+        }
+    }
 
     #[test]
     fn fits_points_across_the_antimeridian() {

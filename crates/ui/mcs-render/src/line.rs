@@ -28,18 +28,22 @@ const LEVELS: u32 = 12;
 /// Points this near each other on the screen (px) can stand for those between them.
 const NEAR_PX: f64 = 0.5;
 
-/// A world point in line units: whole, and the rest.
-pub fn split([x, y]: [f64; 2]) -> (Fixed, [f32; 2]) {
-    let u = [(x - 0.5).rem_euclid(1.0) * UNITS, (y - 0.5) * UNITS];
+/// A line that goes past the map's edges toward a pole ([`crate::camera::world_past`]) has its points'
+/// heights in units this many times as large: they reach as much farther.
+const TALL: f64 = 4.0;
+
+/// A world point in line units: whole, and the rest. `tall`: how much larger those of its height are.
+fn split([x, y]: [f64; 2], tall: f64) -> (Fixed, [f32; 2]) {
+    let u = [(x - 0.5).rem_euclid(1.0) * UNITS, (y - 0.5) * UNITS / tall];
     let whole = u.map(f64::floor);
     let y = whole[1].clamp(f64::from(i32::MIN + 1), f64::from(i32::MAX));
     // Over half way round: the same place counted the other way.
     ([whole[0] as u32 as i32, y as i32], [(u[0] - whole[0]) as f32, (u[1] - whole[1]) as f32])
 }
 
-fn fixed([x, y]: [f64; 2]) -> Fixed {
+fn fixed([x, y]: [f64; 2], tall: f64) -> Fixed {
     if x.is_finite() && y.is_finite() {
-        split([x + 0.5 / UNITS, y + 0.5 / UNITS]).0
+        split([x + 0.5 / UNITS, y + 0.5 * tall / UNITS], tall).0
     } else {
         NOWHERE
     }
@@ -106,6 +110,7 @@ impl Points {
 /// A line with only points at least `step` apart; `of`: which of all its points they were.
 struct Level {
     step: u32,
+    tall: u32,
     points: Points,
     of: Vec<u64>,
 }
@@ -116,7 +121,7 @@ impl Level {
         let mut last = self.points.list.last().copied().unwrap_or(NOWHERE);
         let far = |a: Fixed, b: Fixed| {
             let d = [a[0].wrapping_sub(b[0]).unsigned_abs(), a[1].wrapping_sub(b[1]).unsigned_abs()];
-            d[0].max(d[1]) >= self.step
+            d[0].max(d[1].saturating_mul(self.tall)) >= self.step
         };
         let mut took = Vec::new();
         for (p, k) in new {
@@ -134,6 +139,8 @@ impl Level {
 /// A line's points on the GPU. Appending uploads only the new ones.
 pub struct GpuLine {
     points: Points,
+    /// 1, or [`TALL`].
+    tall: f64,
     /// Points from here on are drawn; earlier ones are given up.
     start: usize,
     /// How many points were dropped before the first one kept.
@@ -148,6 +155,7 @@ impl GpuLine {
     pub fn new(color: Color32, width: f32) -> Self {
         Self {
             points: Points::default(),
+            tall: 1.0,
             start: 0,
             dropped: 0,
             levels: Vec::new(),
@@ -205,9 +213,22 @@ impl GpuLine {
         Some(gone)
     }
 
+    /// A place in this line's units, for the shaders: whole, the rest, and how much larger those of
+    /// its height are.
+    pub fn split(&self, at: [f64; 2]) -> (Fixed, [f32; 2], f32) {
+        let (whole, rest) = split(at, self.tall);
+        (whole, rest, self.tall as f32)
+    }
+
+    /// What it begins with decides whether it may go past the map's edges; later points that do are
+    /// at the edge.
     pub fn append(&mut self, gpu: &MapGpu, new: impl IntoIterator<Item = [f64; 2]>) {
+        let new: Vec<[f64; 2]> = new.into_iter().collect();
         let from = self.points.list.len();
-        self.points.list.extend(new.into_iter().map(fixed));
+        if from == 0 {
+            self.tall = if new.iter().any(|p| p[1] < 0.0 || p[1] > 1.0) { TALL } else { 1.0 };
+        }
+        self.points.list.extend(new.into_iter().map(|p| fixed(p, self.tall)));
         if self.points.list.len() == from {
             return;
         }
@@ -227,8 +248,10 @@ impl GpuLine {
         }
         let from = if self.levels.is_empty() { 0 } else { from };
         if self.levels.is_empty() {
+            let tall = self.tall as u32;
             self.levels.extend((0..LEVELS).map(|k| Level {
                 step: FINEST << (2 * k),
+                tall,
                 points: Points::default(),
                 of: Vec::new(),
             }));
@@ -251,18 +274,21 @@ mod tests {
     #[test]
     fn points_are_exact_and_go_round_the_world() {
         let px = |p: Fixed, c: [f64; 2]| {
-            let (whole, rest) = split(c);
+            let (whole, rest) = split(c, 1.0);
             [0, 1].map(|i| f64::from(p[i].wrapping_sub(whole[i])) - f64::from(rest[i]))
         };
+        // Past the map's edge, in a line for that.
+        let (p, _) = split([0.3, -0.9], TALL);
+        assert!((f64::from(p[1]) * TALL / UNITS + 1.4).abs() < 1e-8, "{p:?}");
         for (p, c) in [([0.2, 0.4], [0.2001, 0.4001]), ([0.9999, 0.4], [0.0001, 0.4]), ([0.5, 0.0], [0.5, 0.001])] {
-            let d = px(fixed(p), c);
+            let d = px(fixed(p, 1.0), c);
             let dx: f64 = p[0] - c[0];
             assert!((d[0] - (dx - dx.round()) * UNITS).abs() < 0.6, "{p:?} {d:?}");
             assert!((d[1] - (p[1] - c[1]) * UNITS).abs() < 1.6, "{p:?} {d:?}");
         }
-        assert_eq!(fixed([f64::NAN, 0.5]), NOWHERE);
+        assert_eq!(fixed([f64::NAN, 0.5], 1.0), NOWHERE);
         // The top of the map isn't nowhere.
-        assert_ne!(fixed([0.5, 0.0]), NOWHERE);
+        assert_ne!(fixed([0.5, 0.0], 1.0), NOWHERE);
     }
 
     #[test]

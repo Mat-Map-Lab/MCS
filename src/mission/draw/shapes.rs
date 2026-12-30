@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use eframe::egui::{Color32, Mesh, Pos2, Rect};
 
-use crate::camera::world;
+use crate::camera::world_past;
 use crate::mission::geo::{LatLon, unwrap_lon};
 use crate::plan::{Item, cmd, is_circle, is_inclusion, is_vertex};
 
@@ -19,7 +19,7 @@ pub fn finite(p: &At) -> bool {
 }
 
 pub fn at(p: LatLon, alt: f32) -> At {
-    (world(p.0, p.1), if alt.is_finite() { alt } else { 0.0 })
+    (world_past(p.0, p.1), if alt.is_finite() { alt } else { 0.0 })
 }
 
 /// How far east `x` is of `from`, the short way round.
@@ -45,13 +45,6 @@ impl Pen {
     pub fn to(&mut self, p: At) {
         if !finite(&p) {
             return self.lift();
-        }
-        // The GPU keeps points relative to the first, the short way round: a line crossing the far
-        // side of the world from there would run back across all of it.
-        if let (Some(first), Some(last)) = (self.points.first(), self.points.last())
-            && (east(first.0[0], last.0[0]) - east(first.0[0], p.0[0])).abs() > 0.5
-        {
-            self.lift();
         }
         self.points.push(p);
     }
@@ -411,6 +404,7 @@ pub fn on_globe(area: impl IntoIterator<Item = [[f64; 2]; 3]>, color: Color32, c
 mod tests {
     use super::*;
     use crate::camera::Camera;
+    use crate::camera::world;
 
     fn area(t: &[[[f64; 2]; 3]]) -> f64 {
         t.iter().map(|t| cross(t[0], t[1], t[2]).abs() / 2.0).sum()
@@ -514,15 +508,14 @@ mod tests {
         assert_eq!(all.len(), pen.points.len());
     }
 
+    /// It stays in one piece: the GPU goes from each point to the next the short way round.
     #[test]
     fn a_line_round_the_world_has_no_streak() {
         let mut pen = Pen::default();
         pen.piece((0..=8).map(|i| at((0.0, -100.0 + 45.0 * f64::from(i)), 0.0)));
-        let from = pen.points[0].0[0];
-        for w in pen.points.windows(2).filter(|w| finite(&w[0]) && finite(&w[1])) {
-            assert!((east(from, w[0].0[0]) - east(from, w[1].0[0])).abs() < 0.2);
-        }
-        assert_eq!(pen.points.iter().filter(|p| !finite(p)).count(), 2, "one gap, and the end");
+        let steps = pen.points.windows(2).filter(|w| finite(&w[0]) && finite(&w[1]));
+        let steps: Vec<f64> = steps.map(|w| east(w[0].0[0], w[1].0[0])).collect();
+        assert!(steps.len() == 8 && steps.iter().all(|s| (s - 0.125).abs() < 1e-9), "{steps:?}");
     }
 
     #[test]

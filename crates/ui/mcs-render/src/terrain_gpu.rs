@@ -9,7 +9,7 @@ use egui_wgpu::{CallbackResources, CallbackTrait, RenderState, ScreenDescriptor,
 use mcs_vehicle::vehicle::VehicleClass;
 
 use crate::gpu::{LinePipelines, TileAtlas, no_stencil, once};
-use crate::line::{GpuLine, UNITS, split};
+use crate::line::{GpuLine, UNITS};
 use crate::terrain::{Frame, Mat4};
 use crate::vehicle_models::{Corner, Models};
 
@@ -96,7 +96,8 @@ struct LineView {
     rest: [f32; 2],
     meters: f32,
     half_width: f32,
-    _pad: [f32; 2],
+    tall: f32,
+    _pad: f32,
 }
 
 /// The altitudes of a line's points on the GPU (its places are the 2D map's [`GpuLine`]).
@@ -599,18 +600,19 @@ impl TerrainGpu {
 
         let mut draws = Vec::new();
         let mut views = Vec::new();
-        let (center, rest) = split(frame.origin);
         for (l, alts) in lines.take(MAX_LINES) {
             let (Some((places, segments)), Some(alt)) = (l.whole(alts.sent), &alts.buffer) else {
                 continue;
             };
+            let (center, rest, tall) = l.split(frame.origin);
             let view = LineView {
                 color: l.color.to_array().map(|c| f32::from(c) / 255.0),
                 center,
                 rest,
                 meters: (frame.meters / UNITS) as f32,
                 half_width: l.width * pixels_per_point / 2.0,
-                _pad: [0.0; 2],
+                tall,
+                _pad: 0.0,
             };
             views.resize(draws.len() * LINE_STRIDE as usize, 0u8);
             views.extend_from_slice(bytemuck::bytes_of(&view));

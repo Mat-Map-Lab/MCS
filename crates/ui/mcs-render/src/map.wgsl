@@ -88,6 +88,8 @@ struct LineView {
     scale: f32,
     half_width: f32,
     globe: vec4f,
+    // how much larger the units of a point's height are (line.rs, TALL)
+    tall: f32,
 }
 @group(0) @binding(0) var<uniform> line: LineView;
 
@@ -101,7 +103,7 @@ struct LineOut {
 }
 
 fn line_point(p: vec2i) -> vec2f {
-    return between(p, line.center) - line.rest;
+    return (between(p, line.center) - line.rest) * vec2f(1.0, line.tall);
 }
 
 @vertex

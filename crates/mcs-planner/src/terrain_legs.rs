@@ -1517,7 +1517,7 @@ mod tests {
     fn partial(turns: f64, family: u8) -> (Vec<RouteLeg>, Option<Vec<LatLon>>) {
         let mut rows = [wp(40.0, -87.0, 100.0), item(18, 40.0, -86.99, 100.0, RELATIVE), wp(40.01, -86.99, 100.0)];
         rows[1].item.param1 = turns;
-        let l = loiter_paths(&rows, family, LegPath::of(family, None), &[circle(&rows, 1, 100.0)]);
+        let l = loiter_paths(&rows, family, LegPath::of(family, None, None), &[circle(&rows, 1, 100.0)]);
         let visits = flown_visits(Some(&home()), &rows, &[], &l, LegPath::GreatCircle, None);
         (
             route_legs(Some(&home()), &rows, &[], &l, LegPath::GreatCircle, None),

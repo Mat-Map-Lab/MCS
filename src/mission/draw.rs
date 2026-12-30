@@ -230,6 +230,8 @@ struct Now<'a> {
     heights: Option<&'a Heights>,
     /// World units per screen point, at the zoom level lines' dashes are cut for.
     px: f64,
+    /// The same where the map is drawn largest: a globe seen from near a pole is far larger elsewhere.
+    least_px: f64,
     theme: Theme,
     units: Units,
 }
@@ -360,32 +362,34 @@ fn css(color: &str) -> Color32 {
 }
 
 impl PlanLayer {
-    /// Take what changed. `a`: worked out from this `plan`. `zoom`: the camera's (3D: about the
-    /// same view's in 2D). `heights`: in 3D. True: the ground is still settling, call again soon.
+    /// Take what changed. `a`: worked out from this `plan`. `zoom`: the camera's, and where it
+    /// draws the map largest (3D: about the same view's in 2D). `heights`: in 3D. True: the ground is still settling, call again soon.
     #[allow(clippy::too_many_arguments)]
-    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, a: &Analysis, on_vehicle: bool, zoom: f64, heights: Option<&Heights>) -> bool {
+    pub fn sync(&mut self, gpu: &MapGpu, plan: &Plan, a: &Analysis, on_vehicle: bool, [zoom, most_zoom]: [f64; 2], heights: Option<&Heights>) -> bool {
         self.three_d = heights.is_some();
         self.on_vehicle = on_vehicle;
         let (ppp, theme, units) = self.seen.get();
         // Dashes are cut again every half zoom level, not in every frame of zooming.
-        let level = (zoom * 2.0).round();
+        let [level, finest] = [zoom, most_zoom].map(|z| (z * 2.0).round());
+        let px = |level: f64| f64::from(ppp) / (TILE_PX * (level / 2.0).exp2());
         let now = Now {
             gpu,
             plan,
             a,
             on_vehicle,
             heights,
-            px: f64::from(ppp) / (TILE_PX * (level / 2.0).exp2()),
+            px: px(level),
+            least_px: px(finest),
             theme,
             units,
         };
         if let Some(h) = heights {
             self.look_at_ground(h);
         }
-        let zoomed = (level as i64, ppp.to_bits());
+        let zoomed = (level as i64, finest as i64, ppp.to_bits());
         let all = (on_vehicle, self.three_d, self.show, self.handles);
         let [mission, fence, rally] = plan.revisions();
-        let of = |on: bool, z: (i64, u32)| if on { z } else { (0, 0) };
+        let of = |on: bool, z: (i64, i64, u32)| if on { z } else { (0, 0, 0) };
         let picked = |k: MissionKind| if self.handles { key(plan.doc(k).selected()) } else { 0 };
         let quiet = self.emphasis.map(|e| e == Emphasis::Quiet);
 
@@ -575,6 +579,8 @@ impl PlanLayer {
             // A loiter left on its tangent: the leg starts there, not at the center.
             let exit = start.row.and_then(|r| a.loiters.get(&r)?.tangent(end.at()));
             let line = leg_points(exit.unwrap_or(start.at()), end.at(), a.curves.get(&row).map(Vec::as_slice), a.leg_path);
+            // Lines along it are cut to fewer points for the zoom level.
+            self.curved |= line.len() > 2;
             let follows = self.three_d && item(end).is_some_and(|it| it.frame == TERRAIN);
             let leg = if follows {
                 let z = item(end).map_or(0.0, |it| it.z);
@@ -737,8 +743,8 @@ impl PlanLayer {
     }
 
     /// Long legs as ArduPilot flies them, as rhumb lines and as great circles, over each other where
-    /// they are the same. The mission's own line goes on top, narrower than Plane's and the great
-    /// circle, which it is one of.
+    /// they are the same. The mission's own line goes on top, narrower than the one it is
+    /// of: the great circle, or that of the type planned for.
     fn leg_lines(&mut self, now: &Now, _: &Floor) -> Vec<Track> {
         /// Less apart than this isn't worth a number.
         const TOLD_M: f64 = 1.0;
@@ -778,15 +784,19 @@ impl PlanLayer {
             });
         }
         let [shortest, rhumb, plane, copter] = &pens;
+        let [wide, thin] = {
+            let (plane, copter) = ((plane, LINE_PLANE), (copter, LINE_COPTER));
+            if is_plane { [plane, copter] } else { [copter, plane] }
+        };
         [
             (shortest, casing(1.0), 8.0),
             (shortest, LINE_SHORTEST, 6.5),
             (rhumb, casing(1.0), 10.5),
             (rhumb, LINE_RHUMB, 9.0),
-            (plane, casing(1.0), 8.0),
-            (plane, LINE_PLANE, 6.5),
-            (copter, casing(1.0), 2.5),
-            (copter, LINE_COPTER, 1.5),
+            (wide.0, casing(1.0), 8.0),
+            (wide.0, wide.1, 6.5),
+            (thin.0, casing(1.0), 2.5),
+            (thin.0, thin.1, 1.5),
         ]
         .into_iter()
         .filter_map(|(pen, color, width)| track(now.gpu, color, width, &pen.points))
@@ -863,7 +873,7 @@ impl PlanLayer {
             let lines = self.extra.iter().filter(|(r, l)| *r == row && l.len() > 1);
             // A jump's or the return's row has no leg of its own.
             let own = leg.into_iter().chain(lines.map(|(_, l)| l.as_slice()).filter(|_| leg.is_none()));
-            own.for_each(|l| pen.piece(simpler(l, now.px * 0.75)));
+            own.for_each(|l| pen.piece(simpler(l, now.least_px * 0.75)));
         }
         track(now.gpu, color.gamma_multiply(0.6), width, &pen.points)
     }

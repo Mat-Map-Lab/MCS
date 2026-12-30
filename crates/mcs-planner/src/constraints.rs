@@ -9,8 +9,6 @@
 //! is solved by Newton steps on its KKT system. Only the points an edit can reach through locks
 //! are solved, so an edit far from any lock is a plain move.
 
-use std::f64::consts::TAU;
-
 use mcs_mission::missionfile::LockAttr;
 
 use mcs_geo::{M_PER_DEG, wrap180};
@@ -225,12 +223,11 @@ fn east_north([p1, l1, p2, l2]: [f64; 4], hess: bool) -> (Jet4, Jet4) {
     (y, x)
 }
 
-/// The same for ArduPlane's line, which is straight in that (`leg_path`): the second point's place
+/// The same for ArduPilot's lines, as `leg_path` has them: the second point's place
 /// from the first (y east, x north, radians), flat at the latitude half way.
-fn flat_east_north([p1, l1, p2, l2]: [f64; 4], hess: bool) -> (Jet4, Jet4) {
+fn flat_east_north(path: LegPath, [p1, l1, p2, l2]: [f64; 4], hess: bool) -> (Jet4, Jet4) {
     let (s, c) = f64::midpoint(p1, p2).sin_cos();
-    let turn = l2 - l1;
-    let l = turn - TAU * (turn / TAU).round();
+    let l = path.turn(l1.to_degrees(), l2.to_degrees()).to_radians();
     let zero = [[0.0; 4]; 4];
     let mut y = Jet4 {
         v: l * c,
@@ -253,7 +250,7 @@ fn flat_east_north([p1, l1, p2, l2]: [f64; 4], hess: bool) -> (Jet4, Jet4) {
 fn leg_east_north(path: LegPath, at: [f64; 4], hess: bool) -> (Jet4, Jet4) {
     match path {
         LegPath::GreatCircle => east_north(at, hess),
-        LegPath::ArduPlane => flat_east_north(at, hess),
+        LegPath::ArduPlane | LegPath::FromOrigin(_) => flat_east_north(path, at, hess),
     }
 }
 
@@ -262,7 +259,7 @@ fn length_jet(path: LegPath, at: [f64; 4], hess: bool) -> Jet4 {
     if path == LegPath::GreatCircle {
         return distance_jet(at, hess);
     }
-    let (y, x) = flat_east_north(at, hess);
+    let (y, x) = flat_east_north(path, at, hess);
     let d = x.v.hypot(y.v);
     let mut jet = Jet4 {
         v: R * d,
@@ -1084,6 +1081,7 @@ impl Banded {
 mod tests {
     use super::LockAttr::*;
     use super::*;
+    use crate::leg_path::Origin;
 
     const ALL: [LockAttr; 5] = [Pos, Alt, Dist, Bearing, Aoc];
 
@@ -1424,7 +1422,9 @@ mod tests {
     #[test]
     fn derivatives_match_finite_differences() {
         use LegPath::{ArduPlane, GreatCircle};
-        let fns: [fn([f64; 4]) -> Jet4; 6] = [
+        let fns: [fn([f64; 4]) -> Jet4; 7] = [
+            // 7° west: the leg may cross the longitude opposite of it.
+            |v| length_jet(LegPath::FromOrigin(Origin::new((40.0, -7.0))), v, true),
             |v| length_jet(GreatCircle, v, true),
             |v| bearing_jet(GreatCircle, v, true),
             |v| cross_track_jet(GreatCircle, v, 0.7, true),

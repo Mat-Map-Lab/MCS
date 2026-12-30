@@ -81,7 +81,7 @@ impl Bench {
     fn frame(&mut self, plan: &Plan, camera: Camera, heights: Option<&Heights>) -> [Option<u64>; PARTS] {
         self.a
             .update(plan, None, Rally::Plan, &crate::mission::lengths(&self.ctx), &crate::mission::waker(&self.ctx));
-        self.layer.sync(&self.gpu, plan, &self.a, false, camera.zoom, heights);
+        self.layer.sync(&self.gpu, plan, &self.a, false, [camera.zoom, camera.most_zoom()], heights);
         let project = |w: [f64; 2], _: f64| -> Option<Pos2> {
             let [x, y] = camera.to_px(w);
             Some(pos2(400.0 + x as f32, 300.0 + y as f32))
@@ -248,7 +248,7 @@ fn the_expected_path_follows_its_switch() {
         let (family, revision) = (plan.family, b.a.revision);
         b.a.expected
             .update(family, loaded, &param, revision, &heights, &crate::mission::waker(&b.ctx), mission);
-        b.layer.sync(&b.gpu, &plan, &b.a, false, c.zoom, None)
+        b.layer.sync(&b.gpu, &plan, &b.a, false, [c.zoom; 2], None)
     };
     assert!(update(&mut b, true), "one more frame: nothing asked for it yet");
     let start = Instant::now();
@@ -307,6 +307,68 @@ fn long_legs_are_compared() {
     assert!(b.layer.gaps.is_empty() && b.layer.tracks().count() == without);
 }
 
+/// A PX4 leg near the pole goes on past the map's edge, where its great circle is. A selected leg's
+/// band is of the zoom level it is seen at, not cut short as for one far out.
+#[test]
+fn a_leg_over_the_arctic_is_whole() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.autopilot = Some(Autopilot::Px4);
+    list(
+        &mut plan,
+        MissionKind::Mission,
+        vec![item(16, 83.672, -64.802, 0.0), item(16, 83.354, 80.433, 0.0)],
+    );
+    plan.lit_legs.0.insert(1);
+    let lit = |b: &Bench| b.layer.parts[P::Lit as usize].tracks[0].alts.len();
+    b.frame(&plan, Camera::at(84.0, 0.0, 1.0), None);
+    let far = lit(&b);
+    b.frame(&plan, Camera::at(84.0, 0.0, 9.0), None);
+    assert!(lit(&b) > far, "{} {far}", lit(&b));
+    // A globe seen from near the pole: as small a zoom as there is, but the leg is drawn large.
+    let mut c = Camera::at(85.0, 0.0, 0.0);
+    c.set_globe(true);
+    c.zoom -= 3.5;
+    b.frame(&plan, c, None);
+    let least = b.layer.parts[P::Lit as usize].tracks[0].alts.len();
+    b.frame(&plan, Camera::at(0.0, 0.0, c.most_zoom()), None);
+    assert_eq!(least, lit(&b));
+    let north = b.layer.path.iter().map(|p| p.0[1]).filter(|y| y.is_finite()).fold(1.0, f64::min);
+    let (lat, _) = crate::camera::lat_lon([0.0, north]);
+    assert!((88.0..88.1).contains(&lat), "{lat}");
+}
+
+/// Waypoints beyond the map's tiles are where they are, and can be moved there.
+#[test]
+fn waypoints_near_the_pole_can_be_dragged() {
+    let mut plan = Plan::default();
+    list(&mut plan, MissionKind::Mission, vec![item(16, 84.9, 10.0, 0.0), item(16, 88.0, 10.0, 0.0)]);
+    plan.select_all(MissionKind::Mission);
+    plan.shift_selected(1.0, 5.0, 1);
+    let at: Vec<_> = plan.rows().iter().map(|r| r.at()).collect();
+    assert!((at[0].0 - 85.9).abs() < 1e-9 && (at[1].0 - 89.0).abs() < 1e-9 && at[1].1 == 15.0, "{at:?}");
+}
+
+/// A copter's leg more than half way round the world, the same latitude all along: its band is as
+/// long as the leg.
+#[test]
+fn a_leg_the_long_way_round_is_lit_whole() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    plan.family = mcs_mission::mission_commands::COPTER;
+    list(&mut plan, MissionKind::Mission, vec![item(16, 83.5, -65.0, 0.0), item(16, 83.5, 80.0, 0.0)]);
+    plan.set_home(82.0, -115.0, Some(19.0), None);
+    plan.lit_legs.0.insert(1);
+    b.frame(&plan, Camera::at(80.0, 0.0, 2.0), None);
+    let mut pen = Pen::default();
+    let leg = b.layer.path.get(b.layer.legs[&1].clone()).unwrap();
+    pen.piece(simpler(leg, 1e-3));
+    let points: Vec<_> = pen.points.iter().filter(|p| finite(p)).collect();
+    let round: f64 = points.windows(2).map(|w| shapes::east(w[0].0[0], w[1].0[0])).sum();
+    assert!((round * 360.0 + 215.0).abs() < 0.01, "{}", round * 360.0);
+    assert_eq!(pen.points.iter().filter(|p| !finite(p)).count(), 1, "in one piece");
+}
+
 /// Its colors take the place of the mission's line, only while they are of the mission as it is.
 #[test]
 fn antenna_los_colors_the_path() {
@@ -325,7 +387,7 @@ fn antenna_los_colors_the_path() {
     let update = |b: &mut Bench, plan: &Plan| {
         let wake = crate::mission::waker(&b.ctx);
         b.a.check_los(plan, &gcs, None, None, Duration::ZERO, &wake);
-        b.layer.sync(&b.gpu, plan, &b.a, false, c.zoom, None);
+        b.layer.sync(&b.gpu, plan, &b.a, false, [c.zoom; 2], None);
     };
     let start = Instant::now();
     while b.layer.los_of.is_none() && start.elapsed() < Duration::from_secs(20) {
