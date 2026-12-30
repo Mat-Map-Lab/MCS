@@ -4,7 +4,8 @@ use mcs_ui::tr;
 use std::path::{Path, PathBuf};
 
 use mcs_mission::convert::{self, Format, LogKind};
-use mcs_mission::kml::{self, Shape};
+use mcs_mission::gis;
+use mcs_mission::kml::Shape;
 use mcs_mission::missionfile::{self, LoadedFile, PlanFile};
 use mcs_mission::newer::Unknown;
 use mcs_mission::qgcplan::QgcVehicle;
@@ -61,12 +62,21 @@ pub fn read_mission(path: &Path) -> Result<(PlanFile, Unknown), String> {
 
 /// Any file with parts of a mission, to import.
 pub fn read_parts(path: &Path) -> Result<Contents, String> {
-    let kml = |e: &std::ffi::OsStr| e.eq_ignore_ascii_case("kml") || e.eq_ignore_ascii_case("kmz");
-    if path.extension().is_some_and(kml) {
-        return read_kml(path).map(Contents::Shapes);
+    if Format::of(path).is_some_and(Format::has_shapes) {
+        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+        // A .json can be a mission.
+        let Some(format) = Format::of_file(path, &bytes).filter(|f| f.has_shapes()) else {
+            return parts(read(path)?);
+        };
+        let beside = gis::Beside::read(|ending| std::fs::read(path.with_extension(ending)).ok());
+        return gis::read(format, &bytes, &beside).map(Contents::Shapes);
     }
+    parts(read(path)?)
+}
+
+fn parts(file: LoadedFile) -> Result<Contents, String> {
     let mut left_out = Unknown::default();
-    let (file, warnings) = match read(path)? {
+    let (file, warnings) = match file {
         LoadedFile::Plan { plan, unknown } => {
             left_out = unknown;
             (plan, Vec::new())
@@ -104,6 +114,9 @@ pub fn format_name(path: &Path) -> &'static str {
         Some("mission") => tr!("MCS mission"),
         Some("plan") => tr!("QGroundControl plan"),
         Some("kml" | "kmz") => "Google Earth",
+        Some("geojson" | "json") => "GeoJSON",
+        Some("gpx") => "GPX",
+        Some("shp" | "zip") => tr!("file format: ESRI shapefile" => "shapefile"),
         Some("bin" | "log" | "tlog") => tr!("flight log"),
         _ => tr!("waypoint file (Mission Planner)"),
     }
@@ -120,6 +133,15 @@ pub fn taken(t: &ShapesTaken) -> String {
     let parts = [
         (t.zones, tr!("{n} fence zone" | "{n} fence zones" % t.zones)),
         (t.holes, tr!("{n} hole made an exclusion zone" | "{n} holes made exclusion zones" % t.holes)),
+        (t.surveys, tr!("{n} survey" | "{n} surveys" % t.surveys)),
+        (
+            t.survey_holes,
+            tr!("{n} hole that its survey flies over" | "{n} holes that their surveys fly over" % t.survey_holes),
+        ),
+        (
+            t.simplified.0,
+            tr!("{from} points of long lines simplified to {to}", from = t.simplified.0, to = t.simplified.1),
+        ),
         (t.overlay, tr!("{n} shape in an overlay" | "{n} shapes in an overlay" % t.overlay)),
         (t.left, tr!("{n} shape left out" | "{n} shapes left out" % t.left)),
     ];
@@ -131,18 +153,19 @@ pub fn taken_in_english(t: &ShapesTaken) -> String {
     let parts = [
         (t.zones, plural(t.zones, "fence zone", "fence zones")),
         (t.holes, plural(t.holes, "hole made an exclusion zone", "holes made exclusion zones")),
+        (t.surveys, plural(t.surveys, "survey", "surveys")),
+        (
+            t.survey_holes,
+            plural(t.survey_holes, "hole that its survey flies over", "holes that their surveys fly over"),
+        ),
+        (
+            t.simplified.0,
+            format!("{} points of long lines simplified to {}", t.simplified.0, t.simplified.1),
+        ),
         (t.overlay, plural(t.overlay, "shape in an overlay", "shapes in an overlay")),
         (t.left, plural(t.left, "shape left out", "shapes left out")),
     ];
     parts.into_iter().filter(|p| p.0 > 0).map(|p| p.1).collect::<Vec<_>>().join(", ")
-}
-
-pub fn read_kml(path: &Path) -> Result<Vec<Shape>, String> {
-    let shapes = kml::parse_bytes(&std::fs::read(path).map_err(|e| e.to_string())?)?;
-    if shapes.is_empty() {
-        return Err("no polygons, lines or points in it".into());
-    }
-    Ok(shapes)
 }
 
 /// What is written where.
@@ -156,6 +179,7 @@ pub enum Save {
     Set,
     Qgc,
     Kml,
+    GeoJson,
 }
 
 /// The name offered for a copy beside a mission's file: "field copy.mission".
@@ -221,6 +245,7 @@ impl Save {
             Self::List(_) | Self::Set => "waypoints",
             Self::Qgc => "plan",
             Self::Kml => "kml",
+            Self::GeoJson => "geojson",
         }
     }
 
@@ -269,6 +294,7 @@ impl Save {
             Self::Plan => whole(Format::Mission)?,
             Self::Qgc => whole(Format::Qgc)?,
             Self::Kml => whole(Format::Kml)?,
+            Self::GeoJson => whole(Format::GeoJson)?,
             Self::List(k) => (convert::list_as_waypoints(plan, k), convert::waypoints_losses(plan, &[k])),
             Self::Set => {
                 for (k, path) in KINDS.into_iter().zip(self.paths(path)) {
@@ -377,6 +403,42 @@ mod tests {
             assert_eq!(read_mission(&path).is_ok(), how == Save::Plan);
             assert!(back.path.is_none(), "an import is not the mission's file");
         }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A shapefile's coordinate system is in the .prj beside it, its names in the .dbf.
+    #[test]
+    fn areas_come_from_gis_files() {
+        let dir = std::env::temp_dir().join(format!("mcs-gis-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut shp = vec![0u8; 100];
+        shp[..4].copy_from_slice(&9994i32.to_be_bytes());
+        shp.extend([1i32.to_be_bytes(), 10i32.to_be_bytes(), 1i32.to_le_bytes()].concat());
+        shp.extend([(-87.0f64).to_le_bytes(), 41.0f64.to_le_bytes()].concat());
+        let path = dir.join("spot.shp");
+        std::fs::write(&path, shp).unwrap();
+        assert!(read_parts(&path).is_err_and(|e| e.contains(".prj")));
+        std::fs::write(
+            dir.join("spot.prj"),
+            r#"GEOGCS["GCS_WGS_1984",DATUM["D_WGS_1984",SPHEROID["WGS_1984",6378137.0,298.257223563]]]"#,
+        )
+        .unwrap();
+        let Ok(Contents::Shapes(s)) = read_parts(&path) else { panic!() };
+        assert!(matches!(&s[..], [Shape::Point { lat: 41.0, lon: -87.0, name, .. }] if name.is_empty()));
+        // One field, NAME, of 4 letters, and one record.
+        let mut dbf = vec![0u8; 64];
+        (dbf[4], dbf[8], dbf[10]) = (1, 65, 5);
+        dbf[32..36].copy_from_slice(b"NAME");
+        (dbf[43], dbf[48]) = (b'C', 4);
+        dbf.extend(b"\r Spot");
+        std::fs::write(dir.join("spot.dbf"), dbf).unwrap();
+        assert!(matches!(read_parts(&path), Ok(Contents::Shapes(s)) if matches!(&s[..], [Shape::Point { name, .. }] if name == "Spot")));
+        let path = dir.join("spot.geojson");
+        std::fs::write(&path, r#"{"type":"Point","coordinates":[-87,41]}"#).unwrap();
+        assert!(matches!(read_parts(&path), Ok(Contents::Shapes(s)) if s.len() == 1));
+        let path = dir.join("walk.gpx");
+        std::fs::write(&path, r#"<gpx><wpt lat="41" lon="-87"/></gpx>"#).unwrap();
+        assert!(matches!(read_parts(&path), Ok(Contents::Shapes(s)) if s.len() == 1));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -2,6 +2,7 @@
 //! own selection, and what goes with them. No UI here. Rules as the app's src/mission/planStore.ts
 //! and catalog.ts.
 
+pub mod drawn;
 mod elements;
 mod hand;
 mod history;
@@ -30,6 +31,7 @@ use hand::Hand;
 use history::{History, Origin, Step};
 
 pub use crate::geo::PathPoint;
+pub use drawn::{Corner, ShapeKey, ShapeKind};
 pub use elements::Element;
 pub use hand::{Drawing, Tool};
 pub use import::{Parts, ShapeAs, ShapesTaken, Take};
@@ -217,9 +219,13 @@ pub struct Plan {
     next_uid: Uid,
     next_poly: u32,
     overlays: Vec<MapOverlay>,
+    /// Changes with them: a shape is changed in its place.
+    pub(crate) overlays_changed: u64,
     gcs: GroundStations,
     /// The one selected.
     element: Option<Element>,
+    /// The shape selected, of the overlay selected ([`Plan::shape`]).
+    picked_shape: Option<ShapeKey>,
     hand: Hand,
     pub name: String,
     pub notes: String,
@@ -272,8 +278,10 @@ impl Default for Plan {
             next_uid: 1,
             next_poly: 1,
             overlays: Vec::new(),
+            overlays_changed: 0,
             gcs: GroundStations::default(),
             element: None,
+            picked_shape: None,
             hand: Hand::default(),
             name: String::new(),
             notes: String::new(),
@@ -679,6 +687,7 @@ impl Plan {
 
     /// Saved there as it was at `edits`.
     pub fn saved(&mut self, edits: u64, path: PathBuf) {
+        self.keep_marks();
         self.path = Some(path);
         self.partial = false;
         self.save_asks = None;
@@ -696,6 +705,7 @@ impl Plan {
 
     /// Written to the vehicle or a file of its own, unless changed since `revision`.
     pub fn mark_saved(&mut self, k: MissionKind, revision: u64) {
+        self.keep_marks();
         let d = self.doc_mut(k);
         d.dirty &= d.revision != revision;
         self.revision += 1;
@@ -878,6 +888,7 @@ impl Plan {
     pub fn end_live(&mut self) {
         self.drop_survey();
         self.history.live = None;
+        self.history.before = None;
     }
 
     // ------------------------------------------------------------ whole plans
@@ -986,7 +997,8 @@ impl Plan {
             ..Step::default()
         };
         self.edits += 1;
-        self.put_down();
+        self.overlays_changed += 1;
+        self.forget_hand();
         self.element = self.surveys().first().map(|v| Element::Survey(v.id));
         self.settle();
         was

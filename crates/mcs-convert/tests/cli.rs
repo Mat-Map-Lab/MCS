@@ -51,9 +51,35 @@ fn qgc_plan_and_kml_out() {
     assert!(plan.contains("\"firmwareType\": 12") && plan.contains("\"vehicleType\": 2"), "{plan}");
     let o = run(&d, &["out.plan", "fence.kml", "--only", "fence"]);
     assert!(o.status.success(), "{}", text(&o.stderr));
-    let o = run(&d, &["fence.kml", "fence.fence", "--kml-as", "inclusion"]);
+    let o = run(&d, &["out.plan", "fence.geojson", "--only", "fence"]);
     assert!(o.status.success(), "{}", text(&o.stderr));
-    assert_eq!(std::fs::read_to_string(d.join("fence.fence")).unwrap().matches("\t5001\t").count(), 3);
+    for from in ["fence.kml", "fence.geojson"] {
+        let o = run(&d, &[from, "fence.fence", "--kml-as", "inclusion", "--force"]);
+        assert!(o.status.success(), "{}", text(&o.stderr));
+        assert_eq!(std::fs::read_to_string(d.join("fence.fence")).unwrap().matches("\t5001\t").count(), 3, "{from}");
+    }
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn geojson_areas_make_a_fence() {
+    let d = scratch("geojson");
+    let area = r#"{"type":"Polygon","coordinates":[[[-87,41],[-86,41],[-86,42],[-87,41]]]}"#;
+    std::fs::write(d.join("area.geojson"), area).unwrap();
+    let o = run(&d, &["area.geojson", "area.fence", "--kml-as", "inclusion"]);
+    assert!(o.status.success(), "{}", text(&o.stderr));
+    assert_eq!(std::fs::read_to_string(d.join("area.fence")).unwrap().matches("\t5001\t").count(), 3);
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
+fn a_gpx_track_becomes_an_overlay() {
+    let d = scratch("gpx");
+    let track = r#"<gpx><trk><name>Walk</name><trkseg><trkpt lat="41" lon="-87"/><trkpt lat="41.1" lon="-87"/></trkseg></trk></gpx>"#;
+    std::fs::write(d.join("walk.gpx"), track).unwrap();
+    let o = run(&d, &["walk.gpx", "walk.mission"]);
+    assert!(o.status.success(), "{}", text(&o.stderr));
+    assert!(std::fs::read_to_string(d.join("walk.mission")).unwrap().contains("Walk"));
     let _ = std::fs::remove_dir_all(d);
 }
 
@@ -142,8 +168,10 @@ fn refuses_to_overwrite_and_explains_bad_input() {
     assert_eq!(o.status.code(), Some(1));
     assert!(text(&o.stderr).contains("--force"));
     assert!(run(&d, &["all.waypoints", "a.mission", "--force"]).status.success());
-    let o = run(&d, &["all.waypoints", "a.json"]);
+    let o = run(&d, &["all.waypoints", "a.xyz"]);
     assert!(text(&o.stderr).contains("unknown output format"));
+    let o = run(&d, &["all.waypoints", "a.gpx"]);
+    assert!(text(&o.stderr).contains("read, not written") && !d.join("a.gpx").exists());
     let o = run(&d, &["all.waypoints", "a.kmz"]);
     assert!(text(&o.stderr).contains("write a .kml") && !d.join("a.kmz").exists());
     let o = run(&d, &["all.waypoints", "a.mission", "--only", "boats"]);

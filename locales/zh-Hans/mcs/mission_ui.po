@@ -32,6 +32,9 @@ msgstr "新航点和命令使用的高度。现有的不会更改。"
 msgid "Antenna LOS: nothing shows as clear until you choose a criterion (select Home or a ground station in Elements)"
 msgstr "天线视线：在您选择判据之前，不会显示任何“通畅”（在元素面板中选择家或地面站）"
 
+msgid "Areas and lines (KML, GPX, GeoJSON, shapefile)"
+msgstr "区域和线条（KML、GPX、GeoJSON、shapefile）"
+
 msgid "Check the mission before you fly it."
 msgstr "飞行前请检查任务。"
 
@@ -102,9 +105,6 @@ msgctxt "the vehicle the mission is for"
 msgid "For"
 msgstr "适用于"
 
-msgid "Google Earth (KML / KMZ)"
-msgstr "Google Earth（KML / KMZ）"
-
 msgid "Import"
 msgstr "导入"
 
@@ -126,8 +126,8 @@ msgstr "略过"
 msgid "MCS opened this file again from the last time it ran. Saving replaces what is in it."
 msgstr "MCS 重新打开了上次运行时的这个文件。保存会替换其中的内容。"
 
-msgid "Missions, waypoint files, KML and flight logs"
-msgstr "任务、航点文件、KML 和飞行日志"
+msgid "Missions, waypoint files, areas and flight logs"
+msgstr "任务、航点文件、区域和飞行日志"
 
 msgid "None in the mission"
 msgstr "任务中没有"
@@ -238,6 +238,10 @@ msgstr "将家设为载具的返航点（或右键地图：在此设为家）"
 
 msgid "Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle"
 msgstr "显示与发送到载具时完全一致的原始 MAVLink 参数 P1-P4"
+
+msgctxt "import: make a survey of each shape"
+msgid "Surveys"
+msgstr "测绘"
 
 msgid "The commands: waypoints and what is done along the way"
 msgstr "命令：航点以及沿途执行的操作"

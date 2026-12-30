@@ -13,9 +13,13 @@ use super::geo::LatLon;
 use super::runway_ui::REVERSE;
 use super::survey::{Point, survey_handles};
 use super::tools::{add_circle_survey, start_survey};
-use super::{runway, selection, survey_rows};
+use super::{overlay_ui, runway, selection, survey_rows};
 use crate::map_edit::{Hit, MissionLayer, Space};
-use crate::plan::{Drawing, Element, Plan, Tool, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_made, is_vertex, leg_touches_survey};
+use crate::plan::drawn::{kind_of, rings};
+use crate::plan::{
+    Corner, Drawing, Element, Plan, ShapeKey, ShapeKind, Tool, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_made, is_vertex,
+    leg_touches_survey,
+};
 
 /// What was right-clicked, and where.
 #[derive(Clone, Copy)]
@@ -25,6 +29,8 @@ pub struct At {
     item: Option<(MissionKind, Uid)>,
     /// A survey's corner, and where it was: another may have its number by now.
     corner: Option<(u32, usize, Point)>,
+    /// A corner of an overlay's shape, and where it was.
+    shape_corner: Option<(Corner, [f64; 2])>,
     /// The element it is (of).
     element: Option<Element>,
     /// The row a leg goes to.
@@ -51,6 +57,7 @@ impl MissionLayer {
                 Some(Hit::Survey(id, _)) => Some(Element::Survey(id)),
                 Some(Hit::Runway(id, _)) => Some(Element::Runway(id)),
                 Some(Hit::Station(id)) => Some(Element::Station(id)),
+                Some(Hit::Corner(c)) => Some(Element::Overlay(c.of.overlay)),
                 Some(_) => None,
                 None => self.element_at(plan, p, space),
             };
@@ -61,11 +68,18 @@ impl MissionLayer {
                     Some(Hit::Survey(id, i)) => plan.survey_of(id).and_then(|v| Some((id, i, *survey_handles(v).get(i)?))),
                     _ => None,
                 },
+                shape_corner: match hit {
+                    Some(Hit::Corner(c)) => corner_at(plan, c).map(|at| (c, at)),
+                    _ => None,
+                },
                 element,
                 leg: self.leg_at(p, space).filter(|_| hit.is_none()).and_then(|r| Some(plan.rows().get(r)?.uid)),
             });
-            if element.is_some() {
-                plan.select_element(element);
+            match (hit, element) {
+                (Some(Hit::Corner(c)), _) => plan.select_shape(c.of),
+                (_, Some(Element::Overlay(id))) => plan.select_shape_near(id, ground),
+                (_, Some(_)) => plan.select_element(element),
+                _ => {}
             }
         }
         egui::Popup::context_menu(response).show(|ui| {
@@ -77,7 +91,15 @@ impl MissionLayer {
                 survey_corner(ui, plan, id, i, at);
                 ui.separator();
             }
+            if let Some((c, at)) = m.shape_corner {
+                shape_corner(ui, plan, c, at);
+                ui.separator();
+            }
             if let Some(e) = m.element {
+                if let (Element::Overlay(_), Some(k)) = (e, plan.shape()) {
+                    shape_items(ui, plan, k);
+                    ui.separator();
+                }
                 if let Element::Runway(id) = e {
                     reverse(ui, plan, id);
                 }
@@ -86,7 +108,7 @@ impl MissionLayer {
             }
             // Inside a survey and on an overlay something can still be added.
             let on = matches!(m.element, None | Some(Element::Survey(_) | Element::Overlay(_)));
-            if m.corner.is_none() && m.item.is_none() && on {
+            if m.corner.is_none() && m.shape_corner.is_none() && m.item.is_none() && on {
                 self.add_items(ui, plan, m.at);
                 ui.separator();
             }
@@ -120,6 +142,16 @@ impl MissionLayer {
                     plan.edit_survey(id, None, |v| {
                         survey_rows::add_corner(v, [at.0, at.1], None);
                     });
+                }
+                if item(ui, if line { tr!("Finish line") } else { tr!("Finish area") }) {
+                    plan.finish_drawing();
+                }
+                ui.separator();
+            }
+            Some(Drawing::Shape(k)) => {
+                let line = plan.shape_of(k).is_some_and(|s| kind_of(s) == ShapeKind::Line);
+                if item(ui, if line { tr!("Add point here") } else { tr!("Add corner here") }) {
+                    plan.add_shape_corner(k, None, at, None);
                 }
                 if item(ui, if line { tr!("Finish line") } else { tr!("Finish area") }) {
                     plan.finish_drawing();
@@ -172,6 +204,20 @@ impl MissionLayer {
             plan.put_down();
             plan.runway_click(at);
         }
+        ui.menu_button(tr!("Overlay"), |ui| {
+            let shapes = [
+                (tr!("Start an overlay area here"), ShapeKind::Polygon),
+                (tr!("Start an overlay line here"), ShapeKind::Line),
+                (tr!("Overlay point here"), ShapeKind::Point),
+            ];
+            for (text, kind) in shapes {
+                if item(ui, text) {
+                    plan.put_down();
+                    plan.start_shape(kind, at);
+                    ui.close();
+                }
+            }
+        });
     }
 
     fn item(&mut self, ui: &mut Ui, plan: &mut Plan, a: &Analysis, k: MissionKind, uid: Uid) {
@@ -360,6 +406,49 @@ fn leg_locks(ui: &mut Ui, plan: &mut Plan, a: &Analysis, uid: Uid) {
     lock(ui, plan, a, uid, LockAttr::Dist, tr!("Lock distance"));
     lock(ui, plan, a, uid, LockAttr::Bearing, tr!("Lock bearing"));
     lock(ui, plan, a, uid, LockAttr::Aoc, tr!("Lock climb angle"));
+}
+
+fn corner_at(plan: &Plan, c: Corner) -> Option<[f64; 2]> {
+    rings(plan.shape_of(c.of)?).get(c.ring)?.get(c.i).copied()
+}
+
+/// A corner of an overlay's shape.
+fn shape_corner(ui: &mut Ui, plan: &mut Plan, c: Corner, at: [f64; 2]) {
+    // Undone or changed since it was clicked: gone.
+    let Some(s) = plan.shape_of(c.of).filter(|_| corner_at(plan, c) == Some(at)) else {
+        return;
+    };
+    let (kind, n) = (kind_of(s), rings(s).get(c.ring).map_or(0, Vec::len));
+    if kind == ShapeKind::Point {
+        return;
+    }
+    let line = kind == ShapeKind::Line;
+    let least = if line {
+        tr!("A line needs at least 2 points")
+    } else {
+        tr!("An area needs at least 3 corners")
+    };
+    let delete = egui::Button::new(if line { tr!("Delete this point") } else { tr!("Delete this corner") });
+    // A hole can go whole.
+    let can = n > kind.least() || c.ring > 0;
+    if ui.add_enabled(can, delete).on_disabled_hover_text(least).clicked() {
+        plan.remove_shape_corner(c);
+    }
+    let add = if line {
+        tr!("Add points to this line")
+    } else {
+        tr!("Add corners to this area")
+    };
+    if ui.button(add).clicked() {
+        plan.draw(Drawing::Shape(c.of));
+    }
+}
+
+/// The overlay's shape that was clicked.
+fn shape_items(ui: &mut Ui, plan: &mut Plan, k: ShapeKey) {
+    let Some(s) = plan.shape_of(k) else { return };
+    heading(ui, &overlay_ui::title(s, k.shape));
+    overlay_ui::uses(ui, plan, k);
 }
 
 fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {

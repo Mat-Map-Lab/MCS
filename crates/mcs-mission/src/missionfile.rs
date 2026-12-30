@@ -53,7 +53,7 @@ pub struct PlanFile {
     pub rally: Vec<PlanRow>,
     /// The survey areas and their settings; the mission rows each one made carry its id.
     pub surveys: Vec<Survey>,
-    /// Shapes drawn on the maps for reference (from KML / KMZ files), never sent to the vehicle.
+    /// Shapes drawn on the maps for reference (from a file, or by the user), never sent to the vehicle.
     pub overlays: Vec<MapOverlay>,
     /// The ground stations whose line of sight to the path a map's Antenna LOS
     /// checks, and the radio it checks for; never sent to the vehicle.
@@ -574,6 +574,8 @@ pub enum ExportFormat {
     Qgc,
     /// Google Earth `.kml`.
     Kml,
+    /// `.geojson`, for GIS programs.
+    GeoJson,
 }
 
 /// The plan as a file of `format`, and what that format couldn't hold. `name` is the plan's
@@ -581,18 +583,20 @@ pub enum ExportFormat {
 pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate::qgcplan::QgcVehicle) -> (String, Vec<String>) {
     match format {
         ExportFormat::Qgc => crate::qgcplan::write(plan, vehicle),
-        ExportFormat::Kml => {
-            let mut warn = Vec::new();
-            if !plan.overlays.is_empty() {
-                warn.push("Map overlays aren't in the .kml file: they came from KML files already.".into());
-            }
+        ExportFormat::Kml | ExportFormat::GeoJson => {
+            let (text, mut warn, ending) = if format == ExportFormat::Kml {
+                (crate::kml::write(plan, name), Vec::new(), ".kml")
+            } else {
+                let (text, warn) = crate::gis::write_geojson(plan);
+                (text, warn, ".geojson")
+            };
             if !plan.gcs.points.is_empty() {
-                warn.push("Ground stations (Antenna LOS) aren't in the .kml file.".into());
+                warn.push(format!("Ground stations (Antenna LOS) aren't in the {ending} file."));
             }
             if !plan.runways.is_empty() {
-                warn.push("Runways aren't in the .kml file.".into());
+                warn.push(format!("Runways aren't in the {ending} file."));
             }
-            (crate::kml::write(plan, name), warn)
+            (text, warn)
         }
     }
 }
@@ -978,7 +982,7 @@ mod tests {
             px4: false,
         };
         let p = sample();
-        for format in [ExportFormat::Qgc, ExportFormat::Kml] {
+        for format in [ExportFormat::Qgc, ExportFormat::Kml, ExportFormat::GeoJson] {
             let (_, warn) = export(&p, format, "x", PLANE);
             assert!(warn.iter().any(|w| w.starts_with("Ground stations")), "{format:?}: {warn:?}");
         }

@@ -5,7 +5,8 @@
 
 use std::path::Path;
 
-use crate::kml::{self, Shape};
+use crate::gis;
+use crate::kml::Shape;
 use crate::mission_commands::command;
 use crate::missionfile::{self, ExportFormat, LoadedFile, MapOverlay, PlanFile, PlanRow};
 use crate::qgcplan::QgcVehicle;
@@ -20,6 +21,12 @@ pub enum Format {
     Qgc,
     /// Google Earth `.kml` (read: `.kmz` too).
     Kml,
+    /// `.geojson` / `.json`.
+    GeoJson,
+    /// `.gpx`, from GPS receivers; only read.
+    Gpx,
+    /// A `.shp`, or a `.zip` with some in it; only read.
+    Shapefile,
     /// QGC WPL 110 holding one list (`.waypoints` / `.txt`: the mission; `.fence`; `.rally`).
     Waypoints(MissionKind),
 }
@@ -32,11 +39,43 @@ impl Format {
             "mission" => Format::Mission,
             "plan" => Format::Qgc,
             "kml" | "kmz" => Format::Kml,
+            "geojson" | "json" => Format::GeoJson,
+            "gpx" => Format::Gpx,
+            "shp" | "zip" => Format::Shapefile,
             "waypoints" | "txt" => Format::Waypoints(MissionKind::Mission),
             "fence" => Format::Waypoints(MissionKind::Fence),
             "rally" => Format::Waypoints(MissionKind::Rally),
             _ => return None,
         })
+    }
+
+    /// The same, but for a `.json` file, which can be a mission or a QGroundControl plan too: by what is in it.
+    pub fn of_file(path: &Path, bytes: &[u8]) -> Option<Format> {
+        let format = Format::of(path)?;
+        if format != Format::GeoJson {
+            return Some(format);
+        }
+        #[derive(serde::Deserialize)]
+        struct Header {
+            format: Option<serde_json::Value>,
+            #[serde(rename = "fileType")]
+            file_type: Option<serde_json::Value>,
+        }
+        let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+        let is = |v: &Option<serde_json::Value>, text: &str| v.as_ref().is_some_and(|v| v == text);
+        // As `wpfile::parse` takes it.
+        let waypoints = bytes.trim_ascii_start().get(..7).is_some_and(|b| b.eq_ignore_ascii_case(b"QGC WPL"));
+        Some(match serde_json::from_slice::<Header>(bytes) {
+            Ok(h) if is(&h.file_type, "Plan") => Format::Qgc,
+            Ok(h) if is(&h.format, missionfile::FORMAT) => Format::Mission,
+            Err(_) if waypoints => Format::Waypoints(MissionKind::Mission),
+            _ => format,
+        })
+    }
+
+    /// Areas, lines and points, not a plan's own parts: read with [`gis::read`].
+    pub fn has_shapes(self) -> bool {
+        matches!(self, Format::Kml | Format::GeoJson | Format::Shapefile | Format::Gpx)
     }
 
     /// Its name, for messages.
@@ -45,6 +84,9 @@ impl Format {
             Format::Mission => ".mission",
             Format::Qgc => "QGroundControl .plan",
             Format::Kml => "KML",
+            Format::GeoJson => "GeoJSON",
+            Format::Shapefile => "shapefile",
+            Format::Gpx => "GPX",
             Format::Waypoints(MissionKind::Mission) => ".waypoints",
             Format::Waypoints(MissionKind::Fence) => ".fence",
             Format::Waypoints(MissionKind::Rally) => ".rally",
@@ -52,7 +94,7 @@ impl Format {
     }
 }
 
-/// How shapes from a KML file are taken into a plan.
+/// How the shapes of a file ([`Format::has_shapes`]) are taken into a plan.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KmlAs {
     /// A map overlay (drawn for reference).
@@ -125,10 +167,10 @@ pub fn read_text(text: &str) -> Result<(PlanFile, Vec<String>), String> {
     })
 }
 
-/// A `.kml` / `.kmz` file's contents as a plan: an overlay named `name`, or fence polygons (its
+/// The shapes of a file ([`gis::read`]) as a plan: an overlay named `name`, or fence polygons (its
 /// lines and points then can't be used, which is reported).
-pub fn read_kml(bytes: &[u8], name: &str, how: KmlAs) -> Result<(PlanFile, Vec<String>), String> {
-    let shapes = kml::parse_bytes(bytes)?;
+pub fn read_shapes(format: Format, bytes: &[u8], beside: &gis::Beside, name: &str, how: KmlAs) -> Result<(PlanFile, Vec<String>), String> {
+    let shapes = gis::read(format, bytes, beside)?;
     let mut p = PlanFile::default();
     let mut warn = Vec::new();
     match how {
@@ -246,6 +288,8 @@ pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, gene
         Format::Mission => (missionfile::write(p, generator)?, Vec::new()),
         Format::Qgc => missionfile::export(p, ExportFormat::Qgc, name, vehicle),
         Format::Kml => missionfile::export(p, ExportFormat::Kml, name, vehicle),
+        Format::GeoJson => missionfile::export(p, ExportFormat::GeoJson, name, vehicle),
+        Format::Shapefile | Format::Gpx => return Err(format!("a {} file is read, not written: write a .kml or .geojson", format.name())),
         Format::Waypoints(kind) => {
             let mut warn = Vec::new();
             let others = [
@@ -308,8 +352,21 @@ mod tests {
         assert_eq!(Format::of(Path::new("a.kmz")), Some(Format::Kml));
         assert_eq!(Format::of(Path::new("a.txt")), Some(Format::Waypoints(MissionKind::Mission)));
         assert_eq!(Format::of(Path::new("a.rally")), Some(Format::Waypoints(MissionKind::Rally)));
-        assert_eq!(Format::of(Path::new("a.json")), None);
+        assert_eq!(Format::of(Path::new("a.json")), Some(Format::GeoJson));
         assert_eq!(Format::of(Path::new("noext")), None);
+        // A .json is what is in it.
+        let json = |text: &str| Format::of_file(Path::new("a.json"), text.as_bytes()).unwrap();
+        assert_eq!(json(&missionfile::write(&PlanFile::default(), "MCS").unwrap()), Format::Mission);
+        assert_eq!(json("\u{feff}{\"fileType\":\"Plan\",\"mission\":{}}"), Format::Qgc);
+        assert_eq!(json(r#"{"fileType":"Plan","format":5}"#), Format::Qgc);
+        for text in ["QGC WPL 110\n", "\n  qgc wpl 110\n"] {
+            assert!(wpfile::parse(text).is_ok());
+            assert_eq!(json(text), Format::Waypoints(MissionKind::Mission));
+        }
+        for shapes in [r#"{"type":"Point","coordinates":[1,2]}"#, "{", r#"{"format":5}"#] {
+            assert_eq!(json(shapes), Format::GeoJson, "{shapes}");
+        }
+        assert_eq!(Format::of_file(Path::new("a.kml"), b"{\"fileType\":\"Plan\"}"), Some(Format::Kml));
     }
 
     #[test]
@@ -352,11 +409,11 @@ mod tests {
             assert_eq!((back.mission.len(), back.fence.len(), back.rally.len()), (1, 3, 1), "{f:?}");
         }
         let (kml_text, _) = write(&p, Format::Kml, "x", PLANE, "test").unwrap();
-        let (fence, warn) = read_kml(kml_text.as_bytes(), "x.kml", KmlAs::Exclusion).unwrap();
+        let (fence, warn) = read_shapes(Format::Kml, kml_text.as_bytes(), &gis::Beside::default(), "x.kml", KmlAs::Exclusion).unwrap();
         assert_eq!(fence.fence.len(), 3);
         assert!(fence.fence.iter().all(|r| r.item.command == 5002));
         assert_eq!(warn.len(), 1); // the path and points
-        let (ov, _) = read_kml(kml_text.as_bytes(), "x.kml", KmlAs::Overlay).unwrap();
+        let (ov, _) = read_shapes(Format::Kml, kml_text.as_bytes(), &gis::Beside::default(), "x.kml", KmlAs::Overlay).unwrap();
         assert_eq!(ov.overlays[0].name, "x.kml");
     }
 }

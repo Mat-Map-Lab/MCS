@@ -1,11 +1,13 @@
 //! Geometry on the Earth. Points are (latitude, longitude) in degrees, lengths are in meters. Here:
 //! distances, bearings and great circles, on a sphere. [`utm`] (with MGRS) and [`ecef`] are on the
-//! WGS 84 ellipsoid; [`mercator`] is the web maps' projection.
+//! WGS 84 ellipsoid; [`mercator`] is the web maps' projection. [`simplify`] leaves
+//! out the points a line can do without.
 //!
 //! Only arithmetic: nothing here knows a map, a mission or a vehicle.
 
 pub mod ecef;
 pub mod mercator;
+pub mod simplify;
 pub mod utm;
 pub mod wgs84;
 

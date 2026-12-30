@@ -26,12 +26,36 @@ Use it for mapping, inspection and searches.
 6. On the **Command** tab, press **⇧ Write**. The survey is part of the mission.
 
 You can also survey a shape you already have. **+ Add** > **Survey from a shape…** in **Elements** copies a fence
-polygon, or a polygon or line from a [KML overlay](/guide/fence-rally#import-a-kml-file).
+polygon, or a polygon or line from an [overlay](/guide/overlays). To make surveys of the areas in a file from a GIS
+program, see [Areas from a GIS program](#areas-from-a-gis-program).
 
 ::: warning
 A survey is only the pattern. Add the takeoff before it and the landing after it, and check the flight to
 the first line and home from the last. See [Missions](/guide/missions).
 :::
+
+## Areas from a GIS program
+
+This also works for the tracks, routes and points of a GPS receiver or phone, in a `.gpx` file.
+
+1. In your GIS program, save the areas as **GeoJSON** or as a **shapefile**, in WGS 84
+   (EPSG:4326) or WGS 84 / UTM.
+2. In MCS, choose **File** > **Import into mission…** and pick the `.geojson`, the `.shp`, the `.zip` or the `.gpx`.
+3. For the polygons and lines, choose **Surveys**, then press **Import**.
+
+Each polygon and each line becomes a survey, up to 50 at a time. Set each one up as you like.
+
+- A shapefile needs its `.prj` file beside it, or in the same `.zip`: it says how the positions are measured. In
+  the web planner, use the `.zip`.
+- The names of its areas are in the `.dbf` file. Keep that with it too. MCS uses the field called `name`, or one that
+  ends in `name`.
+- MCS refuses other coordinate systems, such as NAD 83 or State Plane, and tells you which one it found.
+- A track that was interrupted becomes a line for each part. A survey along a long track follows it with at most 300
+  points, so compare its path with the track.
+
+**Simplify…** in a survey's settings leaves out corners of its area or line that it can do without. You choose how far the
+lines may move, and the maps show the result.
+- A survey flies over holes in its area.
 
 ## Patterns
 

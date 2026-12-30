@@ -1,14 +1,15 @@
 ---
-description: Draw field boundaries, airspace or a site plan from a KML or KMZ file on MCS's maps.
+description: Draw field boundaries, airspace or a site plan on MCS's maps, from a KML, GPX, GeoJSON or shapefile or your own drawing.
 ---
 
 # Overlays
 
-An overlay draws the shapes of a `.kml` or `.kmz` file on the maps, such as a field boundary, airspace or a
-site plan from Google Earth. It's only for reference: it is never sent to the vehicle, and nothing stops the vehicle
+An overlay shows shapes on the maps, such as a field boundary, airspace or a site plan. Draw them yourself, or take
+them from a file. That can be a `.kml` or `.kmz` file from Google Earth, or a
+[GeoJSON, shapefile or `.gpx` file](/guide/surveys#areas-from-a-gis-program). It's only for reference: it is never sent to the vehicle, and nothing stops the vehicle
 from crossing its lines. To keep the vehicle inside an area, make it a [fence](/guide/fence-rally).
 
-## Add an overlay
+## Add an overlay from a file
 
 1. On **MISSION**, choose **+ Add** > **Overlay from a file…** in the **Elements** panel, and pick the file.
 2. A window shows what is in it. Leave the polygons, lines and points you want to see on **Overlay**.
@@ -18,10 +19,40 @@ from crossing its lines. To keep the vehicle inside an area, make it a [fence](/
 
 The shapes show on the Flight Map too. They are saved in the `.mission` file.
 
-The same window can turn polygons into fence areas instead: see
+The same window can turn polygons into fence areas or surveys instead: see
 [Import a KML file](/guide/fence-rally#import-a-kml-file).
 
-## Change it
+## Draw one
+
+1. On the Mission Map, choose **Overlay area** or **Overlay line** in the tools.
+2. Click the map for each corner, then press **Finish** (or Esc). **Overlay point** needs one click.
+
+Shapes go into the overlay that is selected in **Elements**, also one from a file. With none selected, MCS makes a new
+one. The same tools are under **+ Add** in **Elements** and under **Overlay** in the map's right-click menu.
+
+## Change a shape
+
+Click a shape on the map, or in the overlay's list in **Elements**.
+
+- Drag a corner to move it. The **+** on an edge adds one. Right-click a corner to delete it.
+- **Add corners** goes on where the shape ends.
+- **Simplify…** leaves out corners the shape can do without. The slider sets how far its lines may move, and the maps show
+  the result. **Cancel** puts everything back.
+- **New survey**, **Inclusion fence** and **Exclusion fence** make one from the shape. It's a copy: changing one doesn't
+  change the other.
+
+A shape of more than 500 corners can only be moved on the map once it is simplified. In 3D, shapes above the ground
+can't be dragged: use the 2D map.
+
+## Use it in another program
+
+Export the mission as `.kml` or `.geojson` ([File menu](/guide/missions#save-open-and-import-files)). The overlays are
+in it, beside the waypoints, fence and rally points.
+
+- In a `.kml`, each overlay is a folder, with its shapes, heights and color.
+- In a `.geojson`, each shape says in `layer` which overlay it is from. Heights and colors aren't in it.
+
+## Change the overlay
 
 Click the overlay in **Elements**.
 

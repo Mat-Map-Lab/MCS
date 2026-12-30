@@ -20,6 +20,10 @@ pub enum Tool {
     CircleIn,
     CircleOut,
     Return,
+    /// Draw into an overlay.
+    ShapePolygon,
+    ShapeLine,
+    ShapePoint,
     /// Select what is inside.
     Box,
     Lasso,
@@ -35,6 +39,8 @@ pub enum Drawing {
     /// A fence polygon.
     Fence(u32),
     Survey(u32),
+    /// A polygon or line of an overlay.
+    Shape(ShapeKey),
     /// Its threshold: the far end is next.
     Runway(LatLon),
 }
@@ -83,6 +89,7 @@ impl Plan {
 
     /// From a map's own tools: it stays until put down.
     pub fn pick_up(&mut self, tool: Tool, map: u64) {
+        self.let_go();
         self.hand = Hand {
             tool: Some(tool),
             map: Some(map),
@@ -92,6 +99,7 @@ impl Plan {
 
     /// From a panel or a menu, to add or place one thing.
     pub fn pick_up_once(&mut self, tool: Tool) {
+        self.let_go();
         self.hand = Hand {
             tool: Some(tool),
             once: true,
@@ -110,15 +118,64 @@ impl Plan {
                 let line = self.survey_of(id).is_some_and(|v| v.line.is_some());
                 if line { Tool::SurveyLine } else { Tool::Survey }
             }
+            Drawing::Shape(k) => match self.shape_of(k) {
+                Some(s) if drawn::kind_of(s) == drawn::ShapeKind::Line => Tool::ShapeLine,
+                _ => Tool::ShapePolygon,
+            },
             Drawing::Runway(_) => Tool::Runway,
         };
+        // Its own corners so far are kept.
+        if self.hand.drawing == Some(what) {
+            self.hand.drawing = None;
+        }
+        self.let_go();
         if self.hand.tool != Some(tool) {
             self.pick_up_once(tool);
         }
         self.hand.drawing = Some(what);
     }
 
+    /// What was being drawn is let go: a shape with too few corners isn't one.
+    fn let_go(&mut self) {
+        let Some(Drawing::Shape(k)) = self.hand.drawing.take() else { return };
+        let few = self.shape_of(k).is_some_and(|s| drawn::corners(s) < drawn::kind_of(s).least());
+        if !few {
+            return;
+        }
+        // With the overlay made for it.
+        if self.overlay(k.overlay).is_some_and(|o| o.shapes.len() == 1 && o.file.is_empty()) {
+            self.remove_element(Element::Overlay(k.overlay));
+        } else {
+            self.remove_shape(k);
+        }
+    }
+
+    /// The shape drawn is deleted, or can't be told from others any more: nothing is drawn, and nothing is
+    /// done to a shape.
+    pub(super) fn forget_drawing(&mut self) {
+        self.hand.drawing = None;
+        if self.hand.once {
+            self.forget_hand();
+        }
+    }
+
+    /// A shape is deleted: those after it in its overlay move up.
+    pub(super) fn shape_goes(&mut self, gone: ShapeKey) {
+        let Some(Drawing::Shape(k)) = &mut self.hand.drawing else { return };
+        if *k == gone {
+            self.forget_drawing();
+        } else if k.overlay == gone.overlay && k.shape > gone.shape {
+            k.shape -= 1;
+        }
+    }
+
     pub fn put_down(&mut self) {
+        self.let_go();
+        self.forget_hand();
+    }
+
+    /// Put down without a look at what was drawn: another plan is there now.
+    pub(super) fn forget_hand(&mut self) {
         self.hand = Hand {
             kept: self.hand.kept,
             ..Hand::default()
@@ -127,7 +184,9 @@ impl Plan {
 
     /// The area is as large as it is; a runway with one end is dropped.
     pub fn finish_drawing(&mut self) {
-        if self.hand.drawing.take().is_some() && self.hand.once {
+        let drew = self.hand.drawing.is_some();
+        self.let_go();
+        if drew && self.hand.once {
             self.put_down();
         }
     }
@@ -177,6 +236,7 @@ impl Plan {
         let gone = match self.hand.drawing {
             Some(Drawing::Fence(id)) => self.fence.rows().iter().all(|r| r.poly != Some(id)),
             Some(Drawing::Survey(id)) => self.survey_of(id).is_none(),
+            Some(Drawing::Shape(k)) => self.shape_of(k).is_none(),
             _ => false,
         };
         if gone {

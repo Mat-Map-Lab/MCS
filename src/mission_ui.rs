@@ -288,16 +288,21 @@ fn start_asking(
 }
 
 const PLAN_FILES: [&str; 6] = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
+#[cfg(not(target_arch = "wasm32"))]
+const SHAPE_FILES: &[&str] = &["kml", "kmz", "gpx", "geojson", "json", "shp", "zip"];
+/// A browser gives only the file picked, and a .shp needs the .prj beside it: only in a .zip.
+#[cfg(target_arch = "wasm32")]
+const SHAPE_FILES: &[&str] = &["kml", "kmz", "gpx", "geojson", "json", "zip"];
 const LOG_FILES: [&str; 3] = ["bin", "log", "tlog"];
 
 fn open_dialog() -> Ask {
     crate::platform::FileDialog::new()
         .set_title(unmarked(tr!("Import into mission")))
         .add_filter(
-            unmarked(tr!("Missions, waypoint files, KML and flight logs")),
-            &[&PLAN_FILES[..], &["kml", "kmz"], &LOG_FILES].concat(),
+            unmarked(tr!("Missions, waypoint files, areas and flight logs")),
+            &[&PLAN_FILES[..], SHAPE_FILES, &LOG_FILES].concat(),
         )
-        .add_filter(unmarked(tr!("Google Earth (KML / KMZ)")), &["kml", "kmz"])
+        .add_filter(unmarked(tr!("Areas and lines (KML, GPX, GeoJSON, shapefile)")), SHAPE_FILES)
         .add_filter(unmarked(tr!("MCS mission")), &["mission"])
         .add_filter(unmarked(tr!("QGroundControl plan")), &["plan"])
         .add_filter(unmarked(tr!("Waypoint files (Mission Planner)")), &PLAN_FILES[2..])
@@ -310,6 +315,7 @@ fn save_dialog(what: Save, plan: Option<&Path>) -> Ask {
         Save::Plan => tr!("MCS mission"),
         Save::Qgc => tr!("QGroundControl plan"),
         Save::Kml => "Google Earth",
+        Save::GeoJson => "GeoJSON",
         Save::List(_) | Save::Set => tr!("Waypoint files"),
     };
     FileDialog::new()
@@ -1365,6 +1371,7 @@ mod tests {
         assert_eq!(done(Save::Plan, false), [false; 3]);
         assert_eq!(done(Save::Qgc, false), [true, true, false]);
         assert_eq!(done(Save::Kml, false), [true, true, false]);
+        assert_eq!(done(Save::GeoJson, false), [true, true, false]);
     }
 
     /// PX4's mission has no home, and ArduPilot's is 0, 0 before it has a position.

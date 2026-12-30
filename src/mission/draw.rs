@@ -380,7 +380,7 @@ impl PlanLayer {
         let overlays = key(overlays.collect::<Vec<_>>());
         let fence_key = key((all, fence, self.emphasis[1], picked(MissionKind::Fence), of(quiet[1], zoomed)));
         let pins = key((all, rally, plan.revision, picked(MissionKind::Rally)));
-        self.part(P::Overlays, key((all, overlays)), &now, Self::overlays);
+        self.part(P::Overlays, key((all, overlays, plan.overlays_revision())), &now, Self::overlays);
         self.part(P::Fence, fence_key, &now, Self::fence);
         self.part(P::Pins, pins, &now, Self::rally_and_stations);
         self.part(P::Geometry, key((all, a.revision, mission, rally)), &now, Self::geometry);

@@ -22,11 +22,13 @@ pub struct Parts {
     pub elements: Take,
 }
 
-/// What becomes of a kind of shape in a KML file.
+/// What becomes of a kind of shape in a file (KML, GPX, GeoJSON, shapefile).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ShapeAs {
     Inclusion,
     Exclusion,
+    /// Polygons and lines: a survey of each.
+    Survey,
     Overlay,
     Leave,
 }
@@ -43,7 +45,10 @@ fn new_ids(from: impl Iterator<Item = u32>, taken: impl Iterator<Item = u32>) ->
     out
 }
 
-fn name_beside(name: &str, taken: &[String]) -> String {
+/// More surveys than this from one file are left out: each is flown.
+pub const MAX_SURVEYS: usize = 50;
+
+pub(super) fn name_beside(name: &str, taken: &[String]) -> String {
     let numbered = (2..).map(|n| format!("{name} ({n})"));
     std::iter::once(name.to_string())
         .chain(numbered)
@@ -170,7 +175,7 @@ impl Plan {
         });
     }
 
-    /// The shapes of a KML file. `how`: of its polygons, lines and points. What was made, and left out.
+    /// The shapes of a file. `how`: of its polygons, lines and points. What was made, and left out.
     pub fn import_shapes(&mut self, shapes: Vec<Shape>, how: [ShapeAs; 3], name: &str, file: &str) -> ShapesTaken {
         let of = |s: &Shape| match s {
             Shape::Polygon { .. } => how[0],
@@ -180,12 +185,34 @@ impl Plan {
         let points = shape_points(&shapes.iter().filter(|s| of(s) != ShapeAs::Leave).cloned().collect::<Vec<_>>());
         let mut made = ShapesTaken::default();
         self.as_one(|p| {
-            let (mut rows, mut kept) = (Vec::new(), Vec::new());
+            let (mut rows, mut kept, mut surveys) = (Vec::new(), Vec::new(), p.surveys().to_vec());
+            let mine = surveys.len();
+            let (alt, frame) = (DEFAULT_ALT.get(), DEFAULT_FRAME.get());
+            let named = |mut v: Survey, name: String| {
+                if !name.is_empty() {
+                    v.name = name;
+                }
+                v
+            };
             for s in shapes {
                 let inclusion = of(&s) == ShapeAs::Inclusion;
                 match (of(&s), s) {
                     (ShapeAs::Leave, _) => made.left += 1,
                     (ShapeAs::Overlay, s) => kept.push(s),
+                    (ShapeAs::Survey, _) if surveys.len() - mine >= MAX_SURVEYS => made.left += 1,
+                    (ShapeAs::Survey, Shape::Polygon { name, outer, holes, .. }) => {
+                        made.survey_holes += holes.len();
+                        surveys.push(named(survey_rows::new_survey(&surveys, outer, alt, frame), name));
+                    }
+                    (ShapeAs::Survey, Shape::Line { name, points, .. }) => {
+                        let had = points.len();
+                        let v = survey_rows::new_line_survey(&surveys, points, alt, frame);
+                        let has = v.line.as_ref().map_or(had, |l| l.points.len());
+                        if has < had {
+                            made.simplified = (made.simplified.0 + had, made.simplified.1 + has);
+                        }
+                        surveys.push(named(v, name));
+                    }
                     (_, Shape::Polygon { outer, holes, .. }) => {
                         rows.extend(p.new_polygon_rows(&outer, inclusion));
                         made.zones += 1;
@@ -202,17 +229,23 @@ impl Plan {
             if !rows.is_empty() {
                 p.append(MissionKind::Fence, rows);
             }
+            made.surveys = surveys.len() - mine;
+            if made.surveys > 0 {
+                p.edit_surveys(None, |all| *all = surveys);
+            }
             if !kept.is_empty() {
                 made.overlay = kept.len();
                 p.add_overlay(name.into(), file.into(), kept);
             }
         });
-        if made.zones + made.overlay > 0 {
+        if made.zones + made.surveys + made.overlay > 0 {
             self.name_import(name);
             self.fit = Some(points).filter(|p| !p.is_empty());
         }
         if made.zones > 0 {
             self.show_list(MissionKind::Fence);
+        } else if made.surveys > 0 {
+            self.show_list(MissionKind::Mission);
         }
         made
     }
@@ -222,6 +255,11 @@ impl Plan {
 pub struct ShapesTaken {
     pub zones: usize,
     pub holes: usize,
+    pub surveys: usize,
+    /// Holes in those surveys' areas: they are flown over, as a survey has none.
+    pub survey_holes: usize,
+    /// Points of the lines too long to survey as they are, and how many of them were kept.
+    pub simplified: (usize, usize),
     /// Shapes in the overlay made.
     pub overlay: usize,
     pub left: usize,
@@ -233,6 +271,40 @@ mod tests {
     use mcs_mission::DO_JUMP;
 
     const M: MissionKind = MissionKind::Mission;
+
+    #[test]
+    fn shapes_become_surveys_in_one_step() {
+        let area = |name: &str, west: f64| Shape::Polygon {
+            name: name.into(),
+            outer: vec![[41.0, west], [41.0, west + 0.01], [41.01, west + 0.01], [41.01, west]],
+            holes: vec![vec![[41.002, west + 0.002], [41.002, west + 0.004], [41.004, west + 0.004]]],
+            outer_alts: Vec::new(),
+            hole_alts: Vec::new(),
+            altitude_mode: Default::default(),
+        };
+        let road = Shape::Line {
+            name: "Road".into(),
+            points: vec![[41.0, -87.2], [41.01, -87.2]],
+            alts: Vec::new(),
+            altitude_mode: Default::default(),
+        };
+        let mut p = Plan::default();
+        p.add_waypoint(41.0, -87.3, true);
+        let how = [ShapeAs::Survey, ShapeAs::Survey, ShapeAs::Leave];
+        let made = p.import_shapes(vec![area("North", -87.0), area("", -87.1), road], how, "farm", "farm.geojson");
+        assert_eq!((made.surveys, made.survey_holes, made.left), (3, 2, 0));
+        let names: Vec<&str> = p.surveys().iter().map(|v| v.name.as_str()).collect();
+        assert_eq!(names, ["North", "Survey 1", "Road"]);
+        // Flown in the file's order, after what was there.
+        let mut order: Vec<_> = p.rows().iter().map(|r| r.survey).collect();
+        order.dedup();
+        assert_eq!(order, [None, Some(1), Some(2), Some(3)]);
+        p.undo();
+        assert!(p.surveys().is_empty() && p.rows().len() == 1);
+        let many = (0..MAX_SURVEYS + 5).map(|i| area("", -87.0 + i as f64 * 0.02)).collect();
+        let made = p.import_shapes(many, how, "farm", "farm.geojson");
+        assert_eq!((made.surveys, made.left), (MAX_SURVEYS, 5));
+    }
 
     /// Two waypoints, one held on a runway, a survey, and a jump to the first.
     fn full(lat: f64) -> Plan {

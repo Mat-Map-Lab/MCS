@@ -21,7 +21,7 @@ mission, or to fly it, use the [desktop app](/download).
 - **Files:** **File** > **Save mission** keeps the whole mission (commands, fence and rally points) in a `.mission` file, MCS's
   own format. The browser downloads it. **Open mission…** opens one.
   **Import into mission…** adds parts of Mission Planner's `.waypoints` files, QGroundControl's `.plan`
-  files, and `.kml` or `.kmz` files from Google Earth. **Export** writes files for other programs.
+  files, `.kml` or `.kmz` files from Google Earth, `.gpx` files, and GeoJSON or zipped shapefiles. **Export** writes files for other programs.
 - **Maps:** the open sources (Sentinel-2 and USGS imagery, OpenStreetMap, USGS topo, the FAA VFR
   sectional). The ground height under the cursor comes from the open
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) data set.

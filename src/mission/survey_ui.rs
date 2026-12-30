@@ -15,6 +15,7 @@ use super::elements_ui::tool_toggle;
 use super::gcs_ui::position_input;
 use super::geo::{distance_m, wrap_lon};
 use super::overlay_ui::{FONT, bold, rich};
+use super::simplify_ui;
 use super::survey::{
     MAX_LAPS, MAX_RADIUS, MAX_SKIP, MAX_TURN_RADIUS, MAX_WIDTH, MIN_RADIUS, MIN_SPACING, MIN_TURN_RADIUS, MIN_WIDTH, Point, SECTOR_PASSES, area_m2, ends_only,
     flies_pattern, is_grid, is_loiter_track, is_rings, is_search, longest_edge_angle, start_corner_names,
@@ -370,7 +371,7 @@ fn patterns(ui: &mut Ui, v: &Survey, right: f32) -> Option<SurveyPattern> {
 }
 
 /// Adding corners on or off, with room for either name.
-fn corners_button(ui: &mut Ui, on: bool, line: bool) -> egui::Response {
+pub(super) fn corners_button(ui: &mut Ui, on: bool, line: bool) -> egui::Response {
     let t = theme::of(ui.ctx());
     let names = if line {
         [tr!("Add points"), tr!("Finish points")]
@@ -472,6 +473,11 @@ fn area_rows(ui: &mut Ui, plan: &mut Plan, v: &Survey, facts: &Facts) {
         }
     });
     ui.end_row();
+    if v.circle.is_none() && plan.survey_drawing() != Some(v.id) {
+        ui.label("");
+        simplify_ui::ui(ui, plan, simplify_ui::Target::Survey(v.id), survey_rows::min_corners(v));
+        ui.end_row();
+    }
 
     if let Some(c) = &v.circle {
         ui.weak(tr!("survey area" => "Center"));

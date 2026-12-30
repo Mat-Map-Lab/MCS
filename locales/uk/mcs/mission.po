@@ -145,6 +145,9 @@ msgctxt "survey area"
 msgid "Area"
 msgstr "Ділянка"
 
+msgid "Area {n}"
+msgstr "Ділянка {n}"
+
 msgctxt "mission table column: leg bearing"
 msgid "Bearing (°)"
 msgstr "Пеленг (°)"
@@ -168,6 +171,9 @@ msgstr "Камера кожні ({shortUnit})"
 
 msgid "Can't compare these altitude frames"
 msgstr "Ці системи відліку висоти не можна порівняти"
+
+msgid "Cancel"
+msgstr "Скасувати"
 
 msgctxt "survey area"
 msgid "Center"
@@ -220,6 +226,9 @@ msgstr "Клацайте карту вздовж дороги, річки чи �
 msgid "Click the map for each corner, then Finish (or Esc)"
 msgstr "Клацніть карту для кожного кута, потім «Завершити» (або Esc)"
 
+msgid "Click the map for each point, then Finish (or Esc)"
+msgstr "Клацніть карту для кожної точки, потім «Завершити» (або Esc)"
+
 msgid "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"
 msgstr "Клацніть карту, щоб додати кути в кінець цієї ділянки (перетягніть кут, щоб перемістити; ⊕ на краю вставляє кут; клацніть кут правою кнопкою, щоб видалити)"
 
@@ -228,6 +237,9 @@ msgstr "Клацніть карту, щоб додати точки в кіне�
 
 msgid "Click the map where another crew's antenna is, for Antenna LOS"
 msgstr "Клацніть карту там, де стоїть антена іншого екіпажу, для видимості антен"
+
+msgid "Click the map where it is"
+msgstr "Клацніть місце на карті"
 
 msgid "Click the runway's far end"
 msgstr "Клацніть дальній кінець смуги"
@@ -321,6 +333,9 @@ msgstr "Видалити точку повернення"
 msgid "Delete selected"
 msgstr "Видалити вибране"
 
+msgid "Delete shape"
+msgstr "Видалити фігуру"
+
 msgid "Delete the survey and its waypoints (Undo brings them back)"
 msgstr "Видалити зйомку та її точки маршруту («Скасувати дію» поверне їх)"
 
@@ -392,11 +407,20 @@ msgstr "Відстань від центру до краю (або перетя�
 msgid "Distance from the previous waypoint"
 msgstr "Відстань від попередньої точки маршруту"
 
+msgid "Done"
+msgstr "Готово"
+
 msgid "Drag to change the radius"
 msgstr "Перетягніть, щоб змінити радіус"
 
 msgid "Drag to give the list more or less room; double-click: as it was"
 msgstr "Перетягніть, щоб дати списку більше або менше місця; подвійне клацання: як було"
+
+msgid "Draw a line into the selected overlay, or a new one: click the map for each point, then Finish. It is for reference, until you make a survey from it"
+msgstr "Намалювати лінію у вибраному оверлеї або в новому: клацніть карту для кожної точки, потім «Завершити». Вона лише для довідки, доки ви не зробите з неї зйомку"
+
+msgid "Draw an area into the selected overlay, or a new one: click the map for each corner, then Finish. It is for reference, until you make a survey or fence from it"
+msgstr "Намалювати ділянку у вибраному оверлеї або в новому: клацніть карту для кожного кута, потім «Завершити». Вона лише для довідки, доки ви не зробите з неї зйомку чи огорожу"
 
 msgid "Draw on the maps how far each waypoint held on an approach is from the runway's nearer end"
 msgstr "Показувати на картах, як далеко кожна точка, утримувана на заході, від ближчого кінця смуги"
@@ -446,6 +470,9 @@ msgstr "Заборонене коло (перетягніть, щоб перем
 
 msgid "Exclusion circle here"
 msgstr "Заборонене коло тут"
+
+msgid "Exclusion fence"
+msgstr "Заборонена зона"
 
 msgid "Exclusion polygon {polygon}, corner {corner}"
 msgstr "Заборонений полігон {polygon}, кут {corner}"
@@ -501,6 +528,9 @@ msgstr "Завершити точки"
 
 msgid "Finish polygon"
 msgstr "Завершити полігон"
+
+msgid "Finish this line (Esc); the next click starts a new one"
+msgstr "Завершити цю лінію (Esc); наступне клацання почне нову"
 
 msgid "Finish this polygon (Esc); the next click starts a new one"
 msgstr "Завершити цей полігон (Esc); наступне клацання почне новий"
@@ -653,6 +683,9 @@ msgstr "Дозволене коло (перетягніть, щоб перемі
 msgid "Inclusion circle here"
 msgstr "Дозволене коло тут"
 
+msgid "Inclusion fence"
+msgstr "Дозволена зона"
+
 msgid "Inclusion polygon {polygon}, corner {corner}"
 msgstr "Дозволений полігон {polygon}, кут {corner}"
 
@@ -661,6 +694,9 @@ msgstr "Вставити точку маршруту після вибраної
 
 msgid "Inside to outside"
 msgstr "Зсередини назовні"
+
+msgid "It has no corners to spare"
+msgstr "Зайвих кутів немає"
 
 msgid "It has no polygons or lines to start from"
 msgstr "Немає полігонів чи ліній, з яких можна почати"
@@ -728,6 +764,9 @@ msgctxt "mission table column: latitude"
 msgid "Lat"
 msgstr "Шир."
 
+msgid "Leave out the corners it can do without: you choose how far its lines may move"
+msgstr "Прибрати кути, без яких можна обійтися: ви обираєте, наскільки можуть зміститися лінії"
+
 msgctxt "mission table column: a leg between two waypoints"
 msgid "Leg"
 msgstr "Відрізок"
@@ -754,6 +793,9 @@ msgstr "Пряма видимість від наземних станцій м�
 msgid "Line of sight not known here"
 msgstr "Пряма видимість тут невідома"
 
+msgid "Line {n}"
+msgstr "Лінія {n}"
+
 msgctxt "survey pattern"
 msgid "Lines"
 msgstr "Лінії"
@@ -764,11 +806,11 @@ msgstr "Лінії вздовж найдовшого краю ділянки: з
 msgid "Lines for reference: never sent to the vehicle"
 msgstr "Лінії для довідки: ніколи не надсилаються на апарат"
 
-msgid "Lines from KML files, for reference"
-msgstr "Лінії з файлів KML, для довідки"
+msgid "Lines from a KML, GPX, GeoJSON or shapefile, for reference (airspace, boundaries, roads)"
+msgstr "Лінії з файлу KML, GPX, GeoJSON або shapefile, для довідки (повітряний простір, межі, дороги)"
 
-msgid "Lines from a Google Earth .kml / .kmz file, for reference (airspace, boundaries, roads)"
-msgstr "Лінії з файлу Google Earth .kml / .kmz, для довідки (повітряний простір, межі, дороги)"
+msgid "Lines from files or drawn here, for reference"
+msgstr "Лінії з файлів або намальовані тут, для довідки"
 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "Скільки ліній пропускати між одним проходом і наступним, щоб повороти були ширшими; їх буде пройдено пізніше (0 = по порядку, до {MAX_SKIP}). На ділянці з малою кількістю ліній пропускається стільки, скільки можливо"
@@ -867,6 +909,12 @@ msgstr "Кола"
 msgid "MCS mission"
 msgstr "Місія MCS"
 
+msgid "Make a fence polygon to stay inside from it (it is copied)"
+msgstr "Зробити з неї полігон огорожі, у межах якого треба лишатися (копіюється)"
+
+msgid "Make a fence polygon to stay out of from it (it is copied)"
+msgstr "Зробити з неї полігон огорожі, поза яким треба лишатися (копіюється)"
+
 msgid "Make it an exclusion circle"
 msgstr "Зробити забороненим колом"
 
@@ -911,8 +959,14 @@ msgstr "Перемістити вгору"
 msgid "Nearest the waypoint before it (or home)"
 msgstr "Найближчий до попередньої точки маршруту (або домашньої точки)"
 
+msgid "New survey"
+msgstr "Нова зйомка"
+
 msgid "New survey from it…"
 msgstr "Нова зйомка з цього…"
+
+msgid "No corner left out is farther than this from the new lines"
+msgstr "Жоден прибраний кут не далі від нових ліній, ніж це"
 
 msgid "No fence polygons, overlay polygons or lines to start from"
 msgstr "Немає полігонів геозони, полігонів чи ліній оверлеїв, з яких можна почати"
@@ -990,11 +1044,29 @@ msgstr "Один неперервний шлях, що закручується 
 msgid "Outside to inside"
 msgstr "Ззовні всередину"
 
+msgid "Over {n} corners: simplify it to move them on the map"
+msgstr "Понад {n} кутів: спростіть фігуру, щоб рухати їх на карті"
+
 msgid "Overlap"
 msgstr "Перекриття"
 
+msgid "Overlay"
+msgstr "Оверлей"
+
+msgid "Overlay area"
+msgstr "Ділянка оверлею"
+
 msgid "Overlay from a file…"
 msgstr "Оверлей із файлу…"
+
+msgid "Overlay line"
+msgstr "Лінія оверлею"
+
+msgid "Overlay point"
+msgstr "Точка оверлею"
+
+msgid "Overlay point here"
+msgstr "Точка оверлею тут"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1040,6 +1112,9 @@ msgstr "Розмістіть центр клацанням на карті"
 msgid "Plugin drawings"
 msgstr "Малюнки плагінів"
 
+msgid "Point {n}"
+msgstr "Точка {n}"
+
 msgctxt "mission table column: fence polygon number"
 msgid "Polygon"
 msgstr "Полігон"
@@ -1056,6 +1131,9 @@ msgstr "Позиція"
 
 msgid "Position as {posLabel} (SETTINGS > General > Position). Right-click a cell to enter or copy it in another format."
 msgstr "Позиція у форматі {posLabel} (НАЛАШТУВАННЯ > Загальні > Позиція). Клацніть клітинку правою кнопкою, щоб ввести або скопіювати її в іншому форматі."
+
+msgid "Put a point into the selected overlay, or a new one, for reference: click the map"
+msgstr "Поставити точку у вибраний оверлей або в новий, для довідки: клацніть карту"
 
 msgid "P{s} = {v} (not used by this command on this vehicle; kept as-is)"
 msgstr "P{s} = {v} (ця команда на цьому апараті його не використовує; лишається без змін)"
@@ -1218,6 +1296,9 @@ msgstr "Показати {name}"
 msgid "Shown in the Mission panel: show another list there (Command, Fence, Rally) to hide this one"
 msgstr "Показано на панелі «Місія»: щоб сховати цей список, покажіть там інший («Команда», «Геозона», «Збір»)"
 
+msgid "Simplify…"
+msgstr "Спростити…"
+
 msgctxt "survey lines skipped between passes"
 msgid "Skip lines"
 msgstr "Пропуск ліній"
@@ -1242,11 +1323,20 @@ msgstr "Почати смугу тут"
 msgid "Start a survey area here"
 msgstr "Почати ділянку зйомки тут"
 
+msgid "Start a survey from it (it is copied)"
+msgstr "Почати зйомку з неї (копіюється)"
+
 msgid "Start a survey from one of its polygons or lines (it is copied)"
 msgstr "Почати зйомку з одного з полігонів чи ліній (створюється копія)"
 
 msgid "Start a survey line here"
 msgstr "Почати лінію зйомки тут"
+
+msgid "Start an overlay area here"
+msgstr "Почати ділянку оверлею тут"
+
+msgid "Start an overlay line here"
+msgstr "Почати лінію оверлею тут"
 
 msgid "Start exclusion polygon here"
 msgstr "Почати заборонений полігон тут"
@@ -1566,6 +1656,10 @@ msgstr "Ширина ({shortUnit})"
 msgid "Width of the strip along the line, half on each side; loops and searches are as wide as it. Mouse wheel while focused: steps it (Shift ×10, Ctrl ×0.1)"
 msgstr "Ширина смуги вздовж лінії, по половині з кожного боку; кола й пошуки такі ж завширшки. Коліщатко миші, коли поле активне: змінює крок за кроком (Shift ×10, Ctrl ×0.1)"
 
+msgctxt "simplify a line: how far it may move"
+msgid "Within"
+msgstr "У межах"
+
 msgctxt "survey pattern"
 msgid "Zigzag"
 msgstr "Зигзаг"
@@ -1606,6 +1700,10 @@ msgctxt "a turn's direction, after its angle"
 msgid "right"
 msgstr "праворуч"
 
+msgctxt "file format: ESRI shapefile"
+msgid "shapefile"
+msgstr "shapefile"
+
 msgctxt "a turn's direction, after its angle"
 msgid "straight on"
 msgstr "прямо"
@@ -1626,6 +1724,15 @@ msgstr "{acres} акрів"
 
 msgid "{commandLabel} (not for this vehicle)"
 msgstr "{commandLabel} (не для цього апарата)"
+
+msgid "{from} points of long lines simplified to {to}"
+msgstr "{from} точок довгих ліній спрощено до {to}"
+
+msgid "{from} → {to} corners"
+msgstr "Кути: {from} → {to}"
+
+msgid "{from} → {to} points"
+msgstr "Точки: {from} → {to}"
 
 msgid "{hint} (P{slot}). 0: shows {source}"
 msgstr "{hint} (P{slot}). 0: показує {source}"
@@ -1722,6 +1829,12 @@ msgid_plural "{n} holes made exclusion zones"
 msgstr[0] "{n} отвір перетворено на заборонену зону"
 msgstr[1] "{n} отвори перетворено на заборонені зони"
 msgstr[2] "{n} отворів перетворено на заборонені зони"
+
+msgid "{n} hole that its survey flies over"
+msgid_plural "{n} holes that their surveys fly over"
+msgstr[0] "{n} отвір, над яким летить зйомка"
+msgstr[1] "{n} отвори, над якими летять зйомки"
+msgstr[2] "{n} отворів, над якими летять зйомки"
 
 msgid "{n} lap"
 msgid_plural "{n} laps"
@@ -1821,6 +1934,12 @@ msgid_plural "{n} stretches, ~{time} in all"
 msgstr[0] "{n} ділянка, усього ~{time}"
 msgstr[1] "{n} ділянки, усього ~{time}"
 msgstr[2] "{n} ділянок, усього ~{time}"
+
+msgid "{n} survey"
+msgid_plural "{n} surveys"
+msgstr[0] "{n} зйомка"
+msgstr[1] "{n} зйомки"
+msgstr[2] "{n} зйомок"
 
 msgid "{n} waypoint"
 msgid_plural "{n} waypoints"

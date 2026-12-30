@@ -27,6 +27,7 @@ use crate::mission::survey::survey_handles;
 use crate::mission::survey_rows;
 use crate::mission::tools::{selects, survey_at};
 use crate::mission::{layers, table};
+use crate::plan::drawn::{corners, is_raised, kind_of, rings};
 use crate::plan::{self, Element, KINDS, Plan, Tool, Uid, is_circle, is_made};
 use crate::platform;
 use crate::theme;
@@ -143,16 +144,19 @@ pub enum Hit {
     Station(u32),
     /// A runway's end (0: the threshold).
     Runway(u32, End),
+    /// A corner of the overlay's shape selected.
+    Corner(plan::Corner),
     /// The `+` of the leg to this row.
     Plus(usize),
     /// The `+` after this corner, of a fence polygon or a survey.
     FencePlus(usize),
     SurveyPlus(u32, usize),
+    CornerPlus(plan::Corner),
 }
 
 impl Hit {
     fn is_plus(self) -> bool {
-        matches!(self, Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..))
+        matches!(self, Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..) | Self::CornerPlus(_))
     }
 
     /// The list it is of, and its row there.
@@ -171,8 +175,8 @@ impl Hit {
             Self::Home | Self::Row(_) | Self::Rally(_) => RADIUS + 2.0,
             Self::Station(_) => 12.0,
             Self::Runway(..) => 12.0,
-            Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..) => 11.0,
-            Self::Fence(_) | Self::Survey(..) => 9.0,
+            Self::Plus(_) | Self::FencePlus(_) | Self::SurveyPlus(..) | Self::CornerPlus(_) => 11.0,
+            Self::Fence(_) | Self::Survey(..) | Self::Corner(_) => 9.0,
             Self::FenceRadius(_) => 8.0,
         }
     }
@@ -214,6 +218,12 @@ enum Drag {
         corner: usize,
         off: Vec2,
         /// The mission's revision the corner's number is of: undone or loaded meanwhile, the drag ends.
+        of: u64,
+    },
+    /// `of`: the plan's revision the corner's number is of.
+    Corner {
+        c: plan::Corner,
+        off: Vec2,
         of: u64,
     },
     Station(u32, Vec2),
@@ -453,7 +463,7 @@ impl MissionLayer {
         let show = self.layers[1].show;
         let of = hash((
             plan.revision,
-            plan.survey(),
+            (plan.survey(), plan.shape()),
             plan.draft_revision(),
             show,
             self.editing,
@@ -523,7 +533,32 @@ impl MissionLayer {
                 grip(Hit::Survey(v.id, i), at, on_ground(at));
             }
         }
+        if let Some((k, s)) = shown_shape(plan, heights.is_some()).filter(|_| show.overlays) {
+            for (ring, points) in rings(s).iter().enumerate() {
+                for (i, p) in points.iter().enumerate() {
+                    let at = (p[0], p[1]);
+                    grip(Hit::Corner(plan::Corner { of: k, ring, i }), at, on_ground(at));
+                }
+            }
+        }
         self.edge_plusses(plan, &on_ground);
+        self.edge_plusses_of_shape(plan, heights.is_some(), &on_ground);
+    }
+
+    /// Those of the overlay's shape selected.
+    fn edge_plusses_of_shape(&mut self, plan: &Plan, three_d: bool, ground: &dyn Fn(LatLon) -> f64) {
+        let Some((k, s)) = shown_shape(plan, three_d).filter(|_| self.layers[1].show.overlays) else {
+            return;
+        };
+        for (ring, p) in rings(s).iter().enumerate() {
+            let closed = kind_of(s) == plan::ShapeKind::Polygon && p.len() >= 3;
+            for (i, (a, b)) in p.iter().zip(p.iter().cycle().skip(1)).enumerate() {
+                if i + 1 < p.len() || closed {
+                    let hit = Hit::CornerPlus(plan::Corner { of: k, ring, i });
+                    self.plusses.push(plus(hit, false, (a[0], a[1]), (b[0], b[1]), ground));
+                }
+            }
+        }
     }
 
     /// Each leg's `+`, halfway along it: not inside a survey, whose rows come from its settings.
@@ -551,18 +586,7 @@ impl MissionLayer {
 
     /// The `+` of the fence polygons' and the selected survey's edges.
     fn edge_plusses(&mut self, plan: &Plan, ground: &dyn Fn(LatLon) -> f64) {
-        let mut edge = |hit: Hit, keep_out: bool, a: LatLon, b: LatLon| {
-            let b = (b.0, crate::mission::geo::unwrap_lon(a.1, b.1));
-            let middle = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
-            let end = |p: LatLon| (world(p.0, p.1), ground(p));
-            self.plusses.push(Plus {
-                hit,
-                keep_out,
-                world: world(middle.0, middle.1),
-                alt: ground(middle),
-                ends: [end(a), end(b)],
-            });
-        };
+        let mut edge = |hit: Hit, keep_out: bool, a: LatLon, b: LatLon| self.plusses.push(plus(hit, keep_out, a, b, ground));
         let show = self.layers[1].show;
         if show.fence {
             let mut start = 0;
@@ -596,6 +620,16 @@ impl MissionLayer {
             // Not drawn: nothing to take hold of either.
             let hidden = !waypoints && matches!(g.hit, Hit::Home | Hit::Row(_));
             g.screen = (space.screen)(g.world, g.alt).filter(|_| !hidden);
+        }
+        // A shape's corners that crowd would hide its line, and couldn't be told apart: closer, there are more.
+        let mut last: Option<Pos2> = None;
+        for g in self.grips.iter_mut().filter(|g| matches!(g.hit, Hit::Corner(_))) {
+            let Some(p) = g.screen else { continue };
+            if last.is_some_and(|l| l.distance(p) < CORNERS_APART) {
+                g.screen = None;
+            } else {
+                last = Some(p);
+            }
         }
     }
 
@@ -751,6 +785,7 @@ impl MissionLayer {
         match self.hit(p) {
             Some(Hit::Home) => return plan.show_list(MissionKind::Mission),
             Some(Hit::Survey(id, _)) => return plan.select_element(Some(Element::Survey(id))),
+            Some(Hit::Corner(c)) => return plan.select_shape(c.of),
             Some(Hit::Station(id)) => return plan.select_element(Some(Element::Station(id))),
             Some(Hit::Runway(id, _)) => return plan.select_element(Some(Element::Runway(id))),
             Some(h) if h.is_plus() => {
@@ -800,6 +835,14 @@ impl MissionLayer {
                     corner: after + 1,
                     off: none,
                     of: plan.doc(MissionKind::Mission).revision,
+                })
+            }
+            Hit::CornerPlus(c) => {
+                plan.add_shape_corner(c.of, Some(c), at, live);
+                Some(Drag::Corner {
+                    c: plan::Corner { i: c.i + 1, ..c },
+                    off: none,
+                    of: plan.revision,
                 })
             }
             _ => None,
@@ -863,6 +906,7 @@ impl MissionLayer {
                 let of = plan.doc(MissionKind::Mission).revision;
                 Some(Drag::Survey { id, corner, off, of })
             }
+            Hit::Corner(c) => Some(Drag::Corner { c, off, of: plan.revision }),
             Hit::Station(id) => {
                 plan.select_element(Some(Element::Station(id)));
                 Some(Drag::Station(id, off))
@@ -1063,6 +1107,16 @@ impl MissionLayer {
                     *of = plan.doc(MissionKind::Mission).revision;
                 }
             }
+            Drag::Corner { c, off, of } => {
+                if plan.revision != *of {
+                    self.drag = None;
+                    return;
+                }
+                if let Some(at) = to(off) {
+                    plan.move_shape_corner(*c, at, Some(live));
+                    *of = plan.revision;
+                }
+            }
             Drag::Station(id, off) => {
                 if let Some(at) = to(off) {
                     plan.edit_station(*id, Some(live), |s| (s.lat, s.lon) = at);
@@ -1161,10 +1215,16 @@ impl MissionLayer {
     /// Tags, labels and marks: over the markers.
     pub fn over(&self, painter: &Painter, s: &Shown<'_>, space: &Space<'_>, ground: impl Fn(LatLon) -> f64) {
         self.layers.iter().for_each(|l| l.over(painter, space.screen));
+        // The overlay's own color is of its lines; these are to take hold of.
+        let corners = self.grips.iter().filter(|g| matches!(g.hit, Hit::Corner(_)));
+        for p in corners.filter_map(|g| g.screen) {
+            painter.circle(p, 5.0, MARKER, Stroke::new(2.0, Color32::WHITE));
+        }
         if self.drag.is_none() {
             for (hit, p, keep_out) in &self.near {
                 let color = match hit {
                     Hit::SurveyPlus(..) => theme::of(painter.ctx()).survey,
+                    Hit::CornerPlus(_) => Color32::WHITE,
                     Hit::FencePlus(_) if *keep_out => EXCLUSION,
                     Hit::FencePlus(_) => INCLUSION,
                     _ => PLAN,
@@ -1220,6 +1280,35 @@ pub fn select_leg(plan: &mut Plan, row: usize, add: bool) {
 /// The selected survey, as dragged; not one that is hidden.
 fn shown_survey(plan: &Plan) -> Option<&mcs_mission::missionfile::Survey> {
     plan.survey().and_then(|id| plan.shown_survey(id)).filter(|v| !v.hidden)
+}
+
+/// Nearest two corners of a shape can be on the screen, to be taken hold of.
+const CORNERS_APART: f32 = 14.0;
+
+/// Most corners of a shape that can be moved on a map: past it they are more than can be told apart, and each
+/// is drawn and looked for every frame.
+pub const MOST_HANDLES: usize = 500;
+
+/// The overlay's shape selected, if its corners can be moved: in 3D not one that is off the ground, which
+/// would be dragged somewhere else than it is drawn.
+fn shown_shape(plan: &Plan, three_d: bool) -> Option<(plan::ShapeKey, &mcs_mission::kml::Shape)> {
+    let k = plan.shape().filter(|k| plan.overlay(k.overlay).is_some_and(|o| o.visible))?;
+    let s = plan.shape_of(k)?;
+    (corners(s) <= MOST_HANDLES && !(three_d && is_raised(s))).then_some((k, s))
+}
+
+/// The `+` halfway along an edge.
+fn plus(hit: Hit, keep_out: bool, a: LatLon, b: LatLon, ground: &dyn Fn(LatLon) -> f64) -> Plus {
+    let b = (b.0, crate::mission::geo::unwrap_lon(a.1, b.1));
+    let middle = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    let end = |p: LatLon| (world(p.0, p.1), ground(p));
+    Plus {
+        hit,
+        keep_out,
+        world: world(middle.0, middle.1),
+        alt: ground(middle),
+        ends: [end(a), end(b)],
+    }
 }
 
 /// Home and the waypoints, in order.
@@ -1426,6 +1515,67 @@ mod tests {
     }
 
     /// Two points on the screen for a meter up; the ground runs 0.001° a point sideways.
+    /// Clicks and drags with the drawing tools, on a map where a point is a thousandth of a degree.
+    #[test]
+    fn shapes_are_drawn_and_their_corners_dragged() {
+        let mut plan = Plan::default();
+        plan.set_home(41.5, -87.0, None, None);
+        let mut layer = MissionLayer {
+            editing: true,
+            id: 1,
+            ..Default::default()
+        };
+        let ground = |p: Pos2| Some((41.0 - 0.001 * f64::from(p.y), -87.0 + 0.001 * f64::from(p.x)));
+        let space = Space {
+            rect: Rect::EVERYTHING,
+            screen: &|w, _| {
+                let at = lat_lon(w);
+                Some(Pos2::new(((at.1 + 87.0) * 1000.0) as f32, ((41.0 - at.0) * 1000.0) as f32))
+            },
+            ground: &ground,
+            raised: None,
+        };
+        let none = egui::Modifiers::NONE;
+        plan.pick_up(Tool::ShapeLine, 1);
+        for x in [0.0, 100.0, 200.0] {
+            layer.clicked(&mut plan, Pos2::new(x, 50.0), None, none, &space);
+        }
+        assert!(plan.escape() && plan.escape());
+        let of = plan.shape().unwrap();
+        let s = plan.shape_of(of).unwrap().clone();
+        assert_eq!((kind_of(&s), corners(&s)), (plan::ShapeKind::Line, 3));
+
+        // Its handles, as `take_grips` makes them.
+        let c = plan::Corner { of, ring: 0, i: 1 };
+        let p = rings(&s)[0][1];
+        layer.grips = vec![Grip {
+            hit: Hit::Corner(c),
+            at: (p[0], p[1]),
+            world: world(p[0], p[1]),
+            alt: 0.0,
+            screen: Some(Pos2::new(100.0, 50.0)),
+            made: false,
+        }];
+        layer.plusses = vec![plus(Hit::CornerPlus(c), false, (p[0], p[1]), (p[0], p[1] + 0.1), &|_| 0.0)];
+        let steps = plan.steps().1;
+        layer.start_drag(none, &mut plan, &space, Pos2::new(101.0, 50.0));
+        for y in [60.0, 70.0, 80.0] {
+            layer.dragged(&mut plan, &space, Pos2::new(101.0, y), false, none);
+        }
+        plan.end_live();
+        let at = rings(plan.shape_of(of).unwrap())[0][1];
+        assert!((at[0] - 40.92).abs() < 1e-6 && (at[1] + 86.9).abs() < 1e-6, "{at:?}");
+        assert_eq!(plan.steps().1, steps + 1, "one step");
+        plan.undo();
+        assert_eq!(plan.shape_of(of), Some(&s));
+        // Undone while dragged: the drag ends.
+        layer.dragged(&mut plan, &space, Pos2::new(101.0, 90.0), false, none);
+        assert_eq!(plan.shape_of(of), Some(&s));
+        // The `+` makes a corner after this one, dragged on in the same step.
+        assert!(layer.insert(&mut plan, Hit::CornerPlus(c), None).is_some());
+        assert_eq!(corners(plan.shape_of(of).unwrap()), 4);
+    }
+
     fn in_3d(three_d: bool, plan: &mut Plan, hit: Hit, steps: &[(f32, f32, bool)]) {
         let space = Space {
             rect: Rect::EVERYTHING,

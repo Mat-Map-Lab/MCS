@@ -170,6 +170,22 @@ fn odd_plans() {
 }
 
 #[test]
+fn a_shape_is_drawn_as_it_gets_its_corners() {
+    let Some(mut b) = Bench::new() else { return };
+    let mut plan = Plan::default();
+    let view = Camera::at(40.0, -87.0, 12.0);
+    let k = plan.start_shape(crate::plan::ShapeKind::Line, (40.0, -87.0));
+    b.frame(&plan, view, None);
+    assert_eq!(b.layer.tracks().count(), 0, "one point is no line");
+    plan.add_shape_corner(k, None, (40.0, -86.99), None);
+    b.frame(&plan, view, None);
+    assert_eq!(b.layer.tracks().count(), 1);
+    plan.undo();
+    b.frame(&plan, view, None);
+    assert_eq!(b.layer.tracks().count(), 0);
+}
+
+#[test]
 fn a_jump_has_its_label_and_hover_text() {
     let Some(mut b) = Bench::new() else { return };
     let mut plan = Plan::default();

@@ -34,6 +34,11 @@ impl Plan {
         &self.overlays
     }
 
+    /// Changes whenever one of them does, for what is made from them.
+    pub fn overlays_revision(&self) -> u64 {
+        self.overlays_changed
+    }
+
     pub fn gcs(&self) -> &GroundStations {
         &self.gcs
     }
@@ -74,6 +79,7 @@ impl Plan {
         if self.overlays == was {
             return false;
         }
+        self.overlays_changed += 1;
         let overlays = Some(was);
         self.record(live, Step { overlays, ..Step::default() });
         self.settle();
@@ -91,6 +97,7 @@ impl Plan {
     /// Drawn with the overlays of another plan (a flight log's map).
     pub fn show_overlays(&mut self, all: &[MapOverlay]) {
         self.overlays = all.to_vec();
+        self.overlays_changed += 1;
         self.revision += 1;
     }
 
@@ -100,6 +107,7 @@ impl Plan {
 
     pub fn select_element(&mut self, e: Option<Element>) {
         self.element = e.filter(|e| self.has_element(*e));
+        self.picked_shape = self.shape();
     }
 
     pub fn has_element(&self, e: Element) -> bool {
@@ -159,6 +167,7 @@ impl Plan {
     pub(super) fn settle(&mut self) {
         self.revision += 1;
         self.element = self.element.filter(|e| self.has_element(*e));
+        self.picked_shape = self.shape();
         self.settle_hand();
     }
 }

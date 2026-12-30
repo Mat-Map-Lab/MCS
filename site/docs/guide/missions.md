@@ -509,7 +509,7 @@ says when it has unsaved changes.
 | **Save mission** (Ctrl+S)             | Saves everything in one `.mission` file: commands, fence, rally points, surveys, runways, ground stations, overlays and locks     |
 | **Save mission as…** (Ctrl+Shift+S)   | The same, in another file                                                                                                        |
 | **Import into mission…** (Ctrl+I)     | Adds parts of another file to this mission                                                                                       |
-| **Export**                            | Saves for another program: one list as `.waypoints`, a Mission Planner set, a QGroundControl `.plan`, or `.kml` for Google Earth |
+| **Export**                            | Saves for another program: one list as `.waypoints`, a Mission Planner set, a QGroundControl `.plan`, `.kml` for Google Earth, or `.geojson` for GIS programs |
 
 New and Open ask first if there are unsaved changes.
 
@@ -530,7 +530,8 @@ mission before you fly it. **Save mission** then asks for another name, so the o
 all of it, update MCS and open the file again.
 
 **Import** reads `.mission` files, QGroundControl `.plan` files, Mission Planner `.waypoints`, `.fence` and
-`.rally` files, `.kml` and `.kmz`, and the mission inside a flight log. A window shows what is in the file. For
+`.rally` files, `.kml` and `.kmz`, [GeoJSON, shapefiles and `.gpx`](/guide/surveys#areas-from-a-gis-program), and the
+mission inside a flight log. A window shows what is in the file. For
 each part, choose to add it, to replace yours with it, or to leave it out. An import is one step to undo.
 
 To convert files without opening MCS, see

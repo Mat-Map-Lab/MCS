@@ -21,9 +21,9 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | Crate                   | Holds                                                                                                                                                                                                                                         | Depends on                                                                                                                                                                     |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `mcs-util`              | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle)                                                                                                                                                           | nothing of ours                                                                                                                                                                |
-| `mcs-geo` | distances, bearings and great circles on the Earth, UTM / MGRS, Earth-centered positions, Web Mercator; arithmetic only | nothing of ours |
+| `mcs-geo` | distances, bearings and great circles on the Earth, UTM / MGRS, Earth-centered positions, Web Mercator, lines with fewer points; arithmetic only | nothing of ours |
 | `mcs-net`               | the one gate for requests to outside services: the service table, the HTTP client (RFC #148)                                                                                                                                                  | nothing of ours                                                                                                                                                                |
-| `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files                                                                                                                                     | `mcs-geo`, `mcs-util`                                                                                                                                                          |
+| `mcs-mission`           | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan`, KML and GIS files                                                                                                                                | `mcs-geo`, `mcs-util`                                                                                                                                                          |
 | `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params | `mcs-geo`, `mcs-util`, `mcs-mission`, `mcs-dataflash` (a .bin played back), `mcs-ulog` (a .ulg played back) |
 | `mcs-relay` | the GCS relay: other ground stations sharing the vehicle link, what each may send, and what MCS answers them itself | `mcs-util`, `mcs-vehicle` (whose Hub knows only its `LinkTap`) |
 | `mcs-dronecan` | DroneCAN: nodes, their parameters, firmware updates, over MAVLink, SLCAN or multicast; the fake vehicle for development | `mcs-firmware` (.apj files and the manifest), `mcs-net`, `mcs-vehicle` |
@@ -142,7 +142,8 @@ crates/mcs-util/   helpers with no MCS knowledge
   src/sync.rs           `lock`: a mutex's value also after a panic
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
 crates/mcs-geo/    distances, bearings, great circles, wrapping angles (lib.rs); utm.rs (with MGRS), ecef.rs (WGS84 ECEF ↔
-                   latitude / longitude / height), wgs84.rs (its ellipsoid), mercator.rs (web maps)
+                   latitude / longitude / height), wgs84.rs (its ellipsoid), mercator.rs (web maps),
+                   simplify.rs (a line with fewer points: Douglas-Peucker)
 crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links never use it
   src/lib.rs            the HTTP agent, the honest User-Agent (`set_app_version`), each service's
                         timeouts, refusals (`NetError`), request counts (`stats`)
@@ -161,6 +162,8 @@ crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/mav_cmd.rs, mav_frame.rs   MAVLink's command and frame numbers, under its names
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
                         the plan written as .kml (export)
+  src/gis.rs, gis/      shapes from GeoJSON, shapefiles and GPX (WGS 84 only), the plan written as GeoJSON; every file with shapes is read through it
+                        (why it is so: docs/gis-files.md)
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
                         MAVLink command is tested in mcs-vehicle, which has the dialect)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
