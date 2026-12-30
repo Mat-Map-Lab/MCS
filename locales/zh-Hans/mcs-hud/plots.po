@@ -64,6 +64,9 @@ msgstr "按 ArduPilot 解锁前检查的方式比较各 IMU（“Gyros inconsist
 msgid "Differences"
 msgstr "差值"
 
+msgid "Done"
+msgstr "完成"
+
 msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
 msgstr "每个 IMU 在最近 {seconds} s 内与主 IMU（IMU {imu}）的最大差值，对照 ArduPilot 的限值，单位 {unit}。"
 

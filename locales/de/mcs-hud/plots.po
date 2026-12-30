@@ -64,6 +64,9 @@ msgstr "Die IMUs so vergleichen, wie es die Pre-Arm-Prüfung von ArduPilot tut (
 msgid "Differences"
 msgstr "Differenzen"
 
+msgid "Done"
+msgstr "Fertig"
+
 msgid "Each IMU's largest difference from the primary (IMU {imu}) in the last {seconds} s, against ArduPilot's limit, {unit}."
 msgstr "Die größte Abweichung jeder IMU von der primären (IMU {imu}) in den letzten {seconds} s, gegen die Grenze von ArduPilot, {unit}."
 
