@@ -11,7 +11,7 @@ use eframe::egui::{self, Color32, CursorIcon, Painter, PointerButton, Pos2, Rect
 use mcs_mission::MissionKind;
 use mcs_vehicle::modes::Firmware;
 
-use crate::camera::{Camera, clamp_past, lat_lon, world, world_past};
+use crate::camera::{Camera, clamp_past, lat_lon, world_past};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
 use crate::map_world::Track;
@@ -280,13 +280,13 @@ impl Way {
     /// Of a thing at a world point, m MSL. `up`: it goes up; else it only grows (a circle).
     fn new(space: &Space<'_>, at: LatLon, alt: f64, up: bool) -> Self {
         const STEP: f64 = 10.0;
-        let start = (space.screen)(world(at.0, at.1), alt);
+        let start = (space.screen)(world_past(at.0, at.1), alt);
         // Points on the screen for a meter that way.
         let scale = |p: Option<Pos2>| start.zip(p).map_or(0.0, |(a, b)| f64::from(a.distance(b)) / STEP);
-        let high = scale((space.screen)(world(at.0, at.1), alt + STEP));
+        let high = scale((space.screen)(world_past(at.0, at.1), alt + STEP));
         let beside = [0.0, 90.0].map(|bearing| {
             let p = destination(at, bearing, STEP);
-            scale((space.screen)(world(p.0, p.1), alt))
+            scale((space.screen)(world_past(p.0, p.1), alt))
         });
         let wide = beside[0].max(beside[1]).max(high);
         // Seen from right above, up is no way on the screen: there the mouse's own up is.
@@ -298,7 +298,7 @@ impl Way {
         if !up || high < 0.15 * wide || high < 1e-6 {
             return flat;
         }
-        Self::along(space, world(at.0, at.1), alt, 40.0 / high).unwrap_or(flat)
+        Self::along(space, world_past(at.0, at.1), alt, 40.0 / high).unwrap_or(flat)
     }
 
     /// From where it is seen `h` meters higher and lower. After m meters it is
@@ -1280,7 +1280,7 @@ impl MissionLayer {
                 painter.line_segment([*p - vec2(0.0, 4.0), *p + vec2(0.0, 4.0)], bar);
             }
         }
-        if let Some(p) = s.graph.and_then(|at| (space.screen)(world(at.0, at.1), ground(at))) {
+        if let Some(p) = s.graph.and_then(|at| (space.screen)(world_past(at.0, at.1), ground(at))) {
             painter.circle_filled(p, 8.0, Color32::from_black_alpha(153));
             painter.circle(p, 6.0, theme::of(painter.ctx()).accent, Stroke::new(2.0, Color32::WHITE));
         }
@@ -1448,6 +1448,7 @@ fn inside(line: &[Pos2], p: Pos2) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::camera::world;
 
     /// A finger or a pen shows every + on the map; the mouse, once it is used there, those near it.
     #[test]

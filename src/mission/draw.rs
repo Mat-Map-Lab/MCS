@@ -28,7 +28,7 @@ use self::paint::{Dot, Fill, Hit, Label, Loiter, Mark, Pin, PinKind, Tight};
 use self::shapes::{At, Dash, GAP, Pen, at, dashed, dashed_circle, fence_shapes, finer, finite, per_meter, placed, ring, simpler};
 pub use self::shapes::{on_globe, triangles};
 pub use self::sight::Sight;
-use crate::camera::{TILE_PX, world};
+use crate::camera::{TILE_PX, world, world_past};
 use crate::gpu::MapGpu;
 use crate::heights::Heights;
 use crate::map_ui::measure::distance_text;
@@ -1447,12 +1447,12 @@ impl Outline {
     }
 
     fn triangles(&self, on_ground: bool) -> Vec<[[f64; 2]; 3]> {
-        let of = |ring: &[LatLon]| -> Vec<[f64; 2]> { ring.iter().map(|p| world(p.0, p.1)).collect() };
+        let of = |ring: &[LatLon]| -> Vec<[f64; 2]> { ring.iter().map(|p| world_past(p.0, p.1)).collect() };
         match self {
             Self::Corners(ring) => triangles(&of(ring)),
             Self::Circle(at, radius) if on_ground => triangles(&of(&circle_ring(*at, *radius, LoiterDirection::Cw, ROUND_ON_GROUND))),
             Self::Circle(at, radius) => {
-                let center = world(at.0, at.1);
+                let center = world_past(at.0, at.1);
                 let edge = of(&circle_ring(*at, *radius, LoiterDirection::Cw, ROUND_AREA));
                 edge.array_windows().map(|&[a, b]| [center, a, b]).collect()
             }

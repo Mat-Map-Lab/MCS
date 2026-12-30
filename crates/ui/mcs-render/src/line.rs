@@ -238,13 +238,25 @@ impl GpuLine {
         (whole, rest, self.tall as f32)
     }
 
-    /// What it begins with decides whether it may go past the map's edges; later points that do are
-    /// at the edge.
+    /// It got to the map's edge and goes on past it: the points it has, in the taller units.
+    fn make_tall(&mut self) {
+        self.tall = TALL;
+        for p in self.points.list.iter_mut().filter(|p| **p != NOWHERE) {
+            p[1] = p[1].div_euclid(TALL as i32);
+        }
+        self.levels.clear();
+    }
+
     pub fn append(&mut self, gpu: &MapGpu, new: impl IntoIterator<Item = [f64; 2]>) {
         let new: Vec<[f64; 2]> = new.into_iter().collect();
-        let from = self.points.list.len();
+        let mut from = self.points.list.len();
+        let past = new.iter().any(|p| p[1] < 0.0 || p[1] > 1.0);
         if from == 0 {
-            self.tall = if new.iter().any(|p| p[1] < 0.0 || p[1] > 1.0) { TALL } else { 1.0 };
+            self.tall = if past { TALL } else { 1.0 };
+        } else if past && self.tall < TALL {
+            self.make_tall();
+            // All of it goes to the GPU again.
+            from = 0;
         }
         self.points.list.extend(new.into_iter().map(|p| fixed(p, self.tall)));
         if self.points.list.len() == from {
@@ -326,6 +338,23 @@ mod tests {
         }
         assert!(p.iter().any(|p| (p.1 - 50.0).abs() < 1.0));
         assert_eq!(short_steps(Some(far[0]), &[([0.1 + 1e-6, 0.5], 0.0)]).len(), 1);
+    }
+
+    /// A vehicle's track that gets to the edge and goes on past it.
+    #[test]
+    fn a_line_can_go_past_the_edge_later() {
+        let mut l = GpuLine::new(Color32::RED, 2.0);
+        let points = [[0.2, 0.7], [0.3, 0.001], [f64::NAN; 2], [0.4, 0.2]];
+        l.points.list = points.iter().map(|p| fixed(*p, 1.0)).collect();
+        l.make_tall();
+        l.points.list.push(fixed([0.4, -0.45], l.tall));
+        for (p, q) in points.iter().chain([&[0.4, -0.45]]).zip(l.world_points()) {
+            let same = |a: f64, b: f64| (a.is_nan() && b.is_nan()) || ((a - b + 0.5).rem_euclid(1.0) - 0.5).abs() < 2e-9;
+            assert!(
+                same(p[0], q[0]) && same(p[1], q[1]) && (p[1].is_nan() || (p[1] - q[1]).abs() < 2e-9),
+                "{p:?} {q:?}"
+            );
+        }
     }
 
     /// 11 km steps past 0.28° from the pole, as a leg has them.

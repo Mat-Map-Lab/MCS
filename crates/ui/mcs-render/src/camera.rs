@@ -221,7 +221,7 @@ impl Camera {
         let zoom = zoom(size_px[0], hi[0] - lo[0]).min(zoom(size_px[1], hi[1] - lo[1]));
         self.zoom = zoom.clamp(MIN_ZOOM, 17.0);
         self.x = ((lo[0] + hi[0]) / 2.0).rem_euclid(1.0);
-        self.y = (lo[1] + hi[1]) / 2.0;
+        self.y = ((lo[1] + hi[1]) / 2.0).clamp(0.0, 1.0);
         // On a globe what is far from the middle is nearer to it, or further away.
         if let Some(g) = self.round() {
             let mut most: f64 = 1e-9;
