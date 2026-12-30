@@ -14,13 +14,24 @@ const RUN: usize = 500;
 /// D. Douglas, T. Peucker, "Algorithms for the reduction of the number of points required to represent a
 /// digitized line or its caricature", Cartographica 10 (2), 1973, <https://doi.org/10.3138/FM57-6770-U75U-7727>.
 pub fn douglas_peucker(line: &[(LatLon, f64)], tolerance_m: f64) -> Vec<(LatLon, f64)> {
-    let mut out: Vec<_> = line.first().copied().into_iter().collect();
+    at(line, douglas_peucker_indices(line, tolerance_m))
+}
+
+fn at(line: &[(LatLon, f64)], which: Vec<usize>) -> Vec<(LatLon, f64)> {
+    which.into_iter().filter_map(|i| line.get(i).copied()).collect()
+}
+
+/// [`douglas_peucker`]: which points stay, by their places in the line.
+pub fn douglas_peucker_indices(line: &[(LatLon, f64)], tolerance_m: f64) -> Vec<usize> {
+    let mut out: Vec<usize> = line.first().map(|_| 0).into_iter().collect();
     let mut rest = line;
+    let mut from = 0;
     while rest.len() > 1 {
         let run = rest.get(..=RUN).unwrap_or(rest);
         let keep = kept(run, tolerance_m);
         // Its first point is the last one of the run before.
-        out.extend(run.iter().zip(keep).skip(1).filter(|(_, k)| *k).map(|(p, _)| *p));
+        out.extend(keep.into_iter().enumerate().skip(1).filter(|(_, k)| *k).map(|(i, _)| from + i));
+        from += run.len() - 1;
         rest = rest.get(run.len() - 1..).unwrap_or_default();
     }
     out
@@ -29,8 +40,13 @@ pub fn douglas_peucker(line: &[(LatLon, f64)], tolerance_m: f64) -> Vec<(LatLon,
 /// The same for a closed line, given without its first point again at the end: at least 3 points are kept,
 /// if it has them. It can come to cross itself where two parts of it are closer than the tolerance.
 pub fn douglas_peucker_ring(ring: &[(LatLon, f64)], tolerance_m: f64) -> Vec<(LatLon, f64)> {
+    at(ring, douglas_peucker_ring_indices(ring, tolerance_m))
+}
+
+/// [`douglas_peucker_ring`]: which points stay, by their places in the ring.
+pub fn douglas_peucker_ring_indices(ring: &[(LatLon, f64)], tolerance_m: f64) -> Vec<usize> {
     let Some(&first) = ring.first().filter(|_| ring.len() > 3) else {
-        return ring.to_vec();
+        return (0..ring.len()).collect();
     };
     // Between points far from each other: the first, the farthest from it, the farthest from both.
     let far = |from: &[LatLon]| {
@@ -42,10 +58,11 @@ pub fn douglas_peucker_ring(ring: &[(LatLon, f64)], tolerance_m: f64) -> Vec<(La
     let b = far(&[first.0, ring.get(a).map_or(first.0, |p| p.0)]);
     let closed: Vec<_> = ring.iter().copied().chain([first]).collect();
     let (one, two) = (a.min(b), a.max(b));
-    let parts = [closed.get(..=one), closed.get(one..=two), closed.get(two..)];
+    let parts = [(0, closed.get(..=one)), (one, closed.get(one..=two)), (two, closed.get(two..))];
     let mut out = Vec::new();
-    for part in parts.into_iter().flatten() {
-        out.extend(douglas_peucker(part, tolerance_m));
+    for (from, part) in parts {
+        let kept = douglas_peucker_indices(part.unwrap_or_default(), tolerance_m);
+        out.extend(kept.into_iter().map(|i| from + i));
         // The next part begins with it.
         out.pop();
     }

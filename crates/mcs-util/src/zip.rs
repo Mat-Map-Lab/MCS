@@ -51,8 +51,10 @@ pub fn read_entry_within(zip: &[u8], most: usize, want: impl Fn(&str) -> bool) -
         }
         let start = local + 30 + u16_at(local + 26)? + u16_at(local + 28)?;
         let data = zip.get(start..start + csize).ok_or_else(bad)?;
+        let too_large = || format!("{name} in this zip file is too large");
         let mut out = Vec::new();
         match method {
+            0 if data.len() > most => return Err(too_large()),
             0 => out.extend_from_slice(data),
             8 => {
                 let mut unpacked = flate2::read::DeflateDecoder::new(data).take(most as u64 + 1);
@@ -61,7 +63,7 @@ pub fn read_entry_within(zip: &[u8], most: usize, want: impl Fn(&str) -> bool) -
             m => return Err(format!("unsupported zip compression method ({m})")),
         }
         if out.len() > most {
-            return Err(format!("{name} in this zip file is too large"));
+            return Err(too_large());
         }
         return Ok(Some((name, out)));
     }

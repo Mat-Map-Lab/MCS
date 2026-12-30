@@ -1,7 +1,7 @@
 //! Shapes drawn into an overlay on the map, and changing those from a file: their corners, fewer of them, a
 //! fence made from one. One shape of the selected overlay can be selected too.
 
-use mcs_geo::simplify::{douglas_peucker, douglas_peucker_ring};
+use mcs_geo::simplify::{douglas_peucker_indices, douglas_peucker_ring_indices};
 use mcs_mission::kml::{AltitudeMode, Shape};
 
 use super::import::{ShapeAs, ShapesTaken};
@@ -117,11 +117,13 @@ pub fn simplified(s: &Shape, m: f64) -> Shape {
         change_ring(&mut out, ring, |all| {
             // An altitude that says nothing doesn't keep a corner.
             let line: Vec<_> = all.iter().map(|(p, z)| ((p[0], p[1]), if raised { *z } else { 0.0 })).collect();
-            let less = if closed { douglas_peucker_ring(&line, m) } else { douglas_peucker(&line, m) };
-            // Those left, in the same order, each with the altitude it has.
-            let mut left = less.into_iter().peekable();
-            let mut kept = line.into_iter().map(|p| left.next_if_eq(&p).is_some());
-            all.retain(|_| kept.next().unwrap_or(false));
+            let left = if closed {
+                douglas_peucker_ring_indices(&line, m)
+            } else {
+                douglas_peucker_indices(&line, m)
+            };
+            // Each with the altitude it has.
+            *all = left.into_iter().filter_map(|i| all.get(i).copied()).collect();
         });
     }
     out
@@ -454,6 +456,10 @@ mod tests {
         let few = line(&points, &[1.0, 500.0, 3.0, 4.0], AltitudeMode::ClampToGround);
         let want = line(&[points[0], points[2], points[3]], &[1.0, 3.0, 4.0], AltitudeMode::ClampToGround);
         assert_eq!((simplified(&few, 2.0), simplified(&few, 0.001)), (want, few), "but stay");
+        // Two corners in one place: the one that stays has its own.
+        let twice = line(&[[1.0, 1.0], [2.0, 2.0], [2.0, 2.0]], &[10.0, 20.0, 30.0], AltitudeMode::ClampToGround);
+        let want = line(&[[1.0, 1.0], [2.0, 2.0]], &[10.0, 30.0], AltitudeMode::ClampToGround);
+        assert_eq!(simplified(&twice, 2.0), want);
         let up = line(&points, &[0.0, 500.0, 0.0, 0.0], AltitudeMode::Absolute);
         assert_eq!(simplified(&up, 2.0), up);
         let mut p = Plan::default();

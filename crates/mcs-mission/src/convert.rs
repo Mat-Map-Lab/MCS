@@ -57,15 +57,18 @@ impl Format {
         }
         #[derive(serde::Deserialize)]
         struct Header {
-            format: Option<String>,
+            format: Option<serde_json::Value>,
             #[serde(rename = "fileType")]
-            file_type: Option<String>,
+            file_type: Option<serde_json::Value>,
         }
         let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+        let is = |v: &Option<serde_json::Value>, text: &str| v.as_ref().is_some_and(|v| v == text);
+        // As `wpfile::parse` takes it.
+        let waypoints = bytes.trim_ascii_start().get(..7).is_some_and(|b| b.eq_ignore_ascii_case(b"QGC WPL"));
         Some(match serde_json::from_slice::<Header>(bytes) {
-            Ok(h) if h.format.as_deref() == Some(missionfile::FORMAT) => Format::Mission,
-            Ok(h) if h.file_type.as_deref() == Some("Plan") => Format::Qgc,
-            Err(_) if bytes.starts_with(b"QGC WPL") => Format::Waypoints(MissionKind::Mission),
+            Ok(h) if is(&h.file_type, "Plan") => Format::Qgc,
+            Ok(h) if is(&h.format, missionfile::FORMAT) => Format::Mission,
+            Err(_) if waypoints => Format::Waypoints(MissionKind::Mission),
             _ => format,
         })
     }
@@ -355,7 +358,11 @@ mod tests {
         let json = |text: &str| Format::of_file(Path::new("a.json"), text.as_bytes()).unwrap();
         assert_eq!(json(&missionfile::write(&PlanFile::default(), "MCS").unwrap()), Format::Mission);
         assert_eq!(json("\u{feff}{\"fileType\":\"Plan\",\"mission\":{}}"), Format::Qgc);
-        assert_eq!(json("QGC WPL 110\n"), Format::Waypoints(MissionKind::Mission));
+        assert_eq!(json(r#"{"fileType":"Plan","format":5}"#), Format::Qgc);
+        for text in ["QGC WPL 110\n", "\n  qgc wpl 110\n"] {
+            assert!(wpfile::parse(text).is_ok());
+            assert_eq!(json(text), Format::Waypoints(MissionKind::Mission));
+        }
         for shapes in [r#"{"type":"Point","coordinates":[1,2]}"#, "{", r#"{"format":5}"#] {
             assert_eq!(json(shapes), Format::GeoJson, "{shapes}");
         }
