@@ -13,7 +13,7 @@ mission's when no vehicle's home is known. You can't delete it.
 
 ## Add a ground station
 
-1. In **Elements**, choose **+ Add** > **Ground station**, or pick the **GCS** tool on the map.
+1. In **Elements**, choose **+ Add** > **Ground station**, or pick the **GCS** tool on the map (under **Places**).
 2. Click where the antenna stands.
 3. Set its **Height** in **Elements**. It starts with the same height as **Home**'s.
 

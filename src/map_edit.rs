@@ -368,6 +368,10 @@ pub struct MissionLayer {
     /// It lit the leg pointed at.
     lit: bool,
     pub(crate) menu: Option<crate::mission::map_menu::At>,
+    /// A menu of the tools is open: the click on the map that closes it does nothing else.
+    pub(crate) tools_open: bool,
+    /// The tool each of those menus had in hand last: a click on its button picks that one up.
+    pub(crate) tools_last: [Option<Tool>; 4],
     set: MarkerSet,
     /// What `set` was made for.
     drawn: Option<u64>,
@@ -391,6 +395,7 @@ impl MissionLayer {
         if self.editing != editing {
             self.editing = editing;
             (self.drag, self.menu) = (None, None);
+            self.tools_open = false;
             self.lift = None;
             self.renew();
         }
@@ -733,7 +738,7 @@ impl MissionLayer {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
 
-        if let Some(p) = response.interact_pointer_pos().filter(|_| response.clicked()) {
+        if let Some(p) = response.interact_pointer_pos().filter(|_| response.clicked() && !self.tools_open) {
             let before = plan.revision;
             self.clicked(plan, p, mark, m, space);
             if plan.revision != before {

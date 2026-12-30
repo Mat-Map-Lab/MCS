@@ -495,11 +495,18 @@ msgctxt "map layer: geofence"
 msgid "Fence"
 msgstr "围栏"
 
+msgctxt "map tools, a menu"
+msgid "Fence"
+msgstr "围栏"
+
 msgid "Fence return point"
 msgstr "围栏返回点"
 
 msgid "Fence return point: click to place or move it. ArduPlane flies here after a breach only if FENCE_ACTION is 6 or 7 (Guided) and FENCE_RET_RALLY is 0"
 msgstr "围栏返回点：点击以放置或移动。仅当 FENCE_ACTION 为 6 或 7（Guided）且 FENCE_RET_RALLY 为 0 时，ArduPlane 越界后才会飞往此处"
+
+msgid "Fence tools: polygons and circles to stay inside or out of, and the return point"
+msgstr "围栏工具：载具必须保持在内或在外的多边形和圆形，以及返回点"
 
 msgctxt "survey pattern"
 msgid "Figure 8"
@@ -1053,6 +1060,10 @@ msgstr "重叠"
 msgid "Overlay"
 msgstr "叠加层"
 
+msgctxt "map tools, a menu"
+msgid "Overlay"
+msgstr "叠加层"
+
 msgid "Overlay area"
 msgstr "叠加层区域"
 
@@ -1067,6 +1078,9 @@ msgstr "叠加层点"
 
 msgid "Overlay point here"
 msgstr "在此添加叠加层点"
+
+msgid "Overlay tools: draw an area, a line or a point for reference"
+msgstr "叠加层工具：绘制仅供参考的区域、线或点"
 
 msgctxt "map layer: KML overlays"
 msgid "Overlays"
@@ -1108,6 +1122,10 @@ msgstr "点击地图来放置它"
 
 msgid "Place the center with a click on a map"
 msgstr "点击地图来放置中心"
+
+msgctxt "map tools, a menu: rally point, ground station, runway"
+msgid "Places"
+msgstr "地点"
 
 msgid "Plugin drawings"
 msgstr "插件绘制"
@@ -1353,6 +1371,10 @@ msgstr "停止添加点（Esc）"
 msgid "Survey"
 msgstr "测绘"
 
+msgctxt "map tools, a menu"
+msgid "Survey"
+msgstr "测绘"
+
 msgid "Survey center: drag to move"
 msgstr "测绘中心：拖动以移动"
 
@@ -1397,6 +1419,9 @@ msgstr "测绘多边形"
 
 msgid "Survey polygon: click the map for each corner, then Finish; a click on an area selects it"
 msgstr "测绘多边形：点击地图添加每个角点，然后点完成；点击区域可选中它"
+
+msgid "Survey tools: a polygon, a circle, or a line along a road, river or shore"
+msgstr "测绘工具：多边形、圆形，或沿道路、河流或海岸的线"
 
 msgid "Surveys"
 msgstr "测绘"
@@ -1547,6 +1572,9 @@ msgstr "任务继续之前飞行的圈数。与 DO_JUMP 的重复次数相同：
 
 msgid "Too tight: min ~{least}"
 msgstr "过小：最小约 {least}"
+
+msgid "Tools for places on the ground: a rally point, another crew's ground station, a runway"
+msgstr "地面地点工具：集结点、其他机组的地面站、跑道"
 
 msgid "Turn from one line to the next with a LOITER_TURNS outside the area, back on the next line before it begins. Off: a waypoint at each end of a line"
 msgstr "在区域外用 LOITER_TURNS 从一条线转到下一条线，并在下一条线开始之前回到线上。关闭：每条线的两端各一个航点"

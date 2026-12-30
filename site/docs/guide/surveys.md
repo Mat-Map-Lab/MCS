@@ -11,7 +11,7 @@ Use it for mapping, inspection and searches.
 
 ## Make a survey
 
-1. Open **MISSION** and pick a survey tool from the left of the map.
+1. Open **MISSION** and pick a tool on the left of the map: the arrow on **Survey** shows all three.
 
    | Tool               | Draw it like this                                                     | It covers                                        |
    | ------------------ | --------------------------------------------------------------------- | ------------------------------------------------ |

@@ -24,7 +24,7 @@ The same window can turn polygons into fence areas or surveys instead: see
 
 ## Draw one
 
-1. On the Mission Map, choose **Overlay area** or **Overlay line** in the tools.
+1. On the Mission Map, choose **Overlay area** or **Overlay line** in the tools: the arrow on **Overlay** shows them.
 2. Click the map for each corner, then press **Finish** (or Esc). **Overlay point** needs one click.
 
 Shapes go into the overlay that is selected in **Elements**, also one from a file. With none selected, MCS makes a new

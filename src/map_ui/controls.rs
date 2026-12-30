@@ -33,10 +33,17 @@ pub fn tool(ui: &mut Ui, icon: Icon, name: &str, on: bool, hint: &str) -> bool {
     response.clicked()
 }
 
-/// A tool of the plan's column, which is drawn round them. `colors`: its picture's, and its
-/// background's when on.
-pub fn tool_button(ui: &mut Ui, at: Rect, icon: Icon, name: &str, on: bool, hint: &str, colors: Option<(Color32, Color32)>) -> bool {
-    let r = ui.interact(at, ui.scope_id().with(name), Sense::click());
+/// What a tool of the plan's column shows. `colors`: its picture's, and its background's when on.
+pub struct Face<'a> {
+    pub icon: Icon,
+    pub name: &'a str,
+    pub colors: Option<(Color32, Color32)>,
+}
+
+/// A tool of the plan's column, which is drawn round them. `id`: the same whatever it shows.
+pub fn tool_button(ui: &mut Ui, at: Rect, id: &str, face: &Face<'_>, on: bool, hint: &str) -> egui::Response {
+    let Face { icon, name, colors } = *face;
+    let r = ui.interact(at, ui.scope_id().with(id), Sense::click());
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let t = theme::of(ui.ctx());
     let (color, back) = colors.unwrap_or((t.text, t.accent_dim));
@@ -62,7 +69,28 @@ pub fn tool_button(ui: &mut Ui, at: Rect, icon: Icon, name: &str, on: bool, hint
     }
     let corner = egui::Align2::CENTER_BOTTOM.anchor_size(bottom, text.size()).min;
     ui.painter().galley(corner, text, name_color);
-    r.on_hover_text(hint).clicked()
+    r.on_hover_text(hint)
+}
+
+/// The arrow at the right of a tool's button (`tool`), which opens the menu with the others of its
+/// kind: to the right, or `down`.
+pub fn menu_arrow(ui: &mut Ui, tool: Rect, id: &str, down: bool, hint: &str) -> egui::Response {
+    const WIDE: f32 = 16.0;
+    let at = Rect::from_min_max(pos2(tool.right() - WIDE, tool.top()), tool.max);
+    let r = ui.interact(at, ui.scope_id().with(id), Sense::click());
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, hint));
+    let t = theme::of(ui.ctx());
+    let c = pos2(at.center().x, at.center().y - 6.0);
+    if r.hovered() {
+        let mark = Rect::from_center_size(c, vec2(WIDE - 2.0, 22.0));
+        ui.painter()
+            .rect(mark, 3.0, t.button_hover(), Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    }
+    let turned = |x: f32, y: f32| c + if down { vec2(-y, x) } else { vec2(x, y) };
+    let corners = vec![turned(-2.0, -4.0), turned(2.0, 0.0), turned(-2.0, 4.0)];
+    let color = if r.hovered() { t.text } else { t.text_muted };
+    ui.painter().add(egui::Shape::convex_polygon(corners, color, Stroke::NONE));
+    r.on_hover_text(hint)
 }
 
 /// `count` of the view's buttons fit in a map this `high`: smaller ones on a low map.
