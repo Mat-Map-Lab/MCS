@@ -388,6 +388,7 @@ impl MissionLayer {
         }
         let Some(tool) = tool else { return };
         match tool {
+            Tool::Home if plan.is_locked(Element::Home) => plan.warn(super::map_menu::HOME_LOCKED.tr()),
             Tool::Home => plan.set_home(at.0, at.1, None, None),
             Tool::Waypoint => {
                 plan.add_waypoint(at.0, at.1, true);

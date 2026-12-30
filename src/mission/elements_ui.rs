@@ -7,7 +7,7 @@ use mcs_ui::tr;
 
 use super::geo::{LatLon, home_set};
 use super::los::LosReport;
-use super::map_menu::element_items;
+use super::map_menu::{element_items, lock_hint};
 use super::overlay_ui::FONT;
 use super::survey_rows::{self, AreaSource};
 use super::survey_ui::{SurveyPanel, sources};
@@ -21,6 +21,8 @@ use crate::theme;
 use crate::units::{self, Quantity, Units};
 
 const ROW: f32 = 26.0;
+/// How wide each of a row's buttons is.
+const BUTTON: f32 = 24.0;
 /// From here on the settings are beside the list, if the panel is low.
 const WIDE: f32 = 620.0;
 const LIST: f32 = 280.0;
@@ -215,7 +217,7 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
             let id = ui.scope_id().with(e);
             let (selected, hidden) = (plan.element() == Some(e), plan.is_hidden(e));
             let label = name(plan, e);
-            let (at, buttons) = row.split_left_right_at_x(row.right() - 56.0);
+            let (at, buttons) = row.split_left_right_at_x(row.right() - 3.0 * BUTTON);
             let r = ui.interact(at, id, Sense::click());
             r.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListBoxOption, true, selected, &label));
             let p = ui.painter_at(row);
@@ -246,10 +248,32 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
             if r.clicked() {
                 plan.select_element(Some(e));
             }
+            let [padlock, eye, cross] = [0.0, 1.0, 2.0].map(|i| Rect::from_min_size(buttons.min + vec2(i * BUTTON, 0.0), vec2(BUTTON, ROW)));
+            // Home may not be set yet.
+            if e != Element::Home || plan.home().is_some() {
+                let locked = plan.is_locked(e);
+                let lock = ui.interact(padlock, id.with("lock"), Sense::click());
+                let what = if locked {
+                    tr!("Unlock {name}", name = label)
+                } else {
+                    tr!("Lock {name}", name = label)
+                };
+                lock.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &what));
+                let ink = match (locked, lock.hovered()) {
+                    (true, _) => t.accent,
+                    (false, true) => t.text,
+                    (false, false) => t.text_muted.gamma_multiply(0.6),
+                };
+                let picture = if locked { icons::LOCKED } else { icons::UNLOCKED };
+                icons::paint(&p, Rect::from_center_size(padlock.center(), vec2(15.0, 15.0)), picture, ink);
+                if lock.on_hover_text(lock_hint(locked)).clicked() {
+                    plan.set_locked(e, !locked);
+                }
+            }
             if e == Element::Home {
+                r.context_menu(|ui| element_items(ui, plan, e, false));
                 continue;
             }
-            let [eye, cross] = [0.0, 28.0].map(|x| Rect::from_min_size(buttons.min + vec2(x, 0.0), vec2(28.0, ROW)));
             let show = ui.interact(eye, id.with("show"), Sense::click());
             let what = if hidden {
                 tr!("Show {name}", name = label)
@@ -285,7 +309,7 @@ fn list(ui: &mut Ui, plan: &mut Plan) {
             }
             r.context_menu(|ui| {
                 ui.weak(&label);
-                element_items(ui, plan, e);
+                element_items(ui, plan, e, false);
             });
         }
     });

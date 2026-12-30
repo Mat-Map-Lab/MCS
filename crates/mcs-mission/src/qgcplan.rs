@@ -467,6 +467,7 @@ mod tests {
             file: String::new(),
             color: String::new(),
             visible: true,
+            locked: false,
             shapes: vec![],
         }];
         let (_, warn) = write(

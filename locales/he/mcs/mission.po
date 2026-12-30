@@ -172,9 +172,6 @@ msgstr "מצלמה כל ({shortUnit})"
 msgid "Can't compare these altitude frames"
 msgstr "לא ניתן להשוות בין מסגרות גובה אלה"
 
-msgid "Cancel"
-msgstr "ביטול"
-
 msgctxt "survey area"
 msgid "Center"
 msgstr "מרכז"
@@ -406,9 +403,6 @@ msgstr "המרחק מהמרכז לקצה (או גרור את הידית שבקצ
 
 msgid "Distance from the previous waypoint"
 msgstr "מרחק מנקודת הציון הקודמת"
-
-msgid "Done"
-msgstr "סיום"
 
 msgid "Drag to change the radius"
 msgstr "גרור כדי לשנות את הרדיוס"
@@ -646,6 +640,9 @@ msgstr "בית"
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
 msgstr "גובה הבית מעל פני הים: גובה הקרקע שם כשהבית מוזז (מוגדר במפה, נגרר או שמיקומו מוקלד)"
 
+msgid "Home is locked on the maps: unlock it in Elements, or type its position in the Mission panel"
+msgstr "הבית נעול במפות: יש לבטל את הנעילה ברכיבים, או להקליד את מיקומו בחלונית המשימה"
+
 msgid "Home matches"
 msgstr "נקודת הבית תואמת"
 
@@ -708,6 +705,9 @@ msgstr "אין לה פינות מיותרות"
 msgid "It has no polygons or lines to start from"
 msgstr "אין לה מצולעים או קווים להתחיל מהם"
 
+msgid "It is locked on the maps: unlock it first, or change it in Elements"
+msgstr "הרכיב נעול במפות: יש לבטל קודם את הנעילה, או לשנות אותו ברכיבים"
+
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "פריט {item}: עיגול ברדיוס {radius} הדוק יותר מיכולת הפנייה של כלי טיס זה: כ-{least} במהירות {speed} ובמגבלת הטיה של {bank}°, באוויר שקט. הוא עלול להמשיך להקיף לצדו ולעולם לא להמשיך במשימה, לא משנה מה המסלול הצפוי מראה אחריו."
 
@@ -737,6 +737,9 @@ msgstr "קפיצה (פריט {jumpItem}) אל {target}"
 
 msgid "Jump {target}"
 msgstr "קפיצה {target}"
+
+msgid "Keep it from being moved, changed or deleted on the maps; in the panels it still can be"
+msgstr "מונע הזזה, שינוי או מחיקה במפות; בחלוניות זה עדיין אפשרי"
 
 msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
 msgstr "נחיתה בכיוון ההפוך: נקודות הציון המוחזקות על גישה אחת עוברות לשנייה. כל קצה שומר על זווית הגישה שלו"
@@ -791,6 +794,9 @@ msgstr "אורך המקטע הראשון והמרחק בין מקטעים סמו
 msgid "Length {lengthText}"
 msgstr "אורך {lengthText}"
 
+msgid "Let it be changed on the maps again"
+msgstr "לאפשר שוב שינוי במפות"
+
 msgid "Line color"
 msgstr "צבע קו"
 
@@ -822,6 +828,10 @@ msgstr "קווים מקבצים או שצוירו כאן, לעיון"
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "מספר הקווים שמדלגים עליהם בין מעבר למעבר, לפניות רחבות יותר; הם נטוסים מאוחר יותר (0 = לפי הסדר, עד {MAX_SKIP}). באזור עם מעט קווים מדלגים על כמה שאפשר"
 
+msgctxt "menu: keep an element from being changed on the maps"
+msgid "Lock"
+msgstr "נעילה"
+
 msgctxt "lock a column's cells"
 msgid "Lock all"
 msgstr "נעילת הכול"
@@ -837,6 +847,9 @@ msgstr "נעילת זווית טיפוס"
 
 msgid "Lock distance"
 msgstr "נעילת מרחק"
+
+msgid "Lock home"
+msgstr "נעילת הבית"
 
 msgid "Lock position"
 msgstr "נעילת מיקום"
@@ -870,6 +883,9 @@ msgstr "נעילת המיקום"
 
 msgid "Lock the position on every row"
 msgstr "נעילת המיקום בכל השורות"
+
+msgid "Lock {name}"
+msgstr "נעילת {name}"
 
 msgid "Locked: the altitude"
 msgstr "נעול: הגובה"
@@ -1601,9 +1617,16 @@ msgstr "שתי תחנות קרקע או יותר רואות את הכלי בבי
 msgid "Typed, the far end moves"
 msgstr "בהקלדה, הקצה הרחוק זז"
 
+msgctxt "menu: let an element be changed on the maps again"
+msgid "Unlock"
+msgstr "ביטול נעילה"
+
 msgctxt "lock a column's cells"
 msgid "Unlock all"
 msgstr "ביטול כל הנעילות"
+
+msgid "Unlock home"
+msgstr "ביטול נעילת הבית"
 
 msgid "Unlock selected"
 msgstr "ביטול נעילת הנבחרים"
@@ -1622,6 +1645,9 @@ msgstr "ביטול נעילת המרחק מנקודת הציון הקודמת ב
 
 msgid "Unlock the position on every row"
 msgstr "ביטול נעילת המיקום בכל השורות"
+
+msgid "Unlock {name}"
+msgstr "ביטול נעילת {name}"
 
 msgid "Use for Antenna LOS"
 msgstr "שימוש עבור קו ראייה לאנטנה"
@@ -1810,8 +1836,14 @@ msgstr "{name}, פינה {n}"
 msgid "{name}, far end: drag to move, right-click for the menu"
 msgstr "{name}, הקצה הרחוק: גררו להזזה, לחצו לחיצה ימנית לתפריט"
 
+msgid "{name}, far end: locked, right-click for the menu"
+msgstr "{name}, הקצה הרחוק: נעול, לחצו לחיצה ימנית לתפריט"
+
 msgid "{name}, landing threshold: drag to move, right-click for the menu"
 msgstr "{name}, סף הנחיתה: גררו להזזה, לחצו לחיצה ימנית לתפריט"
+
+msgid "{name}, landing threshold: locked, right-click for the menu"
+msgstr "{name}, סף הנחיתה: נעול, לחצו לחיצה ימנית לתפריט"
 
 msgid "{name}, point {n}"
 msgstr "{name}, נקודה {n}"
@@ -1824,6 +1856,9 @@ msgstr "{name}: תחנת קרקע (קו ראייה לאנטנה, לא נבדקת
 
 msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
 msgstr "{name}: אנטנה של תחנת קרקע (קו ראייה לאנטנה; משימה, חלונית רכיבים)"
+
+msgid "{name}: a ground station, locked; right-click for the menu"
+msgstr "{name}: תחנת קרקע, נעולה; לחיצה ימנית לתפריט"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: פריטים {first}–{last}"

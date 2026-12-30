@@ -169,6 +169,23 @@ impl Hit {
         }
     }
 
+    /// The element it is (of).
+    pub fn element(self) -> Option<Element> {
+        match self {
+            Self::Home => Some(Element::Home),
+            Self::Survey(id, _) | Self::SurveyPlus(id, _) => Some(Element::Survey(id)),
+            Self::Station(id) => Some(Element::Station(id)),
+            Self::Runway(id, _) => Some(Element::Runway(id)),
+            Self::Corner(c) | Self::CornerPlus(c) => Some(Element::Overlay(c.of.overlay)),
+            _ => None,
+        }
+    }
+
+    /// It is clicked, but not dragged.
+    fn is_locked(self, plan: &Plan) -> bool {
+        self.element().is_some_and(|e| plan.is_locked(e))
+    }
+
     /// Half the size it is caught in.
     fn reach(self) -> f32 {
         match self {
@@ -531,7 +548,7 @@ impl MissionLayer {
                 }
             }
         }
-        let survey = shown_survey(plan).filter(|_| show.surveys);
+        let survey = shown_survey(plan).filter(|v| show.surveys && !v.locked);
         if let Some(v) = survey {
             for (i, p) in survey_handles(v).iter().enumerate() {
                 let at = (p[0], p[1]);
@@ -607,7 +624,7 @@ impl MissionLayer {
             }
         }
         let survey = shown_survey(plan);
-        if let Some(v) = survey.filter(|v| show.surveys && v.circle.is_none()) {
+        if let Some(v) = survey.filter(|v| show.surveys && !v.locked && v.circle.is_none()) {
             let p: Vec<LatLon> = survey_handles(v).iter().map(|p| (p[0], p[1])).collect();
             let closed = v.line.is_none() && p.len() >= 3;
             for (i, (a, b)) in p.iter().zip(p.iter().cycle().skip(1)).enumerate() {
@@ -676,8 +693,9 @@ impl MissionLayer {
     }
 
     /// The pointer is on something of the plan that can be dragged.
-    pub fn grabs(&self, map: &Response) -> bool {
-        self.editing && map.hover_pos().is_some_and(|p| self.hit(p).is_some())
+    pub fn grabs(&self, map: &Response, plan: &Plan) -> bool {
+        let hit = map.hover_pos().filter(|_| self.editing).and_then(|p| self.hit(p));
+        hit.is_some_and(|h| !h.is_locked(plan))
     }
 
     /// The leg under the pointer, by the row it goes to.
@@ -873,7 +891,7 @@ impl MissionLayer {
     }
 
     fn hold(&mut self, m: egui::Modifiers, plan: &mut Plan, space: &Space<'_>, from: Pos2) -> Option<Drag> {
-        let hit = self.hit(from)?;
+        let hit = self.hit(from).filter(|h| !h.is_locked(plan))?;
         if hit.is_plus() {
             let above = match hit {
                 Hit::Plus(_) => Above::Sea(self.plusses.iter().find(|p| p.hit == hit)?.alt),
@@ -1152,7 +1170,7 @@ impl MissionLayer {
     }
 
     /// The points inside a box or lasso, of every list drawn; the table then shows the list with
-    /// the most of them.
+    /// the most of them. Not a locked survey's: Delete would take it with them.
     fn select_inside(&self, plan: &mut Plan, add: bool, inside: impl Fn(Pos2) -> bool) {
         if !add {
             plan.unselect_all();
@@ -1162,7 +1180,11 @@ impl MissionLayer {
                 let row = g.hit.row().filter(|(of, _)| *of == k && !matches!(g.hit, Hit::FenceRadius(_)))?.1;
                 g.screen.filter(|p| inside(*p)).and_then(|_| plan.doc(k).rows().get(row)).map(|r| r.uid)
             };
-            let uids: Vec<Uid> = self.grips.iter().filter_map(of).collect();
+            let locked = |uid: &Uid| {
+                let row = plan.doc(k).row_of(*uid).and_then(|i| plan.doc(k).rows().get(i));
+                row.and_then(|r| r.survey).is_some_and(|id| plan.is_locked(Element::Survey(id)))
+            };
+            let uids: Vec<Uid> = self.grips.iter().filter_map(of).filter(|u| !locked(u)).collect();
             if !uids.is_empty() {
                 plan.select_many(k, uids, true);
             }
@@ -1297,7 +1319,7 @@ pub const MOST_HANDLES: usize = 500;
 /// The overlay's shape selected, if its corners can be moved: in 3D not one that is off the ground, which
 /// would be dragged somewhere else than it is drawn.
 fn shown_shape(plan: &Plan, three_d: bool) -> Option<(plan::ShapeKey, &mcs_mission::kml::Shape)> {
-    let k = plan.shape().filter(|k| plan.overlay(k.overlay).is_some_and(|o| o.visible))?;
+    let k = plan.shape().filter(|k| plan.overlay(k.overlay).is_some_and(|o| o.visible && !o.locked))?;
     let s = plan.shape_of(k)?;
     (corners(s) <= MOST_HANDLES && !(three_d && is_raised(s))).then_some((k, s))
 }
@@ -1607,6 +1629,28 @@ mod tests {
             layer.dragged(plan, &space, Pos2::new(*x, *y), false, keys(*shift));
         }
         plan.end_live();
+    }
+
+    #[test]
+    fn what_is_locked_is_not_dragged() {
+        let aside = [(5.0, 0.0, false), (9.0, 0.0, false)];
+        let mut plan = Plan::default();
+        plan.set_home(41.0, -87.0, Some(180.0), None);
+        let id = plan.add_station(41.0, -87.0);
+        plan.runway_click((41.0, -87.0));
+        plan.runway_click((41.0, -86.99));
+        for hit in [Hit::Home, Hit::Station(id), Hit::Runway(1, 1)] {
+            let e = hit.element().unwrap();
+            plan.set_locked(e, true);
+            let was = plan.file();
+            in_3d(false, &mut plan, hit, &aside);
+            in_3d(true, &mut plan, hit, &[(5.0, -20.0, true)]);
+            assert_eq!(plan.file(), was, "{hit:?}");
+            plan.set_locked(e, false);
+            let was = plan.file();
+            in_3d(false, &mut plan, hit, &aside);
+            assert_ne!(plan.file(), was, "{hit:?}");
+        }
     }
 
     #[test]

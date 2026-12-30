@@ -228,9 +228,9 @@ impl Plan {
                 altitude_mode,
             },
         };
-        // Not into one that isn't seen.
+        // Not into one that isn't seen, or is locked.
         let selected = match self.element {
-            Some(Element::Overlay(id)) => self.overlay(id).filter(|o| o.visible).map(|o| (id, o.shapes.len())),
+            Some(Element::Overlay(id)) => self.overlay(id).filter(|o| o.visible && !o.locked).map(|o| (id, o.shapes.len())),
             _ => None,
         };
         let key = if let Some((overlay, n)) = selected {

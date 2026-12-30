@@ -970,7 +970,9 @@ impl PlanLayer {
         }
         if self.show.gcs && !now.on_vehicle {
             for p in now.plan.gcs().points.iter().filter(|p| !p.hidden && p.lat.is_finite() && p.lon.is_finite()) {
-                let title = if p.enabled {
+                let title = if p.locked {
+                    tr!("{name}: a ground station, locked; right-click for the menu", name = p.name)
+                } else if p.enabled {
                     tr!(
                         "{name}: a ground station (Antenna LOS); drag to move it, right-click for the menu",
                         name = p.name
@@ -1033,7 +1035,7 @@ impl PlanLayer {
                     paths.piece(floor.drape(&crate::mission::spline::continuous(&points(&path.points))));
                 }
             }
-            if selected && self.handles && !now.on_vehicle {
+            if selected && self.handles && !v.locked && !now.on_vehicle {
                 self.survey_handles(v, floor);
             }
         }
@@ -1093,10 +1095,11 @@ impl PlanLayer {
                     Some(g) => approach.piece(on_glide(runway::aim_point(r, end), start, g.alt, g.tan)),
                     None => approach.piece(line(&[at_end, start])),
                 }
-                let title = if end == 0 {
-                    tr!("{name}, landing threshold: drag to move, right-click for the menu", name = r.name)
-                } else {
-                    tr!("{name}, far end: drag to move, right-click for the menu", name = r.name)
+                let title = match (end == 0, r.locked) {
+                    (true, false) => tr!("{name}, landing threshold: drag to move, right-click for the menu", name = r.name),
+                    (false, false) => tr!("{name}, far end: drag to move, right-click for the menu", name = r.name),
+                    (true, true) => tr!("{name}, landing threshold: locked, right-click for the menu", name = r.name),
+                    (false, true) => tr!("{name}, far end: locked, right-click for the menu", name = r.name),
                 };
                 self.runway_pins.push(Pin {
                     at: at(at_end, floor.over(at_end)),

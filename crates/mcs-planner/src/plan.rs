@@ -1895,6 +1895,7 @@ impl Plan {
                 file,
                 color: (*PALETTE.get(all.len() % PALETTE.len()).unwrap_or(&PALETTE[0])).into(),
                 visible: true,
+                locked: false,
                 shapes,
             });
         });
@@ -1920,6 +1921,7 @@ impl Plan {
                 color: (*PALETTE.get(n % PALETTE.len()).unwrap_or(&PALETTE[0])).into(),
                 enabled: true,
                 hidden: false,
+                locked: false,
             });
         });
         self.element = Some(Element::Station(id));

@@ -172,9 +172,6 @@ msgstr "相机间隔（{shortUnit}）"
 msgid "Can't compare these altitude frames"
 msgstr "无法比较这些高度参考系"
 
-msgid "Cancel"
-msgstr "取消"
-
 msgctxt "survey area"
 msgid "Center"
 msgstr "中心"
@@ -406,9 +403,6 @@ msgstr "从中心到边缘的距离（或拖动圆东侧边缘的控制点）。
 
 msgid "Distance from the previous waypoint"
 msgstr "与前一航点的距离"
-
-msgid "Done"
-msgstr "完成"
 
 msgid "Drag to change the radius"
 msgstr "拖动以更改半径"
@@ -646,6 +640,9 @@ msgstr "家"
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
 msgstr "家的海拔高度：移动家时（在地图上设置、拖动或输入位置）取该处的地面高度"
 
+msgid "Home is locked on the maps: unlock it in Elements, or type its position in the Mission panel"
+msgstr "家在地图上已锁定：请在“元素”中解锁，或在任务面板中输入其位置"
+
 msgid "Home matches"
 msgstr "家一致"
 
@@ -708,6 +705,9 @@ msgstr "没有多余的角点"
 msgid "It has no polygons or lines to start from"
 msgstr "其中没有可作为起点的多边形或线"
 
+msgid "It is locked on the maps: unlock it first, or change it in Elements"
+msgstr "它在地图上已锁定：请先解锁，或在“元素”中更改"
+
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "第 {item} 项：{radius} 的圆比此飞行器的转弯半径更小：在静风中以 {speed} 和 {bank}° 坡度限制约为 {least}。它可能一直在旁边盘旋而无法继续执行任务，无论其后的预期路径如何显示。"
 
@@ -737,6 +737,9 @@ msgstr "跳转（第 {jumpItem} 项）至 {target}"
 
 msgid "Jump {target}"
 msgstr "跳转 {target}"
+
+msgid "Keep it from being moved, changed or deleted on the maps; in the panels it still can be"
+msgstr "防止在地图上移动、更改或删除它；在面板中仍可更改"
 
 msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
 msgstr "反方向着陆：保持在一侧进近航道上的航点移至另一侧。每一端保留自己的进近角"
@@ -791,6 +794,9 @@ msgstr "第一个航段的长度及相邻航段之间的距离（至少 {MIN_SPA
 msgid "Length {lengthText}"
 msgstr "长度 {lengthText}"
 
+msgid "Let it be changed on the maps again"
+msgstr "允许再次在地图上更改它"
+
 msgid "Line color"
 msgstr "线条颜色"
 
@@ -822,6 +828,10 @@ msgstr "来自文件或在此绘制的线条，供参考"
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "相邻两次飞行之间跳过的线数，使转弯更宽；跳过的线稍后飞行（0 = 按顺序，最多 {MAX_SKIP}）。线较少的区域会尽可能多地跳过"
 
+msgctxt "menu: keep an element from being changed on the maps"
+msgid "Lock"
+msgstr "锁定"
+
 msgctxt "lock a column's cells"
 msgid "Lock all"
 msgstr "全部锁定"
@@ -837,6 +847,9 @@ msgstr "锁定爬升角"
 
 msgid "Lock distance"
 msgstr "锁定距离"
+
+msgid "Lock home"
+msgstr "锁定家"
 
 msgid "Lock position"
 msgstr "锁定位置"
@@ -870,6 +883,9 @@ msgstr "锁定位置"
 
 msgid "Lock the position on every row"
 msgstr "锁定每一行的位置"
+
+msgid "Lock {name}"
+msgstr "锁定 {name}"
 
 msgid "Locked: the altitude"
 msgstr "已锁定：高度"
@@ -1601,9 +1617,16 @@ msgstr "{part} 两个或以上地面站能清晰看到载具：以 {speed} 飞�
 msgid "Typed, the far end moves"
 msgstr "输入后，远端会移动"
 
+msgctxt "menu: let an element be changed on the maps again"
+msgid "Unlock"
+msgstr "解锁"
+
 msgctxt "lock a column's cells"
 msgid "Unlock all"
 msgstr "全部解锁"
+
+msgid "Unlock home"
+msgstr "解锁家"
 
 msgid "Unlock selected"
 msgstr "解除所选锁定"
@@ -1622,6 +1645,9 @@ msgstr "解除每一行与前一航点的距离锁定"
 
 msgid "Unlock the position on every row"
 msgstr "解除每一行的位置锁定"
+
+msgid "Unlock {name}"
+msgstr "解锁 {name}"
 
 msgid "Use for Antenna LOS"
 msgstr "用于天线视线"
@@ -1808,8 +1834,14 @@ msgstr "{name}，角点 {n}"
 msgid "{name}, far end: drag to move, right-click for the menu"
 msgstr "{name}，远端：拖动可移动，右键单击打开菜单"
 
+msgid "{name}, far end: locked, right-click for the menu"
+msgstr "{name}，远端：已锁定，右键单击打开菜单"
+
 msgid "{name}, landing threshold: drag to move, right-click for the menu"
 msgstr "{name}，着陆入口：拖动可移动，右键单击打开菜单"
+
+msgid "{name}, landing threshold: locked, right-click for the menu"
+msgstr "{name}，着陆入口：已锁定，右键单击打开菜单"
 
 msgid "{name}, point {n}"
 msgstr "{name}，点 {n}"
@@ -1822,6 +1854,9 @@ msgstr "{name}：地面站（天线视线，不检查）；拖动可移动，右
 
 msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
 msgstr "{name}：地面站天线（天线视线；任务屏幕的元素面板）"
+
+msgid "{name}: a ground station, locked; right-click for the menu"
+msgstr "{name}：地面站，已锁定；右键单击打开菜单"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}：第 {first}–{last} 项"

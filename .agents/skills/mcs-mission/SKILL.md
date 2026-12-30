@@ -26,7 +26,7 @@ plus the elements (surveys, runways, ground stations, overlays) and one undo his
 - **Fence and rally** use the same protocol (`MissionKind`; no home item; fence always frame GLOBAL).
   A polygon is a run of vertices with P1 = corner count.
 - **Elements** (`plan/elements.rs`, `src/mission/elements_ui.rs`): ground stations and overlays are never
-  sent; hidden ones are only not drawn. Change them through `edit_gcs` / `edit_overlays`, or undo misses it.
+  sent; hidden: only not drawn; locked: not changed on a map. Change by `edit_gcs` / `edit_overlays`, for undo.
 - **Tools** (`plan/hand.rs`): one in hand on one map; it changes no tab. A press outside that map puts it
   down, except on what calls `keep_tool`.
 - **Files:** `.mission` is opened, everything else imported (`plan/import.rs`, `src/mission_ui/windows.rs`),

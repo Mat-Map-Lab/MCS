@@ -327,18 +327,18 @@ impl Plan {
         }
         if let Some(o) = &was.overlays {
             let say = |o: &MapOverlay| format!("overlay {}", o.name);
-            return named(o, &self.overlays, |o| (o.id, !o.visible), say).unwrap_or_else(|| "Change the overlays".into());
+            return named(o, &self.overlays, |o| (o.id, !o.visible, o.locked), say).unwrap_or_else(|| "Change the overlays".into());
         }
         let points = was.gcs.as_ref().and_then(|g| {
             let say = |p: &GcsPoint| format!("ground station {}", p.name);
-            named(&g.points, &self.gcs.points, |p| (p.id, p.hidden), say)
+            named(&g.points, &self.gcs.points, |p| (p.id, p.hidden, p.locked), say)
         });
         points.unwrap_or_else(|| "Change the ground station settings".into())
     }
 }
 
-/// What came, went or changed among named things. `of`: the id, and whether it is hidden.
-fn named<T: PartialEq>(was: &[T], now: &[T], of: fn(&T) -> (u32, bool), name: impl Fn(&T) -> String) -> Option<String> {
+/// What came, went or changed among named things. `of`: the id, and whether it is hidden and locked.
+fn named<T: PartialEq>(was: &[T], now: &[T], of: fn(&T) -> (u32, bool, bool), name: impl Fn(&T) -> String) -> Option<String> {
     let old = |x: &T| was.iter().find(|y| of(y).0 == of(x).0);
     let one = |verb: &str, l: Vec<&T>| match l.as_slice() {
         [] => None,
@@ -348,6 +348,10 @@ fn named<T: PartialEq>(was: &[T], now: &[T], of: fn(&T) -> (u32, bool), name: im
     let toggled = now.iter().find(|x| old(x).is_some_and(|y| of(y).1 != of(x).1));
     toggled
         .map(|x| format!("{} {}", if of(x).1 { "Hide" } else { "Show" }, name(x)))
+        .or_else(|| {
+            let x = now.iter().find(|x| old(x).is_some_and(|y| of(y).2 != of(x).2))?;
+            Some(format!("{} {}", if of(x).2 { "Lock" } else { "Unlock" }, name(x)))
+        })
         .or_else(|| one("Add", now.iter().filter(|x| old(x).is_none()).collect()))
         .or_else(|| one("Delete", was.iter().filter(|x| !now.iter().any(|y| of(y).0 == of(x).0)).collect()))
         .or_else(|| one("Change", now.iter().filter(|x| !was.contains(x)).collect()))
@@ -366,7 +370,7 @@ fn describe_list(k: MissionKind, was: &State, now: &State) -> String {
     let gone: Vec<Uid> = was.rows.iter().filter(own).map(|r| r.uid).filter(|u| !new.contains_key(u)).collect();
     let place = |u: &Uid| new.get(u).copied().or(old.get(u).map(|o| o.0)).map_or(0, |i| i + 1);
     let survey = |v: &Survey| format!("survey {}", v.name);
-    let surveys = || named(&was.surveys, &now.surveys, |v| (v.id, v.hidden), survey);
+    let surveys = || named(&was.surveys, &now.surveys, |v| (v.id, v.hidden, v.locked), survey);
     if now.rows.is_empty() && was.rows.len() > 1 {
         return match k {
             MissionKind::Mission => "Clear the commands".into(),
@@ -402,7 +406,11 @@ fn describe_list(k: MissionKind, was: &State, now: &State) -> String {
     if at(was) != at(now) {
         return if at(now).is_some() { "Move home".into() } else { "Clear home".into() };
     }
-    if let Some(r) = named(&was.runways, &now.runways, |r| (r.id, r.hidden), |r| r.name.clone()) {
+    let held = |s: &State| s.home.as_ref().is_some_and(|h| h.locks.contains(&LockAttr::Pos));
+    if held(was) != held(now) {
+        return if held(now) { "Lock home".into() } else { "Unlock home".into() };
+    }
+    if let Some(r) = named(&was.runways, &now.runways, |r| (r.id, r.hidden, r.locked), |r| r.name.clone()) {
         return r;
     }
     if let Some(s) = surveys() {
