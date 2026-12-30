@@ -536,7 +536,7 @@ fn selected(ui: &mut Ui, plan: &mut Plan, item: Option<(MissionKind, Uid)>) {
     let on = item.map_or(lists > 1, |(k, uid)| plan.doc(k).selected().contains(&uid));
     if all > 1 && on {
         ui.separator();
-        selection::items(ui, plan, item.map_or(plan.active(), |i| i.0));
+        selection::items(ui, plan, item.map_or(plan.active(), |i| i.0), true);
     }
 }
 
@@ -546,6 +546,7 @@ mod tests {
 
     use super::super::analysis::Rally;
     use super::super::overlay_ui::tests::Hand;
+    use super::super::tools::add_survey;
     use super::*;
     use crate::heights::FakeHeights;
 
@@ -598,6 +599,28 @@ mod tests {
         h.idle(in_panel);
         h.click("Delete", in_panel);
         assert!(!h.plan.has_element(e));
+    }
+
+    /// Deleted with other waypoints, a locked survey would go too.
+    #[test]
+    fn a_locked_survey_is_not_deleted_with_a_selection() {
+        let mut plan = Plan::default();
+        let uid = plan.add_waypoint(41.0, -87.0, true);
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+        add_survey(&mut plan, area, false);
+        let e = Element::Survey(plan.surveys()[0].id);
+        plan.set_locked(e, true);
+        plan.select_all(MissionKind::Mission);
+        assert!(plan.selects_locked());
+        let mut h = Hand::new(plan);
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| selected(ui, p, Some((MissionKind::Mission, uid)));
+        h.idle(draw);
+        h.click("Delete selected", draw);
+        assert!(h.plan.has_element(e) && h.plan.row_of(uid).is_some());
+        h.plan.set_locked(e, false);
+        h.idle(draw);
+        h.click("Delete selected", draw);
+        assert!(!h.plan.has_element(e) && h.plan.row_of(uid).is_none());
     }
 
     #[test]

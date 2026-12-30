@@ -35,6 +35,9 @@ msgstr "Un loiter de media vuelta en cada extremo de la línea, unidos por tramo
 msgid "A line needs at least 2 points"
 msgstr "Una línea necesita al menos 2 puntos"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "Hay un levantamiento bloqueado entre ellos: desbloquéalo primero"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "Un loiter en cada extremo de la línea, en sentidos opuestos, unidos por tramos que se cruzan entre ellos (de un extremo de la línea al otro: no se siguen los quiebres): se entra en cada loiter sobre su círculo y se sale por su tangente, con vueltas mediante DO_JUMP"
 

@@ -35,6 +35,9 @@ msgstr "שיוט של חצי סיבוב בכל קצה של הקו, מחוברי�
 msgid "A line needs at least 2 points"
 msgstr "קו צריך לפחות 2 נקודות"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "יש ביניהם סקר נעול: יש לבטל קודם את הנעילה"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "שיוט בכל קצה של הקו, בכיוונים מנוגדים, מחוברים בקטעים שמצטלבים ביניהם (מקצה אחד של הקו לשני: העיקולים אינם נלקחים בחשבון): לכל שיוט נכנסים על המעגל שלו ויוצאים במשיק, והקפות חוזרות עם DO_JUMP"
 

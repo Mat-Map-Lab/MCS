@@ -164,8 +164,17 @@ impl Plan {
         }
     }
 
+    /// Whether a locked survey's waypoints are among those selected.
+    pub fn selects_locked(&self) -> bool {
+        let picked = self.rows().iter().filter(|r| self.selected().contains(&r.uid));
+        picked.filter_map(|r| r.survey).any(|id| self.is_locked(Element::Survey(id)))
+    }
+
     /// Nothing while there is no home to lock.
     pub fn set_locked(&mut self, e: Element, locked: bool) {
+        if locked {
+            self.let_go_of(e);
+        }
         match e {
             Element::Survey(id) => self.edit_look(|s| {
                 if let Some(v) = s.surveys.iter_mut().find(|v| v.id == id) {
@@ -210,6 +219,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn locking_ends_what_clicks_would_add_to_it() {
+        let mut p = Plan::default();
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002]];
+        let v = survey_rows::new_survey(p.surveys(), area, 100.0, RELATIVE);
+        p.edit_surveys(None, |all| all.push(v));
+        p.draw(Drawing::Survey(1));
+        p.set_locked(Element::Survey(1), true);
+        assert_eq!((p.drawing(), p.tool()), (None, None));
+        // Asked for in its settings, it still goes on.
+        p.draw(Drawing::Survey(1));
+        assert_eq!(p.drawing(), Some(Drawing::Survey(1)));
+        p.put_down();
+
+        let k = p.start_shape(ShapeKind::Line, (41.0, -87.0));
+        p.add_shape_corner(k, None, (41.0, -87.1), None);
+        p.set_locked(Element::Overlay(k.overlay), true);
+        assert!(p.drawing().is_none() && p.is_locked(Element::Overlay(k.overlay)));
+
+        let id = p.add_station(41.0, -87.0);
+        p.pick_up_once(Tool::Place(id));
+        p.set_locked(Element::Station(id), true);
+        assert_eq!(p.tool(), None);
+    }
+
+    #[test]
     fn a_locked_element_is_saved_and_still_changed_by_its_settings() {
         let mut p = Plan::default();
         p.set_locked(Element::Home, true);
@@ -231,6 +265,16 @@ mod tests {
             assert!(what.starts_with("Lock "), "{what}");
         }
         assert!(!p.doc(MissionKind::Mission).dirty, "nothing new to write");
+        let n = p.elements().len();
+        for _ in 0..n {
+            p.undo();
+            assert!(!p.doc(MissionKind::Mission).dirty);
+        }
+        assert!(!p.elements().into_iter().any(|e| p.is_locked(e)));
+        for _ in 0..n {
+            p.redo();
+            assert!(!p.doc(MissionKind::Mission).dirty);
+        }
 
         let mut back = Plan::default();
         back.open(p.file(), None);

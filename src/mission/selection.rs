@@ -1,7 +1,7 @@
 //! What can be done with the selected items: one list for the Edit menu, the table's right-click
 //! menu and the map's.
 
-use eframe::egui::Ui;
+use eframe::egui::{Button, Ui};
 use mcs_mission::MissionKind;
 use mcs_ui::tr;
 
@@ -67,15 +67,19 @@ impl Action {
     }
 }
 
-/// Those that apply, in a right-click menu.
-pub fn items(ui: &mut Ui, plan: &mut Plan, k: MissionKind) {
+/// Those that apply, in a right-click menu. `on_map`: there a locked survey isn't changed.
+pub fn items(ui: &mut Ui, plan: &mut Plan, k: MissionKind, on_map: bool) {
     let n: usize = plan.selected_counts().iter().sum();
     if n == 0 {
         return;
     }
     ui.weak(tr!("{selRows} selected", selRows = n));
-    for a in Action::ALL {
-        if a.applies(plan, k) && ui.button(a.name()).on_hover_text(a.hint()).clicked() {
+    let locked = on_map && plan.selects_locked();
+    for a in Action::ALL.into_iter().filter(|a| a.applies(plan, k)).collect::<Vec<_>>() {
+        // A survey's rows have no locks of their own to take off.
+        let button = ui.add_enabled(!locked || a == Action::Unlock, Button::new(a.name()));
+        let why = tr!("A locked survey is among them: unlock it first");
+        if button.on_hover_text(a.hint()).on_disabled_hover_text(why).clicked() {
             a.run(plan, k);
             ui.close();
         }

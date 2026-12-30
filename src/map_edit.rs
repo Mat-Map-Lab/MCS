@@ -1077,6 +1077,17 @@ impl MissionLayer {
     }
 
     fn dragged(&mut self, plan: &mut Plan, space: &Space<'_>, p: Pos2, stopped: bool, m: egui::Modifiers) {
+        // Locked meanwhile (its unlocking undone). A survey's and an overlay's end with any change.
+        let held = match &self.drag {
+            Some(Drag::Point(None, _)) => Some(Element::Home),
+            Some(Drag::Station(id, _)) => Some(Element::Station(*id)),
+            Some(Drag::Runway(id, ..)) => Some(Element::Runway(*id)),
+            _ => None,
+        };
+        if held.is_some_and(|e| plan.is_locked(e)) {
+            (self.drag, self.lift) = (None, None);
+            return;
+        }
         // Shift pressed or let go on the way: each goes on from where the thing is then.
         if space.raised.is_some() && m.shift && self.lift.is_none() {
             self.begin_lift(plan, space, p);
@@ -1646,6 +1657,26 @@ mod tests {
             in_3d(false, &mut plan, hit, &aside);
             in_3d(true, &mut plan, hit, &[(5.0, -20.0, true)]);
             assert_eq!(plan.file(), was, "{hit:?}");
+            // Locked again while it is held.
+            for shift in [false, true] {
+                let drag = match hit {
+                    Hit::Station(id) => Drag::Station(id, Vec2::ZERO),
+                    Hit::Runway(id, end) => Drag::Runway(id, end, Vec2::ZERO),
+                    _ => Drag::Point(None, Vec2::ZERO),
+                };
+                let mut layer = MissionLayer {
+                    drag: Some(drag),
+                    ..Default::default()
+                };
+                let space = Space {
+                    rect: Rect::EVERYTHING,
+                    screen: &|_, _| None,
+                    ground: &|_| Some((41.5, -87.5)),
+                    raised: Some(&|_, _| Some((41.5, -87.5))),
+                };
+                layer.dragged(&mut plan, &space, Pos2::ZERO, false, egui::Modifiers { shift, ..Default::default() });
+                assert!(layer.drag.is_none() && plan.file() == was, "{hit:?}");
+            }
             plan.set_locked(e, false);
             let was = plan.file();
             in_3d(false, &mut plan, hit, &aside);

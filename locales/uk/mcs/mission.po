@@ -35,6 +35,9 @@ msgstr "Барражування на пів оберту на кожному к
 msgid "A line needs at least 2 points"
 msgstr "Лінія потребує щонайменше 2 точок"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "Серед них є заблокована зйомка: спершу розблокуйте її"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "Барражування на кожному кінці лінії в протилежних напрямках, з’єднані відрізками, що перетинаються між ними (від одного кінця лінії до іншого: згини не враховуються): у кожне барражування входять на його колі й виходять по дотичній, кола повторює DO_JUMP"
 

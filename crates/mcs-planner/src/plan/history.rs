@@ -203,7 +203,12 @@ impl Plan {
             let Some(state) = state else { continue };
             let d = self.doc_mut(k);
             std::mem::swap(&mut d.state, state);
+            // Only a lock, or whether something is shown: nothing new to write to the vehicle.
+            let items = |s: &State| s.rows.iter().map(|r| r.item.clone()).collect::<Vec<_>>();
+            let home = |s: &State| s.home.as_ref().map(|h| h.item.clone());
+            let quiet = !d.dirty && items(&d.state) == items(state) && home(&d.state) == home(state);
             d.changed();
+            d.dirty &= !quiet;
             if k == MissionKind::Mission {
                 self.made_for = None;
             }

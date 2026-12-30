@@ -152,11 +152,12 @@ fn left_out(place: &str) -> &'static [&'static str] {
     match place {
         "" => &["runways"],
         "home" | "mission" | "fence" | "rally" => &["locks", "survey", "runway", "tangentEntry", "entryPoint"],
-        "surveys" => &["circle", "line", "hidden"],
-        "runways" => &["angle", "aim", "height", "heightFrame", "ground", "far", "hidden"],
+        "surveys" => &["circle", "line", "hidden", "locked"],
+        "runways" => &["angle", "aim", "height", "heightFrame", "ground", "far", "hidden", "locked"],
         "runways/far" => &["angle", "aim", "height", "heightFrame", "ground"],
         "gcs" => &["criterionUnknown"],
-        "gcs/points" => &["hidden"],
+        "gcs/points" => &["hidden", "locked"],
+        "overlays" => &["locked"],
         "overlays/shapes:polygon" => &["outerAlts", "holeAlts", "altitudeMode"],
         "overlays/shapes:line" => &["alts", "altitudeMode"],
         "overlays/shapes:point" => &["altitudeMode"],
@@ -255,6 +256,7 @@ mod tests {
         let (_, unknown) = changed(|v| {
             v["rally"][0]["locks"] = json!([]);
             v["runways"][0]["hidden"] = json!(false);
+            v["overlays"][0]["locked"] = json!(false);
             v["overlays"][0]["shapes"][0]["altitudeMode"] = json!("clampToGround");
         });
         assert!(unknown.is_empty(), "{unknown:?}");
@@ -284,7 +286,7 @@ mod tests {
     /// `left_out` names every field that isn't written at its default, where it is.
     #[test]
     fn known_fields_that_say_nothing_give_no_warning_anywhere() {
-        let lists: [(&str, &[&str]); 7] = [
+        let lists: [(&str, &[&str]); 8] = [
             ("/mission/0", &["mission"]),
             ("/fence/0", &["fence"]),
             ("/rally/0", &["rally"]),
@@ -292,13 +294,14 @@ mod tests {
             ("/runways/0", &["runways"]),
             ("/gcs", &["gcs"]),
             ("/gcs/points/0", &["gcs/points"]),
+            ("/overlays/0", &["overlays"]),
         ];
         for (at, places) in lists {
             for name in places.iter().flat_map(|p| left_out(p)) {
                 let (_, unknown) = changed(|v| {
                     let empty = match *name {
                         "locks" => json!([]),
-                        "hidden" | "tangentEntry" | "entryPoint" | "criterionUnknown" => json!(false),
+                        "hidden" | "locked" | "tangentEntry" | "entryPoint" | "criterionUnknown" => json!(false),
                         _ => json!(null),
                     };
                     v.pointer_mut(at).unwrap()[*name] = empty;

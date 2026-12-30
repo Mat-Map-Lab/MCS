@@ -35,6 +35,9 @@ msgstr "在线的两端各盘旋半圈，由在线两侧、相距转弯半径并
 msgid "A line needs at least 2 points"
 msgstr "线至少需要 2 个点"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "其中有已锁定的测绘：请先解锁"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "在线的两端各盘旋一次，方向相反，由在中间交叉的航段连接（从线的一端直飞另一端：不沿弯折飞行）：每个盘旋都在其圆上进入、沿切线离开，用 DO_JUMP 重复绕圈"
 

@@ -191,6 +191,26 @@ impl Plan {
         }
     }
 
+    /// It is locked: clicks no longer add to it, nor place it.
+    pub(super) fn let_go_of(&mut self, e: Element) {
+        let drawn = match self.hand.drawing {
+            Some(Drawing::Survey(id)) => e == Element::Survey(id),
+            Some(Drawing::Shape(k)) => e == Element::Overlay(k.overlay),
+            _ => false,
+        };
+        if drawn {
+            self.finish_drawing();
+        }
+        let placed = match self.hand.tool {
+            Some(Tool::Center(id)) => e == Element::Survey(id),
+            Some(Tool::Place(id)) => e == Element::Station(id),
+            _ => false,
+        };
+        if placed {
+            self.put_down();
+        }
+    }
+
     /// One thing was added or placed.
     pub fn used_tool(&mut self) {
         if self.hand.once && self.hand.drawing.is_none() {

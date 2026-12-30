@@ -35,6 +35,9 @@ msgstr "線の両端で半周の旋回を行い、線の両側を旋回半径だ
 msgid "A line needs at least 2 points"
 msgstr "線には2個以上の点が必要です"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "ロックされたサーベイが含まれています: 先にロックを解除してください"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "線の両端で互いに逆向きに旋回し、その間で交差する区間でつなぎます(線の一端から他端へ飛び、曲がりには沿いません)。各旋回には円上で進入し、接線で離脱し、DO_JUMPで周回します"
 
