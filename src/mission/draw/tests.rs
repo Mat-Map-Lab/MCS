@@ -194,11 +194,11 @@ fn a_jump_has_its_label_and_hover_text() {
     let items = vec![item(16, 40.0, -87.0, 0.0), item(16, 40.0, -86.99, 0.0), jump];
     list(&mut plan, MissionKind::Mission, items);
     b.frame(&plan, Camera::at(40.0, -86.995, 15.0), None);
-    let text = b.layer.label_at(pos2(400.0, 300.0));
+    let text = b.layer.label_at(pos2(400.0, 300.0), None);
     assert_eq!(text, Some("DO_JUMP (item 3): back to item 1, 3 times"));
     // Too short on the screen for a label.
     b.frame(&plan, Camera::at(40.0, -86.995, 6.0), None);
-    assert_eq!(b.layer.label_at(pos2(400.0, 300.0)), None);
+    assert_eq!(b.layer.label_at(pos2(400.0, 300.0), None), None);
 }
 
 #[test]
@@ -451,4 +451,20 @@ fn antenna_los_colors_the_path() {
     update(&mut b, &plan);
     assert!(b.layer.los_of.is_none());
     assert_eq!(path(&b), 2);
+}
+
+/// A line over the edge of a world map goes on from the other one: not found on the way back between them.
+#[test]
+fn a_line_over_the_edge_is_near_only_where_it_is_drawn() {
+    let camera = Camera::at(0.0, 0.0, 2.0);
+    let project = |w: [f64; 2], _: f64| -> Option<Pos2> {
+        let [x, y] = camera.to_px(w);
+        Some(pos2(x as f32, y as f32))
+    };
+    let line = [170.0, -170.0].map(|lon| (world(0.0, lon), 0.0));
+    let far = |x: f32| super::distance(&line, pos2(x, 0.0), &project, Some(1024.0));
+    assert!(far(0.0) > 480.0, "{}", far(0.0));
+    for x in [500.0, 520.0, -500.0, -520.0] {
+        assert!(far(x) < 0.01, "{x}: {}", far(x));
+    }
 }

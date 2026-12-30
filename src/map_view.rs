@@ -899,7 +899,8 @@ impl MapView {
         let pin = self.shows_plugins() && {
             let camera = self.camera;
             let seen = View { camera, rect, ppp };
-            w.plugins.grabs(&response, |lat, lon| seen.screen(world_past(lat, lon)))
+            w.plugins
+                .grabs(&response, |lat, lon| seen.screen_near(world_past(lat, lon), response.hover_pos()))
         };
         map_ui::quick_click::on(&response, pin || self.mission.grabs(&response, plan));
         self.size_px = [f64::from(rect.width()) * ppp, f64::from(rect.height()) * ppp];
@@ -1045,7 +1046,7 @@ impl MapView {
     fn vehicle_at(w: &MapWorld, view: &View, p: Pos2, now: Instant) -> Option<u8> {
         w.vehicles.iter().rev().find_map(|(id, v)| {
             let pose = v.motion.shown(now)?;
-            (view.screen(world_past(pose.lat, pose.lon))?.distance(p) <= vehicles::SIZE * 0.45).then_some(*id)
+            (view.screen_near(world_past(pose.lat, pose.lon), Some(p))?.distance(p) <= vehicles::SIZE * 0.45).then_some(*id)
         })
     }
 
@@ -1066,13 +1067,15 @@ impl MapView {
             screen: &screen,
             ground: &ground,
             raised: None,
+            turn: seen.turn(),
         };
         self.menus(w, response, plan, &space, cx, false);
         // The measuring tool first, then the vehicles, then the mission.
         let measuring = self.over.measure.input(ui, response, |p| seen.ground(p));
         let plugins = self.shows_plugins();
         let holding = plugins && !measuring && {
-            let place = |lat, lon| seen.screen(world_past(lat, lon));
+            let pointer = response.interact_pointer_pos().or(response.hover_pos());
+            let place = |lat, lon| seen.screen_near(world_past(lat, lon), pointer);
             w.plugins.input(ui, response, &mut self.over.held, place, |p| seen.ground(p))
         };
         let measuring = measuring || holding;
@@ -1148,6 +1151,7 @@ impl MapView {
             screen: &screen,
             ground: &ground,
             raised: None,
+            turn: view.turn(),
         };
         self.mission.place(&space);
         let start = world(self.sim_start.at.0, self.sim_start.at.1);
@@ -1190,6 +1194,7 @@ impl MapView {
         };
         painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, tiles, std::iter::empty()));
         map_ui::globe::edge(&painter, rect, &self.camera, ppp);
+        let below = View::painted(&painter);
         if live && coverage::LAYER.shown(&hidden) && crate::platform::DESKTOP {
             let base = self.look.map_type.as_ref().map_or(&[][..], |m| &m.layers);
             self.coverage.get_or_insert_default().paint(ui, &painter, &view, base);
@@ -1200,7 +1205,9 @@ impl MapView {
             w.plugins.under(&painter, flat, |at| view.screen(at));
         }
         self.mission.under(&painter, &space, flat);
+        view.repeat(&painter, below);
         painter.add(self.gpu.paint(&w.gpu, rect, ppp as f32, &self.camera, Tiles::default(), lines));
+        let below = View::painted(&painter);
         if plugins {
             w.plugins.over(&painter, rect, self.over.held.as_ref(), |at| view.screen(at));
         }
@@ -1212,11 +1219,14 @@ impl MapView {
                 guided::paint(&painter, &t, circle.and_then(|_| guided::loiter(&radius)), place);
             }
         }
+        view.repeat(&painter, below);
         let markers = self.mission.markers(plan, &cx.shown, &view, flat);
         painter.extend(markers.paint(&mut w.marker_gpu, &w.render, ui.ctx(), rect, &self.camera));
+        let above = View::painted(&painter);
         self.mission.over(&painter, &cx.shown, &space, |_| 0.0);
 
         let pointer = response.hover_pos().filter(|_| pointed.is_none() && !measuring);
+        let pointer = pointer.map(|p| view.middle_copy(p));
         let traffic = if self.flight { &*w.traffic.list } else { &[] };
         let at = |lat, lon| view.screen_north(world_past(lat, lon));
         let aircraft = adsb::paint(&painter, rect, traffic, cx.vehicle, pointer, at);
@@ -1269,12 +1279,14 @@ impl MapView {
         if let Some(sight) = sight {
             self.mission.sight_labels(&painter, response, &cx.shown, &space, sight);
         }
-        self.over.measure.paint(&painter, place);
+        self.over.measure.paint(&painter, view.turn(), place);
         if let Some(a) = &aircraft {
             adsb::tip(&painter, rect, a);
         } else if let Some(tip) = self.coverage.as_ref().zip(pointer).and_then(|(c, p)| c.tip(&view, p)) {
             response.clone().on_hover_text_at_pointer(tip);
         }
+        view.repeat(&painter, above);
+        self.mission.gesture(&painter);
         if moving {
             crate::motion::draw_on(ui.ctx());
         }
@@ -1328,6 +1340,7 @@ impl MapView {
                 screen: &screen,
                 ground: &ground,
                 raised: Some(&raised),
+                turn: None,
             };
             self.menus(w, response, plan, &space, cx, true);
             measuring = self.over.measure.input(ui, response, ground);
@@ -1421,6 +1434,7 @@ impl MapView {
             screen: &screen,
             ground: &|_| None,
             raised: None,
+            turn: None,
         };
         let zoom = t.orbit.to_2d(self.size_px[1].max(100.0)).zoom;
         let mut hidden = self.log.as_ref().map_or(&self.keys.three_d.hidden, |l| &l.hidden).get();
@@ -1570,7 +1584,8 @@ impl MapView {
         for (p, id, color) in labels.iter().filter(|_| labels.len() > 1) {
             painter.text(*p + egui::vec2(26.0, -14.0), Align2::LEFT_BOTTOM, id, FontId::proportional(13.0), *color);
         }
-        self.over.measure.paint(&painter, on_ground);
+        self.over.measure.paint(&painter, None, on_ground);
+        self.mission.gesture(&painter);
         self.three_d = Some(view_3d);
         if back && !measuring {
             self.orbit_vehicle(w, plan);
