@@ -53,6 +53,7 @@ CI and packages are worked on beside it, see "Release".
 | Plan kept between runs, last home | Done; tried with a killed app and a damaged file, not beside a running React app | `planAutosave.ts`, `lastHome.ts` |
 | New: Elements panel (surveys, runways, ground stations, overlays, which can also be drawn and simplified), File and Edit menus in MCS's own title bar, Open apart from Import, one undo history and its panel (#385) | Done (`src/mission/elements_ui.rs`, `src/menus.rs`, `src/mission_ui/windows.rs`, `crates/mcs-planner/src/plan/`). Not tried: a real vehicle, a phone or tablet | |
 | Mission Graph panel, several Mission panels | Done; several copies side by side and pop-outs not tried | `src/panels/graph/` |
+| New: elements can be locked, so that they are changed only in the panels, not on a map | Done (`crates/mcs-planner/src/plan/elements.rs`, `src/map_edit.rs`, `src/mission/map_menu.rs`) | |
 | Runway tool | Done (`crates/mcs-planner/src/plan/runways.rs`, `crates/mcs-planner/src/runway.rs`, `src/mission/runway_ui.rs`): RWY tool, its settings in Elements, table column, menus, approach angle, distances. Not tried by hand: dragging an end in 3D | #306 |
 | Entry tangent, Racetrack, Figure 8, loiter turns in surveys, loiters of less than a turn | Done (`crates/mcs-planner/src/tangent.rs`, `survey/loiters.rs`). Not tried: writing them to a vehicle, a plan saved by the React app with them | #302 |
 | Great circle legs | Done; not looked at on a leg long enough to see its curve | `greatCircle.ts` |

@@ -35,6 +35,9 @@ msgstr "線の両端で半周の旋回を行い、線の両側を旋回半径だ
 msgid "A line needs at least 2 points"
 msgstr "線には2個以上の点が必要です"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "ロックされたサーベイが含まれています: 先にロックを解除してください"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "線の両端で互いに逆向きに旋回し、その間で交差する区間でつなぎます(線の一端から他端へ飛び、曲がりには沿いません)。各旋回には円上で進入し、接線で離脱し、DO_JUMPで周回します"
 
@@ -171,9 +174,6 @@ msgstr "カメラ間隔({shortUnit})"
 
 msgid "Can't compare these altitude frames"
 msgstr "これらの高度基準は比較できません"
-
-msgid "Cancel"
-msgstr "キャンセル"
 
 msgctxt "survey area"
 msgid "Center"
@@ -406,9 +406,6 @@ msgstr "中心から縁までの距離(円の東端のハンドルをドラッ�
 
 msgid "Distance from the previous waypoint"
 msgstr "前のウェイポイントからの距離"
-
-msgid "Done"
-msgstr "完了"
 
 msgid "Drag to change the radius"
 msgstr "ドラッグで半径を変更"
@@ -646,6 +643,9 @@ msgstr "ホーム"
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
 msgstr "ホームの海抜高度: ホームを移動すると(マップで設定、ドラッグ、位置の入力)、その場所の地面の高さになります"
 
+msgid "Home is locked on the maps: unlock it in Elements, or type its position in the Mission panel"
+msgstr "ホームはマップ上でロックされています: 「要素」でロックを解除するか、ミッションパネルで位置を入力してください"
+
 msgid "Home matches"
 msgstr "ホームは一致しています"
 
@@ -708,6 +708,9 @@ msgstr "省ける角がありません"
 msgid "It has no polygons or lines to start from"
 msgstr "開始に使えるポリゴンや線がありません"
 
+msgid "It is locked on the maps: unlock it first, or change it in Elements"
+msgstr "マップ上でロックされています: 先にロックを解除するか、「要素」で変更してください"
+
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "項目{item}: 半径{radius}の円は、この機体が旋回できる半径より小さすぎます({speed}、バンク制限{bank}°、無風で約{least})。予想経路がその先をどう示していても、円の横を回り続けてミッションが先に進まないおそれがあります。"
 
@@ -737,6 +740,9 @@ msgstr "ジャンプ(項目{jumpItem})、{target}へ"
 
 msgid "Jump {target}"
 msgstr "ジャンプ{target}"
+
+msgid "Keep it from being moved, changed or deleted on the maps; in the panels it still can be"
+msgstr "マップ上での移動、変更、削除を防ぎます。パネルでは引き続き変更できます"
 
 msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
 msgstr "逆方向に着陸: 一方の進入経路上に固定されたウェイポイントはもう一方に移ります。進入角は末端ごとに保たれます"
@@ -791,6 +797,9 @@ msgstr "最初の区間の長さと、隣り合う区間の間隔({MIN_SPACING} 
 msgid "Length {lengthText}"
 msgstr "長さ {lengthText}"
 
+msgid "Let it be changed on the maps again"
+msgstr "マップ上で再び変更できるようにします"
+
 msgid "Line color"
 msgstr "線の色"
 
@@ -822,6 +831,10 @@ msgstr "ファイルの線、またはここで描いた線(参照用)"
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "次の通過までにスキップする直線の数。旋回を広くするためで、スキップした直線は後で飛行します(0 = 順番どおり、最大{MAX_SKIP})。直線が少ない範囲では可能な数だけスキップします"
 
+msgctxt "menu: keep an element from being changed on the maps"
+msgid "Lock"
+msgstr "ロック"
+
 msgctxt "lock a column's cells"
 msgid "Lock all"
 msgstr "すべてロック"
@@ -837,6 +850,9 @@ msgstr "上昇角をロック"
 
 msgid "Lock distance"
 msgstr "距離をロック"
+
+msgid "Lock home"
+msgstr "ホームをロック"
 
 msgid "Lock position"
 msgstr "位置をロック"
@@ -870,6 +886,9 @@ msgstr "位置をロック"
 
 msgid "Lock the position on every row"
 msgstr "すべての行の位置をロック"
+
+msgid "Lock {name}"
+msgstr "{name}をロック"
 
 msgid "Locked: the altitude"
 msgstr "ロック中: 高度"
@@ -1601,9 +1620,16 @@ msgstr "{part}で、2つ以上の地上局から機体が良好に見えます�
 msgid "Typed, the far end moves"
 msgstr "入力すると反対側の末端が動きます"
 
+msgctxt "menu: let an element be changed on the maps again"
+msgid "Unlock"
+msgstr "ロックを解除"
+
 msgctxt "lock a column's cells"
 msgid "Unlock all"
 msgstr "すべてロック解除"
+
+msgid "Unlock home"
+msgstr "ホームのロックを解除"
 
 msgid "Unlock selected"
 msgstr "選択項目のロックを解除"
@@ -1622,6 +1648,9 @@ msgstr "すべての行で前のウェイポイントからの距離のロック
 
 msgid "Unlock the position on every row"
 msgstr "すべての行の位置のロックを解除"
+
+msgid "Unlock {name}"
+msgstr "{name}のロックを解除"
 
 msgid "Use for Antenna LOS"
 msgstr "アンテナLOSに使用"
@@ -1808,8 +1837,14 @@ msgstr "{name}、角{n}"
 msgid "{name}, far end: drag to move, right-click for the menu"
 msgstr "{name}、反対側の末端: ドラッグで移動、右クリックでメニュー"
 
+msgid "{name}, far end: locked, right-click for the menu"
+msgstr "{name}、反対側の末端: ロック中、右クリックでメニュー"
+
 msgid "{name}, landing threshold: drag to move, right-click for the menu"
 msgstr "{name}、着陸側の滑走路末端: ドラッグで移動、右クリックでメニュー"
+
+msgid "{name}, landing threshold: locked, right-click for the menu"
+msgstr "{name}、着陸側の滑走路末端: ロック中、右クリックでメニュー"
 
 msgid "{name}, point {n}"
 msgstr "{name}、点{n}"
@@ -1822,6 +1857,9 @@ msgstr "{name}: 地上局(アンテナLOS、確認対象外)。ドラッグで�
 
 msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
 msgstr "{name}: 地上局のアンテナ(アンテナLOS、ミッション画面の要素パネル)"
+
+msgid "{name}: a ground station, locked; right-click for the menu"
+msgstr "{name}: 地上局、ロック中。右クリックでメニュー"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: 項目{first}–{last}"

@@ -1,7 +1,8 @@
 //! The right-click menu of a map that edits the mission. What it adds never changes the
 //! Mission panel's tab.
 
-use mcs_ui::tr;
+use mcs_ui::i18n::Msg;
+use mcs_ui::{msg, tr};
 use std::collections::BTreeSet;
 
 use eframe::egui::{self, Response, Ui};
@@ -20,6 +21,10 @@ use crate::plan::{
     Corner, Drawing, Element, Plan, ShapeKey, ShapeKind, Tool, Uid, can_hold, cmd, has_altitude, is_circle, is_inclusion, is_made, is_vertex,
     leg_touches_survey,
 };
+
+/// Why something is grayed out in a map's menu.
+pub(super) const LOCKED: Msg = msg!("It is locked on the maps: unlock it first, or change it in Elements");
+pub(super) const HOME_LOCKED: Msg = msg!("Home is locked on the maps: unlock it in Elements, or type its position in the Mission panel");
 
 /// What was right-clicked, and where.
 #[derive(Clone, Copy)]
@@ -54,11 +59,7 @@ impl MissionLayer {
             };
             let home = plan.home().filter(|_| hit == Some(Hit::Home)).map(|h| (h.x, h.y));
             let element = match hit {
-                Some(Hit::Survey(id, _)) => Some(Element::Survey(id)),
-                Some(Hit::Runway(id, _)) => Some(Element::Runway(id)),
-                Some(Hit::Station(id)) => Some(Element::Station(id)),
-                Some(Hit::Corner(c)) => Some(Element::Overlay(c.of.overlay)),
-                Some(_) => None,
+                Some(h) => h.element(),
                 None => self.element_at(plan, p, space),
             };
             self.menu = Some(At {
@@ -78,6 +79,7 @@ impl MissionLayer {
             match (hit, element) {
                 (Some(Hit::Corner(c)), _) => plan.select_shape(c.of),
                 (_, Some(Element::Overlay(id))) => plan.select_shape_near(id, ground),
+                (_, Some(Element::Home)) => {}
                 (_, Some(_)) => plan.select_element(element),
                 _ => {}
             }
@@ -103,11 +105,11 @@ impl MissionLayer {
                 if let Element::Runway(id) = e {
                     reverse(ui, plan, id);
                 }
-                element_items(ui, plan, e);
+                element_items(ui, plan, e, true);
                 ui.separator();
             }
-            // Inside a survey and on an overlay something can still be added.
-            let on = matches!(m.element, None | Some(Element::Survey(_) | Element::Overlay(_)));
+            // Inside a survey, on an overlay and at home something can still be added.
+            let on = matches!(m.element, None | Some(Element::Home | Element::Survey(_) | Element::Overlay(_)));
             if m.corner.is_none() && m.shape_corner.is_none() && m.item.is_none() && on {
                 self.add_items(ui, plan, m.at);
                 ui.separator();
@@ -167,7 +169,8 @@ impl MissionLayer {
         if item(ui, tr!("Insert waypoint after selected")) {
             plan.add_waypoint(at.0, at.1, false);
         }
-        if item(ui, tr!("Set home here")) {
+        let home = ui.add_enabled(!plan.is_locked(Element::Home), egui::Button::new(tr!("Set home here")));
+        if home.on_disabled_hover_text(HOME_LOCKED.tr()).clicked() {
             plan.set_home(at.0, at.1, None, None);
         }
         heading(ui, tr!("Geofence"));
@@ -356,17 +359,48 @@ fn approaches(ui: &mut Ui, plan: &mut Plan, uid: Uid) {
 }
 
 fn reverse(ui: &mut Ui, plan: &mut Plan, id: u32) {
-    if plan.runway_of(id).is_some() && ui.button(tr!("Reverse landing direction")).on_hover_text(REVERSE.tr()).clicked() {
+    if plan.runway_of(id).is_none() {
+        return;
+    }
+    let button = egui::Button::new(tr!("Reverse landing direction"));
+    let r = ui.add_enabled(!plan.is_locked(Element::Runway(id)), button);
+    if r.on_hover_text(REVERSE.tr()).on_disabled_hover_text(LOCKED.tr()).clicked() {
         plan.reverse_runway(id);
     }
 }
 
-/// What the menu of an element has, on the map and in the Elements panel.
-pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
-    // Home is always there. Deleted or undone since: gone.
-    if e == Element::Home || !plan.has_element(e) {
+/// What locking an element does, or unlocking it.
+pub(super) fn lock_hint(locked: bool) -> &'static str {
+    if locked {
+        tr!("Let it be changed on the maps again")
+    } else {
+        tr!("Keep it from being moved, changed or deleted on the maps; in the panels it still can be")
+    }
+}
+
+/// What the menu of an element has, on the map (`on_map`: there a locked one isn't changed) and in
+/// the Elements panel.
+pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element, on_map: bool) {
+    // Deleted or undone since: gone.
+    if !plan.has_element(e) || (e == Element::Home && plan.home().is_none()) {
         return;
     }
+    let locked = plan.is_locked(e);
+    let text = match (e, locked) {
+        (Element::Home, false) => tr!("Lock home"),
+        (Element::Home, true) => tr!("Unlock home"),
+        (_, false) => tr!("menu: keep an element from being changed on the maps" => "Lock"),
+        (_, true) => tr!("menu: let an element be changed on the maps again" => "Unlock"),
+    };
+    if ui.button(text).on_hover_text(lock_hint(locked)).clicked() {
+        plan.set_locked(e, !locked);
+        ui.close();
+    }
+    // It is always there.
+    if e == Element::Home {
+        return;
+    }
+    let can = !(on_map && locked);
     let hidden = plan.is_hidden(e);
     let hint = match e {
         Element::Survey(_) => tr!("Its area and corners on the maps; its track is always shown"),
@@ -380,14 +414,16 @@ pub fn element_items(ui: &mut Ui, plan: &mut Plan, e: Element) {
     }
     if let Element::Survey(id) = e
         && ui
-            .button(tr!("button: turn a survey into plain rows" => "Decompose"))
+            .add_enabled(can, egui::Button::new(tr!("button: turn a survey into plain rows" => "Decompose")))
             .on_hover_text(tr!("Turn it into plain waypoints; the survey is gone"))
+            .on_disabled_hover_text(LOCKED.tr())
             .clicked()
     {
         plan.decompose_survey(id);
         ui.close();
     }
-    if ui.button(tr!("Delete")).clicked() {
+    let delete = ui.add_enabled(can, egui::Button::new(tr!("Delete")));
+    if delete.on_disabled_hover_text(LOCKED.tr()).clicked() {
         plan.remove_element(e);
         ui.close();
     }
@@ -448,7 +484,8 @@ fn shape_corner(ui: &mut Ui, plan: &mut Plan, c: Corner, at: [f64; 2]) {
 fn shape_items(ui: &mut Ui, plan: &mut Plan, k: ShapeKey) {
     let Some(s) = plan.shape_of(k) else { return };
     heading(ui, &overlay_ui::title(s, k.shape));
-    overlay_ui::uses(ui, plan, k);
+    let can_delete = !plan.is_locked(Element::Overlay(k.overlay));
+    overlay_ui::uses(ui, plan, k, can_delete);
 }
 
 fn survey_corner(ui: &mut Ui, plan: &mut Plan, id: u32, i: usize, at: Point) {
@@ -499,7 +536,7 @@ fn selected(ui: &mut Ui, plan: &mut Plan, item: Option<(MissionKind, Uid)>) {
     let on = item.map_or(lists > 1, |(k, uid)| plan.doc(k).selected().contains(&uid));
     if all > 1 && on {
         ui.separator();
-        selection::items(ui, plan, item.map_or(plan.active(), |i| i.0));
+        selection::items(ui, plan, item.map_or(plan.active(), |i| i.0), true);
     }
 }
 
@@ -509,6 +546,7 @@ mod tests {
 
     use super::super::analysis::Rally;
     use super::super::overlay_ui::tests::Hand;
+    use super::super::tools::add_survey;
     use super::*;
     use crate::heights::FakeHeights;
 
@@ -541,6 +579,48 @@ mod tests {
         h.plan.delete(MissionKind::Mission, &BTreeSet::from([last]));
         h.idle(draw);
         assert!(!h.shows("Leg"));
+    }
+
+    /// On the map a locked element can only be unlocked, hidden or copied; in the panel all is as ever.
+    #[test]
+    fn a_locked_elements_menu() {
+        let mut plan = Plan::default();
+        let e = Element::Station(plan.add_station(41.0, -87.0));
+        plan.set_locked(e, true);
+        let mut h = Hand::new(plan);
+        let on_map = &mut |ui: &mut Ui, p: &mut Plan| element_items(ui, p, e, true);
+        h.idle(on_map);
+        h.click("Delete", on_map);
+        assert!(h.plan.has_element(e));
+        h.click("Unlock", on_map);
+        assert!(!h.plan.is_locked(e));
+        h.plan.set_locked(e, true);
+        let in_panel = &mut |ui: &mut Ui, p: &mut Plan| element_items(ui, p, e, false);
+        h.idle(in_panel);
+        h.click("Delete", in_panel);
+        assert!(!h.plan.has_element(e));
+    }
+
+    /// Deleted with other waypoints, a locked survey would go too.
+    #[test]
+    fn a_locked_survey_is_not_deleted_with_a_selection() {
+        let mut plan = Plan::default();
+        let uid = plan.add_waypoint(41.0, -87.0, true);
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+        add_survey(&mut plan, area, false);
+        let e = Element::Survey(plan.surveys()[0].id);
+        plan.set_locked(e, true);
+        plan.select_all(MissionKind::Mission);
+        assert!(plan.selects_locked());
+        let mut h = Hand::new(plan);
+        let draw = &mut |ui: &mut Ui, p: &mut Plan| selected(ui, p, Some((MissionKind::Mission, uid)));
+        h.idle(draw);
+        h.click("Delete selected", draw);
+        assert!(h.plan.has_element(e) && h.plan.row_of(uid).is_some());
+        h.plan.set_locked(e, false);
+        h.idle(draw);
+        h.click("Delete selected", draw);
+        assert!(!h.plan.has_element(e) && h.plan.row_of(uid).is_none());
     }
 
     #[test]

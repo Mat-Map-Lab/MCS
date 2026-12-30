@@ -258,6 +258,7 @@ mod tests {
             approach: RunwayApproach::default(),
             far: None,
             hidden: false,
+            locked: false,
         }
     }
 

@@ -180,6 +180,7 @@ pub fn read_shapes(format: Format, bytes: &[u8], beside: &gis::Beside, name: &st
             file: name.into(),
             color: "#00e5ff".into(),
             visible: true,
+            locked: false,
             shapes,
         }),
         KmlAs::Inclusion | KmlAs::Exclusion => {

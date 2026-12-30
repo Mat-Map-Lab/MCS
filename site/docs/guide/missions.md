@@ -32,9 +32,14 @@ less room; double-click it to go back.
 | ------------------ | ------------------------------------------------------------------------------------------- |
 | Add one            | **+ Add**, or the tools on the map                                                          |
 | Hide it on the map | Click the eye on its row. What it does in the mission stays: a hidden survey is still flown |
+| Lock it on the map | Click the padlock on its row, or right-click it in the list or on the map and choose **Lock**. See below |
 | Delete it          | **✕** on its row, or right-click it in the list or on the map. Undo brings it back          |
 
-**Home** is always there, as the first ground station.
+A locked element can't be moved, changed or deleted on the maps, so a stray click or drag does nothing to it. You
+can still click it to select it, and change or delete it in **Elements**. The lock is saved in the `.mission` file.
+
+**Home** is always there, as the first ground station. Its padlock keeps the home position where it is on the maps;
+you can still type it in the **Mission** panel.
 
 Each kind has its own page: [Surveys](/guide/surveys), [Runways](/guide/runways),
 [Ground stations](/guide/ground-stations) and [Overlays](/guide/overlays).

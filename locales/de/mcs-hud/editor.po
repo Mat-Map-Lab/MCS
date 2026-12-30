@@ -70,6 +70,9 @@ msgstr "Balkenbreite"
 msgid "Blue below"
 msgstr "Darunter blau"
 
+msgid "Cancel"
+msgstr "Abbrechen"
+
 msgctxt "button: center an element"
 msgid "Center"
 msgstr "Zentrieren"

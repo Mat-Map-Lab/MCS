@@ -404,6 +404,7 @@ pub fn new_survey(surveys: &[Survey], area: Vec<Point>, alt: f64, frame: u8) -> 
         line: None,
         settings: default_settings(alt, frame),
         hidden: false,
+        locked: false,
     }
 }
 
@@ -981,6 +982,7 @@ mod tests {
             file: String::new(),
             color: String::new(),
             visible: true,
+            locked: false,
             shapes,
         }]);
         let got: Vec<_> = kml.iter().map(|k| (k.key.as_str(), k.label.as_str(), k.area.len(), k.line)).collect();

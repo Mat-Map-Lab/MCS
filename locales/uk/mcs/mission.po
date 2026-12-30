@@ -35,6 +35,9 @@ msgstr "Барражування на пів оберту на кожному к
 msgid "A line needs at least 2 points"
 msgstr "Лінія потребує щонайменше 2 точок"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "Серед них є заблокована зйомка: спершу розблокуйте її"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "Барражування на кожному кінці лінії в протилежних напрямках, з’єднані відрізками, що перетинаються між ними (від одного кінця лінії до іншого: згини не враховуються): у кожне барражування входять на його колі й виходять по дотичній, кола повторює DO_JUMP"
 
@@ -171,9 +174,6 @@ msgstr "Камера кожні ({shortUnit})"
 
 msgid "Can't compare these altitude frames"
 msgstr "Ці системи відліку висоти не можна порівняти"
-
-msgid "Cancel"
-msgstr "Скасувати"
 
 msgctxt "survey area"
 msgid "Center"
@@ -406,9 +406,6 @@ msgstr "Відстань від центру до краю (або перетя�
 
 msgid "Distance from the previous waypoint"
 msgstr "Відстань від попередньої точки маршруту"
-
-msgid "Done"
-msgstr "Готово"
 
 msgid "Drag to change the radius"
 msgstr "Перетягніть, щоб змінити радіус"
@@ -646,6 +643,9 @@ msgstr "Дім"
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
 msgstr "Висота домашньої точки над рівнем моря: висота землі там, куди переміщено домашню точку (задано на карті, перетягнуто або введено позицію)"
 
+msgid "Home is locked on the maps: unlock it in Elements, or type its position in the Mission panel"
+msgstr "Домашню точку заблоковано на картах: розблокуйте її в «Об’єктах» або введіть позицію на панелі «Місія»"
+
 msgid "Home matches"
 msgstr "Домашня точка збігається"
 
@@ -708,6 +708,9 @@ msgstr "Зайвих кутів немає"
 msgid "It has no polygons or lines to start from"
 msgstr "Немає полігонів чи ліній, з яких можна почати"
 
+msgid "It is locked on the maps: unlock it first, or change it in Elements"
+msgstr "Заблоковано на картах: спершу розблокуйте або змініть в «Об’єктах»"
+
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "Елемент {item}: коло {radius} тісніше, ніж може повертати цей літак: приблизно {least} за {speed} і обмеження крену {bank}°, без вітру. Він може й далі кружляти поряд і ніколи не продовжити місію, хоч би що показував очікуваний шлях після цього елемента."
 
@@ -737,6 +740,9 @@ msgstr "Перехід (елемент {jumpItem}) до {target}"
 
 msgid "Jump {target}"
 msgstr "Перехід {target}"
+
+msgid "Keep it from being moved, changed or deleted on the maps; in the panels it still can be"
+msgstr "Не дає перемістити, змінити чи видалити на картах; на панелях це й далі можливо"
 
 msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
 msgstr "Сідати з іншого боку: точки, утримувані на одному заході, переходять на інший. Кожен кінець зберігає свій кут заходу"
@@ -791,6 +797,9 @@ msgstr "Довжина першого відрізка та відстань м�
 msgid "Length {lengthText}"
 msgstr "Довжина {lengthText}"
 
+msgid "Let it be changed on the maps again"
+msgstr "Знову дозволити зміни на картах"
+
 msgid "Line color"
 msgstr "Колір лінії"
 
@@ -822,6 +831,10 @@ msgstr "Лінії з файлів або намальовані тут, для 
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "Скільки ліній пропускати між одним проходом і наступним, щоб повороти були ширшими; їх буде пройдено пізніше (0 = по порядку, до {MAX_SKIP}). На ділянці з малою кількістю ліній пропускається стільки, скільки можливо"
 
+msgctxt "menu: keep an element from being changed on the maps"
+msgid "Lock"
+msgstr "Заблокувати"
+
 msgctxt "lock a column's cells"
 msgid "Lock all"
 msgstr "Заблокувати всі"
@@ -837,6 +850,9 @@ msgstr "Заблокувати кут набору"
 
 msgid "Lock distance"
 msgstr "Заблокувати відстань"
+
+msgid "Lock home"
+msgstr "Заблокувати домашню точку"
 
 msgid "Lock position"
 msgstr "Заблокувати позицію"
@@ -870,6 +886,9 @@ msgstr "Заблокувати позицію"
 
 msgid "Lock the position on every row"
 msgstr "Заблокувати позицію в усіх рядках"
+
+msgid "Lock {name}"
+msgstr "Заблокувати {name}"
 
 msgid "Locked: the altitude"
 msgstr "Заблоковано: висота"
@@ -1601,9 +1620,16 @@ msgstr "Дві або більше наземних станцій чітко б
 msgid "Typed, the far end moves"
 msgstr "Після введення переміщується дальній кінець"
 
+msgctxt "menu: let an element be changed on the maps again"
+msgid "Unlock"
+msgstr "Розблокувати"
+
 msgctxt "lock a column's cells"
 msgid "Unlock all"
 msgstr "Розблокувати всі"
+
+msgid "Unlock home"
+msgstr "Розблокувати домашню точку"
 
 msgid "Unlock selected"
 msgstr "Розблокувати вибрані"
@@ -1622,6 +1648,9 @@ msgstr "Розблокувати відстань від попередньої 
 
 msgid "Unlock the position on every row"
 msgstr "Розблокувати позицію в усіх рядках"
+
+msgid "Unlock {name}"
+msgstr "Розблокувати {name}"
 
 msgid "Use for Antenna LOS"
 msgstr "Використовувати для видимості антен"
@@ -1810,8 +1839,14 @@ msgstr "{name}, кут {n}"
 msgid "{name}, far end: drag to move, right-click for the menu"
 msgstr "{name}, дальній кінець: перетягніть, щоб перемістити; клацніть правою кнопкою, щоб відкрити меню"
 
+msgid "{name}, far end: locked, right-click for the menu"
+msgstr "{name}, дальній кінець: заблоковано; клацніть правою кнопкою, щоб відкрити меню"
+
 msgid "{name}, landing threshold: drag to move, right-click for the menu"
 msgstr "{name}, посадковий поріг: перетягніть, щоб перемістити; клацніть правою кнопкою, щоб відкрити меню"
+
+msgid "{name}, landing threshold: locked, right-click for the menu"
+msgstr "{name}, посадковий поріг: заблоковано; клацніть правою кнопкою, щоб відкрити меню"
 
 msgid "{name}, point {n}"
 msgstr "{name}, точка {n}"
@@ -1824,6 +1859,9 @@ msgstr "{name}: наземна станція (видимість антен, н
 
 msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
 msgstr "{name}: антена наземної станції (видимість антен; МІСІЯ, панель «Об’єкти»)"
+
+msgid "{name}: a ground station, locked; right-click for the menu"
+msgstr "{name}: наземна станція, заблокована; клацніть правою кнопкою, щоб відкрити меню"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: елементи {first}–{last}"

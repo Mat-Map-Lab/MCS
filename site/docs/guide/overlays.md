@@ -65,9 +65,11 @@ Click the overlay in **Elements**.
 | **Zoom**                 | Zooms the maps to it                                                                           |
 | **New survey from it…**  | Starts a [survey](/guide/surveys) from one of its polygons or lines. It's a copy: changing one doesn't change the other |
 
-## Hide or delete it
+## Hide, lock or delete it
 
 - The eye on its row in **Elements** hides that overlay on every map.
 - **Overlays** in Layers hides them all on the Mission Map or in the 3D view. The 2D Flight Map doesn't have
   that switch.
+- The padlock on its row keeps its shapes from being changed on the maps. New shapes you draw then go into another
+  overlay.
 - **✕** on its row deletes it from the mission, not the file. Undo brings it back.

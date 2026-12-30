@@ -372,6 +372,7 @@ impl Plan {
             approach: RunwayApproach::default(),
             far: None,
             hidden: false,
+            locked: false,
         };
         r.name = runway::default_name(&r, self.runways());
         let id = r.id;

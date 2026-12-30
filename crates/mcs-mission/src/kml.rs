@@ -476,6 +476,7 @@ mod tests {
             file: String::new(),
             color: "#12ABef".into(),
             visible: true,
+            locked: false,
             shapes: shapes.clone(),
         };
         let plan = PlanFile {

@@ -35,6 +35,9 @@ msgstr "Um loiter de meia volta em cada ponta da linha, ligados por trechos que 
 msgid "A line needs at least 2 points"
 msgstr "Uma linha precisa de pelo menos 2 pontos"
 
+msgid "A locked survey is among them: unlock it first"
+msgstr "Há um mapeamento bloqueado entre eles: desbloqueie primeiro"
+
 msgid "A loiter at each end of the line, turning opposite ways, joined by legs that cross between them (from one end of the line to the other: bends are not followed): each loiter entered on its circle and left on its tangent, lapped with DO_JUMP"
 msgstr "Um loiter em cada ponta da linha, em sentidos opostos, ligados por trechos que se cruzam entre eles (de uma ponta da linha à outra: as dobras não são seguidas): entra-se em cada loiter sobre o seu círculo e sai-se pela tangente, com voltas por DO_JUMP"
 
@@ -171,9 +174,6 @@ msgstr "Câmera a cada ({shortUnit})"
 
 msgid "Can't compare these altitude frames"
 msgstr "Não é possível comparar estas referências de altitude"
-
-msgid "Cancel"
-msgstr "Cancelar"
 
 msgctxt "survey area"
 msgid "Center"
@@ -406,9 +406,6 @@ msgstr "Distância do centro até a borda (ou arraste a alça na borda leste do 
 
 msgid "Distance from the previous waypoint"
 msgstr "Distância do waypoint anterior"
-
-msgid "Done"
-msgstr "Concluir"
 
 msgid "Drag to change the radius"
 msgstr "Arraste para mudar o raio"
@@ -646,6 +643,9 @@ msgstr "Home"
 msgid "Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
 msgstr "Altitude do home acima do nível do mar: a altura do solo ali quando o home é movido (definido no mapa, arrastado ou com a posição digitada)"
 
+msgid "Home is locked on the maps: unlock it in Elements, or type its position in the Mission panel"
+msgstr "O home está bloqueado nos mapas: desbloqueie em Elementos ou digite a posição no painel Missão"
+
 msgid "Home matches"
 msgstr "Home coincide"
 
@@ -708,6 +708,9 @@ msgstr "Não há vértices sobrando"
 msgid "It has no polygons or lines to start from"
 msgstr "Não há polígonos nem linhas nela para usar como ponto de partida"
 
+msgid "It is locked on the maps: unlock it first, or change it in Elements"
+msgstr "Está bloqueado nos mapas: desbloqueie primeiro ou altere em Elementos"
+
 msgid "Item {item}: a {radius} circle is tighter than this aircraft turns: about {least} at {speed} and its {bank}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it."
 msgstr "Item {item}: um círculo de {radius} é mais fechado do que esta aeronave consegue curvar: cerca de {least} a {speed} e com o limite de inclinação lateral de {bank}°, em ar calmo. Ela pode ficar circulando ao lado dele e nunca seguir com a missão, seja o que for que o trajeto esperado mostre depois."
 
@@ -737,6 +740,9 @@ msgstr "Salto (item {jumpItem}) para {target}"
 
 msgid "Jump {target}"
 msgstr "Salto {target}"
+
+msgid "Keep it from being moved, changed or deleted on the maps; in the panels it still can be"
+msgstr "Impede que seja movido, alterado ou excluído nos mapas; nos painéis ainda é possível"
 
 msgid "Land the other way: the waypoints held on one approach move to the other. Each end keeps its own approach angle"
 msgstr "Pousar no sentido contrário: os waypoints mantidos em uma aproximação vão para a outra. Cada extremidade mantém seu ângulo de aproximação"
@@ -791,6 +797,9 @@ msgstr "Comprimento do primeiro trecho e distância entre trechos lado a lado (p
 msgid "Length {lengthText}"
 msgstr "Comprimento {lengthText}"
 
+msgid "Let it be changed on the maps again"
+msgstr "Permitir novamente alterações nos mapas"
+
 msgid "Line color"
 msgstr "Cor da linha"
 
@@ -822,6 +831,10 @@ msgstr "Linhas de arquivos ou desenhadas aqui, para referência"
 msgid "Lines skipped between one pass and the next, for wider turns; they are flown later (0 = in order, up to {MAX_SKIP}). An area with few lines skips as many as it can"
 msgstr "Linhas puladas entre uma passagem e a próxima, para curvas mais abertas; elas são voadas depois (0 = em ordem, até {MAX_SKIP}). Uma área com poucas linhas pula quantas puder"
 
+msgctxt "menu: keep an element from being changed on the maps"
+msgid "Lock"
+msgstr "Bloquear"
+
 msgctxt "lock a column's cells"
 msgid "Lock all"
 msgstr "Bloquear tudo"
@@ -837,6 +850,9 @@ msgstr "Bloquear ângulo de subida"
 
 msgid "Lock distance"
 msgstr "Bloquear distância"
+
+msgid "Lock home"
+msgstr "Bloquear home"
 
 msgid "Lock position"
 msgstr "Bloquear posição"
@@ -870,6 +886,9 @@ msgstr "Bloquear a posição"
 
 msgid "Lock the position on every row"
 msgstr "Bloquear a posição em todas as linhas"
+
+msgid "Lock {name}"
+msgstr "Bloquear {name}"
 
 msgid "Locked: the altitude"
 msgstr "Bloqueada: a altitude"
@@ -1601,9 +1620,16 @@ msgstr "Duas ou mais estações de solo veem o veículo livre em {part}: cerca d
 msgid "Typed, the far end moves"
 msgstr "Ao digitar, a extremidade oposta se move"
 
+msgctxt "menu: let an element be changed on the maps again"
+msgid "Unlock"
+msgstr "Desbloquear"
+
 msgctxt "lock a column's cells"
 msgid "Unlock all"
 msgstr "Desbloquear tudo"
+
+msgid "Unlock home"
+msgstr "Desbloquear home"
 
 msgid "Unlock selected"
 msgstr "Desbloquear selecionados"
@@ -1622,6 +1648,9 @@ msgstr "Desbloquear a distância do waypoint anterior em todas as linhas"
 
 msgid "Unlock the position on every row"
 msgstr "Desbloquear a posição em todas as linhas"
+
+msgid "Unlock {name}"
+msgstr "Desbloquear {name}"
 
 msgid "Use for Antenna LOS"
 msgstr "Usar para a Visada da antena"
@@ -1809,8 +1838,14 @@ msgstr "{name}, vértice {n}"
 msgid "{name}, far end: drag to move, right-click for the menu"
 msgstr "{name}, extremidade oposta: arraste para mover, clique com o botão direito para o menu"
 
+msgid "{name}, far end: locked, right-click for the menu"
+msgstr "{name}, extremidade oposta: bloqueada, clique com o botão direito para o menu"
+
 msgid "{name}, landing threshold: drag to move, right-click for the menu"
 msgstr "{name}, cabeceira de pouso: arraste para mover, clique com o botão direito para o menu"
+
+msgid "{name}, landing threshold: locked, right-click for the menu"
+msgstr "{name}, cabeceira de pouso: bloqueada, clique com o botão direito para o menu"
 
 msgid "{name}, point {n}"
 msgstr "{name}, ponto {n}"
@@ -1823,6 +1858,9 @@ msgstr "{name}: uma estação de solo (Visada da antena, não verificada); arras
 
 msgid "{name}: a ground station's antenna (Antenna LOS; MISSION, the Elements panel)"
 msgstr "{name}: a antena de uma estação de solo (Visada da antena; MISSÃO, painel Elementos)"
+
+msgid "{name}: a ground station, locked; right-click for the menu"
+msgstr "{name}: uma estação de solo, bloqueada; clique com o botão direito para o menu"
 
 msgid "{name}: items {first}–{last}"
 msgstr "{name}: itens {first}–{last}"

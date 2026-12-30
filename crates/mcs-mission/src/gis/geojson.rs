@@ -216,6 +216,7 @@ mod tests {
             file: String::new(),
             color: "#00e5ff".into(),
             visible: true,
+            locked: false,
             shapes: vec![
                 area(&left, vec![small.clone()], AltitudeMode::ClampToGround),
                 area(&right, Vec::new(), AltitudeMode::ClampToGround),

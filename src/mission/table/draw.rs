@@ -491,7 +491,7 @@ impl Table {
             Some(Menu::Position(key, at)) => {
                 response.context_menu(|ui| {
                     if key != Key::Home {
-                        selection::items(ui, plan, cx.kind);
+                        selection::items(ui, plan, cx.kind, false);
                         ui.separator();
                     }
                     self.position_menu(ui, plan, cx, key, at);
@@ -500,7 +500,7 @@ impl Table {
             Some(Menu::Row) => {
                 response.context_menu(|ui| {
                     ui.set_min_width(180.0);
-                    selection::items(ui, plan, cx.kind);
+                    selection::items(ui, plan, cx.kind, false);
                 });
             }
             _ => {}

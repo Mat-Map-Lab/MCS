@@ -226,11 +226,12 @@ fn shape(ui: &mut Ui, plan: &mut Plan, k: ShapeKey) {
     if kind != ShapeKind::Point && plan.drawing().is_none() {
         simplify_ui::ui(ui, plan, simplify_ui::Target::Shape(k), kind.least());
     }
-    ui.horizontal_wrapped(|ui| uses(ui, plan, k));
+    ui.horizontal_wrapped(|ui| uses(ui, plan, k, true));
 }
 
-/// What can be made of a shape, and deleting it: in the panel and in a map's menu.
-pub(super) fn uses(ui: &mut Ui, plan: &mut Plan, k: ShapeKey) {
+/// What can be made of a shape, and deleting it: in the panel and in a map's menu
+/// (where that of a locked overlay isn't deleted).
+pub(super) fn uses(ui: &mut Ui, plan: &mut Plan, k: ShapeKey, can_delete: bool) {
     let Some(s) = plan.shape_of(k) else { return };
     let kind = kind_of(s);
     let whole = corners(s) >= kind.least();
@@ -255,7 +256,8 @@ pub(super) fn uses(ui: &mut Ui, plan: &mut Plan, k: ShapeKey) {
             }
         }
     }
-    if ui.button(tr!("Delete shape")).clicked() {
+    let delete = ui.add_enabled(can_delete, egui::Button::new(tr!("Delete shape")));
+    if delete.on_disabled_hover_text(super::map_menu::LOCKED.tr()).clicked() {
         plan.remove_shape(k);
     }
 }

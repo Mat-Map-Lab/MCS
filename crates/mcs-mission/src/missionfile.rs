@@ -85,6 +85,9 @@ pub struct Runway {
     /// Not drawn on the maps.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// Can't be changed on the maps, only in its settings.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
 }
 
 /// The approach to one end of a runway.
@@ -187,6 +190,9 @@ pub struct GcsPoint {
     /// Not drawn on the maps.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// Can't be changed on the maps, only in its settings.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
 }
 
 /// What must be clear between an antenna and the path: the line only, or part of the first
@@ -281,6 +287,9 @@ pub struct Survey {
     /// Not drawn on the maps.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// Can't be changed on the maps, only in its settings.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
 }
 
 /// A survey area given as a point and a radius.
@@ -474,6 +483,9 @@ pub struct MapOverlay {
     /// CSS color of its lines.
     pub color: String,
     pub visible: bool,
+    /// Can't be changed on the maps, only in its settings.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
     pub shapes: Vec<Shape>,
 }
 
@@ -682,6 +694,7 @@ mod tests {
                     ..Default::default()
                 },
                 hidden: false,
+                locked: false,
             }],
             overlays: vec![MapOverlay {
                 id: 1,
@@ -689,6 +702,7 @@ mod tests {
                 file: "field3.kml".into(),
                 color: "#00e5ff".into(),
                 visible: true,
+                locked: false,
                 shapes: vec![
                     Shape::Line {
                         name: "edge".into(),
@@ -717,6 +731,7 @@ mod tests {
                     color: "#a44fd8".into(),
                     enabled: true,
                     hidden: false,
+                    locked: false,
                 }],
                 criterion: LosCriterion::F900,
                 cruise: Some(22.0),
@@ -818,6 +833,7 @@ mod tests {
                 ..Default::default()
             }),
             hidden: true,
+            locked: true,
         }];
         plan.mission[1].runway = Some(3);
         assert_eq!(parse(&write(&plan, "MCS test").unwrap()).unwrap(), plan);

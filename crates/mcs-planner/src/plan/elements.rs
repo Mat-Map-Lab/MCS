@@ -153,6 +153,48 @@ impl Plan {
         }
     }
 
+    /// Can't be changed on the maps. In its settings it still can.
+    pub fn is_locked(&self, e: Element) -> bool {
+        match e {
+            Element::Survey(id) => self.survey_of(id).is_some_and(|v| v.locked),
+            Element::Runway(id) => self.runway_of(id).is_some_and(|r| r.locked),
+            Element::Home => self.home_locks().contains(&LockAttr::Pos),
+            Element::Station(id) => self.station(id).is_some_and(|p| p.locked),
+            Element::Overlay(id) => self.overlay(id).is_some_and(|o| o.locked),
+        }
+    }
+
+    /// Whether a locked survey's waypoints are among those selected.
+    pub fn selects_locked(&self) -> bool {
+        let picked = self.rows().iter().filter(|r| self.selected().contains(&r.uid));
+        picked.filter_map(|r| r.survey).any(|id| self.is_locked(Element::Survey(id)))
+    }
+
+    /// Nothing while there is no home to lock.
+    pub fn set_locked(&mut self, e: Element, locked: bool) {
+        if locked {
+            self.let_go_of(e);
+        }
+        match e {
+            Element::Survey(id) => self.edit_look(|s| {
+                if let Some(v) = s.surveys.iter_mut().find(|v| v.id == id) {
+                    v.locked = locked;
+                }
+            }),
+            Element::Runway(id) => self.edit_runway_look(id, |r| r.locked = locked),
+            Element::Home => self.edit_look(|s| {
+                if let Some(h) = &mut s.home {
+                    h.locks.retain(|l| *l != LockAttr::Pos);
+                    if locked {
+                        h.locks.push(LockAttr::Pos);
+                    }
+                }
+            }),
+            Element::Station(id) => _ = self.edit_station(id, None, |p| p.locked = locked),
+            Element::Overlay(id) => _ = self.edit_overlay(id, None, |o| o.locked = locked),
+        }
+    }
+
     pub fn remove_element(&mut self, e: Element) {
         match e {
             Element::Survey(id) => self.remove_survey(id),
@@ -175,6 +217,81 @@ impl Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn locking_ends_what_clicks_would_add_to_it() {
+        let mut p = Plan::default();
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002]];
+        let v = survey_rows::new_survey(p.surveys(), area, 100.0, RELATIVE);
+        p.edit_surveys(None, |all| all.push(v));
+        p.draw(Drawing::Survey(1));
+        p.set_locked(Element::Survey(1), true);
+        assert_eq!((p.drawing(), p.tool()), (None, None));
+        // Asked for in its settings, it still goes on.
+        p.draw(Drawing::Survey(1));
+        assert_eq!(p.drawing(), Some(Drawing::Survey(1)));
+        p.put_down();
+
+        let k = p.start_shape(ShapeKind::Line, (41.0, -87.0));
+        p.add_shape_corner(k, None, (41.0, -87.1), None);
+        p.set_locked(Element::Overlay(k.overlay), true);
+        assert!(p.drawing().is_none() && p.is_locked(Element::Overlay(k.overlay)));
+
+        let id = p.add_station(41.0, -87.0);
+        p.pick_up_once(Tool::Place(id));
+        p.set_locked(Element::Station(id), true);
+        assert_eq!(p.tool(), None);
+    }
+
+    #[test]
+    fn a_locked_element_is_saved_and_still_changed_by_its_settings() {
+        let mut p = Plan::default();
+        p.set_locked(Element::Home, true);
+        assert!(!p.is_locked(Element::Home), "no home yet");
+        p.set_home(41.0, -87.0, Some(180.0), None);
+        let area = vec![[41.1, -87.0], [41.1, -87.002], [41.102, -87.002], [41.102, -87.0]];
+        let v = survey_rows::new_survey(p.surveys(), area, 100.0, RELATIVE);
+        p.edit_surveys(None, |all| all.push(v));
+        p.runway_click((41.0, -87.0));
+        p.runway_click((41.0, -86.99));
+        let gcs = p.add_station(41.3, -87.0);
+        let overlay = p.add_overlay("Roads".into(), String::new(), Vec::new());
+        let rev = p.mission.revision;
+        p.mark_saved(MissionKind::Mission, rev);
+        for e in p.elements() {
+            p.set_locked(e, true);
+            assert!(p.is_locked(e));
+            let what = p.steps().0.last().map(|s| s.to_string()).unwrap_or_default();
+            assert!(what.starts_with("Lock "), "{what}");
+        }
+        assert!(!p.doc(MissionKind::Mission).dirty, "nothing new to write");
+        let n = p.elements().len();
+        for _ in 0..n {
+            p.undo();
+            assert!(!p.doc(MissionKind::Mission).dirty);
+        }
+        assert!(!p.elements().into_iter().any(|e| p.is_locked(e)));
+        for _ in 0..n {
+            p.redo();
+            assert!(!p.doc(MissionKind::Mission).dirty);
+        }
+
+        let mut back = Plan::default();
+        back.open(p.file(), None);
+        assert!(back.elements().into_iter().all(|e| back.is_locked(e)));
+
+        assert!(p.edit_point(None, Some(41.01), None, None, None));
+        assert_eq!(p.home().map(|h| h.x), Some(41.01));
+        assert!(p.edit_station(gcs, None, |s| s.lat = 41.4) && p.move_runway_end(1, 1, (41.0, -86.98), None));
+        assert!(p.elements().into_iter().all(|e| p.is_locked(e)), "still locked");
+
+        // What is drawn now goes into another overlay.
+        p.select_element(Some(Element::Overlay(overlay)));
+        assert_ne!(p.start_shape(ShapeKind::Point, (41.0, -87.0)).overlay, overlay);
+        p.set_locked(Element::Overlay(overlay), false);
+        p.select_element(Some(Element::Overlay(overlay)));
+        assert_eq!(p.start_shape(ShapeKind::Point, (41.0, -87.0)).overlay, overlay);
+    }
 
     #[test]
     fn a_hidden_element_does_what_it_did_and_deleting_it_can_be_undone() {
