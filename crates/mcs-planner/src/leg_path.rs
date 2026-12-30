@@ -75,7 +75,8 @@ impl LegPath {
     }
 
     /// The end from the start as ArduPilot has it for its distances and bearings (Location.cpp,
-    /// get_distance and get_bearing): radians north and east, at the latitude half way. Plane's line
+    /// get_distance and get_bearing): radians north and east, at the latitude half way. (Its cosine is
+    /// never less than 0.01, which matters beyond 89.43°; not so here, where locks need it smooth.) Plane's line
     /// itself is longer or shorter by less than 0.01 % at 100 km up to 75° north, by 1 % at 1000 km
     /// there, and by more nearer to the pole.
     fn flat(self, a: LatLon, b: LatLon) -> (f64, f64) {
