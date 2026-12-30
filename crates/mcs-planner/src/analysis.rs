@@ -288,8 +288,11 @@ impl Analysis {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flown_path::flown_path;
+    use crate::plan::RELATIVE;
     use crate::terrain_legs::steep_leg;
     use mcs_map::srtm::Terrain;
+    use mcs_mission::{MissionItem, mav_cmd};
 
     struct Flat;
     impl GroundSource for Flat {
@@ -333,5 +336,48 @@ mod tests {
         assert!(why(Has(&[("LIM_PITCH_MIN", -2500.0)]), -30.0).contains("LIM_PITCH_MIN"));
         assert!(why(Has(&[("TECS_PITCH_MAX", 10.0)]), 12.0).contains("TECS_PITCH_MAX"));
         assert_eq!(why(Has(&[("PTCH_LIM_MAX_DEG", 20.0)]), 15.0), "");
+    }
+
+    /// A plane's 20 m descent and its return, asked for under the names of either firmware: the
+    /// altitude home, and how low the line is halfway down the descent.
+    #[test]
+    fn a_planes_return_and_small_descents_use_its_own_parameters() {
+        let wake = Wake::default();
+        let lengths = Lengths {
+            distance: Arc::new(|m| format!("{m} m")),
+            altitude: Arc::new(|m| format!("{m} m")),
+        };
+        let mut plan = Plan::default();
+        plan.family = PLANE;
+        plan.set_home(40.0, -87.0, Some(0.0), None);
+        let at = |lon, z| MissionItem {
+            command: mav_cmd::NAV_WAYPOINT,
+            frame: RELATIVE,
+            z,
+            ..MissionItem::home(40.0, lon, 0.0)
+        };
+        let back = MissionItem {
+            command: mav_cmd::NAV_RETURN_TO_LAUNCH,
+            ..MissionItem::home(0.0, 0.0, 0.0)
+        };
+        plan.insert_all(MissionKind::Mission, 0, vec![at(-86.98, 120.0), at(-86.96, 100.0), back]);
+        let mut a = Analysis::new(Arc::new(Flat), &wake);
+        let mut flown = |v: Has| {
+            a.update(&plan, Some(&v), Rally::Plan, &lengths, &wake);
+            let home = a.visits.iter().find(|v| v.rtl).map(|v| (v.b.alt, v.b.hold)).unwrap();
+            let line = flown_path(plan.home(), plan.rows(), &[], PLANE, &a, &|_| Some(0.0)).unwrap();
+            let down = line.iter().find(|p| p.leg == Some(1)).unwrap();
+            let middle = down
+                .points
+                .iter()
+                .min_by(|a, b| (a.0.1 + 86.97).abs().total_cmp(&(b.0.1 + 86.97).abs()))
+                .unwrap();
+            (home, middle.1.round())
+        };
+        // Not read: 100 m home; 20 m is over the 15 m default, so it is sloped.
+        assert_eq!(flown(Has(&[])), ((100.0, false), 110.0));
+        assert_eq!(flown(Has(&[("RTL_ALTITUDE", 40.0), ("ALT_SLOPE_MIN", 30.0)])), ((40.0, false), 100.0));
+        assert_eq!(flown(Has(&[("ALT_HOLD_RTL", 4000.0), ("GLIDE_SLOPE_MIN", 30.0)])), ((40.0, false), 100.0));
+        assert!(flown(Has(&[("RTL_ALTITUDE", -1.0)])).0.1); // keeps its own
     }
 }

@@ -13,11 +13,12 @@ use mcs_mission::MissionItem;
 use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 
+use super::fallbacks::plane_rtl_altitude;
 use super::geo::{LatLon, bearing_deg, destination, distance_m, great_circle_point, home_set, wrap_lon};
 use super::jumps::JumpLine;
 use super::radii::{LoiterDirection, RadiusCircle, RadiusKind, next_waypoint, tangent_exit};
 use super::spline::{SplineEnd, flown_through, spline_curve};
-use crate::ardupilot::{copter, plane};
+use crate::ardupilot::copter;
 use crate::plan::{ABSOLUTE, Item, RELATIVE, TERRAIN, get_field, has_position};
 
 /// One end of a leg, as the mission stores it.
@@ -468,7 +469,7 @@ pub fn rtl_target(from: LatLon, home: &LegEnd, v: &VehicleModel) -> (LegEnd, Opt
 }
 
 /// The leg back after a RETURN_TO_LAUNCH, to home or a rally point (its index). A plane flies to a
-/// rally point at its altitude, and home going to ALT_HOLD_RTL on the way (-1: keeps its own). A
+/// rally point at its altitude, and home going to RTL_ALTITUDE on the way (-1: keeps its own). A
 /// copter first climbs, then flies level, or follows the ground with RTL_ALT_TYPE 1. None for other
 /// vehicles.
 pub fn rtl_leg(from: &LegEnd, home: &LegEnd, v: &VehicleModel) -> Option<(LegEnd, LegEnd, Option<usize>)> {
@@ -486,11 +487,11 @@ pub fn rtl_leg(from: &LegEnd, home: &LegEnd, v: &VehicleModel) -> Option<(LegEnd
         rally,
     );
     if v.family == PLANE {
-        let cm = (v.param)("ALT_HOLD_RTL").unwrap_or(plane::ALT_HOLD_RTL_CM);
+        let alt = plane_rtl_altitude(v.param);
         return Some(match rally {
             Some(_) => (*from, end, rally),
-            None if cm < 0.0 => keep,
-            None => (*from, LegEnd::new(end.at, cm / 100.0, RELATIVE), None),
+            None if alt < 0.0 => keep,
+            None => (*from, LegEnd::new(end.at, alt, RELATIVE), None),
         });
     }
     // Copter 4.7 renamed the parameters in cm to ones in m.
@@ -1539,7 +1540,10 @@ mod tests {
 
         let (from, home) = (LegEnd::new((40.0, -86.99), 50.0, RELATIVE), LegEnd::new((40.0, -87.0), 200.0, ABSOLUTE));
         let leg = |family, param: &dyn Fn(&str) -> Option<f64>, from: LegEnd| rtl_leg(&from, &home, &VehicleModel { family, param, rally: &[] }).unwrap();
-        assert_eq!(leg(PLANE, &|_| Some(8000.0), from).1.alt, 80.0);
+        let one = |name: &'static str, v: f64| move |n: &str| (n == name).then_some(v);
+        assert_eq!(leg(PLANE, &one("RTL_ALTITUDE", 80.0), from).1.alt, 80.0);
+        assert_eq!(leg(PLANE, &one("ALT_HOLD_RTL", 8000.0), from).1.alt, 80.0);
+        assert!(leg(PLANE, &one("ALT_HOLD_RTL", -1.0), from).1.hold);
         assert!(leg(PLANE, &|_| Some(-1.0), from).1.hold);
         assert_eq!(leg(COPTER, &|n| (n == "RTL_ALT").then_some(3000.0), from).0.alt, 50.0); // already above 30 m
         assert_eq!(leg(COPTER, NONE, LegEnd { alt: 10.0, ..from }).0.alt, 15.0);

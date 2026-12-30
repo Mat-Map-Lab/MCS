@@ -878,14 +878,9 @@ pub fn expected_path(r: &Route, param: Lookup, ground: &dyn Fn(LatLon) -> Option
                 continue;
             }
             mav_cmd::NAV_RETURN_TO_LAUNCH => {
-                // 4.6 renamed ALT_HOLD_RTL (cm) to RTL_ALTITUDE (m).
-                let renamed = |n: &str| match n {
-                    "ALT_HOLD_RTL" => param("RTL_ALTITUDE").map(|m| m * 100.0).or_else(|| param(n)),
-                    _ => param(n),
-                };
                 let vehicle = VehicleModel {
                     family: PLANE,
-                    param: &renamed,
+                    param,
                     rally: r.rally,
                 };
                 let here = LegEnd::new(f.pos, f.alt, ABSOLUTE);

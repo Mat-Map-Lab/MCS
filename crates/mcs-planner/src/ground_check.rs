@@ -15,6 +15,7 @@ use mcs_mission::mav_cmd;
 use mcs_mission::mission_commands::{COPTER, PLANE};
 use mcs_util::sync::lock;
 
+use super::fallbacks::slope_min;
 use super::geo::{LatLon, home_set};
 use super::jumps::{RALLY_UNREAD_NOTE, mission_jumps};
 use super::radii::mission_radii;
@@ -583,7 +584,7 @@ pub fn check(r: &Request, ground: &Ground, last: &mut HashMap<usize, Slopes>) ->
         rally: r.rally.as_deref().unwrap_or_default(),
     };
     let aircraft = r.family == PLANE || r.family == COPTER;
-    let slope_min = (r.family == PLANE).then(|| param("ALT_SLOPE_MIN").unwrap_or(plane::ALT_SLOPE_MIN_M));
+    let slope_min = slope_min(r.family, &param);
     let home_alt = home_set(home).map(|h| h.z);
 
     let circles = mission_radii(rows, r.family, &param);
