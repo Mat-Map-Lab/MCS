@@ -7,7 +7,7 @@ resolver = "3"
 
 [package]
 name = "mcs"
-version = "0.12.0"
+version = "0.13.0"
 edition = "2024"
 description = "MCS (Mission Control System): a ground control station for ArduPilot and PX4"
 license = "GPL-3.0-or-later"
