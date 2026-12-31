@@ -35,6 +35,8 @@ station works too. Look for the cause after you land.
 | What you see                                 | Where to look                                                                                                       |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | A message that something **stopped working** | [When part of MCS stops working](#when-part-of-mcs-stops-working)                                                   |
+| The window closed and opened again           | [When the window fails](#when-the-window-fails)                                                                     |
+| **MCS recovery page**                        | [The MCS recovery page](#the-mcs-recovery-page)                                                                     |
 | MCS closed by itself                         | [If MCS closes in flight](#if-mcs-closes-in-flight)                                                                 |
 | The map is empty or blurry                   | [Map data without a connection](/guide/maps#map-data-without-a-connection). The portable version starts **Offline** |
 | No video                                     | [If there is no picture](/guide/video#if-there-is-no-picture)                                                       |
@@ -80,11 +82,55 @@ With this line, the HUD, the map and the other panels no longer follow the vehic
 commands from them. Take over with the RC transmitter or another ground station. Then restart MCS.
 :::
 
-Before you restart MCS in flight, read the next section. Afterward, please [report it](#report-a-bug).
+Before you restart MCS in flight, read [If MCS closes in flight](#if-mcs-closes-in-flight). Afterward, please
+[report it](#report-a-bug).
+
+## When the window fails
+
+Sometimes the whole window fails, for example when the graphics driver stops. MCS then closes the window and opens a
+new one, at once the first time, then after 2 and 5 seconds. Everything else goes on without the window:
+
+- the link to the vehicle, and the telemetry log
+- the [joystick](/guide/joystick) and [logic functions](/guide/logic)
+- RTK, the [GCS relay](/guide/connections#share-the-link-gcs-relay), [plugins](/guide/plugins) and the simulator
+
+::: warning The joystick keeps flying
+If you fly with MCS's joystick, it still controls the vehicle while there is no window. You just can't see what MCS
+shows. Be ready to take over with the RC transmitter.
+:::
+
+The new window has your layout, your settings and your plan, with the same vehicle selected. What you were typing and
+any question that was open are gone. MCS never sends a command a second time: if you had just clicked something, check
+on the vehicle whether it was done.
+
+### The MCS recovery page
+
+If the window fails four times in a row, a simple page opens instead. It has no maps, because they are among the
+likeliest causes.
+
+![The MCS recovery page: a HUD with RTL and Disarm below it, Quick readouts, the vehicle's track around home, and Messages](./images/troubleshooting/recovery.webp)
+
+The page has what you need to bring the vehicle home: a HUD, **Quick**, **Messages**, and under **Position** the vehicle
+and its track around home (**H**), with north up. With several vehicles, choose one at the top.
+
+- **RTL** asks first, then switches the vehicle to RTL.
+- **Disarm** asks first too. In the air the autopilot can refuse it, and this page never forces it. **You can't arm
+  again from this page.**
+
+To get back to MCS, press one of the buttons at the top right. The link stays up.
+
+| Button                        | What it does                                                                                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Open MCS again**            | Opens the normal window as it was                                                                                                                                                                                  |
+| **Open with default layouts** | Use it if MCS fails again right away. It also puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Your own screens and all other settings are kept |
+
+If MCS fails again within 5 minutes, this page comes straight back. Once you have landed, update
+your graphics driver and please [report it](#report-a-bug).
 
 ## If MCS closes in flight
 
-This applies whether MCS crashed or you closed it. The autopilot goes on with its mode or mission. But:
+This applies when MCS ends, whether it crashed or you closed it. If only [its window failed](#when-the-window-fails), the
+link is still up. The autopilot goes on with its mode or mission. But:
 
 - **Its GCS failsafe can act.** The vehicle no longer hears a ground station. What it does then is
   [set on the vehicle](/guide/vehicle-setup#failsafes), such as RTL after a few seconds. ArduPilot explains it for

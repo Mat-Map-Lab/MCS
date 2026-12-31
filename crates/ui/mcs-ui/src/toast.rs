@@ -79,6 +79,19 @@ pub fn bad(ctx: &Context, text: impl Into<String>) {
     say(ctx, Severity::Bad, text);
 }
 
+pub fn clear(ctx: &Context) {
+    ctx.data_mut(|d| d.remove_temp::<Vec<Toast>>(id()));
+}
+
+/// What `from` still says, said in `to` (a window opened in its place).
+pub(crate) fn carry_over(from: &Context, to: &Context) {
+    let old: Vec<Toast> = from.data(|d| d.get_temp(id())).unwrap_or_default();
+    let now = Instant::now();
+    for t in old.into_iter().filter(|t| t.until > now) {
+        show(to, t.severity, t.text, t.until - now);
+    }
+}
+
 /// What is said now (tests).
 pub fn texts(ctx: &Context) -> Vec<String> {
     let all: Vec<Toast> = ctx.data(|d| d.get_temp(id())).unwrap_or_default();

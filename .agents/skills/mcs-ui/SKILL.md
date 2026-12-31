@@ -23,6 +23,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 - Saved settings: `settings::Key`, a constant beside its use; `KEY.at(&at.copy)`
   per copy. Key names and values are the earlier app's, so setups carry over; a new meaning is a new
   key (`….v2`). `Kept` in `src/dock.rs` is only for what the layout file already holds.
+- What outlives a failed window: `src/lasting.rs`; threads keep a `Shown`, not a `Context`.
 - Passwords never go in a `Key` (profiles will carry them): `mcs-services`' `store.rs`.
 
 ## Never block a frame
@@ -33,11 +34,10 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
   `request_repaint_after`. Nothing may repaint all the time.
 - A frame in which the plan changed is drawn a second time (`request_discard` in `src/lib.rs`), or lines
   lag behind a dragged waypoint. What counts frames looks at `ctx.current_pass_index()`.
-- The same UI runs in a browser, where nothing may wait and there are no threads (CI's "Compiles for the
-  browser"): one piece of work is `platform::spawn` or a job, work that goes on a `platform::Worker` of
-  short steps, files the user picks `platform::FileDialog::open` / `save` `.then(..)`. What a page can't do
+- The same UI runs in a browser, where nothing may wait and there are no threads: one piece of
+  work is `platform::spawn` or a job, work that goes on a `platform::Worker` of short steps, files the user picks `platform::FileDialog::open` / `save` `.then(..)`. What a page can't do
   is hidden unless `platform::DESKTOP`; a dependency that can't compile there goes in Cargo.toml's
-  "not wasm32" table. `cargo check -p mcs --target wasm32-unknown-unknown` (`rustup target add` it).
+  "not wasm32" table. `cargo check -p mcs --target wasm32-unknown-unknown`.
 - After an edit, list places are stale: take new ones, or keep uids.
 - A panel or page that panics is tried again (`mcs_ui::tries`). The rest of a frame is `App::part`s (`src/guard.rs`):
   new work gets one and takes an order before doing it, so no retry repeats it. No `unwrap` on outside data.
@@ -52,6 +52,6 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 
 ## Startup and dependencies
 - Before the first frame (`main`, `run`, `App::new`): no network, no waiting, no large files. Nothing
-  measures it now: compare the time to the window by hand after touching it.
+  measures it now: compare by hand after touching it.
 - A dependency only when really needed: small, GPL-3.0-or-later compatible, named in the PR, then the
   notices (`mcs-packaging`).

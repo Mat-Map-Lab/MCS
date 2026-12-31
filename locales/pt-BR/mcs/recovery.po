@@ -1,0 +1,91 @@
+msgid ""
+msgstr ""
+"Language: pt-BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED"
+msgstr "ARMADO"
+
+msgid "Click again: resets the layouts"
+msgstr "Clique de novo: redefine os layouts"
+
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "Confirmar RTL veículo {sysid}?"
+
+msgid "DISARMED"
+msgstr "DESARMADO"
+
+msgid "Details are in the log: {file}"
+msgstr "Os detalhes estão no log: {file}"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Desarmar"
+
+msgid "Disarm vehicle {sysid}"
+msgstr "Desarmar veículo {sysid}"
+
+msgid "Disarm vehicle {sysid}? You can't arm again from this page."
+msgstr "Desarmar veículo {sysid}? Não é possível armar novamente nesta página."
+
+msgid "Disarm? You can't arm again from this page."
+msgstr "Desarmar? Não é possível armar novamente nesta página."
+
+msgid "Failed {n} time in a row."
+msgid_plural "Failed {n} times in a row."
+msgstr[0] "Falhou {n} vez seguida."
+msgstr[1] "Falhou {n} vezes seguidas."
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Last reason: {why}."
+msgstr "Último motivo: {why}."
+
+msgid "Link lost, reconnecting…"
+msgstr "Link perdido, reconectando…"
+
+msgid "MCS recovery page"
+msgstr "Página de recuperação do MCS"
+
+msgid "Messages"
+msgstr "Mensagens"
+
+msgid "No data from the vehicle for {seconds} s. These are the last values received."
+msgstr "Sem dados do veículo há {seconds} s. Estes são os últimos valores recebidos."
+
+msgid "No position yet."
+msgstr "Ainda sem posição."
+
+msgid "No vehicle"
+msgstr "Nenhum veículo"
+
+msgid "Not connected"
+msgstr "Não conectado"
+
+msgid "Open MCS again"
+msgstr "Abrir o MCS novamente"
+
+msgid "Open with default layouts"
+msgstr "Abrir com os layouts padrão"
+
+msgid "Playing a log: not a live vehicle"
+msgstr "Reproduzindo um log: não é um veículo ao vivo"
+
+msgid "Position"
+msgstr "Posição"
+
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
+msgstr "Devolve os painéis das telas integradas aos lugares padrão e todos os mapas ao 2D, e desativa o Synthetic Vision. As telas que você criou e todas as outras configurações são mantidas."
+
+msgid "Quick"
+msgstr "Rápido"
+
+msgid "RTL vehicle {sysid}"
+msgstr "RTL veículo {sysid}"
+
+msgid "The MCS window kept failing, so this simple page opened instead. The vehicle link, logic functions and the joystick go on in the background. If you just clicked something, check whether it was done: it is not done again."
+msgstr "A janela do MCS falhou várias vezes, então esta página simples foi aberta no lugar. O link com o veículo, as funções lógicas e o joystick continuam funcionando em segundo plano. Se você acabou de clicar em algo, verifique se foi feito: não será feito de novo."
+
+msgid "You can't arm again from this page."
+msgstr "Não é possível armar novamente nesta página."

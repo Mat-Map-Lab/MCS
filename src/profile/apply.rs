@@ -43,7 +43,7 @@ pub fn close_note(ctx: &Context) {
     ctx.data_mut(|d| d.remove::<Note>(noted()));
 }
 
-impl App {
+impl App<'_> {
     pub(crate) fn load_profile(&mut self, ctx: &Context) {
         let Some(asked) = ctx.data_mut(|d| d.remove_temp::<Asked>(asked())) else {
             return;

@@ -35,7 +35,7 @@ impl Params {
             shown: None,
         };
         self.0.dialogs.lock().unwrap_or_else(PoisonError::into_inner).open.push_back(d);
-        self.0.ctx.request_repaint();
+        self.0.shown.request_repaint();
     }
 
     /// Ask yes or no; `yes` runs on the UI thread, so it must not wait (`Params::away` does).
@@ -59,7 +59,14 @@ impl Params {
 
     /// Say what went wrong, in a toast.
     pub fn problem(&self, text: impl Into<String>) {
-        mcs_ui::toast::bad(&self.0.ctx, text);
+        mcs_ui::toast::bad(&self.0.shown.ctx(), text);
+    }
+
+    /// The window with them is gone: none is answered.
+    pub fn drop_dialogs(&self) {
+        // Dropped after the lock: an answer may own anything.
+        let open = std::mem::take(&mut self.0.dialogs.lock().unwrap_or_else(PoisonError::into_inner).open);
+        drop(open);
     }
 
     /// The dialogs. Once per frame, after the panels.

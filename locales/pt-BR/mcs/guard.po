@@ -39,9 +39,6 @@ msgstr "A reprodução do log"
 msgid "NO DATA"
 msgstr "SEM DADOS"
 
-msgid "No vehicle"
-msgstr "Nenhum veículo"
-
 msgid "Questions about downloads"
 msgstr "As perguntas sobre downloads"
 

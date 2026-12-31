@@ -16,11 +16,13 @@ use crate::dock::Dock;
 use crate::messages::Inbox;
 use crate::params::docs;
 use crate::platform::{self, Next, Worker};
+use crate::reopen::{End, Lent};
+use crate::trial::Trial;
 use crate::{App, Options, Sources, gpu_setup};
 
 /// Opens in the page and returns at once: the browser draws from then on.
 #[expect(clippy::unnecessary_wraps, reason = "as the desktop's")]
-pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> eframe::Result {
+pub fn run(mut options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> eframe::Result {
     let web = eframe::WebOptions {
         wgpu_options: gpu_setup(true),
         depth_buffer: 24, // gpu::STENCIL
@@ -32,8 +34,16 @@ pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> e
         let Some(canvas) = canvas() else { return };
         let runner = eframe::WebRunner::new();
         let dock = Dock::new(crate::settings::layout_file());
-        let create =
-            move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> { Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock)?)) };
+        // One window, for as long as the page is open.
+        let lent = Lent {
+            lasting: Box::leak(Box::new(None)),
+            trial: Box::leak(Box::new(Trial::take(&mut options))),
+            end: Box::leak(Box::new(End::default())),
+            failed: false,
+        };
+        let create = move |cc: &eframe::CreationContext<'_>| -> Result<Box<dyn eframe::App>, _> {
+            Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock, lent)?))
+        };
         let started = runner.start(canvas, web, Box::new(create)).await;
         said(started.as_ref().err());
         keep_when_hidden(&runner);
@@ -76,7 +86,7 @@ fn keep_when_hidden(runner: &eframe::WebRunner) {
     let runner = runner.clone();
     let hidden = Closure::<dyn Fn()>::new(move || {
         if web_sys::window().and_then(|w| w.document()).is_some_and(|d| d.hidden())
-            && let Some(mut app) = runner.app_mut::<App>()
+            && let Some(mut app) = runner.app_mut::<App<'static>>()
         {
             app.put_away();
         }

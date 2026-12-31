@@ -275,9 +275,6 @@ msgstr "その他の速度(m/s)"
 msgid "Overwrite?"
 msgstr "上書きしますか?"
 
-msgid "Position"
-msgstr "位置"
-
 msgctxt "a HUD layout preset"
 msgid "Preset {id}"
 msgstr "プリセット{id}"

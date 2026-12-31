@@ -22,6 +22,7 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// Up to this long between press and release is meant as a click (`hold` steps take longer).
 const CLICK: Duration = Duration::from_millis(800);
 
+#[derive(Clone)]
 enum Step {
     Do(Event),
     See(String),
@@ -67,6 +68,7 @@ fn finger(pos: Pos2, phase: TouchPhase) -> Event {
     }
 }
 
+#[derive(Clone)]
 pub struct Script {
     /// Each with the wait before it, ms.
     steps: VecDeque<(u64, Step)>,

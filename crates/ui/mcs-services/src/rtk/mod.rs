@@ -80,7 +80,7 @@ fn rover_position(hub: &Hub) -> Option<RoverPosition> {
 }
 
 impl RtkInject {
-    pub fn start(c: &Commands, _ctx: &egui::Context) -> Self {
+    pub fn start(c: &Commands) -> Self {
         let (sink, hub) = (c.hub.clone(), c.hub.clone());
         let rtk = Rtk::new(Arc::new(move |frame: &[u8]| sink.send_rtcm(frame)), Arc::new(move || rover_position(&hub)));
         Self {

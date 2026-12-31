@@ -38,9 +38,6 @@ msgstr "Clique de novo para excluir"
 msgid "Click again: deletes your screens"
 msgstr "Clique de novo: exclui suas telas"
 
-msgid "Click again: resets the layouts"
-msgstr "Clique de novo: redefine os layouts"
-
 msgid "Close MCS"
 msgstr "Fechar o MCS"
 
@@ -156,6 +153,9 @@ msgstr "Ativar os servos (Servos bloqueados)"
 msgid "Makes mission item 1 the current one"
 msgstr "Torna o item 1 da missão o item atual"
 
+msgid "Open with default layouts (recovery page)"
+msgstr "Abrir com os layouts padrão (página de recuperação)"
+
 msgid "Overwrite a HUD preset"
 msgstr "Sobrescrever um preset de HUD"
 
@@ -185,12 +185,6 @@ msgstr "Botão do modo RTL"
 
 msgid "Reboot autopilot (VEHICLE pages)"
 msgstr "Reiniciar piloto automático (páginas de VEÍCULO)"
-
-msgid "Reload with default layouts"
-msgstr "Recarregar com os layouts padrão"
-
-msgid "Reload with default layouts (recovery page)"
-msgstr "Recarregar com os layouts padrão (página de recuperação)"
 
 msgid "Removes it from the vehicle's storage: there is no undo"
 msgstr "Remove do armazenamento do veículo: não há como desfazer"

@@ -1,0 +1,90 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED"
+msgstr "アーム中"
+
+msgid "Click again: resets the layouts"
+msgstr "もう一度クリック: レイアウトをリセット"
+
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "RTL 機体 {sysid} を実行しますか?"
+
+msgid "DISARMED"
+msgstr "ディスアーム中"
+
+msgid "Details are in the log: {file}"
+msgstr "詳細はログにあります: {file}"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ディスアーム"
+
+msgid "Disarm vehicle {sysid}"
+msgstr "機体 {sysid} をディスアーム"
+
+msgid "Disarm vehicle {sysid}? You can't arm again from this page."
+msgstr "機体 {sysid} をディスアームしますか?このページから再アームはできません。"
+
+msgid "Disarm? You can't arm again from this page."
+msgstr "ディスアームしますか?このページから再アームはできません。"
+
+msgid "Failed {n} time in a row."
+msgid_plural "Failed {n} times in a row."
+msgstr[0] "{n} 回連続で停止しました。"
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Last reason: {why}."
+msgstr "直近の理由: {why}。"
+
+msgid "Link lost, reconnecting…"
+msgstr "リンクが切れました。再接続中…"
+
+msgid "MCS recovery page"
+msgstr "MCS リカバリーページ"
+
+msgid "Messages"
+msgstr "メッセージ"
+
+msgid "No data from the vehicle for {seconds} s. These are the last values received."
+msgstr "機体から {seconds} 秒間データがありません。表示は最後に受信した値です。"
+
+msgid "No position yet."
+msgstr "まだ位置がありません。"
+
+msgid "No vehicle"
+msgstr "機体なし"
+
+msgid "Not connected"
+msgstr "未接続"
+
+msgid "Open MCS again"
+msgstr "MCS を再度開く"
+
+msgid "Open with default layouts"
+msgstr "既定のレイアウトで開く"
+
+msgid "Playing a log: not a live vehicle"
+msgstr "ログを再生中: 実際の機体ではありません"
+
+msgid "Position"
+msgstr "位置"
+
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
+msgstr "組み込み画面のパネルを既定の位置に、すべての地図を 2D に戻し、Synthetic Vision をオフにします。作成した画面とその他の設定は保持されます。"
+
+msgid "Quick"
+msgstr "クイック"
+
+msgid "RTL vehicle {sysid}"
+msgstr "RTL 機体 {sysid}"
+
+msgid "The MCS window kept failing, so this simple page opened instead. The vehicle link, logic functions and the joystick go on in the background. If you just clicked something, check whether it was done: it is not done again."
+msgstr "MCS のウィンドウが繰り返し停止したため、代わりにこの簡易ページを開きました。機体とのリンク、ロジック機能、ジョイスティックはバックグラウンドで動作し続けています。直前に何かをクリックした場合は、実行されたか確認してください。再度実行されることはありません。"
+
+msgid "You can't arm again from this page."
+msgstr "このページから再アームはできません。"

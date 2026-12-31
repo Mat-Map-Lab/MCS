@@ -49,6 +49,7 @@ pub use files::CompareRow;
 pub use groups::{FAVORITES, GROUPS, Group, MOST_GROUPS};
 use mcs_platform::Ask;
 use mcs_platform::settings::Key;
+use mcs_ui::shown;
 pub use write::with_bit;
 
 /// Read every parameter when a vehicle connects.
@@ -301,7 +302,7 @@ struct State {
 struct Shared {
     hub: Arc<Hub>,
     inbox: Inbox,
-    ctx: egui::Context,
+    shown: shown::Shown,
     state: Mutex<State>,
     cancel: AtomicBool,
     dialogs: Mutex<ask::Dialogs>,
@@ -312,7 +313,7 @@ struct Shared {
 pub struct Params(Arc<Shared>);
 
 impl Params {
-    pub fn new(hub: Arc<Hub>, inbox: Inbox, ctx: &egui::Context) -> Self {
+    pub fn new(hub: Arc<Hub>, inbox: Inbox, shown: impl Into<shown::Shown>) -> Self {
         let state = State {
             view: View::default(),
             generation: 0,
@@ -329,7 +330,7 @@ impl Params {
         Self(Arc::new(Shared {
             hub,
             inbox,
-            ctx: ctx.clone(),
+            shown: shown.into(),
             state: Mutex::new(state),
             cancel: AtomicBool::new(false),
             dialogs: Mutex::default(),
@@ -368,9 +369,9 @@ impl Params {
     {
         let me = self.clone();
         let spawned = mcs_platform::go(name, move || async move {
-            let ctx = me.0.ctx.clone();
+            let shown = me.0.shown.clone();
             work(me).await;
-            ctx.request_repaint();
+            shown.request_repaint();
         });
         if let Err(e) = spawned {
             self.problem(format!("{name}: {e}"));
@@ -391,7 +392,7 @@ impl Params {
         let me = self.clone();
         let spawned = ask.then(name, move |path| {
             work(&me, path);
-            me.0.ctx.request_repaint();
+            me.0.shown.request_repaint();
         });
         if let Err(e) = spawned {
             self.problem(format!("{name}: {e}"));

@@ -38,9 +38,6 @@ msgstr "Zum Löschen erneut klicken"
 msgid "Click again: deletes your screens"
 msgstr "Erneut klicken: löscht Ihre Bildschirme"
 
-msgid "Click again: resets the layouts"
-msgstr "Nochmals klicken: setzt die Layouts zurück"
-
 msgid "Close MCS"
 msgstr "MCS schließen"
 
@@ -156,6 +153,9 @@ msgstr "Servos freigeben (Servos gesichert)"
 msgid "Makes mission item 1 the current one"
 msgstr "Macht Missionselement 1 zum aktuellen"
 
+msgid "Open with default layouts (recovery page)"
+msgstr "Mit Standardlayouts öffnen (Wiederherstellungsseite)"
+
 msgid "Overwrite a HUD preset"
 msgstr "HUD-Preset überschreiben"
 
@@ -185,12 +185,6 @@ msgstr "RTL-Modus-Button"
 
 msgid "Reboot autopilot (VEHICLE pages)"
 msgstr "Autopilot neu starten (FAHRZEUG-Seiten)"
-
-msgid "Reload with default layouts"
-msgstr "Mit Standardlayouts neu laden"
-
-msgid "Reload with default layouts (recovery page)"
-msgstr "Mit Standardlayouts neu laden (Wiederherstellungsseite)"
 
 msgid "Removes it from the vehicle's storage: there is no undo"
 msgstr "Entfernt den Eintrag aus dem Speicher des Fahrzeugs: Das lässt sich nicht rückgängig machen"

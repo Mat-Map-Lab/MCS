@@ -63,7 +63,7 @@ impl Window {
             inbox: Inbox::default(),
             transfer: Transfer::default(),
         };
-        let mut rtk = RtkInject::start(&commands, &ctx);
+        let mut rtk = RtkInject::start(&commands);
         (rtk.settings, rtk.positions) = (RtkSettings::default(), Vec::new());
         let mut w = Self {
             ctx,

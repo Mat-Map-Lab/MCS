@@ -32,6 +32,7 @@ use mcs_pages::params::Params;
 use mcs_pages::screen::Screen;
 use mcs_planner::analysis::Analysis;
 use mcs_planner::plan::Plan;
+use mcs_ui::shown::Shown;
 
 /// What the services see of the app in one frame.
 #[derive(Clone, Copy)]
@@ -115,19 +116,27 @@ pub struct Services {
 }
 
 impl Services {
-    pub fn start(c: &Commands, params: &Params, relay: Arc<Relay>, ctx: &egui::Context) -> Self {
+    pub fn start(c: &Commands, params: &Params, relay: Arc<Relay>, shown: &Shown) -> Self {
         let planned = Planned::default();
-        let logic = logic::LogicFunctions::start(c, params, planned.clone(), ctx);
+        let logic = logic::LogicFunctions::start(c, params, planned.clone(), shown);
         Self {
-            joystick: joystick::Joystick::start(c, &logic.handle(), ctx),
-            rtk: rtk::RtkInject::start(c, ctx),
-            relay: relay::GcsRelay::start(c, relay, ctx),
-            plugins: plugins::Plugins::start(c, logic.handle(), planned.clone(), ctx),
+            joystick: joystick::Joystick::start(c, &logic.handle(), shown),
+            rtk: rtk::RtkInject::start(c),
+            relay: relay::GcsRelay::start(c, relay, shown),
+            plugins: plugins::Plugins::start(c, logic.handle(), planned.clone(), shown),
             mcp: mcp::Mcp::default(),
             logic,
             planned,
             planned_revision: None,
         }
+    }
+
+    /// A window opened (the first, or one in place of one that failed): what its panels look up there.
+    pub fn open_in(&mut self, ctx: &egui::Context) {
+        self.logic.open_in(ctx);
+        self.joystick.drop_question();
+        // Told again: the plan is read anew.
+        self.planned_revision = None;
     }
 
     /// Every frame, whichever screen shows. `of_plan`: what follows from the plan.

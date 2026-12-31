@@ -157,6 +157,7 @@ pub fn work_area(_near: egui::Rect) -> Option<egui::Rect> {
 }
 
 /// Before the first window, and before anything asks where monitors are.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn prepare() {
     #[cfg(windows)]
     {

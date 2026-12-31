@@ -39,9 +39,6 @@ msgstr "ログ再生"
 msgid "NO DATA"
 msgstr "データなし"
 
-msgid "No vehicle"
-msgstr "機体なし"
-
 msgid "Questions about downloads"
 msgstr "ダウンロードに関する確認"
 

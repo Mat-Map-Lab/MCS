@@ -17,6 +17,7 @@ mod model;
 mod panel;
 mod parts;
 
+use mcs_ui::shown::Shown;
 use mcs_ui::tr;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock, Weak};
@@ -54,7 +55,7 @@ fn store_path() -> Option<PathBuf> {
 }
 
 /// On the engine's threads.
-fn take(e: LogicEvent, shared: &Shared, inbox: &Inbox, planned: &Planned, logic: &OnceLock<Weak<Logic>>, params: &Params, ctx: &egui::Context) {
+fn take(e: LogicEvent, shared: &Shared, inbox: &Inbox, planned: &Planned, logic: &OnceLock<Weak<Logic>>, params: &Params, shown: &Shown) {
     match e {
         LogicEvent::State(s) => shared.state(s),
         LogicEvent::Message { text, severity, popup } => {
@@ -64,7 +65,7 @@ fn take(e: LogicEvent, shared: &Shared, inbox: &Inbox, planned: &Planned, logic:
                     4 => toast::Severity::Warn,
                     _ => toast::Severity::Info,
                 };
-                toast::say(ctx, kind, text.clone());
+                toast::say(&shown.ctx(), kind, text.clone());
             }
             inbox.say(severity, text);
         }
@@ -83,30 +84,34 @@ fn take(e: LogicEvent, shared: &Shared, inbox: &Inbox, planned: &Planned, logic:
         LogicEvent::MissionWritten { sysid, mission, plan } => shared.mission(sysid, mission, false, plan),
         LogicEvent::ParamWritten { sysid, name, value } => params.note_written(sysid, &name, value),
     }
-    ctx.request_repaint();
+    shown.request_repaint();
 }
 
 impl LogicFunctions {
-    pub fn start(c: &Commands, params: &Params, planned: Planned, ctx: &egui::Context) -> Self {
+    pub fn start(c: &Commands, params: &Params, planned: Planned, shown: &Shown) -> Self {
         let shared: Arc<Shared> = Arc::default();
         let own: Arc<OnceLock<Weak<Logic>>> = Arc::default();
         let options = LogicOptions {
             store: store_path(),
             mission_busy: c.transfer.flag(),
         };
-        let (s, inbox, handle, params, wake) = (shared.clone(), c.inbox.clone(), own.clone(), params.clone(), ctx.clone());
+        let (s, inbox, handle, params, wake) = (shared.clone(), c.inbox.clone(), own.clone(), params.clone(), shown.clone());
         let logic = Arc::new(Logic::start(c.hub.clone(), options, move |e| {
             take(e, &s, &inbox, &planned, &handle, &params, &wake);
         }));
         let _ = own.set(Arc::downgrade(&logic));
         logic.set_hold_in_playback(PAUSE_IN_PLAYBACK.get());
         Self {
-            link: Link::start(logic.clone(), shared, c.inbox.clone(), ctx),
+            link: Link::start(logic.clone(), shared, c.inbox.clone(), shown),
             logic,
             functions: functions::Functions::default(),
             controls: controls::Controls::default(),
             modes: None,
         }
+    }
+
+    pub(crate) fn open_in(&self, ctx: &egui::Context) {
+        self.link.open_in(ctx);
     }
 
     /// For plugins, which ask through the same questions.

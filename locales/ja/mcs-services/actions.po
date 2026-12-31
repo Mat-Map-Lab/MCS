@@ -154,10 +154,6 @@ msgstr "{name}を削除します。対象の機体の種類は{mainName}に戻�
 msgid "Deleted button"
 msgstr "削除されたボタン"
 
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "ディスアーム"
-
 msgid "Do Action"
 msgstr "アクション実行"
 

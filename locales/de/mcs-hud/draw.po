@@ -15,14 +15,8 @@ msgctxt "GPS fix type"
 msgid "3D Fix"
 msgstr "3D-Fix"
 
-msgid "ARMED"
-msgstr "SCHARF"
-
 msgid "Connect using the controls at the top right"
 msgstr "Verbinden Sie mit den Bedienelementen oben rechts"
-
-msgid "DISARMED"
-msgstr "ENTSCHÄRFT"
 
 msgctxt "compass point"
 msgid "E"

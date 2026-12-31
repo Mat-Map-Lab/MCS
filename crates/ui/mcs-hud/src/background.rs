@@ -17,6 +17,15 @@ pub fn is_synthetic(copy: &str) -> bool {
     BACKGROUND.get_at(copy) == SYNTHETIC
 }
 
+/// Every HUD that had it is over its own horizon again (the recovery page).
+pub fn no_synthetic() {
+    let on = |(k, v): (String, serde_json::Value)| {
+        let mine = k.split_once('@').map_or(k.as_str(), |n| n.0) == BACKGROUND.name;
+        (mine && v.as_str() == Some(SYNTHETIC)).then_some((k, None))
+    };
+    platform::settings::put_all(platform::settings::all().into_iter().filter_map(on));
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub use picture::over_video;
 

@@ -62,6 +62,30 @@ pub fn quick(ui: &mut egui::Ui, v: Option<&VehicleState>, copy: &str) {
     q.save(copy, &was);
 }
 
+/// The default Quick, whatever the user made of theirs, and nothing to set (the recovery page).
+pub fn usual(ui: &mut egui::Ui, v: Option<&VehicleState>) {
+    let mut q = Quick {
+        fields: FIELDS.iter().map(|id| field(id)).collect(),
+        columns: 2,
+        rows: 3,
+        scale: 100,
+        editing: false,
+    };
+    q.grid(ui, v, theme::of(ui.ctx()));
+}
+
+/// One readout in the user's units, with its unit: "104.2 m"; "--" while it isn't known.
+pub fn text(id: &str, v: Option<&VehicleState>, u: &Units) -> String {
+    let d = def(id);
+    let value = shown(d, v, u);
+    match unit(d, u) {
+        _ if value == UNKNOWN => value,
+        "" => value,
+        unit @ ("°" | "%") => format!("{value}{unit}"),
+        unit => format!("{value} {unit}"),
+    }
+}
+
 fn field(id: &str) -> Field {
     Field { id: id.into(), color: None }
 }
@@ -192,6 +216,12 @@ impl Quick {
                 self.reset_readouts();
             }
         });
+        let boxes = self.grid(ui, v, t);
+        self.menu(ui, &panel, &boxes);
+    }
+
+    /// The boxes, and where each is.
+    fn grid(&mut self, ui: &mut egui::Ui, v: Option<&VehicleState>, t: Theme) -> Vec<egui::Rect> {
         let u = units::of(ui.ctx());
         let label = |d: &ReadoutDef| match unit(d, &u) {
             "" => d.label.chars().count(),
@@ -223,7 +253,7 @@ impl Quick {
                 }
             }
         });
-        self.menu(ui, &panel, &boxes);
+        boxes
     }
 
     fn color(&self, i: usize) -> u32 {

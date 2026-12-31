@@ -39,9 +39,6 @@ msgstr "日志播放"
 msgid "NO DATA"
 msgstr "无数据"
 
-msgid "No vehicle"
-msgstr "无载具"
-
 msgid "Questions about downloads"
 msgstr "关于下载的询问"
 

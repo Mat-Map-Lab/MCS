@@ -314,7 +314,7 @@ impl Params {
                     Err(e) => failed.push(format!("{name}: {e}")),
                 }
                 me.state().view.writing = Some((i + 1, total));
-                me.0.ctx.request_repaint();
+                me.0.shown.request_repaint();
             }
             me.state().view.writing = None;
             let mut lines = Vec::new();

@@ -107,7 +107,7 @@ fn plan(old: &Settings, here: &Here, layouts: bool) -> Result<Plan, String> {
     Ok(plan)
 }
 
-impl App {
+impl App<'_> {
     /// Once, when they are read.
     pub(crate) fn bring_over(&mut self, ctx: &Context) {
         let Some(p) = &self.old_app else { return };

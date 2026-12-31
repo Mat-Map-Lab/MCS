@@ -17,6 +17,7 @@ pub mod fit;
 pub mod i18n;
 pub mod icons;
 pub mod job;
+pub mod shown;
 pub mod theme;
 pub mod toast;
 pub mod tries;

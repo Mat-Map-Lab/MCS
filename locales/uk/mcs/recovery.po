@@ -1,0 +1,92 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ARMED"
+msgstr "ЗААРМЛЕНО"
+
+msgid "Click again: resets the layouts"
+msgstr "Натисніть ще раз: скине компонування"
+
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "Підтвердити RTL апарат {sysid}?"
+
+msgid "DISARMED"
+msgstr "ДИЗАРМЛЕНО"
+
+msgid "Details are in the log: {file}"
+msgstr "Подробиці в журналі: {file}"
+
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Дизармінг"
+
+msgid "Disarm vehicle {sysid}"
+msgstr "Дизармінг апарата {sysid}"
+
+msgid "Disarm vehicle {sysid}? You can't arm again from this page."
+msgstr "Виконати дизармінг апарата {sysid}? З цієї сторінки не можна знову виконати армінг."
+
+msgid "Disarm? You can't arm again from this page."
+msgstr "Виконати дизармінг? З цієї сторінки не можна знову виконати армінг."
+
+msgid "Failed {n} time in a row."
+msgid_plural "Failed {n} times in a row."
+msgstr[0] "Збій {n} раз поспіль."
+msgstr[1] "Збій {n} рази поспіль."
+msgstr[2] "Збій {n} разів поспіль."
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Last reason: {why}."
+msgstr "Остання причина: {why}."
+
+msgid "Link lost, reconnecting…"
+msgstr "Зв’язок втрачено, повторне з’єднання…"
+
+msgid "MCS recovery page"
+msgstr "Сторінка відновлення MCS"
+
+msgid "Messages"
+msgstr "Повідомлення"
+
+msgid "No data from the vehicle for {seconds} s. These are the last values received."
+msgstr "Немає даних від апарата {seconds} с. Це останні отримані значення."
+
+msgid "No position yet."
+msgstr "Позиції ще немає."
+
+msgid "No vehicle"
+msgstr "Немає апарата"
+
+msgid "Not connected"
+msgstr "Не під’єднано"
+
+msgid "Open MCS again"
+msgstr "Знову відкрити MCS"
+
+msgid "Open with default layouts"
+msgstr "Відкрити з типовим компонуванням"
+
+msgid "Playing a log: not a live vehicle"
+msgstr "Відтворюється журнал: це не живий апарат"
+
+msgid "Position"
+msgstr "Позиція"
+
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
+msgstr "Повертає панелі вбудованих екранів на типові місця, а всі карти у 2D, і вимикає Synthetic Vision. Створені вами екрани та всі інші налаштування зберігаються."
+
+msgid "Quick"
+msgstr "Показники"
+
+msgid "RTL vehicle {sysid}"
+msgstr "RTL апарат {sysid}"
+
+msgid "The MCS window kept failing, so this simple page opened instead. The vehicle link, logic functions and the joystick go on in the background. If you just clicked something, check whether it was done: it is not done again."
+msgstr "Вікно MCS раз у раз давало збій, тому відкрилася ця проста сторінка. Зв’язок з апаратом, логічні функції та джойстик і далі працюють у фоновому режимі. Якщо ви щойно щось натиснули, перевірте, чи це виконано: повторно це не виконується."
+
+msgid "You can't arm again from this page."
+msgstr "З цієї сторінки не можна знову виконати армінг."

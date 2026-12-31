@@ -9,6 +9,7 @@ use egui::{self, Color32, FontId, RichText, Sense};
 use mcs_vehicle::hub::{HubEvent, StatusText};
 
 use mcs_ui::i18n::Msg;
+use mcs_ui::shown::Shown;
 use mcs_ui::theme::{self, Theme};
 use mcs_ui::{msg, tr};
 
@@ -31,7 +32,7 @@ pub struct Message {
 #[derive(Default)]
 struct Shared {
     new: Mutex<Vec<Message>>,
-    ctx: OnceLock<egui::Context>,
+    shown: OnceLock<Shown>,
     /// Told what a vehicle says, when it says it.
     heard: OnceLock<fn(&StatusText)>,
 }
@@ -58,8 +59,8 @@ impl Inbox {
         }
         new.push(message);
         drop(new);
-        if let Some(ctx) = self.0.ctx.get() {
-            ctx.request_repaint();
+        if let Some(shown) = self.0.shown.get() {
+            shown.request_repaint();
         }
     }
 
@@ -159,8 +160,8 @@ struct Row {
 }
 
 impl Messages {
-    pub fn new(inbox: Inbox, ctx: &egui::Context) -> Self {
-        let _ = inbox.0.ctx.set(ctx.clone());
+    pub fn new(inbox: Inbox, shown: impl Into<Shown>) -> Self {
+        let _ = inbox.0.shown.set(shown.into());
         Self {
             inbox,
             list: VecDeque::new(),

@@ -15,14 +15,8 @@ msgctxt "GPS fix type"
 msgid "3D Fix"
 msgstr "קיבוע 3D"
 
-msgid "ARMED"
-msgstr "חמוש"
-
 msgid "Connect using the controls at the top right"
 msgstr "התחבר באמצעות הפקדים בפינה העליונה"
-
-msgid "DISARMED"
-msgstr "לא חמוש"
 
 msgctxt "compass point"
 msgid "E"

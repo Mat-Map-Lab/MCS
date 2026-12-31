@@ -157,9 +157,6 @@ msgstr "サーベイインの報告はまだありません。"
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "まだありません。サーベイインを行ってから「位置を保存」を押してください。保存した位置は、基準局のアンテナが正確にその場所にあるときだけ使ってください。"
 
-msgid "Not connected"
-msgstr "未接続"
-
 msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
 msgstr "機体に送信していません(「補正データを機体に送信」がオフです)"
 

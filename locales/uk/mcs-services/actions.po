@@ -154,10 +154,6 @@ msgstr "Видалити «{name}»; його типи апаратів пове
 msgid "Deleted button"
 msgstr "Видалена кнопка"
 
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "Дизармінг"
-
 msgid "Do Action"
 msgstr "Виконати дію"
 

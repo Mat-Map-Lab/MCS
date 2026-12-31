@@ -15,14 +15,8 @@ msgctxt "GPS fix type"
 msgid "3D Fix"
 msgstr "3D-фіксація"
 
-msgid "ARMED"
-msgstr "ЗААРМЛЕНО"
-
 msgid "Connect using the controls at the top right"
 msgstr "Під’єднайтеся за допомогою елементів угорі праворуч"
-
-msgid "DISARMED"
-msgstr "ДИЗАРМЛЕНО"
 
 msgctxt "compass point"
 msgid "E"

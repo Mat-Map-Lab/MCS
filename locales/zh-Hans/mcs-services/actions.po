@@ -154,10 +154,6 @@ msgstr "删除 {name}；其载具类型回到 {mainName}"
 msgid "Deleted button"
 msgstr "已删除的按钮"
 
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "上锁"
-
 msgid "Do Action"
 msgstr "执行动作"
 

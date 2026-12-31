@@ -6,6 +6,7 @@
 pub mod config;
 pub mod runner;
 
+use mcs_ui::shown::Shown;
 use mcs_ui::tr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -55,10 +56,10 @@ enum Click {
 }
 
 impl GcsRelay {
-    pub fn start(c: &Commands, relay: Arc<Relay>, ctx: &egui::Context) -> Self {
-        let ctx = ctx.clone();
+    pub fn start(c: &Commands, relay: Arc<Relay>, shown: &Shown) -> Self {
+        let shown = shown.clone();
         Self {
-            runner: Runner::start(c.hub.clone(), relay.clone(), Saved, move || ctx.request_repaint()),
+            runner: Runner::start(c.hub.clone(), relay.clone(), Saved, move || shown.request_repaint()),
             has_page: relay.has_page(),
             relay,
             status: None,

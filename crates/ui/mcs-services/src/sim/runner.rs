@@ -1,6 +1,7 @@
 //! Starting, connecting to, watching and stopping ArduPilot's simulator (src-tauri/src/sim.rs,
 //! src/sim/sitlStore.ts), all off the UI thread.
 
+use mcs_ui::shown::Shown;
 use mcs_ui::tr;
 use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -81,7 +82,7 @@ pub(super) struct Shared {
     turn: AtomicU64,
     /// Held while the simulator is being started or stopped.
     busy: Mutex<()>,
-    ctx: egui::Context,
+    shown: Shown,
 }
 
 #[derive(Clone)]
@@ -121,14 +122,21 @@ fn commits(text: &str) -> Vec<String> {
 
 impl Runner {
     /// `MCS_SITL_DIR`, `MCS_SITL_BUNDLE` and `MCS_SITL_PORT` name other places (tests).
-    pub fn new(hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, ctx: egui::Context) -> Self {
+    pub fn new(hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, shown: Shown) -> Self {
         let root = std::env::var_os("MCS_SITL_DIR").map_or_else(Sitl::default_root, PathBuf::from);
         let sitl = Sitl::new(root);
         let port = std::env::var("MCS_SITL_PORT").ok().and_then(|p| p.parse().ok());
-        Self::with(if let Some(b) = bundle() { sitl.with_bundled(b) } else { sitl }, port, hub, inbox, heights, ctx)
+        Self::with(
+            if let Some(b) = bundle() { sitl.with_bundled(b) } else { sitl },
+            port,
+            hub,
+            inbox,
+            heights,
+            shown,
+        )
     }
 
-    fn with(sitl: Sitl, port: Option<u16>, hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, ctx: egui::Context) -> Self {
+    fn with(sitl: Sitl, port: Option<u16>, hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, shown: Shown) -> Self {
         Self(Arc::new(Shared {
             sitl,
             forced_port: port,
@@ -143,7 +151,7 @@ impl Runner {
             }),
             turn: AtomicU64::new(0),
             busy: Mutex::default(),
-            ctx,
+            shown,
         }))
     }
 
@@ -217,10 +225,10 @@ impl Runner {
     }
 
     fn away(&self, work: impl FnOnce() + Send + 'static) {
-        let ctx = self.0.ctx.clone();
+        let shown = self.0.shown.clone();
         let spawned = mcs_platform::spawn("simulator", move || {
             work();
-            ctx.request_repaint();
+            shown.request_repaint();
         });
         if let Err(e) = spawned {
             let mut s = self.state();
@@ -244,7 +252,7 @@ impl Shared {
             self.inbox.say(4, format!("SITL: {message}"));
         }
         lock(&self.state).take(e);
-        self.ctx.request_repaint();
+        self.shown.request_repaint();
     }
 }
 
@@ -291,7 +299,7 @@ mod tests {
             hub,
             inbox,
             Arc::new(|_, _| Terrain::Height(900.0)),
-            egui::Context::default(),
+            Shown::default(),
         );
         let o = SimOptions {
             custom_binary: base.join("nope.exe").display().to_string(),

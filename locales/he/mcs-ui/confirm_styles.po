@@ -38,9 +38,6 @@ msgstr "לחץ שוב כדי למחוק"
 msgid "Click again: deletes your screens"
 msgstr "לחץ שוב: מוחק את המסכים שלך"
 
-msgid "Click again: resets the layouts"
-msgstr "לחץ שוב: מאפס את הפריסות"
-
 msgid "Close MCS"
 msgstr "סגור את MCS"
 
@@ -156,6 +153,9 @@ msgstr "הפעלת הסרוו (סרוו מאובטחים)"
 msgid "Makes mission item 1 the current one"
 msgstr "הופך את פריט המשימה 1 לנוכחי"
 
+msgid "Open with default layouts (recovery page)"
+msgstr "פתח עם פריסות ברירת המחדל (דף השחזור)"
+
 msgid "Overwrite a HUD preset"
 msgstr "דריסת תבנית HUD"
 
@@ -185,12 +185,6 @@ msgstr "לחצן מצב RTL"
 
 msgid "Reboot autopilot (VEHICLE pages)"
 msgstr "אתחול הטייס האוטומטי (דפי מסך כלי)"
-
-msgid "Reload with default layouts"
-msgstr "טען מחדש עם פריסות ברירת המחדל"
-
-msgid "Reload with default layouts (recovery page)"
-msgstr "טען מחדש עם פריסות ברירת המחדל (דף השחזור)"
 
 msgid "Removes it from the vehicle's storage: there is no undo"
 msgstr "מסיר אותו מהאחסון של הכלי: אין אפשרות לבטל"

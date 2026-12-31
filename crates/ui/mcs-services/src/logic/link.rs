@@ -2,6 +2,7 @@
 //! became of the last presses. Any panel gets it with [`of`]. Changes and presses go to the engine
 //! in order, on a thread: they save a file, and wait for the vehicle.
 
+use mcs_ui::shown::Shown;
 use mcs_ui::tr;
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -122,9 +123,9 @@ pub fn hud_texts(ctx: &egui::Context) -> Vec<(String, Color32, bool)> {
 }
 
 impl Link {
-    pub(super) fn start(logic: Arc<Logic>, shared: Arc<Shared>, inbox: Inbox, ctx: &egui::Context) -> Self {
+    pub(super) fn start(logic: Arc<Logic>, shared: Arc<Shared>, inbox: Inbox, shown: &Shown) -> Self {
         let (tx, rx) = channel();
-        let (to, wake) = (shared.clone(), ctx.clone());
+        let (to, wake) = (shared.clone(), shown.clone());
         let spawned = mcs_platform::spawn("logic edits", move || {
             let now = logic.snapshot();
             {
@@ -139,12 +140,15 @@ impl Link {
         if let Err(e) = spawned {
             log::error!("logic functions can't be edited: {e}");
         }
-        let link = Self {
+        Self {
             shared,
             edits: Arc::new(Mutex::new(tx)),
-        };
-        ctx.data_mut(|d| d.insert_temp(id(), link.clone()));
-        link
+        }
+    }
+
+    /// For [`of`] in this window.
+    pub(super) fn open_in(&self, ctx: &egui::Context) {
+        ctx.data_mut(|d| d.insert_temp(id(), self.clone()));
     }
 
     fn send(&self, e: Edit) {
@@ -245,7 +249,7 @@ impl Link {
 }
 
 /// Typing in a name sends a change for every letter: of those waiting, only the last is saved.
-fn work(rx: &Receiver<Edit>, logic: &Arc<Logic>, shared: &Arc<Shared>, inbox: &Inbox, ctx: &egui::Context) {
+fn work(rx: &Receiver<Edit>, logic: &Arc<Logic>, shared: &Arc<Shared>, inbox: &Inbox, shown: &Shown) {
     while let Ok(first) = rx.recv() {
         let (mut rules, mut controls) = (None, None);
         let save = |rules: &mut Option<Arc<Vec<_>>>, controls: &mut Option<Arc<Vec<_>>>| {
@@ -263,7 +267,7 @@ fn work(rx: &Receiver<Edit>, logic: &Arc<Logic>, shared: &Arc<Shared>, inbox: &I
                 Edit::Controls(c) => controls = Some(c),
                 Edit::Use(c) => {
                     save(&mut rules, &mut controls);
-                    operate(c, logic.clone(), shared.clone(), ctx.clone());
+                    operate(c, logic.clone(), shared.clone(), shown.clone());
                 }
                 Edit::Done(tx) => {
                     save(&mut rules, &mut controls);
@@ -276,7 +280,7 @@ fn work(rx: &Receiver<Edit>, logic: &Arc<Logic>, shared: &Arc<Shared>, inbox: &I
 }
 
 /// On a thread of its own: it waits for the vehicle's answers.
-fn operate(c: LogicControl, logic: Arc<Logic>, shared: Arc<Shared>, ctx: egui::Context) {
+fn operate(c: LogicControl, logic: Arc<Logic>, shared: Arc<Shared>, shown: Shown) {
     let failed = shared.clone();
     let control = c.id.clone();
     let spawned = mcs_platform::spawn("logic button", move || {
@@ -291,7 +295,7 @@ fn operate(c: LogicControl, logic: Arc<Logic>, shared: Arc<Shared>, ctx: egui::C
             d.results.insert(c.id, Outcome::new(&answers));
         }
         drop(d);
-        ctx.request_repaint();
+        shown.request_repaint();
     });
     if let Err(e) = spawned {
         log::error!("a button's thread could not start: {e}");
