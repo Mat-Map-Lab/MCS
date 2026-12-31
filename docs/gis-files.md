@@ -30,7 +30,7 @@ it from there. Showing GIS layers for their own sake and keeping records of a fl
 - **A survey along a line of more than 300 points** (a recorded track) starts with fewer: first those within
   2 m of the line go, then more until 300 are left. Each pass has a waypoint for every point, so the 2,000
   waypoints a survey can have would soon be used up. An overlay keeps all of them.
-- **Shapes can be drawn and changed too** (`crates/mcs-planner/src/plan/drawn.rs`), into any overlay. That is in
+- **Shapes can be drawn and changed too** (`crates/mcs-planner/src/plan/drawn.rs`), in any overlay that isn't hidden or locked. That is in
   scope because a survey or a fence can be made from one. Colors for each shape, labels and measuring aren't.
 - **An overlay holds only what KML and GeoJSON can**: polygons, lines and points, so the two stay interchangeable.
   **File > Export** to `.kml` and `.geojson` writes them, with the mission, fence and rally points, from one list

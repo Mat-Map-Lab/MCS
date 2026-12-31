@@ -35,8 +35,8 @@ Name the file you have, then the file you want. The endings say which formats th
 | `.plan` (QGroundControl)                           | Yes             | Yes. Add `--vehicle copter`, `rover` or `sub` if it isn't for a plane, and `--px4` for PX4 |
 | `.waypoints`, `.fence`, `.rally` (Mission Planner) | Yes             | Yes, one list in each file. Add `--split` to write all three                               |
 | `.kml` (Google Earth)                              | Yes, `.kmz` too | Yes                                                                                        |
-| `.geojson` (GIS programs)                          | Yes, in WGS 84  | Yes                                                                                        |
-| `.shp`, `.zip` (GIS programs)                      | Yes, in WGS 84  | No                                                                                         |
+| `.geojson` (GIS programs)                          | Yes             | Yes                                                                                        |
+| `.shp`, `.zip` (GIS programs)                      | Yes             | No                                                                                         |
 | `.gpx` (GPS receivers)                             | Yes             | No                                                                                         |
 | `.bin`, `.log`, `.tlog` (flight logs)              | Yes             | No                                                                                         |
 
@@ -49,7 +49,8 @@ So you can also get the mission out of a flight log:
 - From an onboard log, you get the mission as the vehicle stored it. A telemetry log only has one if a mission was read
   or written while it was recorded.
 - A KML, GPX, GeoJSON or shapefile comes in as an [overlay](/guide/overlays), not as a mission. Add `--kml-as inclusion` or
-  `--kml-as exclusion` to make its areas a fence.
+  `--kml-as exclusion` to make its areas a fence. GeoJSON and shapefiles must be in WGS 84, and a `.shp` needs its `.prj`
+  beside it: see [Areas from a GIS program](/guide/surveys#areas-from-a-gis-program).
 - `mcs-convert` warns you when the new format can't hold something. With `--strict`, it stops instead and writes nothing.
 - It doesn't replace a file that is there, unless you add `--force`.
 - `.\mcs-convert info <file>` says what is in a file.

@@ -75,5 +75,9 @@ take one waypoint off the approach.
 A yellow **Angle** is a climb or descent steeper than the plane's own limits. It needs the vehicle's
 parameters to have been read.
 
+The padlock on a runway's row in **Elements** [locks it on the maps](/guide/missions#elements): its ends can't be
+dragged, and **Reverse landing direction** and **Delete** in the map's right-click menu are off. You can still change it
+in **Elements**.
+
 Hiding a runway with the eye on its row takes it off the maps, and its waypoints stay held on it. Deleting it
 leaves them where they are, unlocked. Undo brings it back.

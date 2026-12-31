@@ -36,7 +36,8 @@ the first line and home from the last. See [Missions](/guide/missions).
 
 ## Areas from a GIS program
 
-This also works for the tracks, routes and points of a GPS receiver or phone, in a `.gpx` file.
+This also works for the tracks and routes of a GPS receiver or phone, in a `.gpx` file. Points can only become an
+[overlay](/guide/overlays).
 
 1. In your GIS program, save the areas as **GeoJSON** or as a **shapefile**, in WGS 84
    (EPSG:4326) or WGS 84 / UTM.
@@ -52,10 +53,9 @@ Each polygon and each line becomes a survey, up to 50 at a time. Set each one up
 - MCS refuses other coordinate systems, such as NAD 83 or State Plane, and tells you which one it found.
 - A track that was interrupted becomes a line for each part. A survey along a long track follows it with at most 300
   points, so compare its path with the track.
-
-**Simplify…** in a survey's settings leaves out corners of its area or line that it can do without. You choose how far the
-lines may move, and the maps show the result.
 - A survey flies over holes in its area.
+
+If an area or line has more corners than it needs, use [**Simplify…**](#a-survey-in-the-mission) in the survey's settings.
 
 ## Patterns
 
@@ -85,7 +85,7 @@ What you drew decides which patterns you can pick:
 
 ## Settings
 
-![The settings of a survey: pattern, loiter turns, spacing, skip lines, angle, overshoot, edge margin, start, altitude and camera distance, with the results below](./images/surveys/settings.webp)
+![The settings of a survey: its area with Add corners and Simplify…, pattern, loiter turns, spacing, skip lines, angle, overshoot, edge margin, start, altitude and camera distance, with the results below](./images/surveys/settings.webp)
 
 You see only the settings that the pattern uses.
 
@@ -272,7 +272,12 @@ In the **Command** table, a survey is one row, however many waypoints it has.
 
 - A new survey goes in after the selected row, or at the end. Move it with **↑** and **↓**.
 - Click the row to see its settings in **Elements**. The path is worked out anew whenever you change something.
-- Drag a corner on the map to change the area. **Add corners** adds more.
+- Drag a corner on the map to change the area. **Add corners** adds more (**Add points** for a line).
+- **Simplify…** leaves out corners of the area or line that it can do without. The slider sets how far its lines may
+  move, and the maps show the result. **Done** keeps it, **Cancel** puts everything back.
+- The padlock on its row in **Elements** [locks it on the maps](/guide/missions#elements): its corners can't be dragged,
+  and **Decompose** and **Delete** in the map's right-click menu are off. **Box** and **Lasso** leave its waypoints out.
+  You can still change it in **Elements**.
 - **Decompose** turns it into plain waypoints that you can edit one by one. It's no longer a survey after
   that; undo brings it back.
 - **✕** deletes the survey.

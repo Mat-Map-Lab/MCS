@@ -15,8 +15,8 @@ description: "Use when changing how maps are drawn: wgpu pipelines and .wgsl sha
 - **The 2D map never pays for 3D:** its pipelines and depth buffer are made when a 3D view opens and
   dropped when it closes.
 - **Moving a map changes a uniform, not a buffer.** Points are uploaded when they change and widened
-  into lines by the shader; markers are one instanced call.
-- **Precision:** world coordinates are web mercator 0-1 in `f64` (`camera.rs`); only offsets from the
+  into lines by the shader; markers are one instanced call for each copy of the world in view.
+- **Precision:** world coordinates are web mercator 0-1 (beyond it past 85°) in `f64` (`camera.rs`); only offsets from the
   view's center go to the GPU as `f32`.
 - **WebGL2 is the floor**, for the browser build: no compute, no storage buffers or textures;
   uniform offsets are multiples of 256; limits come from `gpu::device_limits`. A line set drawn with

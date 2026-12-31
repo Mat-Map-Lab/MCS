@@ -38,8 +38,11 @@ less room; double-click it to go back.
 A locked element can't be moved, changed or deleted on the maps, so a stray click or drag does nothing to it. You
 can still click it to select it, and change or delete it in **Elements**. The lock is saved in the `.mission` file.
 
+The Delete key still works: with a locked survey's waypoints selected, it deletes the whole survey. Box and lasso
+select leave those waypoints out.
+
 **Home** is always there, as the first ground station. Its padlock keeps the home position where it is on the maps;
-you can still type it in the **Mission** panel.
+you can still type it in the **Mission** panel, or press **Use vehicle home** there.
 
 Each kind has its own page: [Surveys](/guide/surveys), [Runways](/guide/runways),
 [Ground stations](/guide/ground-stations) and [Overlays](/guide/overlays).
@@ -142,7 +145,7 @@ when you insert, delete or reorder rows.
 
 Right-click the map for everything you can add there. Right-click a leg to lock it.
 
-![The map's right-click menu over a leg, with entries for waypoints, geofences, rally points, surveys and leg locks](./images/missions/leg-menu.webp)
+![The map's right-click menu over a leg, with entries for waypoints, geofences, rally points, surveys, runways, overlays and leg locks](./images/missions/leg-menu.webp)
 
 ### Select several items
 
@@ -263,6 +266,27 @@ The commands on offer depend on the vehicle type. A connected ArduPilot vehicle 
 connected, or with PX4, pick **Plane / QuadPlane**, **Copter**, **Rover** or **Sub** in the list at the top of the
 **Mission** panel before you start. The line under the table shows the type after **Planned for**.
 
+The type also decides [the line a long leg follows](#the-line-a-long-leg-follows).
+
+### The line a long leg follows
+
+On a map of the round Earth, the shortest way between two waypoints is a great circle. ArduPilot vehicles don't fly
+exactly along it, and Plane's line isn't quite Copter's. MCS uses the line of the vehicle type the mission is planned
+for: on the maps, for **Dist** and **Bearing**, in the **Mission Graph** and when it checks the terrain.
+
+On short legs you see no difference. On a leg of 100 km due east at 45° north, the line is about 200 m from the great
+circle; on one of 1,000 km, about 20 km. To see how far apart the lines are, turn on
+[**Leg comparison**](/guide/maps#compare-the-lines-of-long-legs) in **Layers**.
+
+- **Copter, Rover and Sub** measure from where the vehicle first knew its position. MCS takes the mission's home for it, so
+  [set home](#set-home) where you will start. Without a home, MCS uses the great circle.
+- **PX4**: while a PX4 vehicle is connected, MCS uses the great circle.
+- Connecting a vehicle of another type can change the line, the distances and the terrain check. It moves no waypoint.
+
+The lines come from ArduPilot's source, for example
+[Plane's](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_L1_Control/AP_L1_Control.cpp). They don't
+include wind or the turns at waypoints.
+
 ## Fly into a loiter along its circle
 
 A plane flies straight at a loiter's center and starts circling where it meets the circle, so it arrives
@@ -330,6 +354,11 @@ map, and on the graph. Click a mark on the map to select the waypoint.
 
 The caution distance is 30 m until you change **Terrain caution distance** in **SETTINGS** >
 **General**.
+
+The way home after a RETURN_TO_LAUNCH is checked too. For a plane that returns to home, MCS uses the vehicle's own
+return altitude, [`RTL_ALTITUDE`](https://ardupilot.org/plane/docs/rtl-mode.html) (`ALT_HOLD_RTL` before ArduPlane
+4.5). Until it has read that from the vehicle, it assumes 100 m above home, ArduPilot's default. If yours is
+different, connect the vehicle before you rely on this part of the check.
 
 ::: warning
 The ground heights are stored elevation data, from the source chosen under **Terrain heights** in
@@ -553,8 +582,8 @@ each part, choose to add it, to replace yours with it, or to leave it out. An im
 To convert files without opening MCS, see
 [Convert missions with mcs-convert](/guide/command-line#convert-missions-with-mcs-convert).
 
-An export holds only what the other format can. Surveys become plain waypoints, and locks and overlays are
-left out. Keep a `.mission` file as your original.
+An export holds only what the other format can. Surveys become plain waypoints, and locks are left out. Overlays are
+only in the `.kml` and `.geojson` files. Keep a `.mission` file as your original.
 
 MCS also keeps the mission between restarts, saved or not. That copy is MCS's own: your file changes only when you
 save.
