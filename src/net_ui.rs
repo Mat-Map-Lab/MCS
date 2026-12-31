@@ -3,6 +3,7 @@
 //! download. `mcs-net` owns all of it, with the administrator's policy over the user's choice;
 //! vehicle links never depend on it.
 
+use mcs_ui::shown::Shown;
 use mcs_ui::tr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -43,12 +44,12 @@ pub fn follow(f: impl Fn(bool) + Send + Sync + 'static) {
 }
 
 /// The status changes on its own too (no connection, metered): looked at every second.
-pub fn start(ctx: &Context) {
-    let wake = ctx.clone();
+pub fn start(shown: &Shown) {
+    let wake = shown.clone();
     mcs_net::set_ask_hook(move |_| wake.request_repaint());
-    let ctx = ctx.clone();
+    let shown = shown.clone();
     let look = move || {
-        refresh(&ctx);
+        refresh(&shown.ctx());
         Next::At(Instant::now() + Duration::from_secs(1))
     };
     Worker::start("net-status", look).detach();

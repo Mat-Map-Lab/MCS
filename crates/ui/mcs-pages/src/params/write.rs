@@ -122,7 +122,7 @@ impl Params {
             tr!("Set {name} to {value}?", name, value = number(value, false)),
             warnings.join("\n")
         );
-        self.ask_either(TITLE.tr(), text, move |me, yes| {
+        self.ask_write(TITLE.tr(), text, (target, name.clone()), move |me, yes| {
             if yes {
                 me.send(target, name, value);
             } else {
@@ -314,7 +314,7 @@ impl Params {
                     Err(e) => failed.push(format!("{name}: {e}")),
                 }
                 me.state().view.writing = Some((i + 1, total));
-                me.0.ctx.request_repaint();
+                me.0.shown.request_repaint();
             }
             me.state().view.writing = None;
             let mut lines = Vec::new();

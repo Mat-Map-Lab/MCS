@@ -138,7 +138,7 @@ fn corrections_reach_the_vehicle_only_while_sending_is_on() {
             if caster { "ntrip" } else { "tcp" }
         );
         std::fs::write(dir.join("rtk.settings.v1.json"), settings).unwrap();
-        let mut rtk = RtkInject::start(&commands, &ctx);
+        let mut rtk = RtkInject::start(&commands);
         assert!(!rtk.is_connected(), "never opened at start");
         rtk.connect(&ctx);
         // The window draws for this only: the corrections themselves don't wait for a frame.

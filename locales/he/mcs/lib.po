@@ -9,6 +9,9 @@ msgstr "חלון נפרד הפסיק לעבוד: החלוניות שלו חזר�
 msgid "Idle"
 msgstr "בהמתנה"
 
+msgid "The MCS window stopped working and was opened again. The vehicle link, logic functions and the joystick went on. If you just clicked something, check whether it was done: it is not done again."
+msgstr "החלון של MCS הפסיק לפעול ונפתח מחדש. הקישור לכלי, הפונקציות הלוגיות והג'ויסטיק המשיכו לפעול. אם לחצת הרגע על משהו, בדוק אם הוא בוצע: הוא לא יבוצע שוב."
+
 msgid "The {panel} panel"
 msgstr "חלונית {panel}"
 

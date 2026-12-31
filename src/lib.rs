@@ -32,6 +32,7 @@ pub mod dock;
 mod edit_menu;
 pub mod guard;
 pub mod keep_awake;
+mod lasting;
 pub mod log_map;
 pub mod map_edit;
 pub mod map_ui;
@@ -47,6 +48,9 @@ pub mod on_screen;
 pub mod popout;
 mod popout_bar;
 pub mod profile;
+#[cfg(not(target_arch = "wasm32"))]
+mod recovery;
+mod reopen;
 pub mod screens;
 pub mod script;
 pub mod settings_ui;
@@ -54,6 +58,7 @@ pub mod telemetry;
 pub mod tile_drop;
 pub mod tiling;
 mod top_bar;
+mod trial;
 #[cfg(target_arch = "wasm32")]
 #[path = "no_video.rs"]
 pub mod video;
@@ -72,7 +77,6 @@ use std::time::Duration;
 
 use eframe::egui;
 use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetup, wgpu};
-use mcs_relay::Relay;
 use mcs_vehicle::hub::{Hub, Snapshot};
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::modes::Firmware;
@@ -87,6 +91,7 @@ use dock::{Dock, Pane, Panel, Screen};
 use guard::Part;
 use heights::HeightSource;
 use hud::Hud;
+use lasting::Lasting;
 use map_edit::HomeGround;
 use map_edit::Shown;
 use map_ui::MapCx;
@@ -113,11 +118,12 @@ use mission_ui::{FileAct, MissionPanel, Target};
 use motion::{Attitude, Fix};
 use params::Params;
 use plan::{KINDS, Plan};
+use reopen::{End, Lent};
 use services::{Env, Services};
 use setup_screen::{Cx, SetupScreen};
 use telemetry::Telemetry;
 use tiles::TileSource;
-use transfer::Transfer;
+use trial::Trial;
 
 /// Where the map's pictures and heights come from.
 #[derive(Clone)]
@@ -126,6 +132,7 @@ pub struct Sources {
     pub heights: Arc<dyn HeightSource>,
 }
 
+#[derive(Clone)]
 pub struct Options {
     /// Where the map looks at first (else where it was left).
     pub camera: Option<Camera>,
@@ -161,6 +168,33 @@ pub struct Options {
     pub script: Option<script::Script>,
 }
 
+impl Options {
+    /// For a window opened in place of one that failed: it looks as that one did, and nothing asked
+    /// for at the start is done a second time.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn again(&self) -> Self {
+        Self {
+            camera: None,
+            map_type: None,
+            connect: None,
+            lan: self.lan,
+            screen: None,
+            page: None,
+            panels: Vec::new(),
+            bench: self.bench,
+            three_d: None,
+            log: None,
+            plan: None,
+            fake_mission: None,
+            vsync: self.vsync,
+            scale: self.scale,
+            screenshot: None,
+            texts: None,
+            script: None,
+        }
+    }
+}
+
 /// How finished frames reach the screen: at its refresh rate, or as fast as they are drawn.
 fn surface_config(vsync: bool) -> eframe::SurfaceConfig {
     eframe::SurfaceConfig {
@@ -190,48 +224,16 @@ fn gpu_setup(vsync: bool) -> WgpuConfiguration {
 #[cfg(target_arch = "wasm32")]
 pub use web::run;
 
-/// Open the window; returns when it closes. On Windows and Linux any thread may call it.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn run(options: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources) -> eframe::Result {
-    let fixed = options.bench.is_some() || options.screenshot.is_some();
-    let dock = if options.bench.is_some() {
-        Dock::map_only()
-    } else {
-        Dock::new(settings::layout_file())
-    };
-    let window = if fixed { window::Window::fixed() } else { dock.window };
-    window::prepare();
-    let native = eframe::NativeOptions {
-        viewport: window
-            .builder()
-            .with_app_id("mcs")
-            .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../packaging/icons/128x128.png")).unwrap_or_default()),
-        wgpu_options: gpu_setup(options.vsync),
-        stencil_buffer: 8, // gpu::STENCIL
-        #[cfg(windows)]
-        event_loop_builder: Some(Box::new(|b| {
-            use winit::platform::windows::EventLoopBuilderExtWindows;
-            b.with_any_thread(true);
-        })),
-        ..Default::default()
-    };
-    eframe::run_native(
-        "MCS",
-        native,
-        Box::new(move |cc| {
-            window.put(cc);
-            Ok(Box::new(App::new(cc, options, hub, inbox, sources, dock)?))
-        }),
-    )
-}
+pub use reopen::run;
 
-struct App {
+struct App<'a> {
     /// A view was given on the command line.
     view_given: bool,
     commands: Commands,
     params: Params,
     connection: Connection,
-    messages: Messages,
+    messages: &'a mut Messages,
     message_lists: Copies<messages::Shows>,
     live: plots::Panels,
     video: video::Videos,
@@ -239,14 +241,18 @@ struct App {
     vibe: health::Vibe,
     hud: Hud,
     actions: Copies<Actions>,
-    services: Services,
+    services: &'a mut Services,
     about: about::About,
     debug: debug::Debug,
     review: review::LogPanels,
     log_maps: Copies<log_map::LogMap>,
-    sim: sim::Sim,
+    sim: &'a mut sim::Sim,
     /// The vehicle the panels show, and commands go to.
     selected: Option<u8>,
+    /// The same, for the next window.
+    last_selected: &'a mut Option<u8>,
+    /// Where the plan goes for the next window.
+    next_plan: &'a mut Option<Plan>,
     /// The mission on it, for the map; as of this vehicle and revision.
     on_vehicle: Plan,
     on_vehicle_of: (Option<u8>, u64),
@@ -283,11 +289,11 @@ struct App {
     bench: Option<Bench>,
     vsync: bool,
     adapter: String,
-    screenshot: Option<PathBuf>,
-    texts: Option<PathBuf>,
-    /// Followed for `texts` and `script`.
+    trial: &'a mut Trial,
     on_screen: on_screen::OnScreen,
-    script: Option<script::Script>,
+    end: &'a End,
+    /// Everything of this window is kept.
+    put_away: bool,
     started: std::time::Instant,
     frame_rate: FrameRate,
     draw_always: bool,
@@ -300,30 +306,39 @@ fn scrolled(ui: &mut egui::Ui, draw: impl FnOnce(&mut egui::Ui)) {
     egui::ScrollArea::vertical().auto_shrink(false).show(ui, draw);
 }
 
-impl App {
-    fn new(cc: &eframe::CreationContext<'_>, o: Options, hub: Arc<Hub>, inbox: Inbox, sources: Sources, mut dock: Dock) -> Result<Self, String> {
+impl<'a> App<'a> {
+    fn new(
+        cc: &eframe::CreationContext<'_>,
+        o: Options,
+        hub: Arc<Hub>,
+        inbox: Inbox,
+        sources: Sources,
+        mut dock: Dock,
+        lent: Lent<'a>,
+    ) -> Result<Self, String> {
         let rs = cc.wgpu_render_state.as_ref().ok_or("no GPU to draw the map with")?;
         let info = rs.adapter.get_info();
-        // Before anything connects: it answers from what it heard.
-        let relay = Relay::attach(&hub);
-        map_ui::edge_wrap::OFF.store(o.script.is_some(), std::sync::atomic::Ordering::Relaxed);
+        let Lent {
+            lasting,
+            trial,
+            end,
+            failed: again,
+        } = lent;
+        map_ui::edge_wrap::OFF.store(trial.script.is_some(), std::sync::atomic::Ordering::Relaxed);
         let wake = cc.egui_ctx.clone();
-        let first = settings::file().filter(|_| o.bench.is_none()).is_some_and(|f| settings::open(&f));
-        // Before anything makes a text.
-        mcs_ui::i18n::apply_saved();
-        // Benchmarks and made-up missions keep nothing.
-        let real = o.bench.is_none() && o.fake_mission.is_none();
-        let old_app = real.then(|| old_app::look(first, &dock, &cc.egui_ctx)).flatten();
+        let first = lasting.is_none();
+        let picture = trial.screenshot.is_some();
+        // Runs by script stay on this PC.
+        let by_script = o.bench.is_some() || trial.is_on();
+        // It has all settings and the language: before anything reads one or makes a text.
+        let kept = lasting.get_or_insert_with(|| Lasting::start(&o, picture, &hub, &inbox, &sources, &cc.egui_ctx));
+        kept.open_in(&cc.egui_ctx);
+        let real = kept.keeps_plan;
+        let old_app = (first && real).then(|| old_app::look(kept.first_run, &dock, &cc.egui_ctx)).flatten();
         #[cfg(target_arch = "wasm32")]
         old_app::storage::take_plan();
         let kept_plan = Kept::start(kept::file().filter(|_| real), GENERATOR, &waker(&cc.egui_ctx));
-        // Runs by script stay on this PC.
-        let by_script = o.bench.is_some() || o.screenshot.is_some() || o.script.is_some();
         let mut connection = Connection::new(o.lan || !by_script);
-        data_dir::start();
-        map_ui::servers::start(&data_dir::stores().0);
-        settings_ui::link::start(&hub);
-        tlog::start(&hub, o.bench.is_some() || o.screenshot.is_some());
         if let Some(c) = o.connect {
             connection.connect(&hub, c, &cc.egui_ctx);
         }
@@ -335,8 +350,6 @@ impl App {
         if platform::edition() == platform::Edition::Remote {
             web::start_remote(&hub, &cc.egui_ctx);
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        web_page::start(&hub, &relay);
         let start = Start {
             camera: o.camera,
             map_type: o.map_type,
@@ -345,7 +358,7 @@ impl App {
         let mut maps = Maps::new(MapWorld::new(rs, &cc.egui_ctx, sources.tiles, sources.heights.clone()), start);
         dock.screen = o.screen.unwrap_or(dock.screen);
         // A picture has all windows in it.
-        cc.egui_ctx.set_embed_viewports(o.screenshot.is_some());
+        cc.egui_ctx.set_embed_viewports(picture);
         if let Some(s) = o.scale.filter(|s| (0.5..=4.0).contains(s)) {
             cc.egui_ctx.set_zoom_factor(s);
         }
@@ -358,9 +371,15 @@ impl App {
         cc.egui_ctx.add_plugin(mcs_ui::bidi::Plugin::default());
         theme::apply_saved(&cc.egui_ctx);
         units::apply(&cc.egui_ctx);
-        net_ui::start(&cc.egui_ctx);
-        let mut plan = Plan::as_left();
-        let (kept, problem) = kept_plan.restore(&mut plan);
+        let (plan, (plan_kept, problem)) = if let Some(plan) = kept.plan.take() {
+            let and_kept = kept_plan.go_on(&plan);
+            (plan, and_kept)
+        } else {
+            let mut plan = Plan::as_left();
+            let and_kept = kept_plan.restore(&mut plan);
+            (plan, and_kept)
+        };
+        let mut plan = plan;
         if let Some(p) = problem {
             toast::warn(&cc.egui_ctx, p);
         }
@@ -375,11 +394,6 @@ impl App {
             mission.open_given(p, &plan, !by_script, &cc.egui_ctx);
         }
         let [of_plan, of_vehicle] = [0, 1].map(|_| Analysis::new(sources.heights.clone(), &waker(&cc.egui_ctx)));
-        let commands = Commands {
-            hub: hub.clone(),
-            inbox: inbox.clone(),
-            transfer: Transfer::default(),
-        };
         let shared = vehicle::Shared::default();
         let (mut settings, mut vehicle) = (settings_ui::screen(), vehicle::screen(&shared));
         if let Some(page) = o.page {
@@ -389,17 +403,29 @@ impl App {
                 settings.open(&page);
             }
         }
-        let heights = sources.heights.clone();
-        let ground = Arc::new(move |lat, lon| heights.at_home(lat, lon));
-        let mut sim = sim::Sim::new(hub.clone(), inbox.clone(), ground, &cc.egui_ctx);
-        let mut review = review::LogPanels::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
+        let mut review = review::LogPanels::new(hub.clone(), inbox, &cc.egui_ctx);
         if let Some(log) = o.log {
             review.review.open_for_both(&log);
         }
-        sim.autostart(&sim::options::OPTIONS.get());
-        let params = Params::new(hub.clone(), inbox.clone(), &cc.egui_ctx);
-        let services = Services::start(&commands, &params, relay, &cc.egui_ctx);
+        let Lasting {
+            commands,
+            params,
+            services,
+            sim,
+            messages,
+            selected,
+            plan: next_plan,
+            ..
+        } = kept;
+        // The first frame takes it from there.
+        maps.world.selected = *selected;
         maps.world.plugins.drawings = Some(services.plugins.drawings());
+        if again {
+            let text = tr!(
+                "The MCS window stopped working and was opened again. The vehicle link, logic functions and the joystick went on. If you just clicked something, check whether it was done: it is not done again."
+            );
+            toast::show(&cc.egui_ctx, toast::Severity::Warn, text, Duration::from_secs(20));
+        }
         Ok(Self {
             services,
             dock,
@@ -413,21 +439,23 @@ impl App {
             elements: Copies::default(),
             file_later: None,
             home_ground: HomeGround::default(),
-            kept,
+            kept: plan_kept,
             graphs: BTreeMap::new(),
             graph_at: None,
             failed: Tries::default(),
             guards: guard::Guards::default(),
-            closing: closing::Closing::new(o.bench.is_some() || o.screenshot.is_some()),
+            closing: closing::Closing::new(o.bench.is_some() || picture),
+            // At once: a frame without the vehicle would show, and choose, another.
+            snapshot: (!first).then(|| hub.snapshot()),
             telemetry: Telemetry::start(hub, move || wake.request_repaint()),
             maps,
-            messages: Messages::new(inbox.clone(), &cc.egui_ctx),
+            messages,
             message_lists: Copies::default(),
-            params,
-            commands,
+            params: params.clone(),
+            commands: commands.clone(),
             connection,
             live: plots::Panels::default(),
-            video: video::Videos::new(cc.wgpu_render_state.clone(), o.script.is_some() || o.screenshot.is_some()),
+            video: video::Videos::new(cc.wgpu_render_state.clone(), trial.is_on()),
             prearm: health::Prearm::default(),
             vibe: health::Vibe::default(),
             hud: Hud::new(services::logic::hud_texts),
@@ -437,25 +465,22 @@ impl App {
             review,
             log_maps: Copies::default(),
             sim,
-            selected: None,
+            selected: *selected,
+            last_selected: selected,
+            next_plan,
             on_vehicle: Plan::default(),
             on_vehicle_of: (None, 0),
             homes: Homes::default(),
             of_plan,
             of_vehicle,
-            snapshot: None,
             bench: o.bench.map(Bench::new),
             vsync: o.vsync,
             adapter: format!("{} ({:?})", info.name, info.backend),
             view_given: o.camera.is_some() && had_plan,
-            screenshot: o.screenshot,
-            on_screen: if o.texts.is_some() || o.script.is_some() {
-                on_screen::OnScreen::follow(&cc.egui_ctx)
-            } else {
-                on_screen::OnScreen::default()
-            },
-            texts: o.texts,
-            script: o.script,
+            on_screen: trial.follow(&cc.egui_ctx),
+            trial,
+            end,
+            put_away: false,
             started: std::time::Instant::now(),
             frame_rate: FrameRate::new(std::time::Instant::now()),
             draw_always: false,
@@ -701,7 +726,7 @@ impl App {
             vehicle: selected(self.snapshot.as_ref(), self.selected),
             services: None,
             dock: None,
-            messages: &self.messages,
+            messages: self.messages,
             params: &self.params,
             p: &self.params.view(),
             pages: &self.vehicle_pages,
@@ -1039,7 +1064,7 @@ impl App {
             vehicle,
             services: None,
             dock: None,
-            messages: &self.messages,
+            messages: self.messages,
             params: &self.params,
             p: &self.params.view(),
             pages: &self.vehicle_pages,
@@ -1050,7 +1075,7 @@ impl App {
             self.vehicle.ui(ui, &mut cx);
             cx.open
         } else {
-            let mut cx = cx.lend(&mut self.services, &self.dock);
+            let mut cx = cx.lend(self.services, &self.dock);
             self.settings.ui(ui, &mut cx);
             cx.open
         };
@@ -1138,7 +1163,7 @@ pub fn parse_link(s: &str, lan: bool) -> Option<LinkConfig> {
     Some(c)
 }
 
-impl eframe::App for App {
+impl<#[cfg(not(target_arch = "wasm32"))] 'a, #[cfg(target_arch = "wasm32")] 'a: 'static> eframe::App for App<'a> {
     /// `web.rs` keeps everything through this when the page is hidden: without it that panics.
     #[cfg(target_arch = "wasm32")]
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {
@@ -1147,6 +1172,9 @@ impl eframe::App for App {
 
     /// Also while the window is minimized, when nothing of it is drawn.
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        if self.end.closes(ctx) {
+            return;
+        }
         self.part(ctx, Part::Closing, |s| {
             let mission = s.plan.is_unsaved() && !s.plan.is_empty() && !s.kept.works();
             s.closing.watch(ctx, || closing::Loses::now(&s.commands.hub, mission));
@@ -1154,14 +1182,7 @@ impl eframe::App for App {
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {
-        if self.script.is_some() || self.screenshot.is_some() {
-            // Behind other windows too: a hidden one isn't drawn, and the script would wait forever.
-            // It holds for one frame.
-            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::RequestPaintWhileHidden);
-        }
-        if let Some(s) = self.script.as_mut().filter(|_| input.viewport_id == egui::ViewportId::ROOT) {
-            s.feed(ctx, input, &self.on_screen);
-        }
+        self.trial.feed(ctx, input, &self.on_screen);
         if self.guards.may_run(Part::EditMenu, std::time::Instant::now(), ctx.cumulative_frame_nr())
             && guard::catch(Part::EditMenu, || edit_menu::feed(ctx, input)).is_none()
         {
@@ -1171,9 +1192,7 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        if let Some(s) = &mut self.script {
-            s.was_read();
-        }
+        self.trial.was_read();
         self.part(&ctx, Part::Look, |_| {
             theme::apply_saved(&ctx);
             units::apply(&ctx);
@@ -1257,13 +1276,10 @@ impl eframe::App for App {
         self.part(&ctx, Part::Report, |s| s.report(&ctx));
         self.part(&ctx, Part::EditMenu, |_| edit_menu::ui(&ctx));
         self.part(&ctx, Part::NetQuestion, |_| net_ui::ask(&ctx));
-        if self.script.is_some() {
-            ctx.request_repaint_after(Duration::from_millis(20));
-        }
         self.part(&ctx, Part::Closing, |s| s.closing.ui(&ctx, popout_bar::close_button(window)));
         self.part(&ctx, Part::WindowPlace, |s| {
             s.review.review.settle();
-            if s.bench.is_none() && s.screenshot.is_none() {
+            if s.bench.is_none() && s.trial.screenshot.is_none() {
                 s.dock.window.note(&ctx);
             }
             if ctx.input(|i| i.pointer.any_released()) {
@@ -1272,51 +1288,46 @@ impl eframe::App for App {
             }
         });
 
-        if self.screenshot.is_some() {
-            ctx.request_repaint_after(Duration::from_millis(100));
-            let ready = self
-                .script
-                .as_ref()
-                .map_or(self.started.elapsed() > Duration::from_secs(8), script::Script::is_done);
-            if ready {
-                let path = self.screenshot.take().unwrap_or_default();
-                let (texts, on_screen) = (self.texts.take(), self.on_screen.clone());
-                let close = ctx.clone();
-                ctx.request_screenshot(move |shot| {
-                    save_png(&path, &shot);
-                    if let Some(file) = &texts
-                        && let Err(e) = on_screen.save(file)
-                    {
-                        log::error!("the texts on screen were not saved in {}: {e}", file.display());
-                    }
-                    close.send_viewport_cmd(egui::ViewportCommand::Close);
-                });
-            }
+        *self.last_selected = self.selected;
+        self.trial.go_on(&ctx, self.started, &self.on_screen);
+        if !self.end.is_broken() {
+            reopen::break_on_purpose(ui, self.started, reopen::Page::Mcs);
         }
     }
 
+    /// Not when the window panicked: `drop` does the rest then.
     fn on_exit(&mut self) {
-        // Each by itself: the plan is kept and the vehicle let go whatever else broke.
+        self.keep_all();
+        if self.end.is_the_last() && reopen::STOPS_IN_WINDOW {
+            lasting::stop(self.services, self.sim);
+        }
+        settings::flush();
+    }
+}
+
+impl App<'_> {
+    /// The plan, the layouts and where the maps look: for the next start, or the next window.
+    fn keep_all(&mut self) {
+        if std::mem::replace(&mut self.put_away, true) {
+            return;
+        }
+        // Each by itself: the plan is kept whatever else broke.
         let done = [
             guard::catch(Part::PlanKept, || self.kept.stop(&self.plan)),
-            guard::catch(Part::Services, || self.services.stop()),
             guard::catch(Part::WindowPlace, || {
                 self.maps.save();
                 self.dock.save();
             }),
         ];
         if done.contains(&None) {
-            log::error!("something could not be kept or stopped on closing");
+            log::error!("something of the window could not be kept");
         }
-        services::store::flush();
-        settings::flush();
+        *self.next_plan = Some(std::mem::take(&mut self.plan));
     }
 }
 
-fn save_png(path: &std::path::Path, shot: &egui::ColorImage) {
-    let [w, h] = shot.resolution();
-    let bytes: Vec<u8> = shot.pixels().iter().flat_map(|c| c.to_array()).collect();
-    if let Err(e) = image::save_buffer(path, &bytes, w as u32, h as u32, image::ColorType::Rgba8) {
-        eprintln!("screenshot not saved in {}: {e}", path.display());
+impl Drop for App<'_> {
+    fn drop(&mut self) {
+        self.keep_all();
     }
 }

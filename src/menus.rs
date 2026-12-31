@@ -46,7 +46,7 @@ fn entry(ui: &mut Ui, on: bool, name: &str, keys: &str) -> bool {
     clicked
 }
 
-impl App {
+impl App<'_> {
     /// Whether the mission is seen: its keys and the Edit menu must not reach it from elsewhere.
     pub(crate) fn mission_shown(&self) -> bool {
         let panels = [Panel::PlanMap, Panel::Waypoints, Panel::MissionGraph, Panel::Elements, Panel::UndoHistory];

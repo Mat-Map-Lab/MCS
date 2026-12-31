@@ -31,7 +31,7 @@ fn new_screen() -> Id {
     Id::unique("new-screen")
 }
 
-impl App {
+impl App<'_> {
     pub(crate) fn top_bar(&mut self, ui: &mut Ui) {
         let t = theme::of(ui.ctx());
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());

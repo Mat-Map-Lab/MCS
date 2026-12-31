@@ -156,6 +156,12 @@ msgstr "Activar los servos (Servos seguros)"
 msgid "Makes mission item 1 the current one"
 msgstr "Convierte el elemento de misión 1 en el actual"
 
+msgid "Open with default layouts"
+msgstr "Abrir con los diseños predeterminados"
+
+msgid "Open with default layouts (recovery page)"
+msgstr "Abrir con los diseños predeterminados (página de recuperación)"
+
 msgid "Overwrite a HUD preset"
 msgstr "Sobrescribir un preajuste del HUD"
 
@@ -185,12 +191,6 @@ msgstr "Botón de modo RTL"
 
 msgid "Reboot autopilot (VEHICLE pages)"
 msgstr "Reiniciar autopiloto (páginas de VEHÍCULO)"
-
-msgid "Reload with default layouts"
-msgstr "Recargar con los diseños predeterminados"
-
-msgid "Reload with default layouts (recovery page)"
-msgstr "Recargar con los diseños predeterminados (página de recuperación)"
 
 msgid "Removes it from the vehicle's storage: there is no undo"
 msgstr "Lo elimina del almacenamiento del vehículo: no se puede deshacer"

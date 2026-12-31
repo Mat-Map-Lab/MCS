@@ -155,7 +155,7 @@ impl Params {
             }
             s.view.loading = Some((done, total));
             drop(s);
-            self.0.ctx.request_repaint();
+            self.0.shown.request_repaint();
         };
         let mut run = pin!(params::download_async(&self.0.hub, of.sysid, Some(of.compid), &progress));
         let run = std::future::poll_fn(|cx| {
@@ -219,7 +219,7 @@ impl Params {
                 }
                 singles.1.insert(name, value);
                 drop(s);
-                me.0.ctx.request_repaint();
+                me.0.shown.request_repaint();
             }
         });
     }
@@ -322,7 +322,7 @@ impl Params {
                 }
             }
             if !(left.is_zero() && busy) {
-                self.0.ctx.request_repaint_after(left);
+                self.0.shown.ctx().request_repaint_after(left);
             }
         }
         // The log went past another reading of them, or jumped, since the last read began; while one
@@ -374,7 +374,7 @@ mod tests {
 
     /// Vehicle 8 (disarmed) is shown, and its time to be read has come while another is read.
     fn due_during_a_read() -> (Params, Snapshot) {
-        let p = Params::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &Default::default());
+        let p = Params::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &egui::Context::default());
         let mut v = VehicleState::new(8, 1);
         v.connected = true;
         let snapshot = Snapshot {
@@ -481,7 +481,7 @@ mod tests {
         })
         .unwrap();
         hub.playback().unwrap().set_playing(false);
-        let p = Params::new(hub, Inbox::default(), &Default::default());
+        let p = Params::new(hub, Inbox::default(), &egui::Context::default());
         jump(&p, 2.0);
         p.refresh(Component { sysid: 1, compid: 1 }, None);
         frames(&p, |v| v.loading.is_none() && v.get("RTL_ALT") == Some(1500.0));

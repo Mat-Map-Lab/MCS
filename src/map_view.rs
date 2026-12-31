@@ -166,6 +166,21 @@ impl Pictures {
     }
 }
 
+/// Saved: a map in 3D, and how it looks.
+const ORBITS: [Key<Option<SavedOrbit>>; 2] = [Key::new("omniMap.orbit", || None), Key::new("omniMap.planOrbit", || None)];
+
+/// Every map opens in 2D from here on, whatever it was (the recovery page), and Synthetic Vision is off.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn all_in_2d() {
+    let is_3d = |name: &str| {
+        let name = name.split_once('@').map_or(name, |n| n.0);
+        ORBITS.iter().any(|k| k.name == *name)
+    };
+    let saved = crate::settings::all();
+    crate::settings::put_all(saved.into_keys().filter(|k| is_3d(k)).map(|k| (k, None)));
+    crate::hud::background::no_synthetic();
+}
+
 /// Where one map keeps what it is, as the app saves it. A Mission Map's first copy has keys apart
 /// from the Flight Map's, and so has a first copy on another screen than its own: a window popped
 /// out of one screen shows along with the next.
@@ -287,7 +302,6 @@ impl Keys {
     fn at(pane: &Pane, copy: &str, shared: &str) -> Self {
         const FOLLOW: Key<bool> = Key::new("omniMap.follow", || true);
         const VIEWS: [Key<Option<SavedView>>; 2] = [Key::new("omniMap.view", || None), Key::new("omniMap.planView", || None)];
-        const ORBITS: [Key<Option<SavedOrbit>>; 2] = [Key::new("omniMap.orbit", || None), Key::new("omniMap.planOrbit", || None)];
         const TYPES: [Key<String>; 2] = [Key::new("omniMap.type", String::new), Key::new("omniMap.planType", String::new)];
         const GLOBES: [Key<bool>; 2] = [Key::new("omniMap.globe", || false), Key::new("omniMap.planGlobe", || false)];
         const OVERLAYS: [Key<Choice>; 2] = [

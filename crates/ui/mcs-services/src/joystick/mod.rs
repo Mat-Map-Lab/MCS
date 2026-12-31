@@ -7,12 +7,13 @@ mod engine;
 mod panel;
 mod setups;
 
+use mcs_ui::shown::Shown;
 use mcs_ui::tr;
 use std::sync::Arc;
 
 use mcs_joystick::pad::SystemPads;
 use mcs_logic::runner::Logic;
-use mcs_vehicle::hub::Subscription;
+use mcs_vehicle::hub::{Hub, Subscription};
 use mcs_vehicle::vehicle::VehicleState;
 
 pub use engine::{Handle, Parts};
@@ -30,18 +31,18 @@ pub struct Joystick {
 }
 
 impl Joystick {
-    pub fn start(c: &Commands, logic: &Arc<Logic>, ctx: &egui::Context) -> Self {
+    pub fn start(c: &Commands, logic: &Arc<Logic>, shown: &Shown) -> Self {
         let parts = Parts {
             pads: Box::<SystemPads>::default(),
             setups: Setups::load(),
             save: Setups::save,
             speak: crate::spoken::joystick,
         };
-        Self::start_with(c, logic, parts, ctx)
+        Self::start_with(c, logic, parts, shown)
     }
 
-    pub fn start_with(c: &Commands, logic: &Arc<Logic>, parts: Parts, ctx: &egui::Context) -> Self {
-        let (js, params) = Handle::start(c, logic, parts, ctx);
+    pub fn start_with(c: &Commands, logic: &Arc<Logic>, parts: Parts, shown: impl Into<Shown>) -> Self {
+        let (js, params) = Handle::start(c, logic, parts, shown.into());
         Self {
             js,
             panel: panel::Panel::default(),
@@ -60,14 +61,25 @@ impl Joystick {
 
     /// Every frame, whichever screen shows.
     pub fn poll(&mut self, env: Env<'_>, ctx: &egui::Context) {
-        self.js.select(env.v.map(|v| engine::Selected {
-            link: env.commands.hub.link_id(),
+        self.select(&env.commands.hub, env.v);
+        self.question(ctx);
+    }
+
+    pub(crate) fn select(&self, hub: &Hub, v: Option<&VehicleState>) {
+        self.js.select(v.map(|v| engine::Selected {
+            link: hub.link_id(),
             sysid: v.sysid,
             compid: v.compid,
             firmware: v.firmware,
             connected: v.connected,
         }));
-        self.question(ctx);
+    }
+
+    /// What it asked was in a window that is gone: not answered in the next one.
+    pub(crate) fn drop_question(&self) {
+        if self.js.ask().is_some() {
+            self.js.answer(false);
+        }
     }
 
     /// What a device button asks in a window (Reboot).

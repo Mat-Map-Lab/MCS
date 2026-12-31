@@ -328,12 +328,12 @@ pub const CONFIRMABLE: [Confirmable; 41] = [
     },
     Confirmable {
         id: "recoveryDefaultLayouts",
-        label: msg!("Reload with default layouts (recovery page)"),
+        label: msg!("Open with default layouts (recovery page)"),
         place: Place::Screens,
         hint: NOTHING,
         def: TWICE,
         always: false,
-        sample: Sample::Plain(msg!("Reload with default layouts"), msg!("Click again: resets the layouts")),
+        sample: Sample::Plain(msg!("Open with default layouts"), msg!("Click again: resets the layouts")),
     },
     Confirmable {
         id: "deleteScreen",

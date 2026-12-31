@@ -1,0 +1,68 @@
+msgid ""
+msgstr ""
+"Language: zh-Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Attitude unknown"
+msgstr "姿态未知"
+
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "确认 RTL 载具 {sysid}？"
+
+msgid "Details are in the log: {file}"
+msgstr "详情见日志：{file}"
+
+msgid "Disarm vehicle {sysid}"
+msgstr "上锁载具 {sysid}"
+
+msgid "Disarm vehicle {sysid}? You can't arm again from this page."
+msgstr "上锁载具 {sysid}？无法在此页面重新解锁。"
+
+msgid "Disarm? You can't arm again from this page."
+msgstr "上锁？无法在此页面重新解锁。"
+
+msgid "Failed {n} time in a row."
+msgid_plural "Failed {n} times in a row."
+msgstr[0] "已连续出现 {n} 次故障。"
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Last reason: {why}."
+msgstr "最近一次原因：{why}。"
+
+msgid "Link lost, reconnecting…"
+msgstr "链路丢失，正在重新连接…"
+
+msgid "MCS recovery page"
+msgstr "MCS 恢复页面"
+
+msgid "Messages"
+msgstr "消息"
+
+msgid "No data from the vehicle for {seconds} s. These are the last values received."
+msgstr "已有 {seconds} 秒未收到载具数据。以下是最后收到的值。"
+
+msgid "No position yet."
+msgstr "尚无位置。"
+
+msgid "Open MCS again"
+msgstr "重新打开 MCS"
+
+msgid "Playing a log: not a live vehicle"
+msgstr "正在回放日志：不是实时载具"
+
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
+msgstr "将内置屏幕的面板恢复到默认位置，将所有地图恢复为 2D，并关闭 Synthetic Vision。您创建的屏幕和其他所有设置都会保留。"
+
+msgid "Quick"
+msgstr "快速"
+
+msgid "RTL vehicle {sysid}"
+msgstr "RTL 载具 {sysid}"
+
+msgid "The MCS window kept failing, so this simple page opened instead. The vehicle link, logic functions and the joystick go on in the background. If you just clicked something, check whether it was done: it is not done again."
+msgstr "MCS 窗口反复出现故障，因此改为打开此简易页面。载具链路、逻辑功能和摇杆仍在后台运行。如果您刚刚点击了某项操作，请检查它是否已执行：它不会再次执行。"
+
+msgid "You can't arm again from this page."
+msgstr "无法在此页面重新解锁。"

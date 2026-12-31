@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 /// Before the next try, by how often it failed; more often, and it is left off.
-const WAITS: [Duration; 3] = [Duration::ZERO, Duration::from_secs(2), Duration::from_secs(5)];
+pub const WAITS: [Duration; 3] = [Duration::ZERO, Duration::from_secs(2), Duration::from_secs(5)];
 /// Without a failure for this long, it counts from the start again.
 pub const FORGET: Duration = Duration::from_secs(300);
 

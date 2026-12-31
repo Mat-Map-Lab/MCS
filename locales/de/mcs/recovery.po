@@ -1,0 +1,69 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Attitude unknown"
+msgstr "Fluglage unbekannt"
+
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "RTL Fahrzeug {sysid} bestätigen?"
+
+msgid "Details are in the log: {file}"
+msgstr "Details stehen im Protokoll: {file}"
+
+msgid "Disarm vehicle {sysid}"
+msgstr "Fahrzeug {sysid} entschärfen"
+
+msgid "Disarm vehicle {sysid}? You can't arm again from this page."
+msgstr "Fahrzeug {sysid} entschärfen? Erneutes Schärfen ist auf dieser Seite nicht möglich."
+
+msgid "Disarm? You can't arm again from this page."
+msgstr "Entschärfen? Erneutes Schärfen ist auf dieser Seite nicht möglich."
+
+msgid "Failed {n} time in a row."
+msgid_plural "Failed {n} times in a row."
+msgstr[0] "{n} Mal in Folge ausgefallen."
+msgstr[1] "{n} Mal in Folge ausgefallen."
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Last reason: {why}."
+msgstr "Letzter Grund: {why}."
+
+msgid "Link lost, reconnecting…"
+msgstr "Verbindung verloren, wird neu verbunden…"
+
+msgid "MCS recovery page"
+msgstr "MCS-Wiederherstellungsseite"
+
+msgid "Messages"
+msgstr "Meldungen"
+
+msgid "No data from the vehicle for {seconds} s. These are the last values received."
+msgstr "Seit {seconds} s keine Daten vom Fahrzeug. Dies sind die zuletzt empfangenen Werte."
+
+msgid "No position yet."
+msgstr "Noch keine Position."
+
+msgid "Open MCS again"
+msgstr "MCS wieder öffnen"
+
+msgid "Playing a log: not a live vehicle"
+msgstr "Ein Log wird abgespielt: kein Live-Fahrzeug"
+
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
+msgstr "Setzt die Panels der eingebauten Bildschirme an ihre Standardplätze und alle Karten auf 2D zurück und schaltet Synthetic Vision aus. Eigene Bildschirme und alle anderen Einstellungen bleiben erhalten."
+
+msgid "Quick"
+msgstr "Schnellansicht"
+
+msgid "RTL vehicle {sysid}"
+msgstr "RTL Fahrzeug {sysid}"
+
+msgid "The MCS window kept failing, so this simple page opened instead. The vehicle link, logic functions and the joystick go on in the background. If you just clicked something, check whether it was done: it is not done again."
+msgstr "Das MCS-Fenster ist wiederholt ausgefallen, deshalb wurde stattdessen diese einfache Seite geöffnet. Die Fahrzeugverbindung, die Logikfunktionen und der Joystick laufen im Hintergrund weiter. Falls Sie gerade etwas angeklickt haben, prüfen Sie, ob es ausgeführt wurde: Es wird nicht noch einmal ausgeführt."
+
+msgid "You can't arm again from this page."
+msgstr "Erneutes Schärfen ist auf dieser Seite nicht möglich."

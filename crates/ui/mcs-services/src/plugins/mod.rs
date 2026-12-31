@@ -14,6 +14,7 @@ pub mod service;
 mod tests;
 mod view_ui;
 
+use mcs_ui::shown::Shown;
 use mcs_ui::tr;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -58,10 +59,15 @@ pub struct Plugins {
 }
 
 impl Plugins {
-    pub fn start(c: &Commands, logic: Arc<Logic>, planned: Planned, ctx: &egui::Context) -> Self {
+    /// Another window: its clock starts anew, so values waiting for a plugin's answer would wait for long.
+    pub(crate) fn open_in(&mut self) {
+        self.pending.clear();
+    }
+
+    pub fn start(c: &Commands, logic: Arc<Logic>, planned: Planned, shown: &Shown) -> Self {
         let host = Arc::new(OnceLock::new());
         let drawings = Arc::new(Drawings::default());
-        let wake = ctx.clone();
+        let wake = shown.clone();
         let outside = Outside {
             hub: c.hub.clone(),
             logic,

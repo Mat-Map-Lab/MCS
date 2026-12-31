@@ -6,6 +6,7 @@
 //! carries out device buttons. The window reads and sets [`Model`], held only for moments.
 
 use mcs_ui::i18n::Msg;
+use mcs_ui::shown::Shown;
 use mcs_ui::{msg, tr};
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -187,7 +188,7 @@ struct Inner {
     hub: Weak<Hub>,
     logic: Weak<Logic>,
     inbox: Inbox,
-    ctx: egui::Context,
+    shown: Shown,
     orders: Sender<Order>,
     news: Sender<News>,
     save: fn(&Setups),
@@ -230,7 +231,7 @@ fn is_wanted(name: &str) -> bool {
 }
 
 impl Handle {
-    pub fn start(c: &Commands, logic: &Arc<Logic>, parts: Parts, ctx: &egui::Context) -> (Self, Subscription) {
+    pub fn start(c: &Commands, logic: &Arc<Logic>, parts: Parts, shown: Shown) -> (Self, Subscription) {
         let (orders, order_rx) = channel();
         let (news, news_rx) = channel();
         let me = Self(Arc::new(Inner {
@@ -241,7 +242,7 @@ impl Handle {
             hub: Arc::downgrade(&c.hub),
             logic: Arc::downgrade(logic),
             inbox: c.inbox.clone(),
-            ctx: ctx.clone(),
+            shown,
             orders,
             news,
             save: parts.save,
@@ -526,7 +527,7 @@ impl Handle {
     // ---- On and off ----
 
     fn not_on(&self, why: &str) {
-        toast::say(&self.0.ctx, Kind::Bad, tr!("Joystick not turned on: {why}", why));
+        toast::say(&self.0.shown.ctx(), Kind::Bad, tr!("Joystick not turned on: {why}", why));
     }
 
     fn begin(&self, sysid: u8) -> Result<(), String> {
@@ -671,7 +672,7 @@ impl Handle {
                     self.look(&runner);
                 }
                 if asked {
-                    self.0.ctx.request_repaint();
+                    self.0.shown.request_repaint();
                 }
             }));
             if done.is_err() {
@@ -689,7 +690,7 @@ impl Handle {
             m.snapshot = Some(snapshot);
             m.controls = Arc::new(controls);
             drop(m);
-            self.0.ctx.request_repaint();
+            self.0.shown.request_repaint();
         }
     }
 
@@ -754,7 +755,7 @@ impl Handle {
             if done.is_err() {
                 presses.clear();
             }
-            self.0.ctx.request_repaint();
+            self.0.shown.request_repaint();
         }
     }
 
@@ -782,7 +783,7 @@ impl Handle {
                 let more = if detail.is_empty() { String::new() } else { format!(" ({detail})") };
                 say(4, format!("Joystick off: {}{more}", why.english()));
                 let kind = if reason == StopReason::Button { Kind::Info } else { Kind::Bad };
-                toast::say(&self.0.ctx, kind, tr!("Joystick off: {why}", why = why.tr()));
+                toast::say(&self.0.shown.ctx(), kind, tr!("Joystick off: {why}", why = why.tr()));
                 let said = tr!("spoken alert" => "Joystick off, {why}", why = why.tr());
                 (self.0.speak)(&said, &format!("Joystick off, {}", why.english()));
             }
@@ -808,11 +809,11 @@ impl Handle {
 
     fn refuse(&self, text: Said) {
         self.0.inbox.say(4, text.english);
-        toast::say(&self.0.ctx, Kind::Bad, text.shown);
+        toast::say(&self.0.shown.ctx(), Kind::Bad, text.shown);
     }
 
     fn button(&self, presses: &mut Presses, offs: u64, key: Key, name: &str, pressed: bool, item: &str) {
-        let info = |text| toast::say(&self.0.ctx, Kind::Info, text);
+        let info = |text| toast::say(&self.0.shown.ctx(), Kind::Info, text);
         if !pressed {
             if let Step::Tell(text) = presses.release(&key, name) {
                 info(text);

@@ -370,6 +370,14 @@ impl Logic {
         self.inner.close_ask(id, if send { Answer::Send } else { Answer::DontSend });
     }
 
+    /// The window that showed the questions failed: none of them is answered in the next one.
+    pub fn drop_asks(&self) {
+        let open: Vec<u64> = self.inner.lock().asks.iter().map(|a| a.ask.id).collect();
+        for id in open {
+            self.inner.close_ask(id, Answer::Gone);
+        }
+    }
+
     /// A vehicle action from outside the functions (a plugin's): asks the user first when
     /// `request.ask` (or always, for arm / disarm), then sends it and waits for the vehicle's answer
     /// on a thread of its own. Returns at once; `done` gets the outcome (also logged on the
@@ -414,6 +422,8 @@ enum Answer {
     Send,
     DontSend,
     TimedOut,
+    /// The window with the question failed.
+    Gone,
 }
 
 fn state_of(st: &St, now: Instant) -> LogicState {
@@ -758,11 +768,11 @@ impl Inner {
         if let Some((done, mission)) = pending.request {
             match answer {
                 Answer::Send => self.send_request(pending.rule_name, pending.action, pending.sysid, what, mission, done),
-                Answer::DontSend | Answer::TimedOut => {
-                    let detail = if answer == Answer::TimedOut {
-                        "not sent (no answer)"
-                    } else {
-                        "not sent (the user said no)"
+                Answer::DontSend | Answer::TimedOut | Answer::Gone => {
+                    let detail = match answer {
+                        Answer::TimedOut => "not sent (no answer)",
+                        Answer::Gone => "not sent (the MCS window failed)",
+                        _ => "not sent (the user said no)",
                     };
                     (self.ui)(message(format!("Plugin \"{}\": {detail}: {what}", pending.rule_name), 4));
                     done(
@@ -779,8 +789,12 @@ impl Inner {
         }
         match answer {
             Answer::Send => self.send(pending.rule_name, pending.action, pending.sysid, what),
-            Answer::DontSend | Answer::TimedOut => {
-                let why = if answer == Answer::TimedOut { " (no answer)" } else { "" };
+            Answer::DontSend | Answer::TimedOut | Answer::Gone => {
+                let why = match answer {
+                    Answer::TimedOut => " (no answer)",
+                    Answer::Gone => " (the MCS window failed)",
+                    _ => "",
+                };
                 (self.ui)(message(format!("Logic \"{}\": not sent{why}: {what}", pending.rule_name), 4));
             }
         }

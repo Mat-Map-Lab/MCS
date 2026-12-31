@@ -156,6 +156,12 @@ msgstr "激活舵机（舵机已保护）"
 msgid "Makes mission item 1 the current one"
 msgstr "将任务项 1 设为当前项"
 
+msgid "Open with default layouts"
+msgstr "以默认布局打开"
+
+msgid "Open with default layouts (recovery page)"
+msgstr "以默认布局打开（恢复页面）"
+
 msgid "Overwrite a HUD preset"
 msgstr "覆盖 HUD 预设"
 
@@ -185,12 +191,6 @@ msgstr "RTL 模式按钮"
 
 msgid "Reboot autopilot (VEHICLE pages)"
 msgstr "重启飞控（载具页面）"
-
-msgid "Reload with default layouts"
-msgstr "以默认布局重新加载"
-
-msgid "Reload with default layouts (recovery page)"
-msgstr "以默认布局重新加载（恢复页面）"
 
 msgid "Removes it from the vehicle's storage: there is no undo"
 msgstr "将其从载具存储中删除：无法撤销"

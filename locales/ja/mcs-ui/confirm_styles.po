@@ -156,6 +156,12 @@ msgstr "サーボを有効にする(「サーボ無効」ボタン)"
 msgid "Makes mission item 1 the current one"
 msgstr "ミッション項目1を現在の項目にします"
 
+msgid "Open with default layouts"
+msgstr "既定のレイアウトで開く"
+
+msgid "Open with default layouts (recovery page)"
+msgstr "既定のレイアウトで開く (リカバリーページ)"
+
 msgid "Overwrite a HUD preset"
 msgstr "HUDプリセットを上書き"
 
@@ -185,12 +191,6 @@ msgstr "RTLモードボタン"
 
 msgid "Reboot autopilot (VEHICLE pages)"
 msgstr "オートパイロットを再起動(機体の各ページ)"
-
-msgid "Reload with default layouts"
-msgstr "既定のレイアウトで再読み込み"
-
-msgid "Reload with default layouts (recovery page)"
-msgstr "既定のレイアウトで再読み込み (リカバリーページ)"
 
 msgid "Removes it from the vehicle's storage: there is no undo"
 msgstr "機体のストレージから削除します。元に戻せません"

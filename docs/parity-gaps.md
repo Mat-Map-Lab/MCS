@@ -186,7 +186,7 @@ Whoever closes one moves it to "Fixed" in the same commit; whoever decides again
 | LOOK-5 | unclear | Nothing measures it now (AGENTS.md says so too). Timing the installed release build's first frame would settle it. | `src/lib.rs:186` |
 | LOOK-7 | partial | A radar loop's hidden frames load last, but the overlay shown shares one queue of 16 workers with the base map and at the same distance its tile goes first, so a slow overlay server can hold base tiles up. Panning itself never waits. A trial with a slow overlay would show how much. | `src/map_view.rs:1562,1610`; `crates/ui/mcs-render/src/tiles.rs:334,472` |
 | LOOK-8 | unclear | egui gives one pointer position a frame, so at most one solve a frame; how long it takes with 120 waypoints and many locks wasn't measured. A timing of Plan's move on such a plan would settle it. | `src/map_edit.rs:216,495`; `crates/mcs-planner/src/plan/runways.rs:138` |
-| LOOK-15 | unclear | Nothing in MCS handles a lost graphics device, and parity.md says it ends MCS (#311), but what the libraries do then was only read, not seen. Resetting the graphics driver while MCS runs would settle it. | `src/lib.rs:168,209`; `docs/parity.md:113` |
+| LOOK-15 | unclear | A lost graphics device now opens a new window (#311), tried by destroying the device on purpose. A driver that really resets was not tried: resetting the graphics driver while MCS runs would settle it. | `src/reopen.rs` |
 | LOOK-16 | unclear | A rule for the whole code base (#370); only the places in my areas were seen to follow it. The others' areas settle the rest. | `src/mission/table.rs:592`; `crates/ui/mcs-setup/src/health.rs:155` |
 
 ## Fixed

@@ -9,6 +9,9 @@ msgstr "一个独立窗口已停止工作：其面板已放回 MCS。"
 msgid "Idle"
 msgstr "空闲"
 
+msgid "The MCS window stopped working and was opened again. The vehicle link, logic functions and the joystick went on. If you just clicked something, check whether it was done: it is not done again."
+msgstr "MCS 窗口停止工作，已重新打开。载具链路、逻辑功能和摇杆一直在运行。如果您刚刚点击了某项操作，请检查它是否已执行：它不会再次执行。"
+
 msgid "The {panel} panel"
 msgstr "{panel}面板"
 

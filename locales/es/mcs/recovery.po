@@ -1,0 +1,69 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Attitude unknown"
+msgstr "Actitud desconocida"
+
+msgid "Confirm RTL vehicle {sysid}?"
+msgstr "¿Confirmar RTL vehículo {sysid}?"
+
+msgid "Details are in the log: {file}"
+msgstr "Los detalles están en el registro: {file}"
+
+msgid "Disarm vehicle {sysid}"
+msgstr "Desarmar vehículo {sysid}"
+
+msgid "Disarm vehicle {sysid}? You can't arm again from this page."
+msgstr "¿Desarmar vehículo {sysid}? No puede volver a armar desde esta página."
+
+msgid "Disarm? You can't arm again from this page."
+msgstr "¿Desarmar? No puede volver a armar desde esta página."
+
+msgid "Failed {n} time in a row."
+msgid_plural "Failed {n} times in a row."
+msgstr[0] "Falló {n} vez seguida."
+msgstr[1] "Falló {n} veces seguidas."
+
+msgid "HUD"
+msgstr "HUD"
+
+msgid "Last reason: {why}."
+msgstr "Último motivo: {why}."
+
+msgid "Link lost, reconnecting…"
+msgstr "Enlace perdido, reconectando…"
+
+msgid "MCS recovery page"
+msgstr "Página de recuperación de MCS"
+
+msgid "Messages"
+msgstr "Mensajes"
+
+msgid "No data from the vehicle for {seconds} s. These are the last values received."
+msgstr "Sin datos del vehículo desde hace {seconds} s. Estos son los últimos valores recibidos."
+
+msgid "No position yet."
+msgstr "Aún no hay posición."
+
+msgid "Open MCS again"
+msgstr "Volver a abrir MCS"
+
+msgid "Playing a log: not a live vehicle"
+msgstr "Reproduciendo un registro: no es un vehículo en vivo"
+
+msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
+msgstr "Devuelve los paneles de las pantallas integradas a sus lugares predeterminados y todos los mapas a 2D, y desactiva Synthetic Vision. Se conservan las pantallas que creó y los demás ajustes."
+
+msgid "Quick"
+msgstr "Rápido"
+
+msgid "RTL vehicle {sysid}"
+msgstr "RTL vehículo {sysid}"
+
+msgid "The MCS window kept failing, so this simple page opened instead. The vehicle link, logic functions and the joystick go on in the background. If you just clicked something, check whether it was done: it is not done again."
+msgstr "La ventana de MCS fallaba una y otra vez, así que se abrió esta página sencilla. El enlace con el vehículo, las funciones lógicas y el joystick siguen funcionando en segundo plano. Si acaba de hacer clic en algo, compruebe si se hizo: no se vuelve a hacer."
+
+msgid "You can't arm again from this page."
+msgstr "No puede volver a armar desde esta página."

@@ -3,12 +3,12 @@
 
 use mcs_ui::tr;
 use std::collections::VecDeque;
-use std::sync::PoisonError;
+use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
 use egui::{self, RichText};
 
-use super::Params;
+use super::{Params, Target};
 use mcs_ui::theme;
 
 type Answer = Box<dyn FnOnce(&Params, bool) + Send>;
@@ -18,6 +18,8 @@ struct Dialog {
     text: String,
     /// None: it only tells.
     answer: Option<Answer>,
+    /// The value waiting for the answer, shown as if written.
+    waits: Option<(Target, String)>,
     shown: Option<Instant>,
 }
 
@@ -27,39 +29,54 @@ pub struct Dialogs {
 }
 
 impl Params {
-    fn dialog(&self, title: &str, text: String, answer: Option<Answer>) {
+    fn dialog(&self, title: &str, text: String, answer: Option<Answer>, waits: Option<(Target, String)>) {
         let d = Dialog {
             title: title.into(),
             text,
             answer,
+            waits,
             shown: None,
         };
         self.0.dialogs.lock().unwrap_or_else(PoisonError::into_inner).open.push_back(d);
-        self.0.ctx.request_repaint();
+        self.0.shown.request_repaint();
     }
 
     /// Ask yes or no; `yes` runs on the UI thread, so it must not wait (`Params::away` does).
     pub fn ask(&self, title: &str, text: impl Into<String>, yes: impl FnOnce(&Params) + Send + 'static) {
-        self.ask_either(title, text, |p, y| {
+        let answer = |p: &Self, y| {
             if y {
                 yes(p);
             }
-        });
+        };
+        self.dialog(title, text.into(), Some(Box::new(answer)), None);
     }
 
-    /// `ask`, told of a no too.
-    pub fn ask_either(&self, title: &str, text: impl Into<String>, answer: impl FnOnce(&Params, bool) + Send + 'static) {
-        self.dialog(title, text.into(), Some(Box::new(answer)));
+    /// `ask` before one parameter is written, told of a no too.
+    pub(super) fn ask_write(&self, title: &str, text: String, of: (Target, String), answer: impl FnOnce(&Params, bool) + Send + 'static) {
+        self.dialog(title, text, Some(Box::new(answer)), Some(of));
     }
 
     /// Tell something that needs reading.
     pub fn tell(&self, title: &str, text: impl Into<String>) {
-        self.dialog(title, text.into(), None);
+        self.dialog(title, text.into(), None, None);
     }
 
     /// Say what went wrong, in a toast.
     pub fn problem(&self, text: impl Into<String>) {
-        mcs_ui::toast::bad(&self.0.ctx, text);
+        mcs_ui::toast::bad(&self.0.shown.ctx(), text);
+    }
+
+    /// The window with them is gone: none is answered, and nothing is sent. A value that waited for an
+    /// answer, and a newer change that waited for it, are not shown as written any longer.
+    pub fn drop_dialogs(&self) {
+        // Dropped after the lock: an answer may own anything.
+        let open = std::mem::take(&mut self.0.dialogs.lock().unwrap_or_else(PoisonError::into_inner).open);
+        let mut s = self.state();
+        let now = Arc::make_mut(&mut s.view.now);
+        for of in open.iter().filter_map(|d| d.waits.as_ref()) {
+            now.remove(of);
+        }
+        drop(s);
     }
 
     /// The dialogs. Once per frame, after the panels.
@@ -115,14 +132,41 @@ impl Params {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
     use mcs_vehicle::hub::{Hub, LinkComponent, Snapshot};
     use mcs_vehicle::vehicle::VehicleState;
 
     use super::super::{Component, List};
     use super::*;
     use crate::messages::Inbox;
+
+    /// The question of a window that failed: its value isn't shown as written, and the next change is
+    /// asked about again rather than put behind it.
+    #[test]
+    fn a_dropped_question_leaves_nothing_behind() {
+        let p = Params::new(Arc::new(Hub::new(|_| {})), Inbox::default(), &egui::Context::default());
+        let mut v = VehicleState::new(1, 1);
+        (v.connected, v.armed) = (true, true);
+        let snapshot = Snapshot {
+            version: 1,
+            link: 0,
+            vehicles: vec![v],
+            components: Vec::new(),
+            playback_ms: None,
+        };
+        p.look().view.list = Arc::new(List {
+            of: Some(Component { sysid: 1, compid: 1 }),
+            ..Default::default()
+        });
+        p.follow(&snapshot, Some(1), false);
+        let asked = || p.0.dialogs.lock().unwrap().open.len();
+        p.write("A", 2.0);
+        p.write("A", 3.0);
+        assert_eq!((asked(), p.view().now.len()), (1, 1), "asked once, the newer change waits");
+        p.drop_dialogs();
+        assert_eq!((asked(), p.view().now.len()), (0, 0));
+        p.write("A", 4.0);
+        assert_eq!(asked(), 1);
+    }
 
     /// A list outlives the selection of another vehicle, and its edits go to its own: that one's
     /// arming counts, whether the list is its autopilot's or another component's.

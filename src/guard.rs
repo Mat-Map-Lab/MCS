@@ -192,23 +192,37 @@ fn off_text(part: Part) -> String {
 /// only; `layout` and `pages` are any screen's.
 #[allow(clippy::panic)] // what it is for
 fn break_on_purpose(part: Part) {
-    if !cfg!(debug_assertions) {
-        return;
-    }
-    static LEFT: std::sync::Mutex<Option<(String, u32)>> = std::sync::Mutex::new(None);
-    let mut left = LEFT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let (name, times) = left.get_or_insert_with(|| {
-        let v = std::env::var("MCS_BREAK").unwrap_or_default();
-        let (name, times) = v.split_once(':').unwrap_or((&v, ""));
-        (name.replace('_', "").to_lowercase(), times.parse().unwrap_or(u32::MAX))
-    });
     let mine = format!("{part:?}").to_lowercase();
-    if *times == 0 || name.is_empty() || mine.split('(').next() != Some(name.as_str()) {
-        return;
+    if due(mine.split('(').next().unwrap_or(&mine)) {
+        panic!("broken on purpose: {part:?}");
     }
-    *times -= 1;
-    drop(left);
-    panic!("broken on purpose: {part:?}");
+}
+
+/// `name` is to break now; it counts as done. Also for the whole window ([`crate::reopen`]).
+pub(crate) fn due(name: &str) -> bool {
+    to_break(name, true)
+}
+
+/// Whether `name` is to break; `take`: and does.
+pub(crate) fn to_break(name: &str, take: bool) -> bool {
+    if !cfg!(debug_assertions) {
+        return false;
+    }
+    static LEFT: std::sync::Mutex<Option<Vec<(String, u32)>>> = std::sync::Mutex::new(None);
+    let mut left = LEFT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let all = left.get_or_insert_with(|| {
+        let v = std::env::var("MCS_BREAK").unwrap_or_default();
+        let one = |v: &str| {
+            let (name, times) = v.split_once(':').unwrap_or((v, ""));
+            (name.replace('_', "").to_lowercase(), times.parse().unwrap_or(u32::MAX))
+        };
+        v.split(',').map(one).collect()
+    });
+    let Some((_, times)) = all.iter_mut().find(|(wanted, times)| *times > 0 && wanted == name) else {
+        return false;
+    };
+    *times -= u32::from(take);
+    true
 }
 
 /// In a popped-out window's frame.
@@ -227,7 +241,7 @@ pub fn catch<R>(part: Part, f: impl FnOnce() -> R) -> Option<R> {
     .ok()
 }
 
-impl App {
+impl App<'_> {
     /// Do a part of the frame; None: it is off or waits, or it failed just now.
     pub(crate) fn part<R>(&mut self, ctx: &Context, part: Part, f: impl FnOnce(&mut Self) -> R) -> Option<R> {
         if !self.guards.may_run(part, Instant::now(), ctx.cumulative_frame_nr()) {

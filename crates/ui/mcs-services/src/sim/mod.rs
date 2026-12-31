@@ -10,6 +10,7 @@ mod start;
 
 use mcs_ui::bidi;
 use mcs_ui::i18n::Msg;
+use mcs_ui::shown::Shown;
 use mcs_ui::{msg, tr};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -90,9 +91,9 @@ impl Drop for Sim {
 const FITS: f32 = 360.0;
 
 impl Sim {
-    pub fn new(hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, ctx: &egui::Context) -> Self {
+    pub fn new(hub: Arc<Hub>, inbox: Inbox, heights: GroundAt, shown: &Shown) -> Self {
         Self {
-            runner: Runner::new(hub, inbox, heights.clone(), ctx.clone()),
+            runner: Runner::new(hub, inbox, heights.clone(), shown.clone()),
             heights,
             frames: mcs_sitl::frames(),
             update: false,
@@ -114,6 +115,11 @@ impl Sim {
                 ..Default::default()
             });
         }
+    }
+
+    /// End the simulator with MCS.
+    pub fn close(&self) {
+        self.runner.close();
     }
 
     fn start(&mut self, o: &SimOptions) {

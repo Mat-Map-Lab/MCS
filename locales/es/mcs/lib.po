@@ -9,6 +9,9 @@ msgstr "Una ventana propia dejó de funcionar: sus paneles han vuelto a MCS."
 msgid "Idle"
 msgstr "Inactivo"
 
+msgid "The MCS window stopped working and was opened again. The vehicle link, logic functions and the joystick went on. If you just clicked something, check whether it was done: it is not done again."
+msgstr "La ventana de MCS dejó de funcionar y se volvió a abrir. El enlace con el vehículo, las funciones lógicas y el joystick siguieron funcionando. Si acaba de hacer clic en algo, compruebe si se hizo: no se vuelve a hacer."
+
 msgid "The {panel} panel"
 msgstr "El panel {panel}"
 

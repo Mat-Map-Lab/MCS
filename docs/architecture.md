@@ -77,7 +77,10 @@ src/                    the app
   web_page.rs           the page MCS serves to browsers, built in by build.rs (packages only)
   settings_ui/, profile/   the SETTINGS pages; the setup as `.mcsprofile` files and presets
   old_app/              brings over what the React app kept, on a first start
-  guard.rs, script.rs   catching a panic in a part of the frame; `--do` steps for trial runs
+  guard.rs, reopen.rs   catching a panic in a part of the frame; one window after another when the window itself fails
+  lasting.rs            what outlives a window: services, simulator, parameters, messages, the selected vehicle
+  recovery/             the page that opens after four failures in a row: no map or graphics code (a test checks)
+  script.rs, trial.rs   `--do` steps and pictures for trial runs
 examples/               fake vehicles and logs for trying the app; examples/plugins/
 tests/                  the app's tests with a fake vehicle on 127.0.0.1
 packaging/, scripts/    the packages (`mcs-packaging`), building and checking
@@ -86,7 +89,7 @@ crates/ui/mcs-ui/  what every part of the window is made of; the app has it unde
   src/theme.rs, units.rs, coords.rs   colors and fonts, display units, positions
   src/i18n/, bidi.rs    the languages and `tr!`; Hebrew
   src/confirm.rs, confirm_styles.rs, button_color.rs   risky buttons and how each asks
-  src/icons.rs, toast.rs, draw.rs, job.rs   pictures on buttons; toasts; text drawn by hand (and `draw::testing::Hand` for tests); one piece
+  src/icons.rs, toast.rs, shown.rs, draw.rs, job.rs   pictures on buttons; toasts; the window now open; text drawn by hand (and `draw::testing::Hand` for tests); one piece
                         of work off the UI thread
 crates/ui/mcs-review/   REVIEW's panels; the app has it as `crate::review`, and its map in `src/log_map.rs`
   src/lib.rs, state.rs  `LogPanels`; `Review`: the one log all of them show
@@ -439,6 +442,10 @@ crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them th
   the answer is there. A frame is drawn only when something changed.
 - **Fault isolation:** link callbacks, panels and the other parts of a frame (`src/guard.rs`) run inside
   `catch_unwind`; the shipped profiles use `panic = "unwind"` (Cargo.toml): don't switch to abort.
+- **The window can fail alone** (`src/reopen.rs`, #311): a panic outside those parts, or an error or the
+  loss of the graphics device, ends only the window. `run` owns the Hub and `Lasting` (`src/lasting.rs`) and lends
+  them to one window after another; what works in the background reaches the window now open through `mcs_ui::shown::Shown`.
+  The fourth failure in a row opens the recovery page (`src/recovery/`).
 - **System log** (`src/debug/syslog.rs`): `log::…!` from every crate and panics go to memory (last
   2000 lines: the System Log panel) and `%LOCALAPPDATA%\MCS\mcs.log`. `MCS_LOG=debug` for more;
   other people's crates only at warn and up.

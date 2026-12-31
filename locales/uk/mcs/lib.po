@@ -9,6 +9,9 @@ msgstr "В окремому вікні стався збій: його пане�
 msgid "Idle"
 msgstr "Спокій"
 
+msgid "The MCS window stopped working and was opened again. The vehicle link, logic functions and the joystick went on. If you just clicked something, check whether it was done: it is not done again."
+msgstr "Вікно MCS перестало працювати й було відкрите знову. Зв’язок з апаратом, логічні функції та джойстик працювали далі. Якщо ви щойно щось натиснули, перевірте, чи це виконано: повторно це не виконується."
+
 msgid "The {panel} panel"
 msgstr "Панель «{panel}»"
 
