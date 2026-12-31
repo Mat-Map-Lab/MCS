@@ -477,7 +477,7 @@ impl<'a> App<'a> {
             vsync: o.vsync,
             adapter: format!("{} ({:?})", info.name, info.backend),
             view_given: o.camera.is_some() && had_plan,
-            on_screen: trial.follow(&cc.egui_ctx),
+            on_screen: trial.follow(cc),
             trial,
             end,
             put_away: false,

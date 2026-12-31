@@ -13,9 +13,9 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 
 /** Files the app's jobs don't look at: a PR of only these skips them. */
 const NOT_APP = /^(site\/|\.agents\/.*\.md$|(AGENTS|CLAUDE)\.md$)/;
-/** Files the packages are made with: a PR that changes one builds and installs them. */
+/** Files the packages are made or tested with: a PR that changes one builds and installs them. */
 const PACKAGING =
-  /^(packaging\/|scripts\/(package|build-web|try-web|download|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|\.github\/(workflows\/build\.yml$|actions\/linux-deps\/))/;
+  /^(packaging\/|scripts\/(package|build-web|try-web|try-screens|own-files|download|build-tools|fetch-[a-z-]+|set-version)\.mjs$|build\.rs$|\.github\/(workflows\/build\.yml$|actions\/linux-deps\/))/;
 /** The tables of Cargo.toml the packages are made from: not every dependency update builds them. */
 const PACKAGING_TABLE = /^\[(package\.metadata|profile\.(release|dist))[\].]/;
 

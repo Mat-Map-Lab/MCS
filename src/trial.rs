@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use eframe::CreationContext;
 use eframe::egui::{Context, RawInput, ViewportCommand, ViewportId};
 
 use crate::Options;
@@ -33,7 +34,16 @@ impl Trial {
     }
 
     /// In a window just opened.
-    pub fn follow(&mut self, ctx: &Context) -> OnScreen {
+    pub fn follow(&mut self, cc: &CreationContext<'_>) -> OnScreen {
+        if self.screenshot.is_some()
+            && let Some(gpu) = &cc.wgpu_render_state
+        {
+            // egui-wgpu 0.38 reads the picture back on a thread of its own, which it never waits for. The
+            // last to drop the device would unload the graphics driver there, as `main` ends: on Linux that
+            // crashed now and then (SIGSEGV in Mesa's exit handlers). So the device stays until the end.
+            std::mem::forget(gpu.device.clone());
+        }
+        let ctx = &cc.egui_ctx;
         // Given to the window before this one: not a second time.
         self.was_read();
         self.asked = None;

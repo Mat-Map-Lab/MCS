@@ -88,7 +88,7 @@ impl<'a> Recovery<'a> {
         theme::set_fonts(&cc.egui_ctx);
         cc.egui_ctx.add_plugin(mcs_ui::bidi::Plugin::default());
         Self {
-            on_screen: trial.follow(&cc.egui_ctx),
+            on_screen: trial.follow(cc),
             lasting,
             trial,
             end,
