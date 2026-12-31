@@ -52,7 +52,7 @@ Press the **Layers** button (the stack of sheets, last in the column at the top 
 | **On vehicle**  | The mission, geofence and rally points read from the vehicle.                                                               |
 | **In MCS**, or **Editing** | The same three lists as you have them in MCS. It says **Editing** on the map where you edit them.            |
 | **Elements**    | Survey areas, runways, ground stations and overlays. Only on a map where you edit.                                      |
-| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path and [Antenna LOS](/guide/ground-stations#check-the-antenna-s-line-of-sight). Each map lists the ones it can draw. |
+| **On this map** | Track, heading, target bearing, the **Fly To Here point**, plugin drawings, the simulator's start, ADS-B traffic, the expected path, [Antenna LOS](/guide/ground-stations#check-the-antenna-s-line-of-sight) and [Leg comparison](#compare-the-lines-of-long-legs). Each map lists the ones it can draw. |
 
 When your mission and the vehicle hold the same thing, it is drawn once and the map says **Mission matches
 vehicle**. When they differ, both are drawn: the vehicle's as a solid line and yours dashed.
@@ -99,6 +99,24 @@ the same one as in the [3D view](/guide/view-3d).
 judge clearance from terrain or obstacles.
 :::
 
+### Compare the lines of long legs
+
+ArduPilot doesn't fly a long leg along the shortest way, and MCS
+[draws the mission along the line it does fly](/guide/missions#the-line-a-long-leg-follows). **Leg comparison** in
+Layers shows the difference, on legs of 1 km or more. It is off to begin with, and only on the flat map and the globe,
+not in 3D. The Flight Map uses the mission on the vehicle; the Mission Map uses yours.
+
+| Color  | Line                                            |
+| ------ | ----------------------------------------------- |
+| Green  | Plane                                           |
+| Orange | Copter and Rover                                |
+| Blue   | The great circle: the shortest way              |
+| White  | A rhumb line: the same true course all along    |
+
+Where lines are the same, they cover each other. The number on a leg is how far the vehicle type you plan for gets
+from the great circle. Point at it for the other lines. With a PX4 vehicle connected there are no numbers, as the
+colored lines are ArduPilot's.
+
 ### Choose a base map
 
 1. Open **Layers**.
@@ -128,7 +146,8 @@ The stars around the globe are the real ones: those behind the Earth at this mom
 middle of the map. They follow your computer's clock and work offline too.
 
 Missions, overlays, measuring and the other tools work the same on the globe. The map data ends near the
-poles, at 85° of latitude, so you see only streaks of color there. Each map has its own **Globe** switch,
+poles, at 85° of latitude, so you see only streaks of color there. Waypoints and everything else drawn on the map
+still show in the right place. Each map has its own **Globe** switch,
 and it is off to begin with. The 3D view doesn't have it.
 
 ### Google and Bing maps
@@ -208,9 +227,10 @@ don't use radar to pick a way between storms.
 **Terrain** colors the ground from the lowest point in view (purple) to the highest (red), from zoom level 9. The scale changes when you move the map, so the same color can mean a different height. It is not for
 judging terrain clearance: use the [Mission Graph](/guide/graphs#mission-graph) for that.
 
-### KML files
+### Your own shapes and files
 
-To draw a field boundary, airspace or a site plan from a KML or KMZ file, see [Overlays](/guide/overlays).
+To show a field boundary, airspace or a site plan, draw it or take it from a KML, GeoJSON, GPX or shapefile: see
+[Overlays](/guide/overlays).
 
 ## Vehicle track
 

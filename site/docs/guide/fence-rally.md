@@ -28,7 +28,8 @@ closer or safer than home. You draw both on the **MISSION** screen, and each is 
 | **Return**       | The fence return point (yellow) | Click the place. There's only one; click again to move it               |
 
 New circles get the **Circle radius** set above the table, 100 m to begin with. You can also right-click
-the map and start any of these from the menu.
+the map and start any of these from the menu. To make a fence from a shape in an overlay, see
+[Change a shape](/guide/overlays#change-a-shape).
 
 ::: warning
 If you draw more than one inclusion area, ArduPilot normally keeps the vehicle where **all** of them
@@ -47,6 +48,8 @@ settings.
 - Right-click a corner or a circle's center for the rest.
 
 ![The menu on a fence corner: delete this corner, delete polygon, make it an exclusion polygon, add corners to this polygon](./images/fence-rally/corner-menu.webp)
+
+Fences and rally points can't be locked on the maps, unlike surveys and overlays.
 
 In the table, every corner of a polygon is one row. Rows with the same number under **Polygon** belong
 together, and MCS keeps the corner count right. If a polygon has fewer than three corners, the line under
@@ -138,8 +141,8 @@ MCS reads `.kml` and `.kmz` files, such as an area drawn in Google Earth, and
 | **Overlay**         | The shapes are drawn on the maps for reference. They're never sent to the vehicle |
 | **Leave out**       | Nothing                                                                           |
 
-Lines can become surveys or an overlay, points only an overlay. A fence you import is added to the list like one you drew, so
-press **⇧ Write** on the **Fence** tab to send it.
+Lines can become surveys or an overlay, points only an overlay. A fence you import is added to the list like one you
+drew, so press **⇧ Write** on the **Fence** tab to send it.
 
 To change, hide or remove an overlay, see [Overlays](/guide/overlays).
 

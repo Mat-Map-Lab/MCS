@@ -499,6 +499,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
   - Allows for what ArduPilot changes when it stores a list, so an unchanged list counts as the same (#307)
   - Second line, live: "Home matches", "Vehicle home 220 m away, 15 m higher" (or lower; amber), or "No vehicle home yet" (amber); FLIGHT map, MISSION map and 3D (#307)
 - **M2D-39** Legs are great circles and take the short way across ±180°; Fit frames the curved route (#3)
+  - Changed since: a mission's legs are the lines ArduPilot's vehicle type flies, great circles only for PX4 or where a Copter, Rover or Sub has no home; near a pole Copter's, Rover's and Sub's can go the long way round. So too in MIS-8, MIS-9 and TERR-12 (#425)
 - **M2D-40** Longitudes stay within ±180° when clicking or dragging on a repeated copy of the world: waypoints, home, simulator start, cursor readout (#3)
 - **M2D-41** Dashed loiter / acceptance radius circles (commit c9a00820)
 - **M2D-42** Chevrons on loiter circles show the direction flown: clockwise, or counter-clockwise for a negative radius; none on acceptance circles or for rovers; Flight and Mission Maps and the guided target circle (#56)
@@ -574,7 +575,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
   - Labels that would cover each other are one, lengths added up: "Blocked 21715 m (3×)"; one that would cover a worse one's is left out until zoomed in (#344)
 - **M2D-89** Globe switch in Layers of every 2D map (Flight, Mission, Log), off by default: zoomed out, the map is the Earth from far away, north up; flat again from about zoom 14 (#375)
   - Per map; a map opened beside another starts with that one's; carried in profiles (`omniMap.globe`, `omniMap.planGlobe`); not in 3D or Synthetic Vision (#375)
-  - Missions, overlays, markers, measuring and tools work on it; the map ends at 85° latitude, with streaks from there to the pole (#375)
+  - Missions, overlays, markers, measuring and tools work on it; the map's tiles end at 85° latitude, with streaks from there to the pole (#375); lines go on toward it, and waypoints can be placed and dragged up to 89.99° (#425)
   - A drag or zoom keeps the ground under the mouse but never spins or jumps near a pole or the edge: close to a pole the ground slips a little; zooming in and back out returns to the same view, except very close to a pole (#380)
   - Behind it the real stars to magnitude 6.0, in their colors: those behind the Earth now, by the computer's clock, seen from above the middle of the map; the Log Map shows today's too; no Sun, Moon, planets or Milky Way
 
@@ -738,6 +739,7 @@ Marks: `[web]` web planner or demo; `[as built?]` / `[unsure]` the sources don't
 
 ### Tools on the MISSION map (2D and 3D)
 - **MIS-1** All tools at once: Home, Waypoint, Rally point, Survey polygon / circle / line, GCS, the fence shapes, Return, RWY, then Box / Lasso; the tool, or the item clicked or dragged, picks the list the Mission panel shows (#224, #272, #274, #306, #309)
+  - Changed since: most of them are in groups, see M2D-8 (#420)
 - **MIS-2** Tool columns keep equal widths and long names wrap to two lines, so Rally and GCS always stay visible; picking a tool never changes the toolbox's size (#262)
 - **MIS-3** Waypoint tool: in 2D a click adds at the end; in 3D after the selected one (#1, #224)
 - **MIS-4** Home tool: a click puts the plan's home there, on the ground (#272)

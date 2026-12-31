@@ -93,7 +93,8 @@ cargo run -p mcs-dronecan --example sim_vehicle
   (hover the number to see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
 - **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
   armed). The **File** menu opens and saves `.mission` files, which hold the whole mission, imports
-  parts of others (Mission Planner, QGroundControl, KML, flight logs), and exports them.
+  parts of others (Mission Planner, QGroundControl, KML, GeoJSON, shapefiles, GPX, flight logs), and exports
+  to `.waypoints`, `.plan`, `.kml` and `.geojson`.
 - **Ctrl+Z / Ctrl+Y** undo/redo (one history for the whole mission; **Undo History** panel), **Delete** removes the
   selected items.
 - A serial / USB link that drops (the autopilot rebooted) is opened again when its port is back
@@ -107,14 +108,14 @@ cargo run -p mcs-dronecan --example sim_vehicle
 The **Command | Fence | Rally** switch (Mission panel toolbar, on MISSION and the FLIGHT
 screen's Mission tab) picks which list you are editing; the other two stay on the map, faded.
 
-- **Fence:** pick a shape in the map toolbar (inclusion / exclusion polygon or circle, return
+- **Fence:** pick a shape under **Fence** in the map toolbar (inclusion / exclusion polygon or circle, return
   point) and click the map. A polygon gets a corner per click until **Finish** (or Esc); drag
   corners, circle centers and the radius handle; **+** on an edge inserts a corner; right-click
   for delete / convert inclusion ↔ exclusion. Corner counts are filled in automatically.
-- **Rally:** click the map to add rally points.
-- **File > Import into mission…** opens a Google Earth `.kml` / `.kmz` file and asks what its shapes
-  become: **inclusion** or **exclusion zones**, or an **overlay**: drawn on both maps as fixed lines for
-  reference, never sent to the vehicle.
+- **Rally:** pick **Rally point** under **Places** in the map toolbar, then click the map.
+- **File > Import into mission…** opens a Google Earth `.kml` / `.kmz`, GeoJSON, shapefile or GPX file and
+  asks what its shapes become: **inclusion** or **exclusion zones**, **surveys**, or an **overlay**: drawn on
+  both maps for reference, never sent to the vehicle.
 - **Read / Write** act on the list being edited, the **File** menu on the whole mission. **Export** can
   write one list in Mission Planner's `.waypoints` format.
 - The vehicle's fence and rally points are read on connect and drawn on the FLIGHT map. The vehicle
@@ -123,7 +124,9 @@ screen's Mission tab) picks which list you are editing; the other two stay on th
 ### Elements
 
 The **Elements** panel lists the surveys, runways, ground stations and overlays, each with show / hide,
-delete and its settings. **+ Add** or the map's tools make new ones.
+lock, delete and its settings. **+ Add** or the map's tools make new ones. A locked one can't be changed on a
+map, only in the panels. An overlay's shapes can be drawn, changed and simplified, and made into surveys or
+fences.
 
 ## Simulator (SIMULATE)
 

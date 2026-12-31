@@ -17,11 +17,15 @@ mission, or to fly it, use the [desktop app](/download).
 - **Missions, fences and rally points:** click the map to add items, drag them, and edit them
   in the table. Columns have fixed meanings, as in the desktop app. See [Missions](/guide/missions) and
   [Fence and rally points](/guide/fence-rally).
-- **Vehicle type:** [choose it first](/guide/missions#choose-the-vehicle-type). It decides which commands you can pick.
-- **Files:** **File** > **Save mission** keeps the whole mission (commands, fence and rally points) in a `.mission` file, MCS's
-  own format. The browser downloads it. **Open mission…** opens one.
+- **[Surveys](/guide/surveys), [runways](/guide/runways), [ground stations](/guide/ground-stations) and
+  [overlays](/guide/overlays)**, in the **Elements** panel.
+- **Vehicle type:** [choose it first](/guide/missions#choose-the-vehicle-type). It decides which commands you can pick,
+  and [the line a long leg follows](/guide/missions#the-line-a-long-leg-follows).
+- **Files:** **File** > **Save mission** keeps the whole mission (commands, fence, rally points and elements) in a `.mission` file,
+  MCS's own format. The browser downloads it. **Open mission…** opens one.
   **Import into mission…** adds parts of Mission Planner's `.waypoints` files, QGroundControl's `.plan`
-  files, `.kml` or `.kmz` files from Google Earth, `.gpx` files, and GeoJSON or zipped shapefiles. **Export** writes files for other programs.
+  files, `.kml` or `.kmz` files from Google Earth, `.gpx` files, GeoJSON and shapefiles. A shapefile must be a `.zip`
+  with its `.prj` in it: the browser can't read the files beside a `.shp`. **Export** writes files for other programs.
 - **Maps:** the open sources (Sentinel-2 and USGS imagery, OpenStreetMap, USGS topo, the FAA VFR
   sectional). The ground height under the cursor comes from the open
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) data set.

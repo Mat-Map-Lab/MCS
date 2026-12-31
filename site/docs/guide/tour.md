@@ -67,7 +67,7 @@ Plan on the map and in the table below it, check the height above the ground in 
 
 ![The MISSION screen: four waypoints on the map, their table, and a graph of height above terrain](./images/overview/mission.webp)
 
-Read [Missions](/guide/missions), [Fence and rally points](/guide/fence-rally), [Surveys](/guide/surveys) and [3D view](/guide/view-3d).
+Read [Missions](/guide/missions), [Fence and rally points](/guide/fence-rally), [Surveys](/guide/surveys), [Runways](/guide/runways), [Ground stations](/guide/ground-stations), [Overlays](/guide/overlays) and [3D view](/guide/view-3d).
 
 ## REVIEW
 

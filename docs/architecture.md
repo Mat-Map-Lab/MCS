@@ -125,9 +125,12 @@ crates/mcs-platform/   the PC it runs on; the app has it as `crate::platform` an
   src/lib.rs, desktop.rs, browser.rs   work beside the UI, file dialogs, downloads: a thread, or a page's turns
   src/settings.rs       saved settings: `Key`, each declared once with its default
 crates/mcs-planner/   the plan and what follows from it; the app has it as `crate::plan` and in `crate::mission`
-  src/plan.rs, plan/    `Plan`: the lists being edited, each with its selection, one undo history; its runways
-  src/ardupilot.rs      ArduPilot's own numbers that missions are flown by (defaults, limits), and where they are from
+  src/plan.rs, plan/    `Plan`: the lists being edited, each with its selection, one undo history; its runways, overlay shapes
+  src/ardupilot.rs      ArduPilot's own numbers that missions are flown by (defaults, limits) and the lines it flies
+                        between waypoints, and where they are from
   src/analysis.rs       `Analysis`: everything worked out from a plan, once per change
+  src/leg_path.rs       the line a leg follows for the firmware planned for: its points, length and bearing, for all that need them
+  src/leg_lines.rs      a leg as each line it can be, for Leg comparison
   src/terrain_legs.rs, radii.rs, jumps.rs, spline.rs, tangent.rs, route.rs   legs and circles as flown
   src/survey.rs, survey_rows.rs   surveys, and the rows made from them
   src/constraints.rs, fallbacks.rs   locks between waypoints; what the firmware uses for 0
@@ -135,7 +138,7 @@ crates/mcs-planner/   the plan and what follows from it; the app has it as `crat
                         ground is given to it (`GroundSource`), and so is how to ask for a frame (`Wake`)
   src/kept.rs           the plan kept between runs
 crates/mcs-util/   helpers with no MCS knowledge
-  src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
+  src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, zipped shapefiles, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
   src/local_time.rs     the PC's local date and time (Windows GetLocalTime), for file names
   src/file.rs           writing a file whole, never half; `write_synced` also survives a power cut
@@ -160,7 +163,7 @@ crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links n
 crates/mcs-mission/   mission data, no I/O (so it can run as WebAssembly)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
   src/mav_cmd.rs, mav_frame.rs   MAVLink's command and frame numbers, under its names
-  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
+  src/kml.rs            Google Earth .kml / .kmz shapes (fences, surveys, overlays) from the file's bytes (KMZ via mcs-util zip);
                         the plan written as .kml (export)
   src/gis.rs, gis/      shapes from GeoJSON, shapefiles and GPX (WGS 84 only), the plan written as GeoJSON; every file with shapes is read through it
                         (why it is so: docs/gis-files.md)

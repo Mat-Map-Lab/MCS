@@ -32,7 +32,7 @@ features:
     details: HUD, map with the vehicle's mission, Quick / Actions / Messages / Status tabs, multiple vehicles over serial, UDP or TCP.
     link: /guide/flight
   - title: MISSION
-    details: Mission, fence and rally editor with read and write to the vehicle. Opens Mission Planner and QGroundControl plans. Also in your browser, no install.
+    details: Mission, fence and rally editor with read and write to the vehicle. Imports Mission Planner and QGroundControl plans, and areas from KML, GeoJSON, shapefiles and GPX. Also in your browser, no install.
     link: /guide/missions
   - title: REVIEW
     details: Flight logs (.bin, .ulg and .tlog) with graphs, the flight path, parameters and messages.

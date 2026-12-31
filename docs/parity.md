@@ -56,7 +56,7 @@ CI and packages are worked on beside it, see "Release".
 | New: elements can be locked, so that they are changed only in the panels, not on a map | Done (`crates/mcs-planner/src/plan/elements.rs`, `src/map_edit.rs`, `src/mission/map_menu.rs`) | |
 | Runway tool | Done (`crates/mcs-planner/src/plan/runways.rs`, `crates/mcs-planner/src/runway.rs`, `src/mission/runway_ui.rs`): RWY tool, its settings in Elements, table column, menus, approach angle, distances. Not tried by hand: dragging an end in 3D | #306 |
 | Entry tangent, Racetrack, Figure 8, loiter turns in surveys, loiters of less than a turn | Done (`crates/mcs-planner/src/tangent.rs`, `survey/loiters.rs`). Not tried: writing them to a vehicle, a plan saved by the React app with them | #302 |
-| Great circle legs | Done; not looked at on a leg long enough to see its curve | `greatCircle.ts` |
+| Great circle legs | Done, looked at on long legs. **Differs:** only for PX4, and for Copter, Rover and Sub without a home; other missions follow ArduPilot's own lines, see under Map (#425) | `greatCircle.ts` |
 
 ## Map
 
