@@ -130,7 +130,7 @@ const TOP = ["FLIGHT", "MISSION", "REVIEW", "SIMULATE", "VEHICLE", "SETTINGS"];
 // Tabs and pages a new user finds on each screen.
 const SCREENS = {
   flight: ["HUD", "Quick", "Actions", "Messages", "Status", "Data Graph", "Flight Map", "Parameters", "NO VEHICLE"],
-  mission: ["Mission Map", "Mission", "Mission Graph", "Waypoint", "Rally point", "Use vehicle home", "0 items"],
+  mission: ["Mission Map", "Mission", "Mission Graph", "Waypoint", "Places", "Use vehicle home", "0 items"],
   review: ["Log Graph", "Log Map", "Log Messages", "Log Playback", "No log open."],
   simulate: ["HUD", "Flight Map", "Simulator", "Physics model", "Start", "Stop"],
   vehicle: ["CALIBRATE", "Accelerometer", "Failsafes", "Full Parameter Tree", "Install Firmware", "Preflight check"],
