@@ -3,24 +3,14 @@ msgstr ""
 "Language: ja\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "ARMED"
-msgstr "アーム中"
-
-msgid "Click again: resets the layouts"
-msgstr "もう一度クリック: レイアウトをリセット"
+msgid "Attitude unknown"
+msgstr "姿勢が不明"
 
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "RTL 機体 {sysid} を実行しますか?"
 
-msgid "DISARMED"
-msgstr "ディスアーム中"
-
 msgid "Details are in the log: {file}"
 msgstr "詳細はログにあります: {file}"
-
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "ディスアーム"
 
 msgid "Disarm vehicle {sysid}"
 msgstr "機体 {sysid} をディスアーム"
@@ -56,23 +46,11 @@ msgstr "機体から {seconds} 秒間データがありません。表示は最�
 msgid "No position yet."
 msgstr "まだ位置がありません。"
 
-msgid "No vehicle"
-msgstr "機体なし"
-
-msgid "Not connected"
-msgstr "未接続"
-
 msgid "Open MCS again"
 msgstr "MCS を再度開く"
 
-msgid "Open with default layouts"
-msgstr "既定のレイアウトで開く"
-
 msgid "Playing a log: not a live vehicle"
 msgstr "ログを再生中: 実際の機体ではありません"
-
-msgid "Position"
-msgstr "位置"
 
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
 msgstr "組み込み画面のパネルを既定の位置に、すべての地図を 2D に戻し、Synthetic Vision をオフにします。作成した画面とその他の設定は保持されます。"

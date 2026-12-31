@@ -122,7 +122,7 @@ impl Params {
             tr!("Set {name} to {value}?", name, value = number(value, false)),
             warnings.join("\n")
         );
-        self.ask_either(TITLE.tr(), text, move |me, yes| {
+        self.ask_write(TITLE.tr(), text, (target, name.clone()), move |me, yes| {
             if yes {
                 me.send(target, name, value);
             } else {

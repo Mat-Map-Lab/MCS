@@ -38,6 +38,9 @@ msgstr "もう一度クリックで削除"
 msgid "Click again: deletes your screens"
 msgstr "もう一度クリック: 自作の画面を削除します"
 
+msgid "Click again: resets the layouts"
+msgstr "もう一度クリック: レイアウトをリセット"
+
 msgid "Close MCS"
 msgstr "MCSを閉じる"
 
@@ -152,6 +155,9 @@ msgstr "サーボを有効にする(「サーボ無効」ボタン)"
 
 msgid "Makes mission item 1 the current one"
 msgstr "ミッション項目1を現在の項目にします"
+
+msgid "Open with default layouts"
+msgstr "既定のレイアウトで開く"
 
 msgid "Open with default layouts (recovery page)"
 msgstr "既定のレイアウトで開く (リカバリーページ)"

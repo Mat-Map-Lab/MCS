@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use mcs_joystick::pad::SystemPads;
 use mcs_logic::runner::Logic;
-use mcs_vehicle::hub::Subscription;
+use mcs_vehicle::hub::{Hub, Subscription};
 use mcs_vehicle::vehicle::VehicleState;
 
 pub use engine::{Handle, Parts};
@@ -61,14 +61,18 @@ impl Joystick {
 
     /// Every frame, whichever screen shows.
     pub fn poll(&mut self, env: Env<'_>, ctx: &egui::Context) {
-        self.js.select(env.v.map(|v| engine::Selected {
-            link: env.commands.hub.link_id(),
+        self.select(&env.commands.hub, env.v);
+        self.question(ctx);
+    }
+
+    pub(crate) fn select(&self, hub: &Hub, v: Option<&VehicleState>) {
+        self.js.select(v.map(|v| engine::Selected {
+            link: hub.link_id(),
             sysid: v.sysid,
             compid: v.compid,
             firmware: v.firmware,
             connected: v.connected,
         }));
-        self.question(ctx);
     }
 
     /// What it asked was in a window that is gone: not answered in the next one.

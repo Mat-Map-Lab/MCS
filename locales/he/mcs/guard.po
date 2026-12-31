@@ -39,6 +39,9 @@ msgstr "ניגון יומן"
 msgid "NO DATA"
 msgstr "אין נתונים"
 
+msgid "No vehicle"
+msgstr "אין כלי"
+
 msgid "Questions about downloads"
 msgstr "שאלות על הורדות"
 

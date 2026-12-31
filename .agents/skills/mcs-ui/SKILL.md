@@ -23,7 +23,7 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 - Saved settings: `settings::Key`, a constant beside its use; `KEY.at(&at.copy)`
   per copy. Key names and values are the earlier app's, so setups carry over; a new meaning is a new
   key (`….v2`). `Kept` in `src/dock.rs` is only for what the layout file already holds.
-- What outlives a failed window: `src/lasting.rs`; threads keep a `Shown`, not a `Context`.
+- What outlives a failed window: `src/lasting.rs`; threads keep a `Shown`, not a `Context` (review).
 - Passwords never go in a `Key` (profiles will carry them): `mcs-services`' `store.rs`.
 
 ## Never block a frame
@@ -52,6 +52,6 @@ and units: `mcs-ui-controls`. Screens, copies and windows: `mcs-ui-shell`.
 
 ## Startup and dependencies
 - Before the first frame (`main`, `run`, `App::new`): no network, no waiting, no large files. Nothing
-  measures it now: compare by hand after touching it.
+  measures it: compare by hand after touching it.
 - A dependency only when really needed: small, GPL-3.0-or-later compatible, named in the PR, then the
   notices (`mcs-packaging`).

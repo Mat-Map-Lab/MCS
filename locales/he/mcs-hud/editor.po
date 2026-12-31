@@ -275,6 +275,9 @@ msgstr "מהירויות אחרות (m/s)"
 msgid "Overwrite?"
 msgstr "לדרוס?"
 
+msgid "Position"
+msgstr "מיקום"
+
 msgctxt "a HUD layout preset"
 msgid "Preset {id}"
 msgstr "תבנית {id}"

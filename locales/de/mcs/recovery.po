@@ -3,24 +3,14 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "ARMED"
-msgstr "SCHARF"
-
-msgid "Click again: resets the layouts"
-msgstr "Nochmals klicken: setzt die Layouts zurück"
+msgid "Attitude unknown"
+msgstr "Fluglage unbekannt"
 
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "RTL Fahrzeug {sysid} bestätigen?"
 
-msgid "DISARMED"
-msgstr "ENTSCHÄRFT"
-
 msgid "Details are in the log: {file}"
 msgstr "Details stehen im Protokoll: {file}"
-
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "Entschärfen"
 
 msgid "Disarm vehicle {sysid}"
 msgstr "Fahrzeug {sysid} entschärfen"
@@ -57,23 +47,11 @@ msgstr "Seit {seconds} s keine Daten vom Fahrzeug. Dies sind die zuletzt empfang
 msgid "No position yet."
 msgstr "Noch keine Position."
 
-msgid "No vehicle"
-msgstr "Kein Fahrzeug"
-
-msgid "Not connected"
-msgstr "Nicht verbunden"
-
 msgid "Open MCS again"
 msgstr "MCS wieder öffnen"
 
-msgid "Open with default layouts"
-msgstr "Mit Standardlayouts öffnen"
-
 msgid "Playing a log: not a live vehicle"
 msgstr "Ein Log wird abgespielt: kein Live-Fahrzeug"
-
-msgid "Position"
-msgstr "Position"
 
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
 msgstr "Setzt die Panels der eingebauten Bildschirme an ihre Standardplätze und alle Karten auf 2D zurück und schaltet Synthetic Vision aus. Eigene Bildschirme und alle anderen Einstellungen bleiben erhalten."

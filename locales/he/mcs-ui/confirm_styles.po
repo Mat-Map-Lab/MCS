@@ -38,6 +38,9 @@ msgstr "לחץ שוב כדי למחוק"
 msgid "Click again: deletes your screens"
 msgstr "לחץ שוב: מוחק את המסכים שלך"
 
+msgid "Click again: resets the layouts"
+msgstr "לחץ שוב: מאפס את הפריסות"
+
 msgid "Close MCS"
 msgstr "סגור את MCS"
 
@@ -152,6 +155,9 @@ msgstr "הפעלת הסרוו (סרוו מאובטחים)"
 
 msgid "Makes mission item 1 the current one"
 msgstr "הופך את פריט המשימה 1 לנוכחי"
+
+msgid "Open with default layouts"
+msgstr "פתח עם פריסות ברירת המחדל"
 
 msgid "Open with default layouts (recovery page)"
 msgstr "פתח עם פריסות ברירת המחדל (דף השחזור)"

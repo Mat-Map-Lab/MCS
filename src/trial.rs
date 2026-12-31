@@ -14,6 +14,8 @@ pub(crate) struct Trial {
     pub script: Option<Script>,
     pub screenshot: Option<PathBuf>,
     texts: Option<PathBuf>,
+    /// When this window was asked for the picture.
+    asked: Option<Instant>,
 }
 
 impl Trial {
@@ -22,6 +24,7 @@ impl Trial {
             script: o.script.take(),
             screenshot: o.screenshot.take(),
             texts: o.texts.take(),
+            asked: None,
         }
     }
 
@@ -33,6 +36,7 @@ impl Trial {
     pub fn follow(&mut self, ctx: &Context) -> OnScreen {
         // Given to the window before this one: not a second time.
         self.was_read();
+        self.asked = None;
         if self.texts.is_some() || self.script.is_some() {
             OnScreen::follow(ctx)
         } else {
@@ -62,13 +66,14 @@ impl Trial {
         if self.script.is_some() {
             ctx.request_repaint_after(Duration::from_millis(20));
         }
-        if self.screenshot.is_none() {
-            return;
-        }
+        let Some(path) = self.screenshot.clone() else { return };
         ctx.request_repaint_after(Duration::from_millis(100));
         let ready = self.script.as_ref().map_or(opened.elapsed() > Duration::from_secs(8), Script::is_done);
-        if ready && let Some(path) = self.screenshot.take() {
-            let (texts, on_screen, close) = (self.texts.take(), on_screen.clone(), ctx.clone());
+        // It stays asked for until the window closes with it saved: a picture can get lost.
+        const LOST: Duration = Duration::from_secs(10);
+        if ready && self.asked.is_none_or(|at| at.elapsed() > LOST) {
+            self.asked = Some(Instant::now());
+            let (texts, on_screen, close) = (self.texts.clone(), on_screen.clone(), ctx.clone());
             ctx.request_screenshot(move |shot| {
                 save_png(&path, &shot);
                 if let Some(file) = &texts

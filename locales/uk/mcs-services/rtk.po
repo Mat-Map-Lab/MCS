@@ -161,6 +161,9 @@ msgstr "Про survey-in ще не повідомлено."
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "Ще немає: виконайте survey-in, потім «Зберегти позицію». Використовуйте збережену позицію, лише коли антена бази стоїть точно в тому місці."
 
+msgid "Not connected"
+msgstr "Не під’єднано"
+
 msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
 msgstr "Не надсилається на апарат («Надсилати поправки на апарат» вимкнено)"
 

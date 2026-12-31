@@ -39,6 +39,9 @@ msgstr "Відтворення логу"
 msgid "NO DATA"
 msgstr "НЕМАЄ ДАНИХ"
 
+msgid "No vehicle"
+msgstr "Немає апарата"
+
 msgid "Questions about downloads"
 msgstr "Запитання про завантаження"
 

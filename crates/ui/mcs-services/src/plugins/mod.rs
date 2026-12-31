@@ -59,6 +59,11 @@ pub struct Plugins {
 }
 
 impl Plugins {
+    /// Another window: its clock starts anew, so values waiting for a plugin's answer would wait for long.
+    pub(crate) fn open_in(&mut self) {
+        self.pending.clear();
+    }
+
     pub fn start(c: &Commands, logic: Arc<Logic>, planned: Planned, shown: &Shown) -> Self {
         let host = Arc::new(OnceLock::new());
         let drawings = Arc::new(Drawings::default());

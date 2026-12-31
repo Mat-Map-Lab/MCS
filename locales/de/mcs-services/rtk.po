@@ -159,6 +159,9 @@ msgstr "Noch kein Survey-in gemeldet."
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "Noch keine: Survey-in ausführen, dann „Position speichern“. Verwenden Sie eine nur, wenn die Antenne der Basis genau an dieser Stelle steht."
 
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
 msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
 msgstr "Nicht an das Fahrzeug gesendet („Korrekturdaten an das Fahrzeug senden“ ist aus)"
 

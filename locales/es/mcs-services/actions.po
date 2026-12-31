@@ -154,6 +154,10 @@ msgstr "Eliminar {name}; sus tipos de vehículo vuelven a {mainName}"
 msgid "Deleted button"
 msgstr "Botón eliminado"
 
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "Desarmar"
+
 msgid "Do Action"
 msgstr "Ejecutar acción"
 

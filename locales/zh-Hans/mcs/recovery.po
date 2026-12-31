@@ -3,24 +3,14 @@ msgstr ""
 "Language: zh-Hans\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "ARMED"
-msgstr "已解锁"
-
-msgid "Click again: resets the layouts"
-msgstr "再次点击：重置布局"
+msgid "Attitude unknown"
+msgstr "姿态未知"
 
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "确认 RTL 载具 {sysid}？"
 
-msgid "DISARMED"
-msgstr "已上锁"
-
 msgid "Details are in the log: {file}"
 msgstr "详情见日志：{file}"
-
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "上锁"
 
 msgid "Disarm vehicle {sysid}"
 msgstr "上锁载具 {sysid}"
@@ -56,23 +46,11 @@ msgstr "已有 {seconds} 秒未收到载具数据。以下是最后收到的值�
 msgid "No position yet."
 msgstr "尚无位置。"
 
-msgid "No vehicle"
-msgstr "无载具"
-
-msgid "Not connected"
-msgstr "未连接"
-
 msgid "Open MCS again"
 msgstr "重新打开 MCS"
 
-msgid "Open with default layouts"
-msgstr "以默认布局打开"
-
 msgid "Playing a log: not a live vehicle"
 msgstr "正在回放日志：不是实时载具"
-
-msgid "Position"
-msgstr "位置"
 
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
 msgstr "将内置屏幕的面板恢复到默认位置，将所有地图恢复为 2D，并关闭 Synthetic Vision。您创建的屏幕和其他所有设置都会保留。"

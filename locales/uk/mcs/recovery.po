@@ -3,24 +3,14 @@ msgstr ""
 "Language: uk\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "ARMED"
-msgstr "ЗААРМЛЕНО"
-
-msgid "Click again: resets the layouts"
-msgstr "Натисніть ще раз: скине компонування"
+msgid "Attitude unknown"
+msgstr "Просторове положення невідоме"
 
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "Підтвердити RTL апарат {sysid}?"
 
-msgid "DISARMED"
-msgstr "ДИЗАРМЛЕНО"
-
 msgid "Details are in the log: {file}"
 msgstr "Подробиці в журналі: {file}"
-
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "Дизармінг"
 
 msgid "Disarm vehicle {sysid}"
 msgstr "Дизармінг апарата {sysid}"
@@ -58,23 +48,11 @@ msgstr "Немає даних від апарата {seconds} с. Це оста�
 msgid "No position yet."
 msgstr "Позиції ще немає."
 
-msgid "No vehicle"
-msgstr "Немає апарата"
-
-msgid "Not connected"
-msgstr "Не під’єднано"
-
 msgid "Open MCS again"
 msgstr "Знову відкрити MCS"
 
-msgid "Open with default layouts"
-msgstr "Відкрити з типовим компонуванням"
-
 msgid "Playing a log: not a live vehicle"
 msgstr "Відтворюється журнал: це не живий апарат"
-
-msgid "Position"
-msgstr "Позиція"
 
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
 msgstr "Повертає панелі вбудованих екранів на типові місця, а всі карти у 2D, і вимикає Synthetic Vision. Створені вами екрани та всі інші налаштування зберігаються."

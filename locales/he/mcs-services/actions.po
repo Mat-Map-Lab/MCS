@@ -154,6 +154,10 @@ msgstr "מחיקת {name}; סוגי הכלים שלה חוזרים ל-{mainName}
 msgid "Deleted button"
 msgstr "לחצן שנמחק"
 
+msgctxt "button: disarm the vehicle"
+msgid "Disarm"
+msgstr "ניטרול חימוש"
+
 msgid "Do Action"
 msgstr "ביצוע פעולה"
 

@@ -348,6 +348,10 @@ impl eframe::App for Recovery<'_> {
             self.lasting.selected = vehicles.first().map(|v| v.sysid);
         }
         let v = vehicles.iter().find(|v| Some(v.sysid) == self.lasting.selected);
+        // The joystick lets go of the one it flew when another is chosen here.
+        if catch_unwind(AssertUnwindSafe(|| self.lasting.services.select(hub, v))).is_err() {
+            log::error!("the services weren't told which vehicle is selected");
+        }
         confirm_styles::share(&ctx, vehicles.iter().any(|v| v.armed));
         self.lasting.messages.poll();
         self.plot.follow(v);
@@ -374,7 +378,7 @@ impl eframe::App for Recovery<'_> {
     }
 
     fn on_exit(&mut self) {
-        if self.end.is_the_last() {
+        if self.end.is_the_last() && reopen::STOPS_IN_WINDOW {
             self.lasting.stop();
         }
         settings::flush();

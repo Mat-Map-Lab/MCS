@@ -23,6 +23,10 @@ use mcs_ui::tries::{FORGET, WAITS};
 use crate::lasting::Lasting;
 use crate::trial::Trial;
 
+/// Where the window itself stops what lasts as MCS closes: `run` may not come back there (Quit on
+/// macOS ends the program; a page has no `run`). Elsewhere `run` does, once it knows how the window ended.
+pub(crate) const STOPS_IN_WINDOW: bool = cfg!(any(target_os = "macos", target_arch = "wasm32"));
+
 /// What a window is lent by `run`, which outlives it.
 pub(crate) struct Lent<'a> {
     pub lasting: &'a mut Option<Lasting>,
@@ -117,15 +121,19 @@ struct Failures {
 }
 
 impl Failures {
-    /// `page` failed after it was open for `ran`: what opens next, and after how long.
-    fn next(&mut self, page: Page, ran: Duration) -> (Page, Duration) {
+    /// `page` failed, `good` after the failure before it (or the start), on whichever page: what opens
+    /// next, and after how long.
+    fn next(&mut self, page: Page, good: Duration) -> (Page, Duration) {
+        if good >= FORGET {
+            *self = Self::default();
+        }
         let longest = WAITS.last().copied().unwrap_or_default();
         if page == Page::Recovery {
             // Tried for as long as it takes: there is nothing simpler to open.
-            self.recovery = if ran >= FORGET { 1 } else { self.recovery + 1 };
+            self.recovery += 1;
             return (page, WAITS.get(self.recovery - 1).copied().unwrap_or(longest));
         }
-        self.mcs = if ran >= FORGET { 1 } else { self.mcs + 1 };
+        self.mcs += 1;
         match WAITS.get(self.mcs - 1) {
             Some(wait) => (Page::Mcs, *wait),
             None => {
@@ -162,6 +170,7 @@ mod desktop {
         let by_script = trial.is_on();
         let mut lasting = None;
         let mut failures = Failures::default();
+        let mut failed_at = Instant::now();
         let mut why = Why::default();
         let mut page = Page::Mcs;
         let mut default_layouts = false;
@@ -178,7 +187,6 @@ mod desktop {
             let place = if fixed { Window::fixed() } else { dock.window };
             let native = native(&options, place, page);
             let end = End::default();
-            let opened = Instant::now();
             let lent = Lent {
                 lasting: &mut lasting,
                 trial: &mut trial,
@@ -200,9 +208,6 @@ mod desktop {
                     }),
                 )
             }));
-            if end.closed.get() {
-                break;
-            }
             if let Some(defaults) = end.leave.get() {
                 log::info!("the recovery page opens MCS again");
                 (page, default_layouts, failed) = (Page::Mcs, defaults, false);
@@ -210,24 +215,29 @@ mod desktop {
             }
             let broke = end.broke.lock().unwrap_or_else(PoisonError::into_inner).take();
             let text = match (broke, ended) {
-                (Some(text), _) => text,
-                (None, Err(panic)) => said(&*panic),
                 // It never opened: MCS can't run here.
                 (None, Ok(Err(e))) if lasting.is_none() => return Err(e),
-                (None, Ok(Err(e))) => e.to_string(),
+                // Not what the user did, though `on_exit` can't tell.
+                (_, Ok(Err(e))) => e.to_string(),
+                // Whatever fails as it goes away.
+                _ if end.closed.get() => break,
+                (Some(text), _) => text,
+                (None, Err(panic)) => said(&*panic),
                 (None, Ok(Ok(()))) => break,
             };
             if bench {
                 return Err(error(&text));
             }
-            let (next, wait) = failures.next(page, opened.elapsed());
-            why = Why {
-                times: failures.mcs,
-                last: text,
-            };
+            let (next, wait) = failures.next(page, failed_at.elapsed());
+            failed_at = Instant::now();
+            if page == Page::Mcs {
+                why.times = failures.mcs;
+            }
+            why.last = text;
             if let Some(l) = &mut lasting {
                 // Started: a new window looks as the last one did, not as the command line has it.
                 options = options.again();
+                l.window_gone();
                 l.commands
                     .inbox
                     .say(3, format!("The MCS window failed ({}). The link goes on.", in_short(&why.last)));
@@ -237,6 +247,9 @@ mod desktop {
             std::thread::sleep(wait);
         }
         if let Some(l) = &mut lasting {
+            if !STOPS_IN_WINDOW {
+                l.stop();
+            }
             settings::flush();
             l.messages.poll();
         }
@@ -382,6 +395,11 @@ mod tests {
         assert_eq!(next, [(Page::Mcs, S(0)), (Page::Mcs, S(2)), (Page::Mcs, S(5)), (Page::Recovery, S(0))]);
         // Left, and MCS fails again: straight back.
         assert_eq!(f.next(Page::Mcs, S(100)), (Page::Recovery, S(0)));
+        // 5 good minutes count on the recovery page too, whichever fails next.
+        assert_eq!(f.next(Page::Mcs, FORGET), (Page::Mcs, S(0)));
+        (0..3).for_each(|_| _ = f.next(Page::Mcs, S(1)));
+        assert_eq!(f.next(Page::Recovery, FORGET), (Page::Recovery, S(0)));
+        assert_eq!(f.next(Page::Mcs, S(1)), (Page::Mcs, S(0)));
         // After 5 good minutes it counts from the start.
         assert_eq!(f.next(Page::Mcs, FORGET), (Page::Mcs, S(0)));
         assert_eq!(f.next(Page::Mcs, S(1)), (Page::Mcs, S(2)));

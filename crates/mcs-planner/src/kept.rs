@@ -299,6 +299,15 @@ pub struct Reading {
 }
 
 impl Reading {
+    /// Go on with the plan of a window that failed: it is newer than the file if that couldn't be
+    /// written. The file is only looked at, for whether it may be written over.
+    pub fn go_on(self, plan: &Plan) -> (Kept, Option<String>) {
+        let (mut kept, problem) = self.restore(&mut Plan::as_left());
+        // Compared with the file at the next look, and written if it differs.
+        kept.revision = plan.revision.wrapping_add(1);
+        (kept, problem)
+    }
+
     /// Put it in the (empty) plan. What to tell the user, if it couldn't be.
     pub fn restore(self, plan: &mut Plan) -> (Kept, Option<String>) {
         let mut kept = self.kept;
@@ -370,6 +379,24 @@ mod tests {
         kept.stop(&back);
         assert!(open(&file).0.rows().is_empty());
         assert_eq!(std::fs::read_dir(file.parent().unwrap()).unwrap().count(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A window failed after a write had failed: the next one's plan is the newer one, and is written.
+    #[test]
+    fn a_plan_newer_than_the_file_goes_on() {
+        let dir = scratch("go-on");
+        let file = dir.join("plan.mission");
+        let (mut p, mut kept, _) = open(&file);
+        p.add_waypoint(41.01, -87.0, true);
+        kept.stop(&p);
+        p.add_waypoint(41.02, -87.0, true);
+        let next = || Kept::start(Some(file.clone()), "MCS", &Wake::default()).go_on(&p);
+        let (mut kept, problem) = next();
+        assert!(problem.is_none() && kept.works());
+        assert_ne!(kept.revision, p.revision, "looked at again");
+        kept.stop(&p);
+        assert_eq!(open(&file).0.file(), p.file());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

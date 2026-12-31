@@ -157,6 +157,9 @@ msgstr "尚未报告 survey-in。"
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "暂无：先进行 survey-in，再点“保存位置”。仅当基准站天线恰好位于该处时才使用。"
 
+msgid "Not connected"
+msgstr "未连接"
+
 msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
 msgstr "未发送到载具（“向载具发送改正数”已关闭）"
 

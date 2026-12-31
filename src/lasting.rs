@@ -11,9 +11,10 @@ use mcs_vehicle::hub::Hub;
 
 use crate::messages::{Inbox, Messages};
 use crate::params::Params;
+use crate::plan::Plan;
 use crate::services::{self, Services};
 use crate::transfer::Transfer;
-use crate::{Commands, Options, Sources, data_dir, map_ui, net_ui, settings, settings_ui, sim, tlog};
+use crate::{Commands, Options, Sources, data_dir, guard, map_ui, net_ui, settings, settings_ui, sim, tlog};
 
 pub(crate) struct Lasting {
     shown: Shown,
@@ -22,6 +23,8 @@ pub(crate) struct Lasting {
     pub services: Services,
     pub sim: sim::Sim,
     pub messages: Messages,
+    /// The plan as the last window had it.
+    pub plan: Option<Plan>,
     /// The vehicle the panels show, and commands go to.
     pub selected: Option<u8>,
     /// The plan is kept between runs: not a benchmark's or a made-up one.
@@ -63,6 +66,7 @@ impl Lasting {
             params,
             sim,
             shown,
+            plan: None,
             selected: None,
             keeps_plan: o.bench.is_none() && o.fake_mission.is_none(),
             first_run,
@@ -76,6 +80,13 @@ impl Lasting {
         self.services.open_in(ctx);
     }
 
+    /// The window failed: nothing it was asking is answered.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn window_gone(&self) {
+        self.params.drop_dialogs();
+        self.services.window_gone();
+    }
+
     /// MCS closes: let go of the vehicle.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn stop(&mut self) {
@@ -85,7 +96,12 @@ impl Lasting {
 
 /// The same for a window that has them in parts.
 pub(crate) fn stop(services: &mut Services, sim: &sim::Sim) {
-    services.stop();
-    sim.close();
-    services::store::flush();
+    let stopped = guard::catch(guard::Part::Services, || {
+        services.stop();
+        sim.close();
+        services::store::flush();
+    });
+    if stopped.is_none() {
+        log::error!("something could not be stopped on closing");
+    }
 }

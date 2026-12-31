@@ -161,6 +161,9 @@ msgstr "עדיין לא דווח survey-in."
 msgid "None yet: survey in, then Save position. Use one only with the base's antenna at exactly that spot."
 msgstr "עדיין אין: בצעו survey-in, ואז שמירת מיקום. השתמשו במיקום רק כשאנטנת הבסיס בדיוק באותה נקודה."
 
+msgid "Not connected"
+msgstr "לא מחובר"
+
 msgid "Not sent to the vehicle (Send corrections to the vehicle is off)"
 msgstr "לא נשלח לכלי (שליחת תיקונים לכלי כבויה)"
 

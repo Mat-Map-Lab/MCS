@@ -1,7 +1,7 @@
 //! The recovery page's HUD: the default one's look and places, in plain lines and text. Not the real
 //! one (`mcs-hud`): what the user put on that may be what failed.
 
-use eframe::egui::{Align2, Color32, FontId, Mesh, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
+use eframe::egui::{Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
 use mcs_hud::readouts;
 use mcs_ui::{theme, tr, units};
 use mcs_vehicle::vehicle::VehicleState;
@@ -15,9 +15,21 @@ pub fn ui(ui: &mut Ui, v: Option<&VehicleState>) {
     let rect = ui.available_rect_before_wrap();
     let p = ui.painter_at(rect);
     let k = (rect.width() / 200.0).max(rect.height() / 150.0);
-    let finite = |x: f32| if x.is_finite() { x } else { 0.0 };
     // Right wing down and nose up are positive.
-    let (roll, pitch) = v.map_or((0.0, 0.0), |v| (finite(v.roll), finite(v.pitch)));
+    match v.map(|v| (v.roll, v.pitch)).filter(|(r, p)| r.is_finite() && p.is_finite()) {
+        Some((roll, pitch)) => attitude(&p, rect, k, roll, pitch),
+        // Not level: that would look like a value.
+        None => {
+            p.rect_filled(rect, 0.0, Color32::from_gray(0x30));
+            let at = rect.center() - vec2(0.0, 24.0);
+            p.text(at, Align2::CENTER_CENTER, tr!("Attitude unknown"), theme::semibold(17.0), Color32::WHITE);
+        }
+    }
+    values(ui, &p, rect, v);
+}
+
+/// The horizon, the pitch ladder and the bank marks.
+fn attitude(p: &Painter, rect: Rect, k: f32, roll: f32, pitch: f32) {
     let (sin, cos) = (-roll).to_radians().sin_cos();
     // Turned with the horizon, and moved with it.
     let turned = |x: f32, y: f32| rect.center() + vec2(x * cos - y * sin, x * sin + y * cos) * k;
@@ -69,7 +81,9 @@ pub fn ui(ui: &mut Ui, v: Option<&VehicleState>) {
     p.add(Shape::convex_polygon(pointer, RED, Stroke::NONE));
     let plane = [(-24.0, 0.0), (-9.0, 0.0), (-4.5, 4.5), (0.0, 0.0), (4.5, 4.5), (9.0, 0.0), (24.0, 0.0)];
     p.line(plane.iter().map(|(x, y)| still(*x, *y)).collect(), Stroke::new(1.4 * k, RED));
+}
 
+fn values(ui: &Ui, p: &Painter, rect: Rect, v: Option<&VehicleState>) {
     let u = units::of(ui.ctx());
     let show = |id: &str| readouts::text(id, v, &u);
     let words = |at: Pos2, side: Align2, text: String, size: f32, color: Color32| {

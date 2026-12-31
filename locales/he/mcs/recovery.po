@@ -3,24 +3,14 @@ msgstr ""
 "Language: he\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "ARMED"
-msgstr "חמוש"
-
-msgid "Click again: resets the layouts"
-msgstr "לחץ שוב: מאפס את הפריסות"
+msgid "Attitude unknown"
+msgstr "המצב המרחבי אינו ידוע"
 
 msgid "Confirm RTL vehicle {sysid}?"
 msgstr "לאשר RTL לכלי {sysid}?"
 
-msgid "DISARMED"
-msgstr "לא חמוש"
-
 msgid "Details are in the log: {file}"
 msgstr "הפרטים ביומן: {file}"
-
-msgctxt "button: disarm the vehicle"
-msgid "Disarm"
-msgstr "ניטרול חימוש"
 
 msgid "Disarm vehicle {sysid}"
 msgstr "ניטרול חימוש של כלי {sysid}"
@@ -58,23 +48,11 @@ msgstr "אין נתונים מהכלי כבר {seconds} שנ'. אלה הערכי
 msgid "No position yet."
 msgstr "אין מיקום עדיין."
 
-msgid "No vehicle"
-msgstr "אין כלי"
-
-msgid "Not connected"
-msgstr "לא מחובר"
-
 msgid "Open MCS again"
 msgstr "פתח שוב את MCS"
 
-msgid "Open with default layouts"
-msgstr "פתח עם פריסות ברירת המחדל"
-
 msgid "Playing a log: not a live vehicle"
 msgstr "מתנגן יומן: לא כלי בזמן אמת"
-
-msgid "Position"
-msgstr "מיקום"
 
 msgid "Puts the built-in screens' panels back in their default places and every map in 2D, and turns Synthetic Vision off. Screens you made and all other settings are kept."
 msgstr "מחזיר את החלוניות של המסכים המובנים למקומות ברירת המחדל ואת כל המפות לדו-ממד, ומכבה את Synthetic Vision. המסכים שיצרת וכל שאר ההגדרות נשמרים."

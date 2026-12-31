@@ -39,6 +39,9 @@ msgstr "La reproducción del registro"
 msgid "NO DATA"
 msgstr "SIN DATOS"
 
+msgid "No vehicle"
+msgstr "Sin vehículo"
+
 msgid "Questions about downloads"
 msgstr "Las preguntas sobre descargas"
 

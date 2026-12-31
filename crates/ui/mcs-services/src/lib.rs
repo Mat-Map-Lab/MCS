@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use mcs_mission::{Mission, MissionKind};
 use mcs_relay::Relay;
-use mcs_vehicle::hub::Snapshot;
+use mcs_vehicle::hub::{Hub, Snapshot};
 use mcs_vehicle::vehicle::VehicleState;
 
 use mcs_pages::Commands;
@@ -135,8 +135,22 @@ impl Services {
     pub fn open_in(&mut self, ctx: &egui::Context) {
         self.logic.open_in(ctx);
         self.joystick.drop_question();
+        self.plugins.open_in();
         // Told again: the plan is read anew.
         self.planned_revision = None;
+    }
+
+    /// The window failed: what it was asking isn't answered. What is asked from now on waits for the next.
+    pub fn window_gone(&self) {
+        self.logic.handle().drop_asks();
+        self.joystick.drop_question();
+    }
+
+    /// The vehicle selected, for a window that shows none of them (the recovery page). The joystick
+    /// lets go of any other.
+    pub fn select(&self, hub: &Hub, v: Option<&VehicleState>) {
+        self.logic.handle().select_vehicle(v.map(|v| v.sysid));
+        self.joystick.select(hub, v);
     }
 
     /// Every frame, whichever screen shows. `of_plan`: what follows from the plan.

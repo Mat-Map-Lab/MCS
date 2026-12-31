@@ -251,6 +251,8 @@ struct App<'a> {
     selected: Option<u8>,
     /// The same, for the next window.
     last_selected: &'a mut Option<u8>,
+    /// Where the plan goes for the next window.
+    next_plan: &'a mut Option<Plan>,
     /// The mission on it, for the map; as of this vehicle and revision.
     on_vehicle: Plan,
     on_vehicle_of: (Option<u8>, u64),
@@ -369,8 +371,15 @@ impl<'a> App<'a> {
         cc.egui_ctx.add_plugin(mcs_ui::bidi::Plugin::default());
         theme::apply_saved(&cc.egui_ctx);
         units::apply(&cc.egui_ctx);
-        let mut plan = Plan::as_left();
-        let (plan_kept, problem) = kept_plan.restore(&mut plan);
+        let (plan, (plan_kept, problem)) = if let Some(plan) = kept.plan.take() {
+            let and_kept = kept_plan.go_on(&plan);
+            (plan, and_kept)
+        } else {
+            let mut plan = Plan::as_left();
+            let and_kept = kept_plan.restore(&mut plan);
+            (plan, and_kept)
+        };
+        let mut plan = plan;
         if let Some(p) = problem {
             toast::warn(&cc.egui_ctx, p);
         }
@@ -405,8 +414,11 @@ impl<'a> App<'a> {
             sim,
             messages,
             selected,
+            plan: next_plan,
             ..
         } = kept;
+        // The first frame takes it from there.
+        maps.world.selected = *selected;
         maps.world.plugins.drawings = Some(services.plugins.drawings());
         if again {
             let text = tr!(
@@ -455,6 +467,7 @@ impl<'a> App<'a> {
             sim,
             selected: *selected,
             last_selected: selected,
+            next_plan,
             on_vehicle: Plan::default(),
             on_vehicle_of: (None, 0),
             homes: Homes::default(),
@@ -1285,8 +1298,8 @@ impl<#[cfg(not(target_arch = "wasm32"))] 'a, #[cfg(target_arch = "wasm32")] 'a: 
     /// Not when the window panicked: `drop` does the rest then.
     fn on_exit(&mut self) {
         self.keep_all();
-        if self.end.is_the_last() && guard::catch(Part::Services, || lasting::stop(self.services, self.sim)).is_none() {
-            log::error!("something could not be stopped on closing");
+        if self.end.is_the_last() && reopen::STOPS_IN_WINDOW {
+            lasting::stop(self.services, self.sim);
         }
         settings::flush();
     }
@@ -1309,6 +1322,7 @@ impl App<'_> {
         if done.contains(&None) {
             log::error!("something of the window could not be kept");
         }
+        *self.next_plan = Some(std::mem::take(&mut self.plan));
     }
 }
 

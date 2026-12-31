@@ -299,6 +299,22 @@ fn low_battery_sends_once_and_shows_on_the_hud() {
 }
 
 #[test]
+fn a_question_of_a_window_that_failed_is_never_sent() {
+    let r = rig();
+    let (l, ev) = logic(&r, None);
+    l.set_rules(vec![rule(true, vec![low()], vec![servo(1900.0)])]).unwrap();
+    r.knobs.battery.store(15, Ordering::Relaxed);
+    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.asks.len() == 1));
+    let id = l.snapshot().state.asks[0].id;
+    l.drop_asks();
+    assert!(l.snapshot().state.asks.is_empty());
+    l.answer(id, true);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(servo_cmds(&r).is_empty());
+    assert!(texts(&ev).iter().any(|t| t.contains("not sent (the MCS window failed)")));
+}
+
+#[test]
 fn asks_first_and_sends_only_on_send() {
     let r = rig();
     let (l, ev) = logic(&r, None);
