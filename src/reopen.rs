@@ -214,16 +214,12 @@ mod desktop {
                 continue;
             }
             let broke = end.broke.lock().unwrap_or_else(PoisonError::into_inner).take();
-            let text = match (broke, ended) {
+            let text = match how_it_ended(end.closed.get(), broke, ended) {
+                Ended::Closed => break,
                 // It never opened: MCS can't run here.
-                (None, Ok(Err(e))) if lasting.is_none() => return Err(e),
-                // Not what the user did, though `on_exit` can't tell.
-                (_, Ok(Err(e))) => e.to_string(),
-                // Whatever fails as it goes away.
-                _ if end.closed.get() => break,
-                (Some(text), _) => text,
-                (None, Err(panic)) => said(&*panic),
-                (None, Ok(Ok(()))) => break,
+                Ended::Error(e) if lasting.is_none() => return Err(e),
+                Ended::Error(e) => e.to_string(),
+                Ended::Failed(text) => text,
             };
             if bench {
                 return Err(error(&text));
@@ -258,6 +254,40 @@ mod desktop {
             return Err(error(&why.last));
         }
         Ok(())
+    }
+
+    #[derive(Debug)]
+    enum Ended {
+        /// By the user.
+        Closed,
+        /// What eframe gave up with.
+        Error(eframe::Error),
+        Failed(String),
+    }
+
+    /// `closed`: `on_exit` took it for the user's doing, which it can't tell from an error of eframe's.
+    fn how_it_ended(closed: bool, broke: Option<String>, ended: std::thread::Result<eframe::Result>) -> Ended {
+        match (broke, ended) {
+            (None, Ok(Err(e))) => Ended::Error(e),
+            (Some(text), Ok(Err(_))) => Ended::Failed(text),
+            // Whatever fails as it goes away.
+            _ if closed => Ended::Closed,
+            (Some(text), _) => Ended::Failed(text),
+            (None, Err(panic)) => Ended::Failed(said(&*panic)),
+            (None, Ok(Ok(()))) => Ended::Closed,
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn an_error_after_on_exit_is_a_failure_a_panic_is_not() {
+        let gave_up = || Ok(Err(error("no surface")));
+        assert!(matches!(how_it_ended(true, None, gave_up()), Ended::Error(_)));
+        assert!(matches!(how_it_ended(true, Some("lost".into()), gave_up()), Ended::Failed(t) if t == "lost"));
+        assert!(matches!(how_it_ended(true, None, Err(Box::new("late"))), Ended::Closed));
+        assert!(matches!(how_it_ended(true, None, Ok(Ok(()))), Ended::Closed));
+        assert!(matches!(how_it_ended(false, None, Err(Box::new("x"))), Ended::Failed(t) if t == "x"));
+        assert!(matches!(how_it_ended(false, Some("lost".into()), Ok(Ok(()))), Ended::Failed(t) if t == "lost"));
     }
 
     fn error(why: &str) -> eframe::Error {
