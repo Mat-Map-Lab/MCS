@@ -133,10 +133,13 @@ fn player(ui: &mut Ui, o: &Overlay, feed: &mut Feed) {
                 ui.ctx().request_repaint();
             }
             ui.spacing_mut().slider_width = 120.0;
+            // Only the frames loaded: it reaches further back as they come.
+            let (first, last) = (feed.first(), n.saturating_sub(1));
             let mut at = i;
-            let slider = Slider::new(&mut at, 0..=n.saturating_sub(1).max(1)).show_value(false);
-            if ui.add_enabled(n > 1, slider).on_hover_text(&hint).changed() {
-                feed.pick(at);
+            // With the newest alone, at the right end.
+            let slider = Slider::new(&mut at, first.min(last.saturating_sub(1))..=last.max(1)).show_value(false);
+            if ui.add_enabled(last > first, slider).on_hover_text(&hint).changed() {
+                feed.pick(at.clamp(first, last));
             }
             let time = feed.frames.get(i).map_or("--:--Z".into(), |t| zulu(*t));
             let size = vec2(46.0, 18.0);
@@ -207,19 +210,90 @@ fn chart_advice(s: &ChartStatus) -> Advice {
     }
 }
 
-/// Bottom right, clear of the pictures' `credit`: whose data on this map can't be downloaded now.
+/// The loading bar's size, and the blocks it fills with.
+const BAR: egui::Vec2 = vec2(104.0, 12.0);
+const BLOCK: f32 = 6.0;
+const BLOCK_GAP: f32 = 2.0;
+/// Shown only once tiles have been loading this long (s): a quick load doesn't flash it.
+const LOADING_AFTER: f64 = 0.4;
+
+/// Map tiles (and 3D heights) being loaded, as the app tells it each frame.
+#[derive(Clone, Copy, Default)]
+struct Loading {
+    pending: usize,
+    /// The most pending since they began loading: how far along they are.
+    most: usize,
+    /// When they began (egui's time, s).
+    since: Option<f64>,
+}
+
+fn loading_id() -> egui::Id {
+    egui::Id::unique("tiles loading")
+}
+
+/// Once a frame: how many map tiles are queued or being loaded, for the bar on the maps.
+pub fn note_loading(ctx: &egui::Context, pending: usize) {
+    let now = ctx.input(|i| i.time);
+    let id = loading_id();
+    let mut l = ctx.data(|d| d.get_temp::<Loading>(id)).unwrap_or_default();
+    if pending == 0 {
+        l = Loading::default();
+    } else {
+        let since = *l.since.get_or_insert(now);
+        (l.pending, l.most) = (pending, l.most.max(pending));
+        let left = LOADING_AFTER - (now - since);
+        if left > 0.0 {
+            ctx.request_repaint_after(Duration::from_secs_f64(left));
+        }
+    }
+    ctx.data_mut(|d| d.insert_temp(id, l));
+}
+
+/// How far along the tiles loading are (0-1), once they have been loading a moment.
+fn loading(ctx: &egui::Context) -> Option<(f32, usize)> {
+    let now = ctx.input(|i| i.time);
+    let l = ctx.data(|d| d.get_temp::<Loading>(loading_id()))?;
+    let shown = l.pending > 0 && l.since.is_some_and(|s| now - s >= LOADING_AFTER);
+    shown.then(|| ((1.0 - l.pending as f32 / l.most.max(1) as f32).clamp(0.0, 1.0), l.pending))
+}
+
+/// A sunken box filled with blocks from the left, one at least.
+fn loading_bar(p: &egui::Painter, r: Rect, done: f32) {
+    let t = theme::of(p.ctx());
+    p.rect(r, 0.0, t.bg_input, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
+    let inner = r.shrink(2.0);
+    let room = ((inner.width() + BLOCK_GAP) / (BLOCK + BLOCK_GAP)).floor().max(1.0);
+    let n = (done * room).round().clamp(1.0, room) as usize;
+    for i in 0..n {
+        let x = inner.left() + i as f32 * (BLOCK + BLOCK_GAP);
+        p.rect_filled(Rect::from_min_size(egui::pos2(x, inner.top()), vec2(BLOCK, inner.height())), 0.0, t.accent);
+    }
+}
+
+/// Bottom right, clear of the pictures' `credit`: whose data on this map can't be downloaded now,
+/// and a bar while map tiles load.
 pub fn cached_only(ui: &Ui, facts: &mut Facts, map: Option<&MapType>, over: Option<&Overlay>, right_bottom: egui::Pos2, credit: Option<Rect>) {
-    let Some(status) = net_ui::status() else { return };
-    let network = facts.network(ui.ctx());
-    let rows = not_downloaded(&groups(map, over), &status, network.as_ref(), data_dir::stores().0.tile_policy());
-    if rows.is_empty() {
+    let rows = match net_ui::status() {
+        Some(status) => {
+            let network = facts.network(ui.ctx());
+            not_downloaded(&groups(map, over), &status, network.as_ref(), data_dir::stores().0.tile_policy())
+        }
+        None => Vec::new(),
+    };
+    let load = loading(ui.ctx());
+    if rows.is_empty() && load.is_none() {
         return;
     }
-    let names: Vec<&str> = rows.iter().map(|r| &*r.0).collect();
     let t = theme::of(ui.ctx());
-    let text = tr!("{names}: cached only", names = names.join(", "));
-    let g = ui.painter().layout(text, egui::FontId::proportional(11.0), t.text_muted, 260.0);
-    let mut r = Rect::from_min_max(right_bottom - g.size() - vec2(14.0, 4.0), right_bottom);
+    let g = (!rows.is_empty()).then(|| {
+        let names: Vec<&str> = rows.iter().map(|r| &*r.0).collect();
+        let text = tr!("{names}: cached only", names = names.join(", "));
+        ui.painter().layout(text, egui::FontId::proportional(11.0), t.text_muted, 260.0)
+    });
+    let text_size = g.as_ref().map_or(egui::Vec2::ZERO, |g| g.size());
+    let bar_h = if load.is_some() { BAR.y + if g.is_some() { 4.0 } else { 2.0 } } else { 0.0 };
+    let width = text_size.x.max(if load.is_some() { BAR.x } else { 0.0 });
+    let mut r = Rect::from_min_max(right_bottom - vec2(width + 14.0, text_size.y + bar_h + 4.0), right_bottom);
     if let Some(credit) = credit
         && r.left() < credit.right() + 4.0
         && r.bottom() > credit.top() - 3.0
@@ -228,9 +302,18 @@ pub fn cached_only(ui: &Ui, facts: &mut Facts, map: Option<&MapType>, over: Opti
     }
     let edge = Stroke::new(1.0, t.border);
     ui.painter().rect(r, 3.0, t.bg_panel.gamma_multiply(0.92), edge, egui::StrokeKind::Inside);
-    ui.painter().galley(r.min + vec2(7.0, 2.0), g, t.text_muted);
-    let why: Vec<String> = rows.iter().map(|(name, why)| format!("{name}: {why}")).collect();
-    let hint = format!("{}\n{}", tr!("Only what is already in the cache is shown for:"), why.join("\n"));
+    let mut hint = String::new();
+    if let Some(g) = g {
+        ui.painter().galley(r.min + vec2(7.0, 2.0), g, t.text_muted);
+        let why: Vec<String> = rows.iter().map(|(name, why)| format!("{name}: {why}")).collect();
+        hint = format!("{}\n{}", tr!("Only what is already in the cache is shown for:"), why.join("\n"));
+    }
+    if let Some((done, left)) = load {
+        let bar = Rect::from_min_size(egui::pos2(r.right() - 7.0 - BAR.x, r.bottom() - 3.0 - BAR.y), BAR);
+        loading_bar(ui.painter(), bar, done);
+        let line = tr!("Loading map tiles: {n} left" | "Loading map tiles: {n} left" % left);
+        hint = if hint.is_empty() { line } else { format!("{line}\n\n{hint}") };
+    }
     ui.interact(r, ui.scope_id().with("cached only"), egui::Sense::hover()).on_hover_text(hint);
 }
 

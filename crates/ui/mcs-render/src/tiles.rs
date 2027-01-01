@@ -2,7 +2,7 @@
 //! as RGBA. Each frame replaces the list of wanted tiles, so what was panned past is never loaded.
 
 use std::borrow::Cow;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, PoisonError, RwLock};
@@ -113,6 +113,18 @@ pub trait TileSource: Send + Sync + 'static {
         decode(&self.load(layer, z, x, y)?)
     }
 
+    /// Whether a tile asked for on this thread since the last call failed to load and may come on
+    /// a later try (no answer, the server held back), rather than there being none.
+    fn take_failed(&self) -> bool {
+        false
+    }
+
+    /// A layer whose tiles load only so many at once: the name the limit goes by (layers that share
+    /// a server share it) and the most. None: as many as there are workers.
+    fn at_once(&self, _layer: &str) -> Option<(&'static str, usize)> {
+        None
+    }
+
     /// The frames of a loop there are now. Like the rest here it may wait for a server: not for
     /// the UI thread.
     fn loop_status(&self, _of: &LoopSource) -> LoopStatus {
@@ -160,6 +172,16 @@ impl TileSource for MapTiles {
             return self.heights.tile(z, x, y);
         }
         self.store.get(layer, z, x, y).map(|t| t.bytes)
+    }
+
+    fn take_failed(&self) -> bool {
+        mcs_map::tiles::take_download_failed()
+    }
+
+    fn at_once(&self, layer: &str) -> Option<(&'static str, usize)> {
+        split_frame(layer)
+            .filter(|(base, _)| *base == radar::IEM_BASE)
+            .map(|_| (radar::IEM_BASE, radar::IEM_AT_ONCE))
     }
 
     fn picture(&self, layer: &str, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
@@ -305,6 +327,8 @@ pub struct LoadedTile {
     pub generation: u64,
     pub key: TileKey,
     pub rgba: Option<Vec<u8>>,
+    /// None because it failed to load ([`TileSource::take_failed`]): to be tried again soon.
+    pub failed: bool,
 }
 
 #[derive(Default)]
@@ -316,6 +340,9 @@ struct Queue {
     /// Goes up when the source has other tiles to give: earlier ones are thrown away.
     generation: u64,
     closed: bool,
+    /// Tiles being loaded now of each limited group ([`TileSource::at_once`]), whatever their
+    /// generation.
+    limited: HashMap<&'static str, usize>,
 }
 
 struct Shared {
@@ -408,16 +435,43 @@ impl Drop for Loader {
     }
 }
 
+/// A tile to load now: its key, its layer's name, the generation, and the group it counts in.
+type Job = (TileKey, Cow<'static, str>, u64, Option<&'static str>);
+
 impl Queue {
-    /// The most wanted tile, its layer's name and the generation: to be loaded now.
-    fn next(&mut self) -> Option<(TileKey, Cow<'static, str>, u64)> {
-        while let Some(k) = self.wanted.pop() {
+    /// The most wanted tile whose group has room: to be loaded now. Those of a full group stay
+    /// wanted, in their places.
+    fn next(&mut self, source: &dyn TileSource) -> Option<Job> {
+        let mut i = self.wanted.len();
+        while i > 0 {
+            i -= 1;
+            let Some(&k) = self.wanted.get(i) else { break };
             // Two maps can want the same one.
-            if self.busy.insert(k) {
-                return Some((k, MapLayer::numbered(k.layer).map_or(Cow::Borrowed(""), |l| l.name), self.generation));
+            if self.busy.contains(&k) {
+                self.wanted.remove(i);
+                continue;
             }
+            let layer = MapLayer::numbered(k.layer).map_or(Cow::Borrowed(""), |l| l.name);
+            let group = source.at_once(&layer);
+            if let Some((g, most)) = group {
+                let n = self.limited.entry(g).or_default();
+                if *n >= most {
+                    continue;
+                }
+                *n += 1;
+            }
+            self.wanted.remove(i);
+            self.busy.insert(k);
+            return Some((k, layer, self.generation, group.map(|g| g.0)));
         }
         None
+    }
+
+    /// A tile of `group` has loaded: another may start.
+    fn finished(&mut self, group: Option<&'static str>) {
+        if let Some(n) = group.and_then(|g| self.limited.get_mut(g)) {
+            *n = n.saturating_sub(1);
+        }
     }
 }
 
@@ -440,14 +494,20 @@ fn in_page(
         if q.closed {
             return Next::Stop;
         }
-        waiting.retain(|(_, _, generation)| *generation == q.generation);
-        let mut one = if waiting.len() < most { q.next() } else { None };
+        waiting.retain(|(_, _, generation, group)| {
+            let keep = *generation == q.generation;
+            if !keep {
+                q.finished(*group);
+            }
+            keep
+        });
+        let mut one = if waiting.len() < most { q.next(&*source) } else { None };
         drop(q);
         if one.is_none() && looked_at < waiting.len() {
             looked_at += 1;
             one = waiting.pop_front();
         }
-        let Some((key, layer, generation)) = one else {
+        let Some((key, layer, generation, group)) = one else {
             looked_at = 0;
             return if waiting.is_empty() {
                 Next::Idle
@@ -456,10 +516,15 @@ fn in_page(
             };
         };
         mcs_net::take_under_way();
+        source.take_failed();
         let rgba = source.picture(&layer, u32::from(key.z), key.x, key.y);
+        let failed = source.take_failed() && rgba.is_none();
         if mcs_net::take_under_way() {
-            waiting.push_back((key, layer, generation));
-        } else if tx.send(LoadedTile { generation, key, rgba }).is_err() {
+            waiting.push_back((key, layer, generation, group));
+            return Next::Again;
+        }
+        shared.queue.lock().unwrap_or_else(PoisonError::into_inner).finished(group);
+        if tx.send(LoadedTile { generation, key, rgba, failed }).is_err() {
             return Next::Stop;
         } else {
             on_loaded();
@@ -471,21 +536,28 @@ fn in_page(
 #[cfg_attr(target_arch = "wasm32", expect(dead_code))]
 fn work(shared: &Shared, source: &dyn TileSource, tx: &Sender<LoadedTile>, on_loaded: &(dyn Fn() + Send + Sync)) {
     loop {
-        let (key, layer, generation) = {
+        let (key, layer, generation, group) = {
             let mut q = shared.queue.lock().unwrap_or_else(PoisonError::into_inner);
             loop {
                 if q.closed {
                     return;
                 }
-                if let Some(next) = q.next() {
+                if let Some(next) = q.next(source) {
                     break next;
                 }
                 q = shared.work.wait(q).unwrap_or_else(PoisonError::into_inner);
             }
         };
+        source.take_failed();
         // A broken tile must not take a worker down.
         let rgba = catch_unwind(AssertUnwindSafe(|| source.picture(&layer, u32::from(key.z), key.x, key.y))).unwrap_or(None);
-        if tx.send(LoadedTile { generation, key, rgba }).is_err() {
+        let failed = source.take_failed() && rgba.is_none();
+        if group.is_some() {
+            shared.queue.lock().unwrap_or_else(PoisonError::into_inner).finished(group);
+            // Workers waiting while only that group's tiles were wanted.
+            shared.work.notify_all();
+        }
+        if tx.send(LoadedTile { generation, key, rgba, failed }).is_err() {
             return;
         }
         on_loaded();
@@ -529,5 +601,41 @@ mod tests {
         let t = loader.done.recv_timeout(Duration::from_secs(20)).expect("a tile");
         assert_eq!((t.key, t.generation), (key, generation));
         assert_eq!(t.rgba.unwrap().len(), (TILE * TILE * 4) as usize);
+    }
+
+    #[test]
+    fn a_limited_group_loads_only_so_many_at_once() {
+        struct Limited;
+        impl TileSource for Limited {
+            fn load(&self, _: &str, _: u32, _: u32, _: u32) -> Option<Vec<u8>> {
+                None
+            }
+            fn at_once(&self, layer: &str) -> Option<(&'static str, usize)> {
+                layer.starts_with("Limited@").then_some(("Limited", 2))
+            }
+        }
+        let layer = |name: &'static str| {
+            MapLayer {
+                name: name.into(),
+                min_zoom: 0,
+                max_zoom: 9,
+                attribution: Cow::Borrowed(&[]),
+            }
+            .number()
+        };
+        let (limited, other) = (layer("Limited@1796442000"), layer("queue-test-other"));
+        let key = |layer, x| TileKey { layer, z: 5, x, y: 1 };
+        let mut q = Queue {
+            // Most wanted last: three limited ones, then one of another layer.
+            wanted: vec![key(other, 9), key(limited, 3), key(limited, 2), key(limited, 1)],
+            ..Queue::default()
+        };
+        let mut next = || q.next(&Limited).map(|j| (j.0.x, j.3));
+        assert_eq!(next(), Some((1, Some("Limited"))));
+        assert_eq!(next(), Some((2, Some("Limited"))));
+        assert_eq!(next(), Some((9, None)), "the group is full: the next layer's goes first");
+        assert_eq!(next(), None);
+        q.finished(Some("Limited"));
+        assert_eq!(q.next(&Limited).map(|j| j.0.x), Some(3), "it waited in its place");
     }
 }

@@ -313,6 +313,10 @@ msgstr "等高线，每第 5 条加粗；间隔随载具周围地面自动调整
 msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
 msgstr "每 200 m 在地面上画一条线（每 1 km 加粗），在缺少特征的地方显示其高度和坡度"
 
+msgid "Loading map tiles: {n} left"
+msgid_plural "Loading map tiles: {n} left"
+msgstr[0] "正在加载地图瓦片：剩余 {n}"
+
 msgid "MCS is offline (the network button at the top)"
 msgstr "MCS 处于离线状态（顶部的网络按钮）"
 

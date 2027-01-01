@@ -12,6 +12,8 @@ use crate::tiles::{Loader, TileKey, TileSource};
 const UPLOADS_PER_FRAME: usize = 24;
 /// A tile that could not be had is asked for again after this.
 const RETRY_MISSING: Duration = Duration::from_secs(120);
+/// A tile that failed to load (no answer, the server held back) is asked for again after this.
+const RETRY_FAILED: Duration = Duration::from_secs(15);
 
 /// Part of a held tile, standing for a tile or something smaller: `u`, `v` its corner, `size` its
 /// share of the held tile's width.
@@ -37,12 +39,11 @@ impl TileKey {
 
 enum Entry {
     /// `stale`: shown, but to be loaded again (its source has more to give now).
-    Here {
-        slot: u32,
-        used: u64,
-        stale: bool,
-    },
+    Here { slot: u32, used: u64, stale: bool },
+    /// None there.
     Missing(Instant),
+    /// It failed to load: it may come on a later try. Meanwhile it is drawn as not loaded yet.
+    Failed(Instant),
 }
 
 pub struct TileCache {
@@ -110,7 +111,7 @@ impl TileCache {
                 *stale = true;
                 true
             }
-            Entry::Missing(_) => false,
+            Entry::Missing(_) | Entry::Failed(_) => false,
         });
     }
 
@@ -176,7 +177,12 @@ impl TileCache {
                 match self.entries.get_mut(&t.key) {
                     Some(Entry::Here { stale, .. }) => *stale = false,
                     _ => {
-                        self.entries.insert(t.key, Entry::Missing(Instant::now()));
+                        let entry = if t.failed {
+                            Entry::Failed(Instant::now())
+                        } else {
+                            Entry::Missing(Instant::now())
+                        };
+                        self.entries.insert(t.key, entry);
                     }
                 }
                 continue;
@@ -233,6 +239,7 @@ impl TileCache {
             None => true,
             Some(Entry::Here { stale, .. }) => *stale,
             Some(Entry::Missing(at)) => at.elapsed() > RETRY_MISSING,
+            Some(Entry::Failed(at)) => at.elapsed() > RETRY_FAILED,
         }
     }
 

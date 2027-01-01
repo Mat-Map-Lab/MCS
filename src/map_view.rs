@@ -111,6 +111,9 @@ pub(crate) struct Pictures {
     opacity: f32,
     /// The loop's frames among them: which there are, the one shown, and whether all load.
     frames: (Vec<i64>, usize, bool),
+    /// Of the frames laid out last (their times, s since 1970): whether all their tiles in view are
+    /// there (or have nothing to show).
+    loaded: Vec<(i64, bool)>,
     /// The offer, the type and the overlay chosen.
     of: Option<(u64, String, Choice)>,
 }
@@ -137,6 +140,7 @@ impl Pictures {
             at,
             opacity,
             frames: Default::default(),
+            loaded: Vec::new(),
             map_type,
             overlay,
             layers,
@@ -773,6 +777,7 @@ impl MapView {
         {
             let l = l.clone();
             let feed = w.loops.show(ctx, &w.source, o, &l);
+            feed.report(&self.look.loaded);
             self.look.renew_frames(feed, &l);
         }
     }
@@ -1664,9 +1669,12 @@ impl MapView {
         let mut shown = Vec::new();
         let mut coarse = Vec::new();
         let mut ahead = Vec::new();
+        let mut loaded = Vec::new();
 
         for (li, l) in self.look.layers.iter().enumerate() {
             let (number, mut opacity) = (l.number, l.opacity);
+            let frame = frame_time(&l.layer.name);
+            let mut all_here = true;
             let level = cam.zoom.round() as u8;
             let tile_px = scale / f64::from(1u32 << level);
             let Some(z) = l.level_for(level, (self.size_px[0] / tile_px + 1.0) * (self.size_px[1] / tile_px + 1.0)) else {
@@ -1691,12 +1699,14 @@ impl MapView {
                 for x in x0 - 1..=x1 + 1 {
                     let k = key(x, y);
                     let load = cache.should_load(&k);
+                    let in_view = x >= x0 && x <= x1 && y >= y0 && y <= y1;
                     if opacity == 0.0 {
                         // Kept for the loop, and loaded after all that shows.
-                        if load && x >= x0 && x <= x1 && y >= y0 && y <= y1 {
-                            ahead.push(k);
+                        if load && in_view {
+                            ahead.push((li, (x as f64 - center[0]).hypot(y as f64 - center[1]), k));
                         }
-                        cache.show(k);
+                        let held = cache.show(k).is_some();
+                        all_here &= !in_view || held || cache.is_missing(&k);
                         continue;
                     }
                     if x < x0 || x > x1 || y < y0 || y > y1 {
@@ -1728,20 +1738,30 @@ impl MapView {
                             slot,
                             opacity,
                         });
-                    } else if li == 0 || !cache.is_missing(&k) {
-                        // An upper layer has no tile where its service covers nothing: the one
-                        // below shows there, not a blurred parent.
-                        stand_in(&mut self.instances, cache, k, rect, opacity, relief);
+                    } else {
+                        let missing = cache.is_missing(&k);
+                        all_here &= missing;
+                        if li == 0 || !missing {
+                            // An upper layer has no tile where its service covers nothing: the one
+                            // below shows there, not a blurred parent.
+                            stand_in(&mut self.instances, cache, k, rect, opacity, relief);
+                        }
                     }
                 }
             }
             if relief {
                 self.relief_tiles = from..self.instances.len();
             }
+            if let Some(t) = frame {
+                loaded.push((t, all_here));
+            }
         }
-        // Most wanted last: around the view, then the view from its edges in, then the coarse ones.
+        self.look.loaded = loaded;
+        // Most wanted last: a loop's frames not shown, the newest last (it plays back from there),
+        // then around the view, then the view from its edges in, then the coarse ones.
         shown.sort_by(|a, b| b.0.total_cmp(&a.0));
-        self.wanted.extend(ahead.into_iter().rev());
+        ahead.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
+        self.wanted.extend(ahead.into_iter().map(|(_, _, k)| k));
         self.wanted.extend(ring.into_iter().chain(shown).map(|(_, k)| k));
         self.wanted.extend(coarse);
         cache.want(&mut self.wanted);
@@ -1753,13 +1773,15 @@ impl MapView {
         /// A loop's frames on the GPU beside the rest, as [`Shown::level_for`].
         const MOST: usize = 450;
         let cam = self.camera;
-        let (mut shown, mut ahead, mut coarse) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut shown, mut ahead, mut coarse, mut loaded) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for (li, l) in self.look.layers.iter().enumerate() {
             let Some(least) = l.level(cam.zoom.round() as u8).map(|_| l.layer.min_zoom) else {
                 continue;
             };
             let from = self.instances.len();
             let relief = l.layer.name == relief::TILES.name;
+            let frame = frame_time(&l.layer.name);
+            let mut all_here = true;
             let mut tiles = globe::tiles(&cam, g, self.size_px, least, l.layer.max_zoom);
             while l.of > 1
                 && tiles.len() * l.of > MOST
@@ -1777,9 +1799,10 @@ impl MapView {
                 let load = cache.should_load(&k);
                 if l.opacity == 0.0 {
                     if load {
-                        ahead.push((t.away, k));
+                        ahead.push((li, t.away, k));
                     }
-                    cache.show(k);
+                    let held = cache.show(k).is_some();
+                    all_here &= held || cache.is_missing(&k);
                     continue;
                 }
                 if load {
@@ -1805,22 +1828,36 @@ impl MapView {
                         slot,
                         opacity,
                     });
-                } else if li == 0 || !cache.is_missing(&k) {
-                    stand_in(&mut self.instances, cache, k, rect, opacity, relief);
+                } else {
+                    let missing = cache.is_missing(&k);
+                    all_here &= missing;
+                    if li == 0 || !missing {
+                        stand_in(&mut self.instances, cache, k, rect, opacity, relief);
+                    }
                 }
                 to_poles(&mut self.instances, first, &cam, rect, [t.y == 0, t.y + 1 == 1 << t.z]);
             }
             if relief {
                 self.relief_tiles = from..self.instances.len();
             }
+            if let Some(t) = frame {
+                loaded.push((t, all_here));
+            }
         }
-        for list in [&mut ahead, &mut shown] {
-            list.sort_by(|a, b| b.0.total_cmp(&a.0));
-        }
-        self.wanted.extend(ahead.into_iter().chain(shown).map(|(_, k)| k));
+        self.look.loaded = loaded;
+        // As in 2D: the newest of a loop's frames not shown last among them.
+        ahead.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
+        shown.sort_by(|a, b| b.0.total_cmp(&a.0));
+        self.wanted
+            .extend(ahead.into_iter().map(|(_, _, k)| k).chain(shown.into_iter().map(|(_, k)| k)));
         self.wanted.extend(coarse);
         cache.want(&mut self.wanted);
     }
+}
+
+/// The time a loop's frame shows (s since 1970), from its layer's name (`IemRadar@1796442000`).
+fn frame_time(layer: &str) -> Option<i64> {
+    mcs_map::frame_loop::split_frame(layer).map(|(_, t)| t)
 }
 
 /// How wide a texel of heights counts (map.wgsl) at a height on the map: slopes drawn from coarse

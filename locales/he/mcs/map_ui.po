@@ -313,6 +313,12 @@ msgstr "קווים של גובה קרקע שווה, כל חמישי מודגש; 
 msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
 msgstr "קווים על הקרקע כל 200 m (כל 1 km מודגש), להצגת הגובה והשיפוע היכן שהקרקע חסרת מאפיינים"
 
+msgid "Loading map tiles: {n} left"
+msgid_plural "Loading map tiles: {n} left"
+msgstr[0] "טוען אריחי מפה: נותר {n}"
+msgstr[1] "טוען אריחי מפה: נותרו {n}"
+msgstr[2] "טוען אריחי מפה: נותרו {n}"
+
 msgid "MCS is offline (the network button at the top)"
 msgstr "MCS לא מקוון (לחצן הרשת למעלה)"
 

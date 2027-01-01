@@ -882,7 +882,16 @@ impl TileStore {
         if let Some((base, _)) = if layer.memory { split_frame(&layer.folder) } else { None } {
             req = req.refusal_key(self.refusal_key(base).1);
         }
-        match req.bytes() {
+        let got = req.bytes();
+        // Anything but an answer that there is nothing here: the tile may come on a later try.
+        let failed = match &got {
+            Ok(_) => false,
+            // A server error, or "too many requests" (a radar service's 403 too).
+            Err(NetError::Status(s)) => *s >= 500 || *s == 429 || (*s == 403 && layer.service.info().refuses_with_403),
+            Err(_) => true,
+        };
+        DOWNLOAD_FAILED.with(|f| f.set(f.get() || failed));
+        match got {
             Ok(bytes) => Some(bytes).filter(|b| !b.is_empty()),
             // 404 etc. means "no imagery here", not "offline"; a refusal is the gate's to note.
             Err(NetError::Status(_)) => None,
@@ -900,6 +909,18 @@ impl TileStore {
             }
         }
     }
+}
+
+thread_local! {
+    /// A download on this thread failed since [`take_download_failed`] was last called.
+    static DOWNLOAD_FAILED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether a tile asked for on this thread since the last call failed to download (no answer, the
+/// server held back or refusing, a server error), rather than there being nothing there: a tile
+/// that may come on a later try.
+pub fn take_download_failed() -> bool {
+    DOWNLOAD_FAILED.with(|f| f.replace(false))
 }
 
 /// Write via a temp file so Mission Planner never sees a half-written tile.

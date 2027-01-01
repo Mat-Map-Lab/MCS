@@ -313,6 +313,11 @@ msgstr "Líneas de igual altura del suelo, cada 5.ª más gruesa; el intervalo s
 msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
 msgstr "Líneas en el suelo cada 200 m (cada 1 km más gruesa), para mostrar su altura y pendiente donde no tiene rasgos"
 
+msgid "Loading map tiles: {n} left"
+msgid_plural "Loading map tiles: {n} left"
+msgstr[0] "Cargando teselas del mapa: falta {n}"
+msgstr[1] "Cargando teselas del mapa: faltan {n}"
+
 msgid "MCS is offline (the network button at the top)"
 msgstr "MCS está sin conexión (el botón de red de arriba)"
 

@@ -37,6 +37,11 @@ pub struct Feed {
     pub playing: bool,
     /// Counted from the oldest; None: the newest, also as newer ones come.
     index: Option<usize>,
+    /// Frames (s since 1970) whose tiles in view are all there on every map that showed them
+    /// last; a frame no map lays out now keeps what was known. Only these play.
+    loaded: BTreeMap<i64, bool>,
+    /// What the maps report in this frame, for [`Self::loaded`] in the next.
+    reports: BTreeMap<i64, bool>,
     step: Instant,
     hold: u8,
     seen: u64,
@@ -48,6 +53,9 @@ impl Loops {
         let last = self.frame;
         self.frame += 1;
         self.feeds.retain(|_, f| f.seen == last);
+        for f in self.feeds.values_mut() {
+            f.take_reports();
+        }
         for f in self.feeds.values_mut().filter(|f| f.playing) {
             let waited = f.step.elapsed();
             if waited >= STEP {
@@ -92,16 +100,41 @@ impl Feed {
             refused_until_ms: None,
             playing: false,
             index: None,
+            loaded: BTreeMap::new(),
+            reports: BTreeMap::new(),
             step: Instant::now(),
             hold: 0,
             seen: 0,
         }
     }
 
+    /// A map laid these frames out (their times, and whether all their tiles in view are there).
+    pub fn report(&mut self, frames: &[(i64, bool)]) {
+        for &(t, all_here) in frames {
+            let known = self.reports.entry(t).or_insert(true);
+            *known &= all_here;
+        }
+    }
+
+    fn take_reports(&mut self) {
+        self.loaded.append(&mut self.reports);
+        let frames = &self.frames;
+        self.loaded.retain(|t, _| frames.binary_search(t).is_ok());
+    }
+
+    /// The oldest frame that plays: the newest, and before it the frames loaded without a gap.
+    pub fn first(&self) -> usize {
+        let mut i = self.frames.len().saturating_sub(1);
+        while i > 0 && self.frames.get(i - 1).is_some_and(|t| self.loaded.get(t) == Some(&true)) {
+            i -= 1;
+        }
+        i
+    }
+
     /// The frame shown, from the oldest.
     pub fn shown(&self) -> usize {
         let last = self.frames.len().saturating_sub(1);
-        self.index.map_or(last, |i| i.min(last))
+        self.index.map_or(last, |i| i.clamp(self.first(), last))
     }
 
     fn advance(&mut self) {
@@ -115,13 +148,14 @@ impl Feed {
             return;
         }
         self.hold = 0;
-        self.index = Some(if last { 0 } else { self.shown() + 1 });
+        self.index = Some(if last { self.first() } else { self.shown() + 1 });
     }
 
-    /// From the oldest frame, unless an earlier one than the newest was picked.
+    /// From the oldest frame loaded, unless an earlier one than the newest was picked. The rest
+    /// load meanwhile, the newest first, and join the loop as they come.
     pub fn play(&mut self, on: bool) {
         if on && self.shown() + 1 >= self.frames.len() {
-            self.index = Some(0);
+            self.index = Some(self.first());
         }
         (self.playing, self.hold, self.step) = (on, 0, Instant::now());
     }
@@ -224,9 +258,12 @@ pub fn advice(o: &Overlay, feed: &Feed, now_ms: i64, online: bool) -> Advice {
 mod tests {
     use super::*;
 
+    /// Its frames 5 minutes apart, all loaded.
     fn feed(frames: usize) -> Feed {
+        let frames: Vec<i64> = (0..frames as i64).map(|i| i * 300).collect();
         Feed {
-            frames: (0..frames as i64).map(|i| i * 300).collect(),
+            loaded: frames.iter().map(|t| (*t, true)).collect(),
+            frames,
             ..Feed::new()
         }
     }
@@ -248,6 +285,33 @@ mod tests {
         f.frames.push(900);
         assert_eq!(f.shown(), 3, "the newest stays the newest");
         assert_eq!(feed(0).shown(), 0);
+    }
+
+    #[test]
+    fn plays_only_the_frames_loaded_back_from_the_newest() {
+        let mut f = feed(4);
+        f.loaded.clear();
+        f.play(true);
+        assert_eq!(f.shown(), 3, "nothing older is loaded yet");
+        f.report(&[(600, true), (300, true), (0, true)]);
+        f.report(&[(300, false)]); // another map still waits for it
+        f.take_reports();
+        assert_eq!(f.first(), 2, "a gap ends the loop");
+        f.report(&[(300, true)]);
+        f.take_reports();
+        assert_eq!(f.first(), 0);
+        let mut seen = vec![];
+        for _ in 0..8 {
+            f.advance();
+            seen.push(f.shown());
+        }
+        assert_eq!(seen, [3, 3, 3, 3, 0, 1, 2, 3], "it rests on the newest, then starts from the oldest loaded");
+        f.report(&[(0, false)]); // panned: the oldest goes
+        f.take_reports();
+        assert_eq!(f.shown(), 3);
+        f.frames.remove(0);
+        f.take_reports();
+        assert!(!f.loaded.contains_key(&0), "a frame that left the loop is forgotten");
     }
 
     #[test]

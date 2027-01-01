@@ -313,6 +313,12 @@ msgstr "Лінії однакової висоти землі, кожна 5-та
 msgid "Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
 msgstr "Лінії на землі через кожні 200 m (кожен 1 km — товстіша), щоб було видно її висоту й нахил там, де немає орієнтирів"
 
+msgid "Loading map tiles: {n} left"
+msgid_plural "Loading map tiles: {n} left"
+msgstr[0] "Завантаження тайлів карти: залишився {n}"
+msgstr[1] "Завантаження тайлів карти: залишилося {n}"
+msgstr[2] "Завантаження тайлів карти: залишилося {n}"
+
 msgid "MCS is offline (the network button at the top)"
 msgstr "MCS офлайн (кнопка мережі вгорі)"
 

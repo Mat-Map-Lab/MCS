@@ -1223,6 +1223,7 @@ impl<#[cfg(not(target_arch = "wasm32"))] 'a, #[cfg(target_arch = "wasm32")] 'a: 
             }
         }
         self.work(&ctx);
+        map_ui::notes::note_loading(&ctx, self.maps.tiles_pending());
 
         ui.spacing_mut().item_spacing.y = 0.0;
         let window = ui.max_rect();
